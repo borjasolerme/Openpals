@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 
+import { sendBody } from "./compress.ts";
 
 
 const jsonHooks = new WeakMap<ServerResponse, (body: unknown) => unknown>();
@@ -26,10 +27,7 @@ export function onParsedBody(req: IncomingMessage, check: (body: unknown) => { s
 
 export function json(res: ServerResponse, status: number, body: unknown) {
   const hook = jsonHooks.get(res);
-  const data = JSON.stringify(hook ? hook(body) : body);
-  const headers = { "content-type": "application/json" };
-  res.writeHead(status, headers);
-  res.end(data);
+  sendBody(res, status, { "content-type": "application/json" }, JSON.stringify(hook ? hook(body) : body));
 }
 
 export function readBody(req: IncomingMessage, limit = 1_000_000): Promise<any> {
