@@ -18,8 +18,9 @@ allowBuilds:
 onlyBuiltDependencies:
   - electron
   - esbuild
-# Transitive packages whose parents still allow a release with a published advisory: mermaid allows an older dompurify
-# and ajv an older fast-uri. Force the patched releases.
+# Transitive packages whose parents still allow a release with a published advisory: mermaid allows an older dompurify,
+# ajv an older fast-uri and mammoth an older @xmldom/xmldom. Force the patched releases.
 overrides:
+  "@xmldom/xmldom": 0.8.15
   dompurify: 3.4.17
   fast-uri: 3.1.9

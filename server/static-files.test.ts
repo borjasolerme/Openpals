@@ -14,6 +14,7 @@ writeFileSync(join(dir, "assets", "app-1a2b.js"), "js");
 const bundle = "export const greeting = () => console.log(hola);\n".repeat(200);
 writeFileSync(join(dir, "assets", "big-3c4d.js"), bundle);
 writeFileSync(join(dir, "assets", "logo-5e6f.png"), Buffer.alloc(4096, 7));
+writeFileSync(join(dir, "assets", "decoder.wasm"), Buffer.from([0, 0x61, 0x73, 0x6d]));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 function get(path: string, staticDir: string = dir, acceptEncoding?: string) {
@@ -43,5 +44,9 @@ describe("serveStatic", () => {
     expect(get("/assets/big-3c4d.js", dir, "gzip, br").bytes).toBe(first.bytes);
     expect(get("/assets/big-3c4d.js").headers["content-encoding"]).toBeUndefined();
     expect(get("/assets/logo-5e6f.png", dir, "br").headers["content-encoding"]).toBeUndefined();
+  });
+
+  it("serves WebAssembly as such, so the browser can compile it while it streams", () => {
+    expect(get("/assets/decoder.wasm").headers["content-type"]).toBe("application/wasm");
   });
 });
