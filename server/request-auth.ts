@@ -29,26 +29,13 @@ export interface RequestAuthResult {
 const LOOPBACK_SCOPES: readonly Scope[] = ["admin", "client"];
 const SERVICE_SCOPES: readonly Scope[] = ["client"];
 
-/** What a `service`-trust loopback caller may reach: health and identity, the cloud Slack worker's routes (it
- * shares the workspace's network namespace), and the turn-scoped capability routes, whose bearer the handler checks.
- *
- * Open risk: a bot's shell is a loopback caller too, so it can do everything the Slack worker does: post into any
- * bot's thread through the guarded route, including an existing Full-access thread, open new Full-access threads
- * while the operator's shared Full access is on, stop a request and decline a card. Planned fix: a relay token only
- * the Slack worker holds, so these routes stop answering session-less loopback. */
+/** What a `service`-trust loopback caller may reach: health, identity and brand, and the turn-scoped capability routes,
+ * whose bearer the handler checks. Every bot's shell is such a caller, so nothing here may read a thread, start or
+ * steer work, or answer a card. */
 export const SERVICE_ALLOW: ReadonlyArray<{ methods: readonly string[]; path: RegExp }> = [
   { methods: ["GET"], path: /^\/api\/health$/ },
   { methods: ["GET"], path: /^\/api\/auth\/session$/ },
   { methods: ["GET"], path: /^\/api\/brand$/ },
-  { methods: ["GET"], path: /^\/api\/bots$/ },
-  { methods: ["GET"], path: /^\/api\/threads\/[\w-]+\/messages$/ },
-  { methods: ["GET"], path: /^\/api\/attachments\/[\w.-]+$/ },
-  { methods: ["POST"], path: /^\/api\/bots\/[\w-]+\/tasks$/ },
-  { methods: ["POST"], path: /^\/api\/bots\/[\w-]+\/messages\/guarded$/ },
-  { methods: ["GET"], path: /^\/api\/bots\/[\w-]+\/requests\/[\w-]+$/ },
-  { methods: ["POST"], path: /^\/api\/bots\/[\w-]+\/requests\/[\w-]+\/interrupt$/ },
-  { methods: ["DELETE"], path: /^\/api\/bots\/[\w-]+\/queue\/[\w-]+$/ },
-  { methods: ["POST"], path: /^\/api\/threads\/[\w-]+\/respond$/ }, // decline only: see the handler
   { methods: ["GET", "POST", "PUT", "PATCH", "DELETE"], path: /^\/api\/internal\// }, // capability bearer checked in the handler
   { methods: ["POST"], path: /^\/api\/testing\/internal-capability$/ }, // exists only with its private key
 ];

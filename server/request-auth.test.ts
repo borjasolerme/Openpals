@@ -555,12 +555,19 @@ describe("loopback trust: owner on one person's machine, service on a shared wor
   });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-  // Every call the deployed cloud Slack worker makes (openmaus-cloud server/slack-worker.ts, every released version): none may break.
   const SERVICE_CALLS: Array<[string, string]> = [
     ["GET", "/api/health"],
+    ["GET", "/api/auth/session"],
+    ["GET", "/api/brand"],
+    ["POST", "/api/internal/coordinate-bots"],
+    ["GET", "/api/internal/agents"],
+    ["POST", "/api/internal/hook"],
+    ["POST", "/api/testing/internal-capability"],
+  ];
+  // What a relay worker would need, and what a bot's shell must not get: read any thread, start or steer work, answer a card.
+  const THREAD_CALLS: Array<[string, string]> = [
     ["GET", "/api/bots?messages=0"],
     ["GET", "/api/threads/thread-1/messages?limit=0"],
-    ["GET", "/api/threads/thread-1/messages?limit=200&before=m-1"],
     ["GET", "/api/attachments/0b3c9f2e-1a2b-4c5d-8e9f-0a1b2c3d4e5f.png"],
     ["POST", "/api/bots/bot-1/tasks"],
     ["POST", "/api/bots/bot-1/messages/guarded"],
@@ -568,11 +575,6 @@ describe("loopback trust: owner on one person's machine, service on a shared wor
     ["POST", "/api/bots/bot-1/requests/job_0123456789abcdef/interrupt"],
     ["DELETE", "/api/bots/bot-1/queue/queue-1"],
     ["POST", "/api/threads/thread-1/respond"],
-    ["GET", "/api/auth/session"],
-    ["POST", "/api/internal/coordinate-bots"],
-    ["GET", "/api/internal/agents"],
-    ["POST", "/api/internal/hook"],
-    ["POST", "/api/testing/internal-capability"],
   ];
   const ADMIN_CALLS: Array<[string, string]> = [
     ["PUT", "/api/config"], ["PATCH", "/api/config"], ["GET", "/api/config"],
@@ -588,7 +590,7 @@ describe("loopback trust: owner on one person's machine, service on a shared wor
 
   it("keeps the owner exactly as before when no trust is given or trust is owner", () => {
     for (const trust of [undefined, "owner"] as const) {
-      for (const [method, path] of [...SERVICE_CALLS, ...ADMIN_CALLS]) {
+      for (const [method, path] of [...SERVICE_CALLS, ...THREAD_CALLS, ...ADMIN_CALLS]) {
         expect(check(method, path, { trust }).auth, `${method} ${path}`).toEqual({ kind: "loopback", scopes: ["admin", "client"] });
       }
     }
@@ -598,7 +600,7 @@ describe("loopback trust: owner on one person's machine, service on a shared wor
     for (const [method, path] of SERVICE_CALLS) {
       expect(check(method, path, { trust: "service" }).auth, `${method} ${path}`).toEqual({ kind: "loopback", scopes: ["client"], trust: "service" });
     }
-    for (const [method, path] of ADMIN_CALLS) {
+    for (const [method, path] of [...THREAD_CALLS, ...ADMIN_CALLS]) {
       const denied = check(method, path, { trust: "service" });
       expect(denied.auth, `${method} ${path}`).toBeNull();
       expect(denied.status).toBe(403);

@@ -1,7 +1,9 @@
 # Guarded external messages
 
 External interfaces can submit a pinned task message through
-`POST /api/bots/:botId/messages/guarded`. Check the authenticated
+`POST /api/bots/:botId/messages/guarded`. The route is admin-only: it takes an
+admin session, or a session-less loopback caller only under `owner` trust;
+under `service` trust it answers 403 to every caller without a session. Check the authenticated
 `GET /api/health` response for `capabilities.guardedMessages: 1` first. An older
 runtime must not receive a fallback request to the ordinary send route.
 
@@ -14,8 +16,7 @@ the exact expected approval mode, and still has that leaf. Omitted
 It returns the original receipt for an already accepted matching send.
 
 `capabilities.guardedOnBehalfOf: 1` additionally accepts
-`onBehalfOf: { email?, name? }` (at least one): the person a relay such as the
-Slack worker acts for. The turn is booked to them in the usage ledger instead
+`onBehalfOf: { email?, name? }` (at least one): the person a relay acts for. The turn is booked to them in the usage ledger instead
 of to this machine. It changes nothing else: not the transcript's sender, not
 permissions. The route stays admin-only, so a member's session cannot name
 someone else.

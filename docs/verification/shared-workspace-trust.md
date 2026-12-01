@@ -14,14 +14,11 @@ description is in [self-hosting](../self-hosting.md#loopback-trust-owner-or-serv
   `OMB_LOOPBACK_TRUST=owner|service` overrides (anything else means
   `service`); the desktop app always keeps `owner` behind its per-launch
   capability. Under `service` a session-less loopback request may use only
-  `SERVICE_ALLOW` (`server/request-auth.ts`): health, who-am-I, edition,
-  brand, the bot list, thread messages, attachments, new threads, the guarded
-  send, the exact request fence and its stop, withdrawing a queued line,
-  `POST /api/threads/:id/respond` (decline only), and the bots' capability
-  routes under `/api/internal/*`. Everything else answers 403. That is
-  exactly the set the cloud Slack worker calls (checked against the cloud
-  repository's worker source, every released version), so the deployed
-  worker needs no change.
+  `SERVICE_ALLOW` (`server/request-auth.ts`): health, who-am-I, brand, and
+  the bots' capability routes under `/api/internal/*`. Everything else
+  answers 403, so a bot's shell cannot read or post into a thread (the
+  guarded send included), open one, stop a request, withdraw a queued line
+  or answer a card.
 - **The CLI under service trust.** `openmausbot serve` hands the server it
   starts a per-launch secret over the server's stdin; that secret opens
   `/api/auth/pairing` for that CLI alone, so `serve` still prints the first
@@ -34,15 +31,15 @@ description is in [self-hosting](../self-hosting.md#loopback-trust-owner-or-serv
   request (`sender.id`), who the thread was opened for, and for a thread a
   bot opened while working on someone's request, that person — may be
   answered only by them, an admin or the owner. A card that names nobody
-  (owner-sent, routine, webhook, Slack, pre-upgrade) may be answered by any
-  member, as before. A `service` caller may only decline. This applies to
+  (owner-sent, routine, webhook, relayed, pre-upgrade) may be answered by any
+  member, as before. A `service` caller may not answer at all. This applies to
   both respond routes and to "always allow". It adds no card, prompt or
   gate: the provider CLI's own approval is the card. Who a thread was opened
   for lives in `<data>/thread-starters.json` (server-private, never on the
   wire).
-- **Who answered.** Each card a person or service settles records
-  `card.answeredBy` (`{kind:"session", name}`, `{kind:"loopback"}` or
-  `{kind:"worker"}`), and its `user-approved` / `user-denied` decision row
+- **Who answered.** Each card a person settles records
+  `card.answeredBy` (`{kind:"session", name}` or `{kind:"loopback"}`; older
+  cards may carry `{kind:"worker"}`), and its `user-approved` / `user-denied` decision row
   records `actor` (session id, device label, email, and account id when it is
   not a portal grant).
 - **Decision log retention.** Rows go to `<data>/decisions/YYYY-MM.ndjson`. A
@@ -67,8 +64,8 @@ pnpm exec vitest run server/request-auth.test.ts server/decision-log.test.ts \
   src/components/PeopleSection.test.ts src/components/ServerPairingCard.test.ts src/lib/session.test.ts
 ```
 
-- `server/request-auth.test.ts` runs the worker's calls and a list of admin
-  calls through the resolver under each trust level, sessions under
+- `server/request-auth.test.ts` runs the service calls, the thread, task,
+  request, queue and card calls, and a list of admin calls through the resolver under each trust level, sessions under
   `service`, the desktop capability overriding `service`, the serving CLI's
   secret opening the pairing route and nothing else, and the start-up choice.
 - `server/card-answerers.e2e.test.ts` boots a server with one admin and two
@@ -79,9 +76,12 @@ pnpm exec vitest run server/request-auth.test.ts server/decision-log.test.ts \
   `/api/internal/threads` handoff) leads back to that member, a card that
   names nobody is answered by any member, an admin and the owner answer
   anyone's card, and under `OMB_LOOPBACK_TRUST=service` a session-less caller
-  cannot approve (or use the bot-scoped route or always-allow) but can
-  decline, while a Slack-shaped guarded request stays answerable by any
-  member. Each answer's decision row and card name who answered.
+  gets health, who-am-I and brand but 403 on reading a thread, opening a
+  task, a guarded send into a Full-access thread, a request's status and
+  stop, a queued line's removal, and every card answer (approve or decline,
+  either respond route, always-allow, undo); the card stays open and the
+  Full-access thread unchanged. Each answer's decision row and card name who
+  answered.
 - `server/cli-service-trust.e2e.test.ts` runs the real `openmausbot serve`
   with `OMB_LOOPBACK_TRUST=service`: it prints a pairing code and keeps
   running, the pairing route refuses every other local caller, and later
@@ -89,8 +89,6 @@ pnpm exec vitest run server/request-auth.test.ts server/decision-log.test.ts \
 
 ## Not proven here
 
-- The live Slack worker was not run against this build; its calls are pinned
-  from its source and exercised route by route above.
 - "Always allow" by a refused member is covered by code, not by the fake
   engine, whose cards carry no allow key.
 - Not closed: a bot's shell under `service` trust can still use the guarded

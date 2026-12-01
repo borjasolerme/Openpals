@@ -10,7 +10,7 @@ type Line = OwnerTurn["thread"][number];
 export type DesktopLine = Line & {
   kind?: string;
   webhookPost?: boolean;
-  /** An external interface (the Slack worker) relayed it: nobody typed it at this machine or in one of its sessions. */
+  /** An external interface relayed it through the guarded route: nobody typed it at this machine or in one of its sessions. */
   relayed?: boolean;
   automation?: { routineId?: string };
   routineRun?: { routineId?: string };

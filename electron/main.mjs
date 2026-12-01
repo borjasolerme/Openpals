@@ -1069,6 +1069,8 @@ function createWindow() {
     ...windowChromeOptions(process.platform, windowFrameMade = desktopPrefs?.windowFrame() !== false),
     webPreferences: {
       contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
       preload: path.join(__dirname, "preload.cjs"),
       additionalArguments: [`--omb-local-origin=${rendererOrigin()}`, `--omb-app-version=${app.getVersion()}`, ...(linuxSoftwareRendering ? [SOFTWARE_RENDERING_ARG] : [])],
     },

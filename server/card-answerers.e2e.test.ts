@@ -279,40 +279,50 @@ posixOnly("who may answer a card on a shared workspace", () => {
     expect((await api("GET", "/api/bots?messages=0", undefined, BOSS)).body.bots.find((candidate: { id: string }) => candidate.id === bot.id).title).toBe("");
   }, 90_000);
 
-  it("lets a session-less local service decline but never approve under service trust", async () => {
+  it("gives a session-less local service under service trust no thread, task, request, queue or card route", async () => {
     const bot = await makeBot("Serviced");
+    const full = await makeBot("Full access");
+    expect((await api("PATCH", `/api/bots/${full.id}`, { approvalMode: "full" }, BOSS)).status).toBe(200);
     await waitForExit(child, { signal: "SIGTERM" });
     await start({ OMB_LOOPBACK_TRUST: "service" });
-    expect(log).toContain("local requests: service trust (OMB_LOOPBACK_TRUST)");
+    expect(log).toContain("local requests: service trust (OMB_LOOPBACK_TRUST); without a session, loopback may use only health, who-am-I, brand and bot capability routes");
     const requestId = await cardFrom(bot, bot.threadId, ADA);
 
-    const approve = await api("POST", `/api/threads/${bot.threadId}/respond`, { requestId, behavior: "allow" });
-    expect(approve.status).toBe(403);
-    expect(approve.body.error).toMatch(/can only decline/);
-    expect((await api("POST", `/api/bots/${bot.id}/respond`, { requestId, behavior: "allow" })).status).toBe(403);
-    expect((await api("POST", `/api/bots/${bot.id}/always-allow`, { allowKey: "shell:echo" })).status).toBe(403);
-    expect((await api("POST", `/api/threads/${bot.threadId}/undo`, { requestId })).status).toBe(403);
+    expect((await api("GET", "/api/health")).status).toBe(200);
+    expect((await api("GET", "/api/brand")).status).toBe(200);
+    expect(await api("GET", "/api/auth/session")).toMatchObject({ status: 200, body: { kind: "loopback", trust: "service" } });
+
+    const sendsBefore = (await api("GET", `/api/threads/${full.threadId}/messages`, undefined, BOSS)).body;
+    const tasksBefore = (await api("GET", "/api/bots?messages=0", undefined, BOSS)).body.bots.find((b: { id: string; tasks?: unknown[] }) => b.id === full.id).tasks?.length ?? 0;
+    const shellCalls: Array<[string, string, unknown?]> = [
+      ["GET", "/api/bots?messages=0"],
+      ["GET", `/api/threads/${full.threadId}/messages?limit=0`],
+      ["POST", `/api/bots/${full.id}/tasks`, { title: "Shell · 1" }],
+      ["POST", `/api/bots/${full.id}/messages/guarded`, {
+        threadId: full.threadId, text: "run it with Full access", sendId: "shelljob_card_answerers_1",
+        expectedActiveLeafId: sendsBefore.activeLeafId ?? null, expectedApprovalMode: "full",
+      }],
+      ["GET", `/api/bots/${full.id}/requests/shelljob_card_answerers_1?threadId=${full.threadId}`],
+      ["POST", `/api/bots/${bot.id}/requests/job_0123456789abcdef/interrupt`, {}],
+      ["DELETE", `/api/bots/${bot.id}/queue/queue-1`],
+      ["POST", `/api/threads/${bot.threadId}/respond`, { requestId, behavior: "deny" }],
+      ["POST", `/api/threads/${bot.threadId}/respond`, { requestId, behavior: "allow" }],
+      ["POST", `/api/bots/${bot.id}/respond`, { requestId, behavior: "deny" }],
+      ["POST", `/api/bots/${bot.id}/always-allow`, { allowKey: "shell:echo" }],
+      ["POST", `/api/threads/${bot.threadId}/undo`, { requestId }],
+    ];
+    for (const [method, path, body] of shellCalls) {
+      const refused = await api(method, path, body);
+      expect(refused.status, `${method} ${path}`).toBe(403);
+      expect(refused.body.error, `${method} ${path}`).toMatch(/shared server.*sign in/);
+    }
+
     expect((await openCard(bot.threadId))?.card.requestId).toBe(requestId);
+    const sendsAfter = (await api("GET", `/api/threads/${full.threadId}/messages`, undefined, BOSS)).body;
+    expect(sendsAfter.messages.length).toBe(sendsBefore.messages.length);
+    expect((await api("GET", "/api/bots?messages=0", undefined, BOSS)).body.bots.find((b: { id: string; tasks?: unknown[] }) => b.id === full.id).tasks?.length ?? 0).toBe(tasksBefore);
 
-    const decline = await api("POST", `/api/threads/${bot.threadId}/respond`, { requestId, behavior: "deny" });
-    expect(decline.status, JSON.stringify(decline.body)).toBe(200);
-    expect((await decision(requestId, "user-denied"))?.actor).toEqual({ kind: "worker" });
-    expect((await settledCard(bot.threadId, requestId))?.card.answeredBy).toEqual({ kind: "worker" });
-
-    // A Slack-shaped request: the worker opens the thread and sends through
-    // the guarded route, so no person can be named. Any member may approve it
-    // in OpenMausBot, as before; nothing waits on an admin.
-    const task = await api("POST", `/api/bots/${bot.id}/tasks`, { title: "Slack · C1 · 1.0" });
-    expect(task.status, JSON.stringify(task.body)).toBe(201);
-    const threadId = task.body.task.threadId as string;
-    const page = await api("GET", `/api/threads/${threadId}/messages?limit=0`);
-    const guarded = await api("POST", `/api/bots/${bot.id}/messages/guarded`, {
-      threadId, text: "run it", sendId: "slackjob_card_answerers_1", expectedActiveLeafId: page.body.activeLeafId ?? null,
-    });
-    expect(guarded.status, JSON.stringify(guarded.body)).toBe(202);
-    const slackCard = await openCard(threadId);
-    expect(slackCard).not.toBeNull();
-    const approved = await api("POST", `/api/threads/${threadId}/respond`, { requestId: slackCard.card.requestId, behavior: "allow" }, ADA);
-    expect(approved.status, JSON.stringify(approved.body)).toBe(200);
+    const declined = await api("POST", `/api/threads/${bot.threadId}/respond`, { requestId, behavior: "deny" }, ADA);
+    expect(declined.status, JSON.stringify(declined.body)).toBe(200);
   }, 90_000);
 });

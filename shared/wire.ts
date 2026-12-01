@@ -402,7 +402,7 @@ export interface ResolvedSender {
 }
 
 /** Who answered a card: a signed-in person (named as their messages are), the owner on this machine, a session-less
- * local caller on a shared server (`worker`: the Slack worker, or any other process on that machine), or at Full access
+ * local caller on a shared server (`worker`), or at Full access
  * the bot that decides a teammate's question (`bot`: no `answeredText` yet while it decides; "" when it picks itself). */
 export type CardAnswerer = (
   /** `person`: the answering session's opaque person key, so the owner checks
@@ -511,7 +511,7 @@ export interface WireMessage extends SetupCardFields, WaitLineField {
    * at their request through `requestMessageId` instead. */
   callId?: string;
   /** A user line an external interface relayed through the guarded send
-   * route (the Slack worker): nobody typed it in one of this workspace's
+   * route: nobody typed it in one of this workspace's
    * clients. A Live call never reads it back as what the caller typed. */
   relayed?: boolean;
   /** Which person sent this user message, when the workspace has more than

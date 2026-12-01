@@ -10,7 +10,7 @@
   the message was accepted. A message that queues behind someone else's turn,
   or is steered into it, or someone pressing Steer, does not re-book that
   turn; the queued message's own turn is booked to its sender. A guarded relay
-  (the Slack worker) may name the person it acts for with `onBehalfOf`.
+  may name the person it acts for with `onBehalfOf`.
 - Name the asker: the email a person signed in with, else their device label;
   this computer for loopback; the routine; or "bot to bot" for a peer hop.
 - Read a period back grouped by bot, model, person, day or engine, and export
