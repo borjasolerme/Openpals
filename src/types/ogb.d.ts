@@ -227,6 +227,9 @@ const __APP_VERSION__: string;
         state(): Promise<import("../../electron/app-update.mjs").AppUpdateState>;
         check(): Promise<import("../../electron/app-update.mjs").AppUpdateState>;
         install(): Promise<import("../../electron/app-update.mjs").AppUpdateState>;
+        /** The quiet check shortly after launch and every few hours; absent on an older app. */
+        background?(): Promise<import("../../electron/app-update.mjs").AppUpdateBackground>;
+        setBackground?(on: boolean): Promise<import("../../electron/app-update.mjs").AppUpdateBackground>;
         onState(cb: (state: import("../../electron/app-update.mjs").AppUpdateState) => void): () => void;
         /** The app menu's Check for Updates… was chosen. */
         onOpen(cb: () => void): () => void;

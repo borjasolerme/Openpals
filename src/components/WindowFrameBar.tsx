@@ -1,5 +1,6 @@
 import { Settings } from "lucide-react";
 
+import { useAppUpdateAvailable } from "@/lib/app-update-available";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { useStore } from "@/state/store";
@@ -16,9 +17,11 @@ export const FRAME_BAR_BUTTON = "flex size-5.5 shrink-0 items-center justify-cen
 export function WindowFrameBar({ notifications = false }: { notifications?: boolean }) {
   const { capabilities } = useDesktopCapabilities();
   const { dispatch } = useStore();
+  const update = useAppUpdateAvailable();
   if (!windowFramed(capabilities)) return null;
   const mac = capabilities.windowChrome === "mac-inset";
   const { dragProps } = captionChrome(capabilities.windowChrome);
+  const settingsLabel = update ? `${t("sidebar.appSettings")} · ${t("settings.updates.available")}` : t("sidebar.appSettings");
   return (
     <div data-window-frame-bar {...dragProps} className="flex h-7 shrink-0 items-center justify-end bg-frame">
       <div data-frame-bar-end className={cn("flex items-center gap-0.5", mac ? "pr-2" : "pr-35")}>
@@ -26,12 +29,13 @@ export function WindowFrameBar({ notifications = false }: { notifications?: bool
         <button
           type="button"
           data-frame-settings
-          aria-label={t("sidebar.appSettings")}
-          title={t("sidebar.appSettings")}
-          onClick={() => dispatch({ type: "toggleAppSettings", open: true })}
-          className={FRAME_BAR_BUTTON}
+          aria-label={settingsLabel}
+          title={settingsLabel}
+          onClick={() => dispatch({ type: "toggleAppSettings", open: true, ...(update ? { section: "updates" as const } : {}) })}
+          className={cn(FRAME_BAR_BUTTON, "relative")}
         >
           <Settings size={15} strokeWidth={1.75} aria-hidden="true" />
+          {update && <span aria-hidden data-update-dot className="absolute end-0.5 top-0.5 size-1.5 rounded-full bg-danger" />}
         </button>
       </div>
     </div>

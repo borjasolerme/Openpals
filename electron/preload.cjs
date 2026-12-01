@@ -132,6 +132,9 @@ const bridge = {
     state: () => ipcRenderer.invoke("updates:state"),
     check: () => ipcRenderer.invoke("updates:check"),
     install: () => invokeWithPlainError("updates:install"),
+    /** The unattended check's switch: `{ available, on }`. */
+    background: () => ipcRenderer.invoke("updates:background"),
+    setBackground: (on) => ipcRenderer.invoke("updates:set-background", on === true),
     onState: (cb) => {
       const handler = (_event, state) => cb(state);
       ipcRenderer.on("updates:changed", handler);
