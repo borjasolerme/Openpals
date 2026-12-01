@@ -7,7 +7,7 @@ import { z } from "zod";
 import { loginPlace } from "../shared/logins.ts";
 import { addHeldSecretScrubber, redactSecretsInText } from "../shared/redact.ts";
 import { decryptBrowserState, encryptBrowserState } from "./browser-sites.ts";
-import { HeldSecrets, LOGINS_FILE, LOGINS_KEY_FILE, LoginStore, secretForms } from "./login-store.ts";
+import { HeldSecrets, LOGINS_FILE, LOGINS_KEY_FILE, LoginStore, readDataDirLoginsKey, rekeyLogins, secretForms } from "./login-store.ts";
 import { parseTotpKey } from "./totp.ts";
 
 // Obvious fakes only: nothing here is anyone's real login.
@@ -156,6 +156,59 @@ describe("the saved logins store", () => {
     expect(new LoginStore({ dataDir: dir }).onePasswordGrants()).toEqual({ v1: ["pepper"], v2: [] });
     store.setOnePasswordGrant("v1", "all");
     expect(new LoginStore({ dataDir: dir }).onePasswordGrants()).toEqual({ v2: [] });
+  });
+});
+
+describe("a saved-logins key kept outside the data folder", () => {
+  const OUTSIDE = "cd".repeat(32);
+  const login = () => ({ ...at("example.com"), username: "alice", password: PASSWORD, source: "settings" as const, bots: "all" as const });
+
+  it("seals new logins with it and writes no key into the data folder", () => {
+    new LoginStore({ dataDir: dir, key: OUTSIDE }).create(login());
+    expect(readdirSync(dir)).toEqual([LOGINS_FILE]);
+    expect(JSON.parse(decryptBrowserState(readFileSync(join(dir, LOGINS_FILE)), OUTSIDE)).logins[0].password).toBe(PASSWORD);
+    expect(new LoginStore({ dataDir: dir, key: OUTSIDE }).list()).toHaveLength(1);
+  });
+
+  it("still opens logins sealed with the data folder's key, keeps saving with it, and says how to switch", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    new LoginStore({ dataDir: dir }).create(login());
+    const legacy = readDataDirLoginsKey(dir)!;
+    const store = new LoginStore({ dataDir: dir, key: OUTSIDE });
+    expect(store.usableFor("example.com", "b")[0]?.password).toBe(PASSWORD);
+    store.create({ ...login(), username: "bob" });
+    expect(JSON.parse(decryptBrowserState(readFileSync(join(dir, LOGINS_FILE)), legacy)).logins).toHaveLength(2);
+    expect(readDataDirLoginsKey(dir)).toBe(legacy);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0])).toContain("secrets rekey-logins");
+    warn.mockRestore();
+  });
+
+  it("never replaces a file the outside key cannot open", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    new LoginStore({ dataDir: dir, key: "ab".repeat(32) }).create(login());
+    const before = readFileSync(join(dir, LOGINS_FILE));
+    const store = new LoginStore({ dataDir: dir, key: OUTSIDE });
+    expect(store.list()).toEqual([]);
+    expect(() => store.create(login())).toThrow("can't be opened with OPENPALS_LOGINS_KEY");
+    expect(readFileSync(join(dir, LOGINS_FILE)).equals(before)).toBe(true);
+    expect(readdirSync(dir)).toEqual([LOGINS_FILE]);
+    warn.mockRestore();
+  });
+
+  it("re-keys only when asked: a dry run changes nothing, then the logins move to the new key and the old key goes", () => {
+    new LoginStore({ dataDir: dir }).create(login());
+    const before = readFileSync(join(dir, LOGINS_FILE));
+    expect(rekeyLogins(dir, OUTSIDE, { dryRun: true })).toEqual({ logins: "rekeyed", removedDataDirKey: true });
+    expect(readFileSync(join(dir, LOGINS_FILE)).equals(before)).toBe(true);
+    expect(readdirSync(dir).sort()).toEqual([LOGINS_FILE, LOGINS_KEY_FILE].sort());
+
+    expect(rekeyLogins(dir, OUTSIDE)).toEqual({ logins: "rekeyed", removedDataDirKey: true });
+    expect(readdirSync(dir)).toEqual([LOGINS_FILE]);
+    expect(new LoginStore({ dataDir: dir, key: OUTSIDE }).usableFor("example.com", "b")[0]?.password).toBe(PASSWORD);
+    if (process.platform !== "win32") expect(statSync(join(dir, LOGINS_FILE)).mode & 0o777).toBe(0o600);
+    expect(rekeyLogins(dir, OUTSIDE)).toEqual({ logins: "already", removedDataDirKey: false });
+    expect(() => rekeyLogins(dir, "ef".repeat(32))).toThrow("nothing was changed");
   });
 });
 

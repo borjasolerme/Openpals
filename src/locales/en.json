@@ -5394,6 +5394,8 @@
   "keys.row.hide": "Hide key",
   "keys.row.replace": "Replace",
   "keys.row.remove": "Remove",
+  "keys.row.outside": "Set outside the app",
+  "keys.row.outsideNote": "This server reads this key from its environment or secrets file. Change it there and restart the server.",
   "keys.row.getKey": "Get a key",
   "keys.row.endsIn": "{label} is saved and ends in {last4}",
   "keys.row.savedKey": "{label} is saved",

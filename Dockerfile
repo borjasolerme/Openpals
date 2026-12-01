@@ -16,7 +16,9 @@
 #
 # HOME is the /data volume, so engine CLI logins (~/.claude, ~/.codex, ~/.grok,
 # ...) and OpenMausBot's own state (~/.openmausbot) persist across container
-# restarts.
+# restarts. API keys can stay off that volume as Docker secrets: the server
+# reads /run/secrets/openpals_secrets (NAME=value lines) or one file per key
+# (compose.yaml has the example).
 #
 # The bots' browsers leave exited processes for an init to collect, and Chrome
 # needs shared memory (docs/browser-packaging.md, "Process hygiene"). The
