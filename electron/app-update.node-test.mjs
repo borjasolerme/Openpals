@@ -240,3 +240,60 @@ test("an install that fails after download reports install, not a crash, and kee
   assert.equal(version(box.target), "old");
   assert.equal(relaunched.length, 0);
 });
+
+test("the background check is quiet: no Checking… and no error on the row, and it reports how it went", async (t) => {
+  const { instance, states } = updater(t);
+  const found = await instance.backgroundCheck();
+  assert.equal(found.outcome, "checked");
+  assert.equal(found.state.state, "available");
+  assert.deepEqual(states.map((state) => state.state), ["available"]);
+
+  let online = false;
+  const flaky = updater(t, { fetch: { fetch: async (url) => {
+    if (!online) throw new TypeError("fetch failed");
+    return fakeFetch().fetch(url);
+  }, requests: [] } });
+  const failed = await flaky.instance.backgroundCheck();
+  assert.equal(failed.outcome, "failed");
+  assert.deepEqual(flaky.states, [], "the row keeps what it showed");
+  assert.equal(flaky.instance.state().state, "idle");
+  online = true;
+  assert.equal((await flaky.instance.backgroundCheck()).state.state, "available");
+});
+
+test("the background check stays offline in a development run and waits out a check or install under way", async (t) => {
+  const dev = updater(t, { options: { build: { commit: "", builtAt: "" } } });
+  assert.equal((await dev.instance.backgroundCheck()).outcome, "skipped");
+  assert.deepEqual(dev.requests, []);
+
+  const { instance, requests } = updater(t);
+  const manual = instance.check();
+  assert.equal((await instance.backgroundCheck()).outcome, "skipped");
+  await manual;
+  const installing = instance.install();
+  assert.equal((await instance.backgroundCheck()).outcome, "skipped");
+  await installing;
+  assert.equal(requests.filter((url) => url === LATEST_RELEASE_API).length, 1);
+});
+
+test("an update a background check found still installs only after the signature and team check", async (t) => {
+  const refused = updater(t, { exec: fakeExecFile({ verifies: false }) });
+  assert.equal((await refused.instance.backgroundCheck()).state.state, "available");
+  assert.equal(refused.relaunched.length, 0, "finding an update never installs it");
+  const result = await refused.instance.install();
+  assert.equal(result.error, "verify");
+  assert.equal(version(refused.box.target), "old");
+  assert.equal(refused.relaunched.length, 0);
+
+  const otherTeam = updater(t, { exec: fakeExecFile({ teams: { running: "4FC2CMN88J", download: "EVILTEAM00" } }) });
+  await otherTeam.instance.backgroundCheck();
+  assert.equal((await otherTeam.instance.install()).error, "verify");
+  assert.equal(version(otherTeam.box.target), "old");
+
+  const good = updater(t);
+  await good.instance.backgroundCheck();
+  await good.instance.install();
+  assert.deepEqual(good.calls.map(([file, first]) => `${path.basename(file)} ${first}`),
+    ["ditto -x", "codesign -dv", "codesign --verify", "codesign -dv"]);
+  assert.equal(version(good.box.target), "new");
+});

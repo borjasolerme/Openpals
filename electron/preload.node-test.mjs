@@ -113,7 +113,11 @@ test("the updates bridge asks main over its own channels with no arguments, and 
   await exposed.api.updates.state("/tmp/anything");
   await exposed.api.updates.check("https://evil.example");
   await exposed.api.updates.install("/Applications/Other.app");
-  assert.deepEqual(invocations.slice(before), [["updates:state"], ["updates:check"], ["updates:install"]]);
+  await exposed.api.updates.background("https://evil.example");
+  await exposed.api.updates.setBackground("yes");
+  await exposed.api.updates.setBackground(true);
+  assert.deepEqual(invocations.slice(before), [["updates:state"], ["updates:check"], ["updates:install"], ["updates:background"],
+    ["updates:set-background", false], ["updates:set-background", true]]);
   const states = [];
   let opened = 0;
   const offState = exposed.api.updates.onState((state) => states.push(state));

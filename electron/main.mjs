@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Tray, clipboard, desktopCapturer, dialog, globalShortcut, ipcMain, Menu, nativeImage, powerMonitor, powerSaveBlocker, safeStorage, screen, session, shell, systemPreferences, utilityProcess, nativeTheme } from "electron";
+import { app, BrowserWindow, Tray, clipboard, desktopCapturer, dialog, globalShortcut, ipcMain, Menu, nativeImage, Notification, powerMonitor, powerSaveBlocker, safeStorage, screen, session, shell, systemPreferences, utilityProcess, nativeTheme } from "electron";
 import { offerMoveToApplications } from "./move-to-applications.mjs";
 import { createLentBrowser } from "./lent-browser.mjs";
 import { createRequire } from "node:module";
@@ -61,6 +61,8 @@ import environmentsModule from "./environments.cjs";
 import localOriginModule from "./local-origin.cjs";
 import { buildApplicationMenu } from "./menu.mjs";
 import { BUILD_INFO_FILE, createAppUpdater, installAppUpdateIpc, readBuildInfo } from "./app-update.mjs";
+import { createUpdateSchedule, installUpdateScheduleIpc, showUpdateNotice } from "./update-schedule.mjs";
+import { updateNoticeWords } from "./update-words.mjs";
 import { acquireDataDirLease } from "./data-dir-lease.mjs";
 import { createDesktopPrefs, DESKTOP_PORTS, jsonFile, registerDesktopPrefs } from "./desktop-prefs.mjs";
 import { createOpenAtLogin, installOpenAtLogin } from "./open-at-login.mjs";
@@ -817,6 +819,21 @@ const appUpdater = createAppUpdater({
   log: slog,
 });
 installAppUpdateIpc({ ipcMain, guard: localOnly, installGuard: requireMainWindowSender, updater: appUpdater });
+
+const updateSchedule = createUpdateSchedule({
+  available: process.platform === "darwin" && Boolean(appUpdater.state().current.commit),
+  updater: appUpdater,
+  ...jsonFile(path.join(app.getPath("userData"), "update-checks.json")),
+  notify: () => showUpdateNotice({ Notification, ...updateNoticeWords(desktopPrefs?.language() || app.getLocale(), app.getName()), open: openUpdateRow }),
+  log: slog,
+});
+installUpdateScheduleIpc({ ipcMain, guard: localOnly, schedule: updateSchedule });
+
+function openUpdateRow() {
+  showHome(); mainWindow?.show();
+  if (!activeServer(placeState)) mainWindow?.webContents.send("updates:open");
+  else void shell.openExternal(appUpdater.state().downloadPage);
+}
 
 /** The menu's Check for Updates…: this computer's Settings at the update row, already checking. A server's page has no
  * such row, so there the answer is a dialog. */
@@ -1825,6 +1842,8 @@ app.whenReady().then(async () => {
   showHome();
   refreshApplicationMenu();
   openWindowForLink = showHome;
+  updateSchedule.start();
+  powerMonitor.on("resume", () => updateSchedule.poke());
   app.on("activate", () => {
     if (desktopTray?.show()) return;
     if (appWindows().length === 0) openWindowForLink();

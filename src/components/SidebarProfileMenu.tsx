@@ -20,6 +20,7 @@ import { SidebarPopoverMenu, type SidebarMenuItem } from "./SidebarPopoverMenu";
 import { ShortcutHint } from "./ShortcutHint";
 import { useSidebarPhoneStatus } from "./SidebarPhoneButton";
 import { api, useStore } from "@/state/store";
+import { useAppUpdateAvailable } from "@/lib/app-update-available";
 import { cn } from "@/lib/cn";
 import { activeLocale, t } from "@/lib/i18n";
 import { FEEDBACK_URL, HELP_CENTER_URL, openExternalLink } from "@/lib/app-links";
@@ -152,6 +153,7 @@ export function profileMenuItems({
   phone,
   usageSummary = null,
   simple,
+  updateAvailable = false,
   onUsage,
   onSettings,
   onShortcuts,
@@ -161,6 +163,8 @@ export function profileMenuItems({
 }: {
   phone: SidebarMenuItem[];
   usageSummary?: UsageSummary | null;
+  /** This app found a newer release of itself: Settings says so with a dot. */
+  updateAvailable?: boolean;
   simple?: { tools: SidebarMenuItem[] };
   onUsage: () => void;
   onSettings: () => void;
@@ -191,7 +195,10 @@ export function profileMenuItems({
     onSelect: onUsage,
   };
   const support: SidebarMenuItem = { key: "support", label: t("sidebar.menu.support"), icon: <LifeBuoy size={18} />, submenu: help, onSelect: () => {} };
-  const settings: SidebarMenuItem = { key: "settings", label: t("sidebar.menu.settings"), icon: <SettingsIcon size={18} />, onSelect: onSettings };
+  const settings: SidebarMenuItem = {
+    key: "settings", label: t("sidebar.menu.settings"), icon: <SettingsIcon size={18} />, onSelect: onSettings,
+    ...(updateAvailable ? { subtitle: t("settings.updates.available"), attention: true } : {}),
+  };
   const main = [usageItem, ...phone, support, settings];
   if (!simple) return main;
   const groups = [main, simple.tools].filter((group) => group.length > 0);
@@ -221,6 +228,7 @@ export function SidebarProfileMenu({ iconOnly = false, rail = false, circle = fa
   const [menuOpen, setMenuOpen] = useState(false);
   const engineUsage = usePlanUsageSummary(simple && menuOpen);
   const phone = useSidebarPhoneStatus();
+  const updateAvailable = useAppUpdateAvailable();
   const connectPhone = useConnectPhoneEntry();
   const [aboutOpen, setAboutOpen] = useState(false);
   const [session, setSession] = useState<SessionState | null>(null);
@@ -248,7 +256,8 @@ export function SidebarProfileMenu({ iconOnly = false, rail = false, circle = fa
       }),
     } } : {}),
     onUsage: () => dispatch({ type: "toggleAppSettings", open: true, section: "usage" }),
-    onSettings: () => dispatch({ type: "toggleAppSettings" }),
+    updateAvailable,
+    onSettings: () => dispatch(updateAvailable ? { type: "toggleAppSettings", open: true, section: "updates" } : { type: "toggleAppSettings" }),
     onShortcuts: () => {
       triggerRef.current?.closest("button")?.focus();
       dispatch({ type: "toggleShortcuts", open: true });

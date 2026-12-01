@@ -37,7 +37,8 @@ pnpm test:unit     # the unit project only: every test file not named *.e2e.test
 pnpm test:e2e      # the e2e project only: every *.e2e.test.ts file, one at a time (OMB_E2E_WORKERS=n for more)
 pnpm check:electron # syntax-check the plain JS Electron entrypoints
 
-pnpm package:mac   # DMG + ZIP; requires Swift/Xcode tools
+pnpm package:mac   # DMG + ZIP; requires Swift/Xcode tools; notarized only with Apple credentials set
+pnpm release:mac   # the same, but refuses to finish unless notarized (docs/releasing-mac.md)
 pnpm package:linux # Ubuntu x64 .deb + AppImage; no Swift required
 ```
 

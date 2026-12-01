@@ -23,6 +23,7 @@ const FULL_SHA = /^[0-9a-f]{40}$/;
 const SHA = /^[0-9a-f]{7,40}$/;
 
 const NO_BUILD = Object.freeze({ commit: "", builtAt: "" });
+const UNDER_WAY = new Set(["checking", "downloading", "verifying", "installing"]);
 
 /** The commit and build time a package carries; empty in a development run. */
 export function readBuildInfo(file, read = (name) => readFileSync(name, "utf8")) {
@@ -195,6 +196,10 @@ export function createAppUpdater({
     return parsed;
   }
 
+  const verdict = () => (updateAvailable(build, release)
+    ? { state: "available", canInstall: Boolean(bundle && release.assetUrl) }
+    : { state: "current" });
+
   async function check() {
     if (busy) return busy;
     set({ state: "checking" });
@@ -202,8 +207,7 @@ export function createAppUpdater({
       try {
         release = await latestRelease();
         if (!build.commit) return set({ state: "error", error: "unpackaged" });
-        if (!updateAvailable(build, release)) return set({ state: "current" });
-        return set({ state: "available", canInstall: Boolean(bundle && release.assetUrl) });
+        return set(verdict());
       } catch (error) {
         log(`update check failed: ${error.message}`);
         return set({ state: "error", error: "check" });
@@ -212,6 +216,29 @@ export function createAppUpdater({
       }
     })();
     return busy;
+  }
+
+  /**
+   * The unattended check: shows nothing while it asks and leaves the row as it was when GitHub cannot be reached.
+   * `skipped` while another check or an install is under way, or in a development run.
+   */
+  async function backgroundCheck() {
+    if (busy || !build.commit || UNDER_WAY.has(snapshot.state)) return { outcome: "skipped", state: snapshot };
+    let failure = null;
+    busy = (async () => {
+      try {
+        release = await latestRelease();
+        return set(verdict());
+      } catch (error) {
+        failure = error;
+        log(`background update check failed: ${error.message}`);
+        return snapshot;
+      } finally {
+        busy = null;
+      }
+    })();
+    const state = await busy;
+    return failure ? { outcome: "failed", state } : { outcome: "checked", state };
   }
 
   async function install() {
@@ -255,7 +282,7 @@ export function createAppUpdater({
     return busy;
   }
 
-  return { state: () => snapshot, check, install };
+  return { state: () => snapshot, check, backgroundCheck, install };
 }
 
 /** IPC for this computer's own page (`guard`); install only from the main window (`installGuard`). */
