@@ -74,7 +74,9 @@ Bots have tools:
    - A loopback request without a session may use only the routes in
      `SERVICE_ALLOW`.
    - It must not reach admin routes, settings, keys, people, sessions or
-     pairing, and it must not approve or answer a card.
+     pairing, must not read or post into a thread, open a thread, stop a
+     request or withdraw a queued line, and must not answer a card, not even
+     to decline it.
 5. **Phone and tunnel pairing.**
    - The companion sidecar (`companion/src/`) is the only thing a phone talks
      to. Pairing uses a QR credential or a six-digit fallback; both are
@@ -164,10 +166,6 @@ These are deliberate product decisions. Do not report them.
     (`docs/self-hosting.md`).
   - On the desktop, anonymous non-browser loopback reads are allowed;
     mutations need the desktop capability.
-  - Under `service` trust, a bot's shell keeps the Slack worker's guarded
-    routes. It can therefore post into an existing Full-access thread, or open
-    one while shared Full access is on. The planned fix is a worker-only relay
-    token.
   - On a shared workspace, files that the server's OS user owns
     (`config.json`, the engine environment) are readable from a bot's shell.
   - The companion's direct LAN path and pairing over plain HTTP are

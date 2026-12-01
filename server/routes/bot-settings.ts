@@ -40,7 +40,7 @@ export interface BotSettingsRouteDeps {
   readCursor(threadId: string): { lastReadMessageId?: string };
   canManageCommandAllowlist(auth: RequestAuth): boolean;
   commandAllowlistResponse(bot: BotRecord): CommandAllowlistResponse;
-  cardAnswerRefusal(auth: RequestAuth, threadId: string, requestId: string, behavior: string): string | null;
+  cardAnswerRefusal(auth: RequestAuth, threadId: string, requestId: string): string | null;
 }
 
 export function createBotSettingsRoutes(deps: BotSettingsRouteDeps): RouteHandler {
@@ -193,7 +193,7 @@ export function createBotSettingsRoutes(deps: BotSettingsRouteDeps): RouteHandle
         return json(res, 409, { error: "that grant is not on a pending approval for this bot" });
       }
       // A standing grant is an approval: only those who may approve the card may remember it.
-      const refusal = cardAnswerRefusal(auth, bot.threadId, pending.card!.requestId!, "allow");
+      const refusal = cardAnswerRefusal(auth, bot.threadId, pending.card!.requestId!);
       if (refusal) return json(res, 403, { error: refusal });
       const live = directTurnBots.get(bot.threadId);
       const botAllow = withAlwaysAllowKey(store.bot(bot.id)!.alwaysAllow, allowKey);

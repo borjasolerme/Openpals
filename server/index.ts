@@ -749,11 +749,9 @@ function parentThreadModel(botId: string, parentThreadId: string): { modelSelect
 }
 
 /** Decides only whose answer to an existing card counts; it adds no card, gate or prompt. */
-function cardAnswerRefusal(auth: RequestAuth, threadId: string, requestId: string, behavior: string): string | null {
+function cardAnswerRefusal(auth: RequestAuth, threadId: string, requestId: string): string | null {
   if (auth.kind === "loopback") {
-    return auth.trust === "service" && behavior !== "deny"
-      ? "A local service can only decline this request. Approve or answer it in Openpals while signed in."
-      : null;
+    return auth.trust === "service" ? "A local service cannot answer this request. Answer it in Openpals while signed in." : null;
   }
   if (!auth.scopes.includes("admin") && store.messagesFor(threadId).some(message =>
     message.card?.requestId === requestId && message.card.teamMemoryRequest)) {
@@ -4319,7 +4317,7 @@ async function respondToCard(input: {
   if (auth.kind === "session" && !sessions.isLive(auth.session.id)) {
     return { ok: false, status: 401, error: "The session that started this call has ended." };
   }
-  const refusal = cardAnswerRefusal(auth, input.threadId, requestId, behavior) ?? cardAnswerRefusal(auth, threadId, requestId, behavior);
+  const refusal = cardAnswerRefusal(auth, input.threadId, requestId) ?? cardAnswerRefusal(auth, threadId, requestId);
   if (refusal) return { ok: false, status: 403, error: refusal };
   const bot = store.botByThread(threadId);
   if (!bot) return { ok: false, status: 404, error: "The chat is gone." };
@@ -10866,7 +10864,7 @@ ROUTES.push(createBotSkillsRoutes({ store, cfg, listBotSkills, readBotSkillFile,
 ROUTES.push(createHighLevelRoutes({ service: highlevel }));
 ROUTES.push(phones.routes);
 ROUTES.push(createSkillShareRoutes({ enabled: () => skillsHost.mode() !== "off", botExists: (id) => Boolean(store.bot(id)),
-  cardRefusal: (auth, threadId, requestId) => cardAnswerRefusal(auth, threadId, requestId, "allow"), shareFromReceipt: skillsHost.shareFromReceipt, shareFromBot: skillsHost.shareFromBot }));
+  cardRefusal: cardAnswerRefusal, shareFromReceipt: skillsHost.shareFromReceipt, shareFromBot: skillsHost.shareFromBot }));
 ROUTES.push(createTeamMemoryRoutes({ teamMemory }));
 ROUTES.push(createBotMemoryRoutes({
   bot: (id) => store.bot(id),
@@ -11004,7 +11002,7 @@ ROUTES.push(createThreadModelRoutes({
   reply: (botId) => publicBot(store.bot(botId)!),
 }));
 ROUTES.push(createUndoRoutes({
-  refusal: (auth, threadId, requestId) => cardAnswerRefusal(auth, threadId, requestId, "allow"),
+  refusal: cardAnswerRefusal,
   undo: (auth, res, threadId, requestId) => withDecisionActor(decisionActorFor(auth), () => undoAppliedChange(res, threadId, requestId)),
 }));
 ROUTES.push(createAntigravityLeftoverRoutes({
@@ -13866,7 +13864,7 @@ upgrades.attach(server, handleRequest);
 calendarCalls.start();
 
 console.log(LOOPBACK.trust === "service"
-  ? `local requests: service trust (${LOOPBACK.reason}); without a session, loopback may use only health, the Slack worker's guarded routes and bot capability routes`
+  ? `local requests: service trust (${LOOPBACK.reason}); without a session, loopback may use only health, who-am-I, brand and bot capability routes`
   : `local requests: owner trust (${LOOPBACK.reason})`);
 if (LOOPBACK.warning) console.warn(`local requests: ${LOOPBACK.warning}`);
 // Every room's floor once, before any request: a room already mixed at start keeps its narrowest audience.
