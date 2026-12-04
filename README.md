@@ -18,9 +18,9 @@
 > silicon), or build it from source for Linux. Some translations are still incomplete. Everything below that is marked
 > as working runs today.
 
-<img src="docs/assets/screenshots/chat.png" alt="Openpals in light mode: a sidebar of seven bots, each a coloured space mascot (a sun, a ringed planet, a comet, a rocket, a saucer, a moon and a nebula), and the Chief of Staff's chat, where it answers &quot;What do I need to know before my 10:00?&quot; with a morning brief: today's meetings, two things that need you, and what it already handled" width="100%">
+<img src="docs/assets/screenshots/chat.png" alt="Openpals in light mode: a sidebar of seven bots, each a coloured space mascot (a blue star, a blue ringed planet, a red comet, a blue rocket, a green saucer, a teal moon and a pink nebula), and the blue Chief of Staff's chat, where your question &quot;What do I need to know before my 10:00?&quot; sits in a blue bubble and the answer is a morning brief: today's meetings, two things that need you, and what it already handled" width="100%">
 
-<p align="center"><sub><em>Each bot has its own chat and its own little mascot. The Chief of Staff answers with the morning brief.</em></sub></p>
+<p align="center"><sub><em>Each bot has its own chat, its own little mascot and its own colour, which your messages in its chat take on. The Chief of Staff answers with the morning brief.</em></sub></p>
 
 ---
 
@@ -89,10 +89,13 @@ bots that should use the same logged-in browser.
 
 ## A look inside
 
+The whole app shares one design: the same pill buttons, chips and soft greys in every skin, in light and dark, and
+with the system's Increase contrast setting on.
+
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/assets/screenshots/bots.png" alt="The Researcher's chat: it answers a request for offsite venues near Lisbon with a table of three venues and a link to offsite-venues.xlsx" width="100%">
+      <img src="docs/assets/screenshots/bots.png" alt="The Researcher's chat: your request for offsite venues near Lisbon in a blue bubble, and its answer with a table of three venues and a link to offsite-venues.xlsx" width="100%">
       <br>
       <sub><b>A flat list of bots.</b> Each bot keeps one chat, and replies can carry tables, files and code.</sub>
     </td>
@@ -109,7 +112,7 @@ bots that should use the same logged-in browser.
       <sub><b>Automations in plain words.</b> A schedule, a webhook, or an event in a connected app, each with a bot that runs it.</sub>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/assets/screenshots/model-picker.png" alt="The model menu open in the Developer's chat, with Claude models and thinking levels from Low to Max" width="100%">
+      <img src="docs/assets/screenshots/model-picker.png" alt="The model menu open in the Developer's chat, with the bot's model checked, more Claude models, thinking levels from Low to Max, and Manage AI accounts" width="100%">
       <br>
       <sub><b>Any model you already pay for.</b> Each bot picks its own engine, model and thinking level.</sub>
     </td>
@@ -121,14 +124,14 @@ bots that should use the same logged-in browser.
       <sub><b>Pick where your bots live.</b> This computer, or a server the app sets up for you with a Boat key or SSH.</sub>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/assets/screenshots/phone.png" alt="Two phone screens in dark mode: the bot list with the Chief of Staff on top and six bots below, and the Chief of Staff's chat with the morning brief across the full width" width="100%">
+      <img src="docs/assets/screenshots/phone.png" alt="Two phone screens in dark mode: the bot list with the Chief of Staff, a blue star, on top and six bots below, and the Chief of Staff's chat with your question in a blue bubble and the morning brief across the full width" width="100%">
       <br>
       <sub><b>On your phone too.</b> The same bots in a browser or the paired phone app, in light or dark.</sub>
     </td>
   </tr>
 </table>
 
-<img src="docs/assets/screenshots/connect-apps.png" alt="The Apps window: a search box, MCP servers, categories, and Google Calendar, Google Sheets, Google Docs, Notion, GitHub, Linear, Sentry, Jira, Slack, Gmail and Discord, each with Connect" width="100%">
+<img src="docs/assets/screenshots/connect-apps.png" alt="The Apps window: a search box, an MCP servers button, category chips with All chosen, and Google Calendar, Google Sheets, Google Docs, Notion, GitHub, Linear, Sentry, Jira, Slack and Gmail, each with Connect" width="100%">
 
 <p align="center"><sub><b>Connect an app once,</b> then choose which bots may use it. Your own MCP servers sit next to the catalog.</sub></p>
 
