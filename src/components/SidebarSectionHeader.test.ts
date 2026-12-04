@@ -82,13 +82,15 @@ describe("SidebarSectionHeader as a Simple-mode line", () => {
     expect(html).not.toContain("bg-hairline");
     expect(html).not.toContain("lucide-grip-vertical");
     expect(html).not.toContain("lucide-trash");
-    expect(html).toMatch(/lucide-chevron-down absolute text-ink-secondary opacity-0 transition-opacity group-hover\/section:opacity-100 group-focus-within\/section:opacity-100 touch:opacity-100/);
+    expect(html).toMatch(/lucide-chevron-down text-ink-secondary opacity-0 transition-opacity motion-reduce:transition-none group-hover\/section:opacity-100 group-focus-within\/section:opacity-100 touch:opacity-100/);
   });
 
-  it("shows how many rows the section holds at rest, crossfading to the chevron on hover or focus", () => {
-    const html = renderToStaticMarkup(line({ count: 3 }));
-    expect(html).toMatch(/class="h-7.5|group\/section flex h-7.5 items-center gap-1\.5 rounded-md px-2 pb-1\.5 pt-2 hover:bg-raised\/50/);
-    expect(html).toMatch(/<span class="text-sm tabular-nums text-ink-secondary transition-opacity group-hover\/section:opacity-0 group-focus-within\/section:opacity-0 touch:opacity-0">3<\/span>/);
+  it("shows no row count; the chevron keeps its own slot, revealed on hover, focus or touch", () => {
+    const html = renderToStaticMarkup(line());
+    expect(html).toMatch(/group\/section flex h-7.5 items-center gap-1\.5 rounded-md px-2 pb-1\.5 pt-2 hover:bg-raised\/50/);
+    expect(html).not.toContain("tabular-nums");
+    expect(html).toContain('<span aria-hidden="true" class="flex size-4 shrink-0 items-center justify-center">');
+    expect(html).toMatch(/<button[^>]*title="[^"]*Work[^"]*"/);
   });
 
   it("is dragged by the line itself, and only when it can be reordered", () => {

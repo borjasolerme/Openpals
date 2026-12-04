@@ -106,12 +106,13 @@ afterEach(() => {
 });
 
 describe("Simple-mode sidebar layout", () => {
-  it("lists every bot in one flat list with no heading, then group chats under a quiet heading with a count", () => {
+  it("lists every bot in one flat list with no heading, then group chats under a quiet heading with no count", () => {
     const { tree } = render();
     expect(sectionOrder(tree)).toEqual([BOTS_SECTION_ID, CHANNELS_SECTION_ID]);
     expect(listedBots(tree)).toEqual(["atlas", "bea", "dodo"]);
     const lines = headers(tree);
-    expect(lines.map((header) => [header.props.name, header.props.line, header.props.count])).toEqual([["Group chats", true, 1]]);
+    expect(lines.map((header) => [header.props.name, header.props.line])).toEqual([["Group chats", true]]);
+    expect(lines.every((header) => !("count" in header.props))).toBe(true);
   });
 
   it("shows the Chief as an ordinary row and the pinned bots under Pinned, with no big tiles", () => {

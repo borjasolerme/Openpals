@@ -20,7 +20,6 @@ export function SidebarSectionHeader({
   onDragEnd,
   onMove,
   line = false,
-  count,
 }: {
   name: string;
   collapsed: boolean;
@@ -33,8 +32,6 @@ export function SidebarSectionHeader({
   onDragEnd?: () => void;
   onMove?: (direction: -1 | 1) => void;
   line?: boolean;
-  /** How many rows the section holds, shown at rest where the chevron shows on hover (Simple). */
-  count?: number;
 }) {
   const reorderable = canReorder;
   const Chevron = collapsed ? ChevronRight : ChevronDown;
@@ -59,9 +56,8 @@ export function SidebarSectionHeader({
 
   if (line) {
     const tail = (
-      <span aria-hidden="true" className="relative flex size-4 shrink-0 items-center justify-center">
-        {count !== undefined && <span className={cn("text-sm tabular-nums text-ink-secondary transition-opacity", onToggle && "group-hover/section:opacity-0 group-focus-within/section:opacity-0 touch:opacity-0")}>{count}</span>}
-        {onToggle && <Chevron size={14} className="absolute text-ink-secondary opacity-0 transition-opacity group-hover/section:opacity-100 group-focus-within/section:opacity-100 touch:opacity-100" />}
+      <span aria-hidden="true" className="flex size-4 shrink-0 items-center justify-center">
+        {onToggle && <Chevron size={14} className="text-ink-secondary opacity-0 transition-opacity motion-reduce:transition-none group-hover/section:opacity-100 group-focus-within/section:opacity-100 touch:opacity-100" />}
       </span>
     );
     return (
