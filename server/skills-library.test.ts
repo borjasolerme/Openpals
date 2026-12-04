@@ -184,6 +184,27 @@ describe("skills library store", () => {
     }
   });
 
+  it("downloads an assigned library skill as its whole folder, and nothing for a bot it is not assigned to", async () => {
+    const { createSkillsLibraryHost } = await import("./host/skills-library.ts");
+    const name = `folder-${Math.random().toString(36).slice(2, 10)}`;
+    library.installLibrarySkill({
+      name, instructions: SKILL(name), source: "lib", reviewState: "approved",
+      files: [{ path: "references/style.md", content: "# Style\n" }, { path: "scripts/check.sh", content: "echo ok\n", executable: true }],
+    });
+    const host = createSkillsLibraryHost({
+      store: { bot: () => undefined, messagesFor: () => [], taskByThread: () => undefined } as unknown as import("./store.ts").Store,
+      cfg: { features: { skillsLibrary: true } } as AppConfig,
+      appendSkillRequestCard: () => ({ requestId: "", summary: "" }),
+    });
+    const assigned = { id: bot, threadId: "main", assignedSkills: [name] } as import("./store.ts").BotRecord;
+    expect(host.readBotSkillFolder(assigned, name)?.map(({ path, executable }) => ({ path, executable }))).toEqual([
+      { path: "SKILL.md", executable: false },
+      { path: "references/style.md", executable: false },
+      { path: "scripts/check.sh", executable: true },
+    ]);
+    expect(host.readBotSkillFolder({ ...assigned, assignedSkills: [] }, name)).toBeNull();
+  });
+
   it("defaults the feature flag off and switches on only via features.skillsLibrary", () => {
     expect(library.skillsLibraryEnabled({} as AppConfig)).toBe(false);
     expect(library.skillsLibraryEnabled({ features: {} } as AppConfig)).toBe(false);
