@@ -4,24 +4,25 @@ import {
   DEFAULT_MASCOT_BODY,
   MASCOT_BODIES,
   MASCOT_BODY_IDS,
-  botMascotBody,
   mascotBodySchema,
 } from "../../shared/mascot-bodies.ts";
 
 describe("the generated catalog", () => {
-  it("carries all ten bodies", () => {
-    expect(MASCOT_BODY_IDS).toHaveLength(10);
+  it("carries the ten space forms", () => {
+    expect(MASCOT_BODY_IDS).toEqual(["planet", "ringed", "moon", "star", "comet", "sun", "asteroid", "saucer", "rocket", "nebula"]);
     for (const id of MASCOT_BODY_IDS) expect(MASCOT_BODIES[id].id).toBe(id);
   });
 
-  it("defaults to the cursor", () => {
-    expect(DEFAULT_MASCOT_BODY).toBe("cursor");
+  it("defaults to the planet", () => {
+    expect(DEFAULT_MASCOT_BODY).toBe("planet");
   });
 
-  it("gives every body the markup the renderer expects", () => {
+  it("fills every body with the bot's gradient, tinted only lighter or darker, and no hue of its own", () => {
     for (const id of MASCOT_BODY_IDS) {
       const entry = MASCOT_BODIES[id];
-      expect(entry.body, id).toContain('fill="{{GRADIENT}}"');
+      expect(entry.body, id).toMatch(
+        /^(<path fill="\{\{GRADIENT\}\}" d="M[^"]+"\/>(<path fill="#(fff|000)" fill-opacity="\.\d+" d="M[^"]+"\/>)?)+$/
+      );
       expect(entry.clip, id).not.toContain("fill=");
       expect(entry.fit, id).toMatch(/^translate\(/);
       expect(entry.name.length, id).toBeGreaterThan(0);
@@ -42,22 +43,9 @@ describe("the generated catalog", () => {
     const scales = new Set(MASCOT_BODY_IDS.map(id => MASCOT_BODIES[id].anchor.scale));
     expect([...scales]).toHaveLength(1);
   });
-});
-
-describe("botMascotBody", () => {
-  it("accepts a known id", () => {
-    expect(botMascotBody("blob")).toBe("blob");
-  });
-
-  it("falls back to the cursor for anything else", () => {
-    expect(botMascotBody("hexagram")).toBe("cursor");
-    expect(botMascotBody(undefined)).toBe("cursor");
-    expect(botMascotBody(null)).toBe("cursor");
-    expect(botMascotBody(42)).toBe("cursor");
-  });
 
   it("exposes a schema that rejects an unknown id", () => {
-    expect(mascotBodySchema.safeParse("star").success).toBe(true);
-    expect(mascotBodySchema.safeParse("nope").success).toBe(false);
+    expect(mascotBodySchema.safeParse("comet").success).toBe(true);
+    expect(mascotBodySchema.safeParse("cursor").success).toBe(false);
   });
 });

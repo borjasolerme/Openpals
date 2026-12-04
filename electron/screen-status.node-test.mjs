@@ -93,3 +93,22 @@ test("a failed start keeps the reason Windows gave, not only the kind of failure
   assert.equal(driverFailure(Object.assign(new Error("EmbeddedDriverError.StartupTimeout"), { tag: "StartupTimeout", inner: { timeoutMs: 10_000n } })), "StartupTimeout: timeoutMs 10000");
   assert.equal(driverFailure(new Error("plain")), "plain");
 });
+
+test("the Mac's menu-bar item wears the template glyph, and other systems the app icon", () => {
+  const images = [];
+  const nativeImage = {
+    createFromPath: (from) => {
+      const image = { from, template: false, size: null, setTemplateImage(on) { this.template = on; }, resize(size) { this.size = size; return this; } };
+      images.push(image);
+      return image;
+    },
+  };
+  class Tray { constructor(image) { this.image = image; } on() {} setToolTip() {} setTitle() {} setContextMenu() {} isDestroyed() { return false; } destroy() {} }
+  const online = { on: true, server: "Boat server", paused: false, state: "online", busy: null, screen: { ready: true, reason: null } };
+  const make = (menuBarIconPath) => createLendingIndicator({ Tray, Menu: { buildFromTemplate: items => items }, nativeImage, iconPath: "/app-icon.png", menuBarIconPath,
+    onPause: () => {}, onResume: () => {}, onStop: () => {}, onActivity: () => {}, onTerminal: () => {}, device: "Mac" });
+  make("/trayTemplate.png").update(online);
+  assert.deepEqual(images.at(-1), { ...images.at(-1), from: "/trayTemplate.png", template: true, size: null });
+  make(null).update(online);
+  assert.deepEqual(images.at(-1), { ...images.at(-1), from: "/app-icon.png", template: false, size: { width: 18, height: 18 } });
+});

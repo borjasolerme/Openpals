@@ -19,6 +19,7 @@ import { pickBotName } from "./names.ts";
 import { rotationColor } from "./bot-look.ts";
 import { redactBotAuthored } from "./message-redaction.ts";
 import { AVATAR_FOCUS_CENTER, AVATAR_ZOOM_MIN, botAvatarProfile, clampAvatarFocus, clampAvatarZoom } from "../shared/bot-avatar.ts";
+import { botBodyId, isRetiredBody } from "../shared/bot-body.ts";
 import { approvalModeFor, isApprovalMode, modelSwitchNeedsAsk, threadApproval, type ApprovalMode } from "../shared/approval-mode.ts";
 import { lastChangeRequestUrl } from "../shared/thread-link.ts";
 import { REMOVED_COMPUTER_DRIVER, type ComputerEngineMove } from "./computer-engine-removal.ts";
@@ -437,6 +438,10 @@ export class Store {
         }
         }
         delete b.approvalGrant;
+        botsMigrated = true;
+      }
+      if (isRetiredBody(b.mascotBody)) {
+        b.mascotBody = botBodyId(b.mascotBody);
         botsMigrated = true;
       }
       const avatar = botAvatarProfile(b);

@@ -16,6 +16,7 @@ import {
   type MausMotion,
   type MausState,
 } from "@/lib/mascot";
+import { DEFAULT_MASCOT_BODY, MASCOT_BODIES, MASCOT_BODY_IDS, type MascotBodyId } from "../shared/mascot-bodies";
 import { EXPRESSION_COUNT } from "@/components/CursorAvatar";
 import "./styles.css";
 import "./mascot-preview.css";
@@ -49,6 +50,7 @@ const MOTION_SCENARIOS = {
   surprise: "Unread update",
   failure: "Action failed",
 } satisfies Record<Exclude<MausMotion, "none">, string>;
+
 
 const MOTION_COLORS: MausColor[] = [
   "green", "blue", "purple", "red", "cyan", "orange",
@@ -89,6 +91,8 @@ function Tuner({
   setState,
   expression,
   setExpression,
+  body,
+  setBody,
   color,
   setColor,
   forward,
@@ -100,6 +104,8 @@ function Tuner({
   setState: (s: MausState) => void;
   expression: number | undefined;
   setExpression: (e: number | undefined) => void;
+  body: MascotBodyId;
+  setBody: (b: MascotBodyId) => void;
   color: MausColor;
   setColor: (c: MausColor) => void;
   forward: boolean;
@@ -116,6 +122,7 @@ function Tuner({
         <MausAvatar
           ref={handle}
           color={color}
+          bodyId={body}
           state={state}
           expression={expression}
           size={300}
@@ -174,6 +181,20 @@ function Tuner({
               ? "// defaults — nothing to change"
               : changed.map((k) => `${k}: ${tuning[k]},`).join("\n")}
           </pre>
+
+          <h3>Form</h3>
+          <div className="chips">
+            {MASCOT_BODY_IDS.map((id) => (
+              <button
+                key={id}
+                type="button"
+                className={id === body ? "on" : ""}
+                onClick={() => setBody(id)}
+              >
+                {MASCOT_BODIES[id].name}
+              </button>
+            ))}
+          </div>
 
           <h3>Colour</h3>
           <div className="chips">
@@ -241,11 +262,13 @@ function MotionCard({
   motion,
   index,
   replayAll,
+  body,
   color,
 }: {
   motion: Exclude<MausMotion, "none">;
   index: number;
   replayAll: number;
+  body: MascotBodyId;
   color: MausColor;
 }) {
   const [replayOne, setReplayOne] = useState(0);
@@ -254,7 +277,8 @@ function MotionCard({
     <article className="motion-card">
       <div className="motion-stage">
         <MausAvatar
-          color={color ?? MOTION_COLORS[index]}
+          color={color}
+          bodyId={body}
           state="idle"
           size={172}
           motion={motion}
@@ -281,7 +305,9 @@ function Preview() {
   const [tuning, setTuning] = useState<Tuning>(DEFAULTS);
   const [state, setState] = useState<MausState>("idle");
   const [expression, setExpression] = useState<number | undefined>(undefined);
+  const [body, setBody] = useState<MascotBodyId>(DEFAULT_MASCOT_BODY);
   const [color, setColor] = useState<MausColor>("green");
+  const [dark, setDark] = useState(false);
   const [forward, setForward] = useState(true);
 
   useEffect(() => {
@@ -289,22 +315,31 @@ function Preview() {
     return () => window.clearInterval(interval);
   }, []);
 
+  useEffect(() => {
+    document.documentElement.dataset.skin = dark ? "graphite" : "daylight";
+  }, [dark]);
+
   return (
     <main className="preview-shell">
       <header className="preview-header">
         <div>
           <p className="eyebrow">Morphing face engine · 25 expressions · 39 states</p>
-          <h1>Maus motion library</h1>
+          <h1>Mascot motion library</h1>
           <p className="intro">
-            The app&rsquo;s lit body with the face engine behind it. Expressions morph on a
-            spring, blink on each state&rsquo;s own rhythm, and the eyes wrap around an implied
-            sphere so a turn reads as a head turning — the silhouette itself never rotates.
+            Eight space forms in each bot&rsquo;s colour with the face engine behind them. Expressions
+            morph on a spring, blink on each state&rsquo;s own rhythm, and the eyes wrap around an
+            implied sphere so a turn reads as a head turning — the body itself never rotates.
           </p>
         </div>
-        <button className="replay-all" type="button" onClick={() => setReplayAll((v) => v + 1)}>
-          <span aria-hidden="true">↻</span>
-          Replay all motions
-        </button>
+        <div className="tuner-buttons">
+          <button className="replay-all" type="button" onClick={() => setDark((v) => !v)}>
+            {dark ? "Light theme" : "Dark theme"}
+          </button>
+          <button className="replay-all" type="button" onClick={() => setReplayAll((v) => v + 1)}>
+            <span aria-hidden="true">↻</span>
+            Replay all motions
+          </button>
+        </div>
       </header>
 
       <Tuner
@@ -314,6 +349,8 @@ function Preview() {
         setState={setState}
         expression={expression}
         setExpression={setExpression}
+        body={body}
+        setBody={setBody}
         color={color}
         setColor={setColor}
         forward={forward}
@@ -327,6 +364,7 @@ function Preview() {
             motion={motion}
             index={index}
             replayAll={replayAll}
+            body={MASCOT_BODY_IDS[index % MASCOT_BODY_IDS.length]}
             color={MOTION_COLORS[index]}
           />
         ))}
@@ -335,15 +373,15 @@ function Preview() {
       <section className="expression-library" aria-labelledby="expression-heading">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">Identity system · 100 combinations</p>
-            <h2 id="expression-heading">Colors and states</h2>
+            <p className="eyebrow">Identity system · eight forms, twelve colours</p>
+            <h2 id="expression-heading">Forms and states</h2>
           </div>
           <p>Move your pointer over any Maus to test the responsive eyes.</p>
         </div>
 
         <div className="matrix-wrap">
           <div className="matrix">
-            <div className="corner-label">Color ↓ / state →</div>
+            <div className="corner-label">Form ↓ / state →</div>
             {PICKABLE_STATES.map((s) => (
               <div className="column-label" key={s}>
                 <strong>{s}</strong>
@@ -351,16 +389,16 @@ function Preview() {
               </div>
             ))}
 
-            {MAUS_COLOR_NAMES.map((c) => (
-              <div className="matrix-row" key={c}>
+            {MASCOT_BODY_IDS.map((id, row) => (
+              <div className="matrix-row" key={id}>
                 <div className="row-label">
-                  <span className="swatch" style={{ background: MAUS_COLORS[c] }} />
-                  <strong>{c}</strong>
-                  <code>{MAUS_COLORS[c]}</code>
+                  <span className="swatch" style={{ background: MAUS_COLORS[MOTION_COLORS[row]] }} />
+                  <strong>{MASCOT_BODIES[id].name}</strong>
+                  <code>{MOTION_COLORS[row]}</code>
                 </div>
                 {PICKABLE_STATES.map((s) => (
-                  <div className="mascot-cell" key={`${c}-${s}`}>
-                    <MausAvatar color={c} state={s} size={86} label={`${c} ${s} maus`} />
+                  <div className="mascot-cell" key={`${id}-${s}`}>
+                    <MausAvatar color={MOTION_COLORS[row]} bodyId={id} state={s} size={86} label={`${id} ${s}`} />
                   </div>
                 ))}
               </div>

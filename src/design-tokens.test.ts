@@ -33,7 +33,6 @@ const ALLOWED: Record<string, Partial<Record<Kind, number>> & { why: string }> =
   "lib/mascot.ts": { "raw colour": 17, why: ART },
   "components/CursorAvatar.tsx": { "raw colour": 15, why: ART },
   "components/Avatar.tsx": { "raw colour": 4, why: ART },
-  "components/CarvedAvatar.tsx": { "raw colour": 2, why: ART },
   "lib/user-bubble-tone.ts": { "raw colour": 8, why: MATH },
   "lib/bot-button.ts": { "raw colour": 3, why: MATH },
   "lib/color-contrast.ts": { "raw colour": 2, why: MATH },

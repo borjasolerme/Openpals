@@ -13,6 +13,9 @@ export const GLYPH_EASE_MS = 200;
 const CRITICAL_SPRING_PEAK = 1 / Math.E;
 export const VIEW_SPAN = FACE_BOX + 30;
 
+/** How far past its box, as a share of the box, a squash, jump or sway may carry a body; the avatar paints overflow. */
+export const POSE_BLEED = 0.05;
+
 const BODY_RADIUS = FACE_BOX / 2;
 const TAU = Math.PI * 2;
 const DEGREE = Math.PI / 180;
