@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { ArrowLeft, Plus, Zap } from "lucide-react";
+import { ArrowLeft, Plus, PlugZap, Zap } from "lucide-react";
 
 import { useDesktopCapabilities, windowFramed } from "@/components/DesktopCapabilities";
 import { automationsFrom, automationSentence, automationStatus, orderAutomations, runLine, statusLine, type Automation } from "@/lib/automations";
@@ -9,6 +9,7 @@ import { isRoutineProblemRun } from "@/lib/routines";
 import { saveWebhookCredential, webhookCredentialStore } from "@/lib/webhook-credentials";
 import { useStore } from "@/state/store";
 import { useAutomationActions } from "./automations/actions";
+import { AppEventEditor } from "./automations/AppEventEditor";
 import { AutomationPanel } from "./automations/AutomationPanel";
 import { AutomationsCalendar } from "./automations/AutomationsCalendar";
 import { LimitWarnings } from "./automations/LimitWarnings";
@@ -58,7 +59,7 @@ export function TriggersPage({ onBack, onOpenRoom }: { onBack: () => void; onOpe
   const macInset = capabilities.windowChrome === "mac-inset";
   const windowDragStyle = macInset ? ({ WebkitAppRegion: "drag" } as CSSProperties) : undefined;
   const windowNoDragStyle = macInset ? ({ WebkitAppRegion: "no-drag" } as CSSProperties) : undefined;
-  const editRoutine = editing?.kind === "schedule" ? state.routines.find((routine) => routine.id === editing.id) : undefined;
+  const editRoutine = editing?.kind === "schedule" || editing?.kind === "event" ? state.routines.find((routine) => routine.id === editing.id) : undefined;
   const editWebhook = editing?.kind === "webhook" ? state.webhooks.find((webhook) => webhook.id === editing.id) : undefined;
 
   return (
@@ -109,7 +110,9 @@ export function TriggersPage({ onBack, onOpenRoom }: { onBack: () => void; onOpe
                       <li key={automation.id} data-automation={automation.id} data-automation-status={status.state} className={cn("flex items-start gap-3 px-4 py-3.5", openId === automation.id && "bg-raised/60")}>
                         <StatusMark status={status} className="mt-[5px]" />
                         <div className="min-w-0 flex-1">
-                          <button type="button" onClick={() => setOpenId(automation.id)} className="block text-left text-lg font-medium leading-snug text-ink hover:text-accent-text">{name || sentenceOf(automation)}</button>
+                          <button type="button" onClick={() => setOpenId(automation.id)} className="flex items-center gap-1.5 text-left text-lg font-medium leading-snug text-ink hover:text-accent-text">
+                            {automation.kind === "event" && <PlugZap size={15} data-automation-event aria-label={t("automations.event.icon")} className="shrink-0 text-accent" />}{name || sentenceOf(automation)}
+                          </button>
                           {name && <div className="mt-0.5 text-base text-ink">{sentenceOf(automation)}</div>}
                           {status.state === "needs-you"
                             ? <div className="mt-1.5 flex flex-wrap items-center gap-2 text-base text-warning">{t("automations.needsYou", { reason: status.reason ?? "" })}<FixButton automation={automation} status={status} actions={actions} onEdit={() => setEditing({ kind: automation.kind, id: automation.id })} /></div>
@@ -142,6 +145,7 @@ export function TriggersPage({ onBack, onOpenRoom }: { onBack: () => void; onOpe
         <NewAutomation initialText={newText} onClose={() => setNewText(null)} onSetUpYourself={(kind, botId) => { setNewText(null); setEditing({ kind, botId }); }} />
       )}
       {editing?.kind === "schedule" && (editRoutine || !editing.id) && <RoutineEditor routine={editRoutine} bots={visibleBots} initialBotId={editing.botId} plain onClose={() => setEditing(null)} />}
+      {editing?.kind === "event" && (editRoutine || !editing.id) && <AppEventEditor routine={editRoutine} bots={visibleBots} initialBotId={editing.botId} onClose={() => setEditing(null)} />}
       {editing?.kind === "webhook" && (editWebhook || !editing.id) && (
         <WebhookEditor webhook={editWebhook} bots={visibleBots} initialBotId={editing.botId} onClose={() => setEditing(null)} onCredential={(credential, id) => { saveWebhookCredential(webhookCredentialStore(), id, credential); setOpenId(id); }} />
       )}

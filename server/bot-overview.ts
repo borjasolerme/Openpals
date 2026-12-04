@@ -102,6 +102,7 @@ function schedulePhrase(schedule: OverviewFacts["routines"][number]["schedule"],
     return `Once on ${date} at ${time(schedule.at, timeZone)}`;
   }
   if (schedule.type === "limit_reset") return schedule.repeat === "every_reset" ? "Each time the AI usage limit resets" : "When the AI usage limit resets";
+  if (schedule.type === "app_event") return `When ${schedule.toolkit} reports ${schedule.eventName ?? schedule.trigger}`;
   if (schedule.type === "interval") {
     const minutes = schedule.everyMinutes;
     if (minutes < 60) return `Every ${minutes} minute${minutes === 1 ? "" : "s"}`;

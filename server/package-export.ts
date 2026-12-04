@@ -138,6 +138,10 @@ function portableSchedule(schedule: Routine["schedule"]): PackageRoutineSchedule
   if (schedule.type === "limit_reset") throw new Error("A limit-reset schedule is not portable");
   if (schedule.type === "once") return { type: "once", at: schedule.at };
   if (schedule.type === "cron") return { ...schedule };
+  if (schedule.type === "app_event") {
+    const { accountId: _accountId, ...shared } = structuredClone(schedule);
+    return shared;
+  }
   if (schedule.type === "interval") {
     return {
       type: "interval",

@@ -3,7 +3,7 @@ import { addTemplate } from "@/lib/template-add";
 import { api, type Action, type Bot } from "@/state/store";
 import type { LocaleKey } from "@/locales";
 import { takeImportName } from "../../shared/import-name";
-import { GrokImportError, grokMovePlan, mergeGrokBots, parseGrokExport, type GrokBot, type GrokMovePlan } from "../../shared/grok-import";
+import { GrokImportError, grokMovePlan, grokTeamFacts, mergeGrokBots, parseGrokExport, type GrokBot, type GrokMovePlan, type GrokPlanApp } from "../../shared/grok-import";
 
 /** What the desktop app found on this computer. */
 export interface GrokLook {
@@ -51,6 +51,18 @@ export interface GrokPreview {
   plans: Array<GrokMovePlan & { addedAs: string }>;
   moved: string[];
   unreadable: string[];
+  /** What the Bots know about the person, once for all of them: these go to team memory. */
+  teamFacts: ReturnType<typeof grokTeamFacts>;
+}
+
+/** Every Bot's apps, each once. */
+export function grokApps(bots: ReadonlyArray<{ apps: readonly GrokPlanApp[] }>): GrokPlanApp[] {
+  const apps = new Map<string, GrokPlanApp>();
+  for (const app of bots.flatMap((bot) => bot.apps)) {
+    const key = app.toolkit ?? app.name.toLowerCase();
+    if (!apps.has(key)) apps.set(key, app);
+  }
+  return [...apps.values()];
 }
 
 export interface GrokPreviewFacts {
@@ -64,7 +76,7 @@ export function previewGrokMove(bots: readonly GrokBot[], facts: GrokPreviewFact
   const installed = new Set(facts.bots.flatMap((bot) => bot.installedPackage?.id ?? []));
   const names = new Set(facts.bots.map((bot) => bot.name.trim().toLowerCase()));
   const servers = new Set(facts.servers);
-  const preview: GrokPreview = { plans: [], moved: [], unreadable: [] };
+  const preview: GrokPreview = { plans: [], moved: [], unreadable: [], teamFacts: [] };
   for (const bot of bots) {
     try {
       const plan = grokMovePlan(bot, { timeZone: facts.timeZone, takenServers: servers });
@@ -78,6 +90,7 @@ export function previewGrokMove(bots: readonly GrokBot[], facts: GrokPreviewFact
       preview.unreadable.push(bot.name);
     }
   }
+  preview.teamFacts = grokTeamFacts(preview.plans.flatMap((plan) => plan.userFacts));
   return preview;
 }
 
@@ -89,7 +102,7 @@ export interface GrokMovedBot {
   routines: number;
   notes: number;
   memories: number;
-  apps: number;
+  apps: GrokPlanApp[];
 }
 
 export interface GrokReport {
@@ -97,11 +110,14 @@ export interface GrokReport {
   moved: string[];
   unreadable: string[];
   failed: string[];
+  /** Facts about the person added to team memory, and those that could not be. */
+  teamFacts: number;
+  teamFactsFailed: number;
 }
 
 /** Imports each plan through the package path, then switches on its skills. One Bot failing is named and the rest carry on. */
 export async function runGrokMove(preview: GrokPreview, dispatch: (action: Action) => void): Promise<GrokReport> {
-  const report: GrokReport = { bots: [], moved: preview.moved, unreadable: preview.unreadable, failed: [] };
+  const report: GrokReport = { bots: [], moved: preview.moved, unreadable: preview.unreadable, failed: [], teamFacts: 0, teamFactsFailed: 0 };
   for (const plan of preview.plans) {
     try {
       const bot = (await addTemplate(plan.document, dispatch)).first;
@@ -115,6 +131,13 @@ export async function runGrokMove(preview: GrokPreview, dispatch: (action: Actio
     } catch {
       report.failed.push(plan.name);
     }
+  }
+  if (!report.bots.length) return report;
+  for (const fact of preview.teamFacts) {
+    const added = await api("/api/team-memory", { method: "POST", body: JSON.stringify(fact) }).then(() => "added",
+      (cause: unknown) => ((cause as { status?: unknown } | null)?.status === 409 ? "held" : "failed"));
+    if (added === "added") report.teamFacts += 1;
+    if (added === "failed") report.teamFactsFailed += 1;
   }
   return report;
 }

@@ -85,6 +85,9 @@ export function sanitizeInput(input: RoutineInput, after: number): Omit<Routine,
   const checks = asked == null ? undefined : loadChecks(asked);
   if (asked != null && (!checks || checks.length !== new Set(asked).size)) throw new Error("Choose checks from calendar, mail and runs");
   if (checks && (target !== "bot" || runsOnce(schedule))) throw new Error("Checks need a bot routine that repeats");
+  if (schedule.type === "app_event" && (target !== "bot" || checks || input.runOnStartup === true)) {
+    throw new Error("An automation that starts on an app's event runs one bot, with no checks and no run at startup");
+  }
   if (input.access != null && input.access !== "read-and-draft") throw new Error("Choose read-and-draft access or none");
   if (input.deliver != null && (input.deliver !== "brief" || target !== "bot")) throw new Error("Only a bot routine can deliver to the brief");
   return {

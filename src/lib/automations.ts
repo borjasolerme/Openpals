@@ -6,10 +6,12 @@ import type { LocaleKey } from "@/locales";
 import { ROUTINE_HANDOFF_WAIT, isRoutineProblemRun, type Routine, type RoutineRun, type RoutineSchedule } from "@/lib/routines";
 import type { WebhookAttempt, WebhookTrigger } from "@/lib/webhooks";
 import { limitResetWhen } from "@/lib/limit-resets";
+import { appEventWhen } from "@/lib/app-events";
 import { partlyDone } from "@/lib/routine-display";
 import type { OptionCardData } from "@/state/store";
 
-export type AutomationKind = "schedule" | "webhook";
+/** "event": a routine that starts when a connected app reports something. */
+export type AutomationKind = "schedule" | "webhook" | "event";
 
 export interface Automation {
   kind: AutomationKind;
@@ -26,6 +28,8 @@ export interface Automation {
   /** A routine with checks: when they last found nothing new, and why they cannot read an app. */
   checkedAt?: number;
   checkTrouble?: string;
+  /** An app-event automation: why its app's trigger cannot be set up or heard. */
+  eventTrouble?: string;
   /** Its runs read and draft only. */
   readsAndDrafts?: boolean;
 }
@@ -39,9 +43,10 @@ export function automationsFrom(sources: { routines: readonly Routine[]; webhook
   const botIds = sources.bots && new Set(sources.bots.map((bot) => bot.id));
   return [
     ...sources.routines.map((routine): Automation => ({
-      kind: "schedule", id: routine.id, name: routine.name, botId: routine.botId, instructions: routine.prompt, enabled: routine.enabled,
+      kind: routine.schedule.type === "app_event" ? "event" : "schedule", id: routine.id, name: routine.name, botId: routine.botId, instructions: routine.prompt, enabled: routine.enabled,
       schedule: routine.schedule, nextRunAt: routine.enabled ? routine.nextRunAt : null, runs: runsOf(routine.id),
       ...(routine.checkedAt !== undefined ? { checkedAt: routine.checkedAt } : {}), ...(routine.checkTrouble ? { checkTrouble: routine.checkTrouble } : {}),
+      ...(routine.eventTrouble ? { eventTrouble: routine.eventTrouble } : {}),
       ...(routine.access === "read-and-draft" ? { readsAndDrafts: true } : {}),
     })),
     ...sources.webhooks.map((webhook): Automation => ({
@@ -59,7 +64,7 @@ export function hasUnseenProblemRun(automations: readonly Automation[]): boolean
 
 export function automationFor(ref: { kind: AutomationKind; id: string }, sources: Parameters<typeof automationsFrom>[0]): Automation | null {
   return automationsFrom({
-    routines: ref.kind === "schedule" ? sources.routines.filter((routine) => routine.id === ref.id) : [],
+    routines: ref.kind !== "webhook" ? sources.routines.filter((routine) => routine.id === ref.id) : [],
     webhooks: ref.kind === "webhook" ? sources.webhooks.filter((webhook) => webhook.id === ref.id) : [],
     runs: sources.runs,
     bots: sources.bots,
@@ -121,6 +126,7 @@ const dayName = (day: number, style: "long" | "short") => new Date(2026, 0, 4 + 
 /** "Every weekday at 9 AM", "Every Monday at 5 PM", "Every 30 minutes", "On Monday, October 19 at 9 AM". */
 export function plainWhen(schedule: RoutineSchedule): string {
   if (schedule.type === "limit_reset") return limitResetWhen(schedule);
+  if (schedule.type === "app_event") return appEventWhen(schedule);
   if (schedule.type === "once") {
     return t("automations.when.once", { date: new Date(schedule.at).toLocaleDateString(locale(), { weekday: "long", month: "long", day: "numeric" }), time: clock(schedule.at, true) });
   }
@@ -205,7 +211,7 @@ export function sourcePhrase(name: string): string {
 /** "Every weekday at 9 AM, Scout sends you a summary of your inbox"; "When your sales form sends something, Scout drafts…". */
 export function automationSentence(automation: Pick<Automation, "kind" | "name" | "instructions" | "schedule">, botName: string): string {
   const does = doesPhrase(automation.instructions);
-  if (automation.kind === "schedule" && automation.schedule) {
+  if (automation.kind !== "webhook" && automation.schedule) {
     return t("automations.sentence.schedule", { when: plainWhen(automation.schedule), bot: botName, does });
   }
   return t("automations.sentence.app", { source: sourcePhrase(automation.name), bot: botName, does });
@@ -247,8 +253,9 @@ export function runAwaitingAnswer(runs: readonly RoutineRun[]): RoutineRun | und
 /** Done when a one-time automation's time has passed, Paused when switched off. Needs you when its last run waits on the
  * person, its checks cannot read an app, failed for a reason only the person can fix, or failed twice running. A run that
  * failed and then recovered is Working. */
-export function automationStatus(automation: Pick<Automation, "enabled" | "runs"> & Partial<Pick<Automation, "schedule" | "checkTrouble">>, now = Date.now()): AutomationStatus {
-  if (!automation.enabled) return isDone(automation, now) ? { state: "done" } : { state: "paused" };
+export function automationStatus(automation: Pick<Automation, "enabled" | "runs"> & Partial<Pick<Automation, "schedule" | "checkTrouble" | "eventTrouble">>, now = Date.now()): AutomationStatus {
+  if (!automation.enabled) return isDone(automation, now) ? { state: "done" } : automation.eventTrouble ? { state: "paused", reason: automation.eventTrouble } : { state: "paused" };
+  if (automation.eventTrouble) return { state: "needs-you", reason: automation.eventTrouble, fix: SIGNED_OUT.test(automation.eventTrouble) ? "reconnect" : "edit" };
   if (automation.checkTrouble) return { state: "needs-you", reason: automation.checkTrouble, fix: SIGNED_OUT.test(automation.checkTrouble) ? "reconnect" : "run" };
   const settled = automation.runs.filter((run) => run.status !== "cancelled" && run.status !== "queued");
   const latest = settled[0];
@@ -380,7 +387,7 @@ export function lastReceived(webhook: Pick<WebhookTrigger, "id" | "verificationS
 
 /** Under an automation's name: when it runs and which bot runs it, or its whole sentence when it waits on an app. */
 export function automationSubtitle(automation: Automation, botName: string): string {
-  return automation.kind === "schedule" && automation.schedule
+  return automation.kind !== "webhook" && automation.schedule
     ? `${plainWhen(automation.schedule)} · ${botName}`
     : automationSentence(automation, botName);
 }
