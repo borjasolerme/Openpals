@@ -56,7 +56,7 @@ export function installTalk({ ipcMain, localOnly, BrowserWindow, appleSpeech, sp
           panel,
           voiceInUse: () => speech.busy() || callPresence.active(),
           release: () => shortcut.releaseModifiers(),
-          openChat: chat => (chat ? openLink(`openmausbot://thread/${encodeURIComponent(chat.threadId)}?bot=${encodeURIComponent(chat.botId)}`) : reveal()),
+          openChat: chat => (chat ? openLink(`openpals://thread/${encodeURIComponent(chat.threadId)}?bot=${encodeURIComponent(chat.botId)}`) : reveal()),
         });
         shortcut = createTalkShortcut({ globalShortcut, prefs, available: () => appleSpeech, onPress: logged("press", () => session.press()) });
       } catch (error) {

@@ -37,6 +37,7 @@ it("adds the private capability only after authenticating and authorizing, never
       authorization: `Bearer ${token}`,
       "x-openmausbot-companion-auth": "forged",
       "x-openmausbot-desktop-owner": "forged-owner",
+      "x-openpals-desktop-owner": "forged-owner",
       "x-openmausbot-companion-device": "forged-phone",
     } });
     await res.text();
@@ -54,6 +55,7 @@ it("adds the private capability only after authenticating and authorizing, never
   expect(received[0]["x-openmausbot-companion-auth"]).toBe(capability);
   expect(received[0]["x-openmausbot-companion-device"]).toBe("real-phone");
   expect(received[0]["x-openmausbot-desktop-owner"]).toBeUndefined();
+  expect(received[0]["x-openpals-desktop-owner"]).toBeUndefined();
   expect(received[0].authorization).toBeUndefined();
   await call("/api/health", "unpaired", "GET");
   expect(received[1]["x-openmausbot-companion-auth"]).toBeUndefined();

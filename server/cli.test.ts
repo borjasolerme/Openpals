@@ -92,7 +92,7 @@ describe("openmausbot command line", () => {
     const guided = browserSignInLines(local, "ABCD-EFGH-JKLM", Date.now() + 60_000);
     expect(guided).toContain(local);
     expect(guided).toContain("ABCD-EFGH-JKLM");
-    expect(guided).toContain("openmausbot pair");
+    expect(guided).toContain("openpals pair");
   });
 
   describe("the two links one pairing window has", () => {
@@ -227,7 +227,7 @@ describe("terminal onboarding commands", () => {
     expect(setup.runSetup).toHaveBeenCalledWith({ dataDir: options.dataDir, port: options.port });
     expect(setup.isSetupComplete).not.toHaveBeenCalled();
     expect(serve).not.toHaveBeenCalled();
-    expect(output.log).toHaveBeenCalledWith(expect.stringContaining("Start with: openmausbot"));
+    expect(output.log).toHaveBeenCalledWith(expect.stringContaining("Start with: openpals"));
     expect(phoneSetup).toHaveBeenCalledOnce();
     expect(setup.saveCliStartup).toHaveBeenCalledWith(options.dataDir, { access: "local" });
   });

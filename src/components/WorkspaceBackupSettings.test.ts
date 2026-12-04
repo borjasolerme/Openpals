@@ -45,7 +45,7 @@ async function ready() { fixture.api.mockResolvedValueOnce({ busy: false }); ren
 describe("Settings full backups", () => {
   it("shows a native file input, password fields and validated summary with warnings", () => {
     const html = render().html;
-    expect(html).toContain('type="file" accept=".ombbackup"');
+    expect(html).toContain('type="file" accept=".openpals-backup,.ombbackup"');
     expect(html.match(/type="password"/g)).toHaveLength(3);
     expect(html).toContain("the disks of remote desktops");
     expect(html).toContain("Saved account credentials and connections are not included");

@@ -13,6 +13,15 @@ test("recognizes the links Copy link and a dashboard make", () => {
   assert.equal(chatLinkFrom("OpenMausBot://Bot/abc"), "OpenMausBot://Bot/abc");
 });
 
+test("recognizes the openpals:// spelling of the same links", () => {
+  const thread = THREAD_LINK.replace("openmausbot://", "openpals://");
+  assert.equal(chatLinkFrom(thread), thread);
+  assert.equal(chatLinkFrom("openpals://bot/abc"), "openpals://bot/abc");
+  assert.equal(chatLinkFrom("Openpals://Bot/abc"), "Openpals://Bot/abc");
+  assert.equal(chatLinkFrom("openpals://cloud"), null);
+  assert.equal(chatLinkFromCommandLine(["/usr/bin/openmausbot", "--no-sandbox", thread]), thread);
+});
+
 test("leaves every other link to its own handler", () => {
   for (const other of [
     "openmausbot://cloud",

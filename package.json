@@ -1,5 +1,5 @@
 {
-  "name": "openmausbot",
+  "name": "openpals",
   "productName": "Openpals",
   "private": true,
   "version": "0.1.140",
@@ -10,9 +10,15 @@
     "url": "https://github.com/borjasolerme/Openpals.git"
   },
   "author": {
-    "name": "Milind Soni",
-    "email": "46266943+milind-soni@users.noreply.github.com"
+    "name": "Borja Soler",
+    "url": "https://github.com/borjasolerme"
   },
+  "contributors": [
+    {
+      "name": "Milind Soni and OpenMausBot contributors",
+      "url": "https://github.com/milind-soni/OpenMausBot"
+    }
+  ],
   "license": "Apache-2.0",
   "desktopName": "com.openpals.app.desktop",
   "type": "module",
@@ -28,9 +34,9 @@
     "check:contrast": "node scripts/check-skin-contrast.mjs",
     "i18n:check": "node scripts/generate-locale.mjs --check",
     "dev": "vite",
-    "docs:dev": "pnpm --filter @openmausbot/docs dev",
-    "docs:build": "pnpm --filter @openmausbot/docs build",
-    "docs:preview": "pnpm --filter @openmausbot/docs preview",
+    "docs:dev": "pnpm --filter @openpals/docs dev",
+    "docs:build": "pnpm --filter @openpals/docs build",
+    "docs:preview": "pnpm --filter @openpals/docs preview",
     "companion": "node --experimental-strip-types companion/src/index.ts",
     "omb": "node --experimental-strip-types server/openmausbot.ts",
     "pair": "node --experimental-strip-types server/openmausbot.ts pair",

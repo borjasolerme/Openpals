@@ -38,7 +38,7 @@ Set the key in the server environment:
 COMPOSIO_API_KEY=ak_your_project_key pnpm dev:server
 ```
 
-The browser-only development UI can also save a key to the owner-only `~/.openmausbot/config.json` file. Using the environment variable is preferred for headless and shared development machines.
+The browser-only development UI can also save a key to the owner-only `~/.openpals/config.json` file. Using the environment variable is preferred for headless and shared development machines.
 
 Openpals creates a stable random user identifier for the installation, stores the returned Session identifier, and reuses that Session across launches. A fresh installation that connects a project key uses the Composio user of an earlier installation in that project when there is exactly one such user and it still has a live connection, so the apps connected there come back after a reinstall or on another computer. A server several people sign in to never does this and does not even list the project's accounts, because every person's bots would then get that person's apps. No Gmail, GitHub, Slack, or other provider tokens are stored by Openpals; Composio owns their connection lifecycle.
 

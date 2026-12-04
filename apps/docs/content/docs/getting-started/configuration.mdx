@@ -42,9 +42,11 @@ Local agent chat works without these credentials.
 
 Source and headless runs can set supported environment variables before starting the harness. The app-level settings are preferable for normal packaged use because they validate inputs and keep secret values out of the renderer.
 
+Every setting is documented under its `OMB_` name, from before the rename to Openpals, and that name keeps working. Each also has an `OPENPALS_` name: `OPENPALS_PORT` for `OMB_PORT`, `OPENPALS_DATA_DIR` for `OMB_DATA_DIR`, and so on. The headless CLI's `OPENMAUSBOT_URL`, `OPENMAUSBOT_TOKEN` and `OPENMAUSBOT_MCP_TIMEOUT_MS` are `OPENPALS_URL`, `OPENPALS_TOKEN` and `OPENPALS_MCP_TIMEOUT_MS`. When both names are set, the `OPENPALS_` one wins. Openpals reads the `OPENPALS_` names when it starts and passes them to the processes it runs under their `OMB_` names, so a bot's engine sees the same settings either way.
+
 ### Per-instance Claude tool scope
 
-Source and headless installations can give separate Claude instances different built-in tool sets in `~/.openmausbot/config.json`:
+Source and headless installations can give separate Claude instances different built-in tool sets in `~/.openpals/config.json`:
 
 ```json
 {
