@@ -13,9 +13,9 @@ const GHOST = { select: "pl-2.5 pr-4.5 text-base", chevron: "right-1" };
 
 // The 14px chevron draws its stroke ~3.5px inside its box, so the box sits that much nearer the edge than the text's padding.
 const SIZES = {
-  lg: { select: "py-2.5 pl-3 pr-9 text-lg", chevron: "right-2" },
-  md: { select: "py-2 pl-3 pr-9 text-base", chevron: "right-2" },
-  sm: { select: "py-1.5 pl-2.5 pr-8 text-base", chevron: "right-1.5" },
+  lg: { select: "h-control-lg py-0 pl-3 pr-9 text-base", chevron: "right-2" },
+  md: { select: "h-control py-0 pl-3 pr-9 text-base", chevron: "right-2" },
+  sm: { select: "h-control-sm py-0 pl-2.5 pr-8 text-sm", chevron: "right-1.5" },
 } as const;
 
 export function Select({

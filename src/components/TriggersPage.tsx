@@ -69,7 +69,7 @@ export function TriggersPage({ onBack, onOpenRoom }: { onBack: () => void; onOpe
           <h1 data-tour="automations-page" className="min-w-0 flex-1 truncate text-xl font-medium text-ink">{t("automations.title")}</h1>
           {showFilter && view === "list" && (
             <div className="max-w-45 max-sm:order-last max-sm:max-w-none max-sm:basis-full" style={windowNoDragStyle}>
-              <Select size="sm" aria-label={t("automations.allBots")} value={botFilter} onChange={(event) => setBotFilter(event.target.value)} className="w-full">
+              <Select size="lg" aria-label={t("automations.allBots")} value={botFilter} onChange={(event) => setBotFilter(event.target.value)} className="w-full">
                 <option value="all">{t("automations.allBots")}</option>
                 {visibleBots.map((bot) => <option key={bot.id} value={bot.id}>{bot.name}</option>)}
               </Select>
@@ -85,8 +85,9 @@ export function TriggersPage({ onBack, onOpenRoom }: { onBack: () => void; onOpe
               ]}
               value={view}
               onChange={(option) => dispatch({ type: "showRoutines", view: option, botId: botFilter === "all" ? undefined : botFilter })}
+              className="h-control-lg"
             />
-            <Button variant="primary" pill onClick={() => setNewText("")} className="max-sm:px-2"><Plus size={14} aria-hidden="true" /><span className="max-sm:sr-only">{t("automations.new")}</span></Button>
+            <Button variant="primary" size="lg" onClick={() => setNewText("")} className="max-sm:px-2"><Plus size={14} aria-hidden="true" /><span className="max-sm:sr-only">{t("automations.new")}</span></Button>
           </div>
         </div>
       </header>
