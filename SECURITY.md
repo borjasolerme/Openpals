@@ -25,7 +25,10 @@ You'll get a response as soon as possible, normally within a few days.
 - API keys live in `~/.openmausbot/config.json` and are write-only through the API (`configured`
   booleans out, never values). The packaged desktop app keeps AI provider and service keys in an
   OS-encrypted store (`credentials.bin`) instead; OpenCode provider keys, per-engine `environment`
-  or `key` values, MCP header values and `mcp-oauth.json` stay plaintext on every install. Any path
+  or `key` values, MCP header values and `mcp-oauth.json` stay plaintext on every install. A server
+  can keep its keys and its saved-logins key outside the data folder (environment, a 0600
+  `OPENPALS_SECRETS_FILE`, systemd credentials or Docker secrets; see `docs/self-hosting.md`).
+  Writing such a key into `config.json`, or saving over it from the API, is a vulnerability. Any path
   that echoes a stored secret back — API response, SSE event,
   log line, argv visible in `ps` — is a vulnerability.
 - Agents run real CLIs (`claude`, `codex`) with the user's own privileges, and the permission broker

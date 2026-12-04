@@ -19,6 +19,9 @@ SWAP_SIZE="4G"
 MIN_MEMORY_KB=$((6 * 1024 * 1024))
 CADDYFILE="/etc/caddy/Caddyfile"
 CADDY_MARKER="# Managed by the Openpals installer"
+# API keys live here, outside the data folder (~/.openmausbot), readable only by the service's user.
+SECRETS_DIR="/etc/openpals"
+SECRETS_FILE="${SECRETS_DIR}/secrets.env"
 
 public_url=""
 self_served=0
@@ -182,6 +185,24 @@ choose_public_url() {
   self_served=1
 }
 
+ensure_secrets_file() {
+  local user group
+  user="$(id -un)"
+  group="$(id -gn)"
+  as_root install -d -m 700 -o "$user" -g "$group" "$SECRETS_DIR"
+  if [ ! -f "$SECRETS_FILE" ]; then
+    say "Creating ${SECRETS_FILE} for API keys"
+    as_root install -m 600 -o "$user" -g "$group" /dev/null "$SECRETS_FILE"
+    cat >"$SECRETS_FILE" <<EOF
+# Openpals reads API keys from here, one NAME=value per line, such as:
+# OMB_ANTHROPIC_API_KEY=sk-ant-...
+# Restart after a change: sudo systemctl restart ${SERVICE_NAME}
+EOF
+  fi
+  as_root chown "${user}:${group}" "$SECRETS_FILE"
+  as_root chmod 600 "$SECRETS_FILE"
+}
+
 install_service() {
   say "Starting the ${SERVICE_NAME} service"
   local node_bin unit
@@ -200,6 +221,7 @@ WorkingDirectory=${INSTALL_DIR}
 Environment=OMB_STATIC_DIR=${INSTALL_DIR}/dist
 # Exit 75 after a restore commits asks for a fresh start; Restart=on-failure gives it one.
 Environment=OMB_SUPERVISED=1
+Environment=OPENPALS_SECRETS_FILE=${SECRETS_FILE}
 Environment=PATH=$(dirname "$node_bin"):/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 ExecStart=${node_bin} --experimental-strip-types server/openmausbot.ts serve --port ${PORT} --public-url ${public_url} --label "${label}" --no-pair
 Restart=on-failure
@@ -249,6 +271,12 @@ print_pairing_link() {
 Next: copy the pairing link above (it starts with ${public_url}/pair#code=)
 and paste it into the Openpals app. It works once; run this installer again
 for a new one.
+
+API keys can live in ${SECRETS_FILE} instead of Settings. To move the
+keys already saved in Settings there:
+  sudo systemctl stop ${SERVICE_NAME}
+  cd ${INSTALL_DIR} && node --experimental-strip-types server/openmausbot.ts secrets move --secrets-file ${SECRETS_FILE}
+  sudo systemctl start ${SERVICE_NAME}
 EOF
 }
 
@@ -262,6 +290,7 @@ main() {
   ensure_swap
   build
   choose_public_url
+  ensure_secrets_file
   install_service
   wait_until_running
   wait_for_certificate

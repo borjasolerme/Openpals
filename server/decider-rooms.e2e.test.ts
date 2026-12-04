@@ -12,7 +12,8 @@ import { removeTempDir, waitForExit } from "./testing/cleanup.ts";
 import { freePortBlock } from "./testing/ports.ts";
 
 // The decision model points at a fake Jev-compatible endpoint (decider.baseUrl), then a fake OpenRouter
-// (decider.openrouterBaseUrl), both on this machine; the Jev key reaches the server only through its env, as the desktop delivers it.
+// (decider.openrouterBaseUrl), both on this machine; the Jev key is saved the way the desktop saves it (?secretStorage=external),
+// so it lives in the server's environment and never in config.json. A key the server's own environment sets is read-only.
 
 const SERVER_DIR = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(SERVER_DIR, "..");
@@ -123,7 +124,6 @@ beforeAll(async () => {
       OMB_PORT: String(port),
       OMB_WEBHOOK_PORT: String(port + 1),
       OMB_STATIC_DIR: staticDir,
-      OMB_JEV_API_KEY: KEY,
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -139,6 +139,7 @@ beforeAll(async () => {
     if (Date.now() >= deadline) throw new Error(`server never became healthy: ${output}`);
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
+  expect((await api("PUT", "/api/config?secretStorage=external", { decider: { key: KEY } })).status).toBe(200);
 }, 30_000);
 
 afterAll(async () => {

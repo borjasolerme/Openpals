@@ -317,6 +317,86 @@ workspace, an organisation-managed desktop, or a server whose sign-in list
 lets other people in (users, more than one admin, or a whole domain).
 Providers added with `opencode auth login` work everywhere.
 
+## Keeping keys out of the data folder
+
+A key saved in Settings on a server lands in `config.json` in the data folder
+(mode 0600, but in plain text), and the saved-logins key sits beside the
+logins it opens. Anyone who gets a copy of the data folder gets both. A
+server can keep them elsewhere instead. It looks in this order, and the first
+place that has a key wins:
+
+1. The server's environment (`OMB_OPENAI_API_KEY=…`, `COMPOSIO_API_KEY=…`).
+2. A secrets file: the file `OPENPALS_SECRETS_FILE` names, then systemd
+   credentials in `$CREDENTIALS_DIRECTORY`, then Docker secrets in
+   `/run/secrets`.
+3. `config.json`, as before.
+
+A secrets file holds the same names as the environment, one `NAME=value` per
+line; `#` starts a comment. The `OPENPALS_` spelling of an `OMB_` name works
+too.
+
+```sh
+# /etc/openpals/secrets.env, mode 0600, owned by the server's user
+OMB_ANTHROPIC_API_KEY=sk-ant-…
+COMPOSIO_API_KEY=ak_…
+OMB_TTS_KEY=sk_…
+OPENPALS_LOGINS_KEY=…   # openssl rand -hex 32
+```
+
+The server will not start if `OPENPALS_SECRETS_FILE` can be read by other
+users (run `chmod 600` on it) or sits inside the data folder. In
+`$CREDENTIALS_DIRECTORY` and `/run/secrets` each key can also be its own file,
+named after the variable in any case (`/run/secrets/composio_api_key`), or all
+of them can be one `openpals-secrets` (or `openpals_secrets`) file; systemd and
+Docker set those files' permissions, so the server does not check them. The
+log says how many keys came from where, never the keys.
+
+A key set this way shows as **Set outside the app** in Settings → Keys, with
+no Replace or Remove: change it where it is set and restart the server. The
+server refuses to save over it and never writes it into `config.json`. The
+desktop app keeps its keys in the operating system's encrypted store instead
+and ignores all of this.
+
+**Saved logins.** The key that seals `logins.json.enc` can come from
+`OPENPALS_LOGINS_KEY` (64 hex characters), a file named by
+`OPENPALS_LOGINS_KEY_FILE` (same rules as the secrets file), or
+`OPENPALS_LOGINS_KEY` in the secrets file. Without one, the server keeps using
+the `logins-key` file in the data folder. Logins saved with that file keep
+opening and keep being saved with it until you switch explicitly:
+
+```sh
+openmausbot secrets rekey-logins --secrets-file /etc/openpals/secrets.env --dry-run
+openmausbot secrets rekey-logins --secrets-file /etc/openpals/secrets.env
+```
+
+If no key opens the logins file, the server leaves it untouched and refuses
+to save logins until the right key is set.
+
+**Moving an existing server.** Stop it, move the keys, start it with the
+secrets file:
+
+```sh
+sudo systemctl stop openpals
+openmausbot secrets move --secrets-file /etc/openpals/secrets.env --dry-run   # lists names, changes nothing
+openmausbot secrets move --secrets-file /etc/openpals/secrets.env
+sudo systemctl start openpals   # its unit sets OPENPALS_SECRETS_FILE
+```
+
+`move` writes every key saved in `config.json`, and the data folder's logins
+key, into the secrets file (created 0600 in a 0700 folder), and only then
+removes them from the data folder. A key the secrets file already holds with
+a different value stays in `config.json` and is listed. It refuses while the
+server is running. The [server installer](deploy-vps.md) creates an empty
+`/etc/openpals/secrets.env` and points its service at it.
+
+With Docker, put the lines in a file on the host, `chmod 600` and owned by
+the uid the image runs as (`docker compose exec omb id -u` prints it), and
+uncomment the `secrets:` lines in [`compose.yaml`](../compose.yaml): the server
+finds `/run/secrets/openpals_secrets` by itself.
+
+Not covered yet: OpenCode's other provider keys, an engine's own
+`environment` or `key` values, and MCP header values stay in `config.json`.
+
 ## Many client workspaces on one server
 
 `openmausbot fleet` runs one workspace per client on a single Linux server,

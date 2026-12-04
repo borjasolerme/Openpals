@@ -202,6 +202,12 @@ export function savedState(entry: KeyEntry, config: ConfigStatus | null | undefi
   return entry.target?.saved(config) ?? entry.status?.(config) ?? { configured: false };
 }
 
+/** A key the server reads from its environment or a secrets file: shown, never changed, from the app. */
+export function setOutsideApp(entry: KeyEntry, config: ConfigStatus | null | undefined): boolean {
+  const own = entry.uses ? keyEntry(entry.uses) : entry;
+  return own.env.some((name) => config?.secretsOutside?.includes(name) === true);
+}
+
 export function keyMatches(entry: KeyEntry, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;

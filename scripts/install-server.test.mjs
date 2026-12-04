@@ -30,6 +30,15 @@ describe("the server installer", () => {
     expect(run("--help").stdout).toContain("https://<public-ip>.sslip.io");
   });
 
+  it("creates a 0600 secrets file outside the data folder and points the service at it", () => {
+    const source = readFileSync(script, "utf8");
+    expect(source).toContain('SECRETS_FILE="${SECRETS_DIR}/secrets.env"');
+    expect(source).toContain('as_root install -d -m 700 -o "$user" -g "$group" "$SECRETS_DIR"');
+    expect(source).toContain('as_root install -m 600 -o "$user" -g "$group" /dev/null "$SECRETS_FILE"');
+    expect(source).toContain("Environment=OPENPALS_SECRETS_FILE=${SECRETS_FILE}");
+    expect(source.indexOf("  ensure_secrets_file\n")).toBeLessThan(source.indexOf("  install_service\n"));
+  });
+
   it.each([
     [["--public-url", "http://bots.example.com"], "must be an HTTPS address"],
     [["--public-url", "https://bots.example.com/pair"], "must be an HTTPS address"],

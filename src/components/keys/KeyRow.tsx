@@ -5,7 +5,7 @@ import { installCommandFor } from "@/state/engine-install";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { InstanceProviderMark } from "../ProviderIcons";
-import { keyEntry, keyForInstance, looksLikeOtherKey, savedState, type KeyEntry, type KeyId, type SavedState } from "./key-catalog";
+import { keyEntry, keyForInstance, looksLikeOtherKey, savedState, setOutsideApp, type KeyEntry, type KeyId, type SavedState } from "./key-catalog";
 import { checkKey, cleanKey, looksLikeKey, saveKey } from "./key-save";
 
 export const KEY_FIELD = "h-8 w-full min-w-0 rounded-lg border border-hairline/60 bg-inset px-3 font-mono text-base leading-8 text-ink placeholder:text-ink-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-focus/60 disabled:opacity-60";
@@ -125,6 +125,7 @@ export function KeyRow({
   const pointer = row.id !== entry.id;
   const label = t(entry.labelKey);
   const saved = savedState(entry, state.config);
+  const outside = setOutsideApp(entry, state.config);
   const engineRejected = (state.instances ?? []).some((instance) => instance.access === "api" && keyForInstance(instance.instanceId) === entry.id
     && instance.snapshot.state === "available" && instance.snapshot.authenticated === false);
   // A key engine with its own CLI (DeepSeek Harness) can't use a saved key until that CLI runs here.
@@ -138,13 +139,14 @@ export function KeyRow({
   const installCommand = installCommandFor(missingEngine?.install);
   const rejected = !works && (rejectedHere ?? (saved.configured && engineRejected));
   const failure = problem ?? (rejected && !busy ? t("keys.testRejected") : null);
-  const fieldShown = !saved.configured || replacing;
+  const fieldShown = !outside && (!saved.configured || replacing);
   const other = fieldShown && draft ? looksLikeOtherKey(row, draft) : null;
 
   const status: KeyStatus = busy === "saving" ? { tone: "busy", text: t("keys.row.saving") }
     : busy === "removing" ? { tone: "busy", text: t("keys.row.removing") }
       : busy === "checking" ? { tone: "busy", text: t("common.checking") }
         : failure && saved.configured ? { tone: "bad", text: t("keys.row.didntWork") }
+          : outside ? { tone: "ok", text: t("keys.row.outside") }
           : saved.configured ? { tone: "ok", text: target.test || target.verifiedOnSave || works ? t("keys.connected") : t("common.saved") }
             : null;
 
@@ -316,21 +318,21 @@ export function KeyRow({
   const masked = (
     <div className="flex flex-wrap items-center gap-2">
       <MaskedKey saved={saved} label={label} />
-      <span className="flex shrink-0 items-center gap-2">
+      {!outside && <span className="flex shrink-0 items-center gap-2">
         <button ref={replaceRef} type="button" data-key-replace className="ui-button" disabled={busy !== null} onClick={startReplace}>{t("keys.row.replace")}</button>
         {!pointer && <button type="button" data-key-remove className="ui-button" disabled={busy !== null} onClick={() => void remove()}>{t("keys.row.remove")}</button>}
-      </span>
+      </span>}
     </div>
   );
 
   const warning = target.warningKey && fieldShown ? t(target.warningKey) : null;
-  const note = target.noteKey && fieldShown && !pointer ? t(target.noteKey) : null;
+  const note = outside ? t("keys.row.outsideNote") : target.noteKey && fieldShown && !pointer ? t(target.noteKey) : null;
 
   return (
     <div
       data-key-row={row.id}
       data-api-key-row={pointer ? undefined : entry.id}
-      data-key-state={saved.configured ? "saved" : "empty"}
+      data-key-state={outside ? "outside" : saved.configured ? "saved" : "empty"}
       aria-labelledby={bare ? undefined : titleId}
       role="group"
       className={cn(KEY_ROW, className)}
