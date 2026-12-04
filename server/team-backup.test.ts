@@ -24,7 +24,7 @@ function fixture() {
   });
   const chief = store.createBot({ name: "Mira", description: "Full instructions\n".repeat(400) }, { seedMessages: false });
   store.setSoul(chief.id, "  Cite sources.\nRespect the user's current request. 🐭\n");
-  const scout = store.createBot({ name: "Scout", mascotBody: "circle", mascotFaceColor: "black" }, { seedMessages: false });
+  const scout = store.createBot({ name: "Scout", mascotBody: "sun", mascotFaceColor: "black" }, { seedMessages: false });
   const ava = store.createBot({ name: "Ava" }, { seedMessages: false });
   const archived = store.createBot({ name: "Archived" }, { seedMessages: false });
   store.patchBot(archived.id, { hidden: true });

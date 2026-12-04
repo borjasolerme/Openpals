@@ -22,8 +22,8 @@ body {
   margin: 0;
   overflow: auto;
   background:
-    radial-gradient(circle at 84% 6%, rgb(79 87 80 / 14%), transparent 26rem),
-    radial-gradient(circle at 9% 24%, rgb(47 90 69 / 10%), transparent 30rem),
+    radial-gradient(circle at 84% 6%, rgb(84 84 84 / 14%), transparent 26rem),
+    radial-gradient(circle at 9% 24%, rgb(80 80 80 / 10%), transparent 30rem),
     #080808;
 }
 
@@ -47,7 +47,7 @@ button {
 
 .eyebrow {
   margin: 0 0 13px;
-  color: #65d69d;
+  color: #bdbdb8;
   font: 750 11px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -90,7 +90,7 @@ h1 {
 
 .replay-all:focus-visible,
 .motion-meta button:focus-visible {
-  outline: 2px solid #65d69d;
+  outline: 2px solid #f4f4f1;
   outline-offset: 3px;
 }
 
@@ -156,12 +156,13 @@ h1 {
 }
 
 .motion-number {
-  color: #62625e;
+  color: #8a8a85;
   font: 650 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .motion-meta h2 {
   margin: 0;
+  color: #f4f4f1;
   font-size: 15px;
   line-height: 1;
   text-transform: capitalize;
@@ -405,9 +406,9 @@ h1 {
 }
 
 .tuner-buttons button.on {
-  border-color: #65d69d;
-  color: #071a11;
-  background: #65d69d;
+  border-color: #f4f4f1;
+  color: #111111;
+  background: #f4f4f1;
 }
 
 .tuner-buttons button {
@@ -424,9 +425,9 @@ h1 {
 }
 
 .chips button.on {
-  border-color: #65d69d;
-  color: #071a11;
-  background: #65d69d;
+  border-color: #f4f4f1;
+  color: #111111;
+  background: #f4f4f1;
 }
 
 .tuner-controls {
@@ -445,7 +446,7 @@ h1 {
 
 .tuner-block h3 {
   margin: 0 0 12px;
-  color: #65d69d;
+  color: #f4f4f1;
   font: 750 10px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -481,7 +482,7 @@ h1 {
 
 .tuner-slider input {
   width: 100%;
-  accent-color: #65d69d;
+  accent-color: #f4f4f1;
 }
 
 .tuner-slider output {
@@ -531,4 +532,13 @@ h1 {
   .tuner-block {
     max-height: none;
   }
+}
+
+:root[data-skin="daylight"] :is(.motion-stage, .tuner-stage, .mascot-cell) {
+  background-color: #efeee9;
+  background-image:
+    linear-gradient(rgb(0 0 0 / 4%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(0 0 0 / 4%) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: #161616;
 }

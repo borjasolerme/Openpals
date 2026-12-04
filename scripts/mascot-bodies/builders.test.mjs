@@ -1,14 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { BODY_DEFS, BODY_IDS } from "./builders.ts";
+import { BODY_DEFS, BODY_IDS, CORE_AREA, STAGE, outlineArea, signedArea } from "./builders.ts";
+import { boundsOf, flatten } from "./geometry.ts";
 
-const EXPECTED_IDS = [
-  "cursor", "blob", "circle", "squircle", "capsule",
-  "drop", "shield", "hexagon", "diamond", "star",
-];
+const EXPECTED_IDS = ["planet", "ringed", "moon", "star", "comet", "sun", "asteroid", "saucer", "rocket", "nebula"];
 
 describe("body builders", () => {
-  it("produces the catalog in its persisted order, cursor first", () => {
+  it("produces the catalog in its persisted order, planet first", () => {
     expect(BODY_IDS).toEqual(EXPECTED_IDS);
   });
 
@@ -29,16 +27,59 @@ describe("body builders", () => {
 
   it("gives every curve six numbers", () => {
     for (const body of BODY_DEFS) {
-      for (const segment of body.d.split("C").slice(1)) {
+      const curves = body.d.replace(/Z?M-?\d+(?:\.\d+)? -?\d+(?:\.\d+)?/g, "").replace(/Z/g, "")
+      for (const segment of curves.split("C").slice(1)) {
         const numbers = segment.match(/-?\d+(?:\.\d+)?(?:e-?\d+)?/g) ?? [];
         expect(numbers.length % 6, `${body.id} has a ragged curve`).toBe(0);
       }
     }
   });
 
-  it("keeps the cursor outline byte-identical to the shipped artwork", () => {
-    const cursor = BODY_DEFS.find(s => s.id === "cursor");
-    expect(cursor.d.startsWith("M0 0 C1.12815992 0.94880479")).toBe(true);
-    expect(cursor.d.trimEnd().endsWith("-21.34867451 -18.24899383 0 0 Z")).toBe(true);
+  it("keeps every form on the shared stage and every core inside its form", () => {
+    for (const body of BODY_DEFS) {
+      const outline = boundsOf(flatten(body.d));
+      expect(Math.min(outline.minX, outline.minY), body.id).toBeGreaterThanOrEqual(0);
+      expect(Math.max(outline.maxX, outline.maxY), body.id).toBeLessThanOrEqual(STAGE);
+      if (!body.core) continue;
+      const core = boundsOf(flatten(body.core));
+      expect(core.minX, body.id).toBeGreaterThanOrEqual(outline.minX - 0.1);
+      expect(core.minY, body.id).toBeGreaterThanOrEqual(outline.minY - 0.1);
+      expect(core.maxX, body.id).toBeLessThanOrEqual(outline.maxX + 0.1);
+      expect(core.maxY, body.id).toBeLessThanOrEqual(outline.maxY + 0.1);
+    }
+  });
+
+  it("gives every form a core of the same size, so they read as one size side by side", () => {
+    for (const body of BODY_DEFS) {
+      expect(outlineArea(body.core ?? body.d) / CORE_AREA, body.id).toBeCloseTo(1, 1);
+    }
+  });
+
+  it("draws plain solid shapes: every closed subpath is a part, or a hole wound the other way inside one", () => {
+    for (const body of BODY_DEFS) {
+      expect(Object.keys(body).every(key => ["id", "name", "d", "core", "layers"].includes(key)), body.id).toBe(true);
+      const rings = flatten(body.d);
+      const part = Math.sign(signedArea(rings[0]));
+      const parts = rings.filter(ring => Math.sign(signedArea(ring)) === part).map(ring => boundsOf([ring]));
+      for (const hole of rings.filter(ring => Math.sign(signedArea(ring)) !== part).map(ring => boundsOf([ring]))) {
+        const inside = parts.some(p => p.minX <= hole.minX && p.minY <= hole.minY && p.maxX >= hole.maxX && p.maxY >= hole.maxY);
+        expect(inside, body.id).toBe(true);
+      }
+    }
+  });
+
+  it("draws every layer as a part of the form, with the core among them", () => {
+    for (const body of BODY_DEFS.filter(def => def.layers)) {
+      const outline = boundsOf(flatten(body.d));
+      expect(body.layers.some(layer => layer.d === (body.core ?? body.d)), body.id).toBe(true);
+      for (const layer of body.layers) {
+        expect([undefined, "light", "dark"], body.id).toContain(layer.tint);
+        const part = boundsOf(flatten(layer.d));
+        expect(part.minX, body.id).toBeGreaterThanOrEqual(outline.minX - 0.1);
+        expect(part.minY, body.id).toBeGreaterThanOrEqual(outline.minY - 0.1);
+        expect(part.maxX, body.id).toBeLessThanOrEqual(outline.maxX + 0.1);
+        expect(part.maxY, body.id).toBeLessThanOrEqual(outline.maxY + 0.1);
+      }
+    }
   });
 });

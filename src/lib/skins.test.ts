@@ -85,11 +85,10 @@ describe("skins", () => {
     expect(css).toMatch(/@scope \(\[data-skin="pop"\]:not\(\[data-skin-preview\]\)\) to \(\[data-skin\]\)/);
   });
 
-  it("adds Halloween last, dark, with its atmosphere kept off the picker miniature", () => {
-    expect(SKIN_IDS.at(-1)).toBe("halloween");
-    expect(SKINS.find((s) => s.id === "halloween")?.name).toBe("Halloween");
-    expect(css).toMatch(/@scope \(\[data-skin="halloween"\]:not\(\[data-skin-preview\]\)\) to \(\[data-skin\]\)\s*\{\s*main\.bg-app\s*\{/);
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\[data-skin="halloween"\] main\.bg-app::before/);
+  it("no longer offers the Halloween skin", () => {
+    expect(SKIN_IDS).not.toContain("halloween");
+    expect(SKIN_IDS.at(-1)).toBe("pop");
+    expect(css).not.toContain('data-skin="halloween"');
   });
 
   it("describes each skin exactly once", () => {

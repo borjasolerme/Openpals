@@ -989,6 +989,29 @@ describe("Store", () => {
     expect(reloaded.deleteBot(pal.id)).toBe(true);
   });
 
+  it("loads bots saved in retired bodies in their space forms, keeps the rest of their look, and rewrites bots.json", () => {
+    const store = new Store(selection);
+    const ghost = store.createBot({ color: "purple", mascotBody: "sun", mascotFaceColor: "black" });
+    const hexagon = store.createBot({ mascotBody: "moon" });
+    const plain = store.createBot({ mascotBody: "asteroid" });
+    const paper = store.createBot({ mascotBody: "star" });
+    type Saved = Record<string, unknown> & { id: string };
+    const read = (): Saved[] => JSON.parse(readFileSync(join(DATA_DIR, "bots.json"), "utf8"));
+    const bots = read();
+    bots.find((bot) => bot.id === ghost.id)!.mascotBody = "ghost";
+    bots.find((bot) => bot.id === hexagon.id)!.mascotBody = "hexagon";
+    bots.find((bot) => bot.id === paper.id)!.mascotBody = "ticket";
+    writeFileSync(join(DATA_DIR, "bots.json"), JSON.stringify(bots));
+
+    const reloaded = new Store(selection);
+    expect(reloaded.bot(ghost.id)).toMatchObject({ mascotBody: "planet", color: "purple", mascotFaceColor: "black" });
+    expect(reloaded.bot(hexagon.id)?.mascotBody).toBe("sun");
+    expect(reloaded.bot(plain.id)?.mascotBody).toBe("asteroid");
+    expect(read().find((bot) => bot.id === ghost.id)?.mascotBody).toBe("planet");
+    expect(read().find((bot) => bot.id === hexagon.id)?.mascotBody).toBe("sun");
+    expect(reloaded.bot(paper.id)?.mascotBody).toBe("ringed");
+  });
+
   it("moves a bot set to its own private desktop to Your server on load, unpins its conversations there, and rewrites bots.json", () => {
     const store = new Store(selection);
     const desktopBot = store.createBot();

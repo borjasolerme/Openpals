@@ -75,6 +75,12 @@ describe("default skin", () => {
     expect(await boot()).toMatchObject({ skin: "midnight", stored: "midnight" });
   });
 
+  it("opens someone who wore the retired Halloween skin in Dusk, and keeps Dusk as their choice", async () => {
+    values.set("omb-skin", "halloween");
+    expect(await boot()).toMatchObject({ skin: "dusk", stored: "dusk" });
+    expect(await boot()).toMatchObject({ skin: "dusk", stored: "dusk" });
+  });
+
   it("always honours a skin someone chose", async () => {
     values.set("omb-skin", "lagoon");
     expect(await boot()).toMatchObject({ skin: "lagoon" });

@@ -12,6 +12,9 @@ import {
   MOUTHS,
   MOUTH_STROKE,
   mouthFrame,
+  mouthPath,
+  ringCentre,
+  ringPath,
   type Ring,
 } from "./cursor-face-data"
 import { GLYPH_EASE_MS, MOTION, VIEW_SPAN, bodyTransform, faceTravelUnits, frameFloorMs, morphUnitsPerMs, nextFrameAt, nextMascotFrame, type BodyMotion } from "./mascot-motion"
@@ -29,6 +32,7 @@ export {
   MOUTHS,
   MOUTH_STROKE,
   mouthFrame,
+  mouthPath,
 }
 export type { Ring }
 
@@ -42,8 +46,8 @@ export interface CursorSilhouette {
   anchor: { x: number; y: number; scale: number }
 }
 
-const { id: _cursorBodyId, ...cursorSilhouette } = MASCOT_BODIES.cursor;
-export const DEFAULT_SILHOUETTE: CursorSilhouette = cursorSilhouette;
+const { id: _planetBodyId, ...planetSilhouette } = MASCOT_BODIES.planet;
+export const DEFAULT_SILHOUETTE: CursorSilhouette = planetSilhouette;
 
 export const DEFAULT_GRADIENT: [string, string, string] = ["#9FE6B5","#3FAE6E","#1C7A4C"]
 
@@ -846,38 +850,9 @@ export const CURSOR_STATES = Object.keys(POOLS).filter(isCursorState)
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v))
 const noTimestamp = (): number | null => null
 
-const toPath = (ring: Ring) =>
-  'M' + ring.map(p => p[0].toFixed(2) + ' ' + p[1].toFixed(2)).join('L') + 'Z'
-
 const clone = (rings: Ring[]): Ring[] =>
   rings.map(r => r.map((p): [number, number] => [p[0], p[1]]))
 
-const ringCentre = (ring: Ring): [number, number] => {
-  let x = 0
-  let y = 0
-  for (const p of ring) {
-    x += p[0]
-    y += p[1]
-  }
-  return [x / ring.length, y / ring.length]
-}
-
-export function mouthPath(frame: { x: number; y: number; angle: number }, spec: number[]) {
-  const ca = Math.cos(frame.angle)
-  const sa = Math.sin(frame.angle)
-  const at = (lx: number, ly: number): [number, number] => [
-    frame.x + lx * ca - ly * sa,
-    frame.y + lx * sa + ly * ca,
-  ]
-  const a = at(-spec[0], 0)
-  const c = at(0, spec[1])
-  const b = at(spec[0], 0)
-  return (
-    'M' + a[0].toFixed(2) + ' ' + a[1].toFixed(2) +
-    ' Q' + c[0].toFixed(2) + ' ' + c[1].toFixed(2) +
-    ' ' + b[0].toFixed(2) + ' ' + b[1].toFixed(2)
-  )
-}
 
 export const anchorTransform = (a: { x: number; y: number; scale: number }) =>
   `translate(${a.x} ${a.y}) scale(${a.scale}) translate(${-FACE_CENTRE[0]} ${-FACE_CENTRE[1]})`
@@ -903,7 +878,6 @@ export interface CursorAvatarProps {
   paused?: boolean
   silhouette?: CursorSilhouette
   gradient?: [string, string, string]
-  picture?: string | null
   eyeColor?: string
   title?: string | null
   className?: string
@@ -937,7 +911,7 @@ export const CursorAvatar = React.forwardRef<CursorAvatarHandle, CursorAvatarPro
       autoExpression = true,
       paused = false,
       silhouette = DEFAULT_SILHOUETTE,
-      gradient = DEFAULT_GRADIENT, picture,
+      gradient = DEFAULT_GRADIENT,
       eyeColor = "#ffffff",
       title,
       className,
@@ -1110,7 +1084,7 @@ export const CursorAvatar = React.forwardRef<CursorAvatarHandle, CursorAvatarPro
           const longitude = baseLongitude + radians
           const depth = Math.cos(longitude)
           const perspective = Math.max(depth, 0.02) / Math.max(Math.cos(baseLongitude), 0.02)
-          el.setAttribute('d', toPath(ring))
+          el.setAttribute('d', ringPath(ring))
           el.setAttribute(
             'transform',
             `translate(${(SPHERE_C + SPHERE_R * Math.sin(longitude) + gx).toFixed(2)} ${(
@@ -1248,7 +1222,7 @@ export const CursorAvatar = React.forwardRef<CursorAvatarHandle, CursorAvatarPro
         width={dimension}
         height={dimension}
         className={className}
-        style={style}
+        style={{ overflow: 'visible', ...style }}
         role={label ? 'img' : undefined}
         aria-label={label ?? undefined}
         aria-hidden={label ? undefined : true}
@@ -1270,8 +1244,8 @@ export const CursorAvatar = React.forwardRef<CursorAvatarHandle, CursorAvatarPro
           <g ref={trailLayer} />
           <g ref={bodyGroup}>
           <g ref={bodyContent}>
-          {picture ? <image href={picture} x="-15" y="-15" width={VIEW_SPAN} height={VIEW_SPAN} preserveAspectRatio="none" /> : <g transform={silhouette.fit || undefined} dangerouslySetInnerHTML={{ __html: body }} />}
-          <g clipPath={`url(#${uid}-clip)`} visibility={picture ? 'hidden' : undefined}>
+          <g transform={silhouette.fit || undefined} dangerouslySetInnerHTML={{ __html: body }} />
+          <g clipPath={`url(#${uid}-clip)`}>
             <g transform={anchorTransform(silhouette.anchor)}>
               <path ref={eye0} fill={eyeColor} />
               <path ref={eye1} fill={eyeColor} />
