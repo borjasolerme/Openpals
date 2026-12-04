@@ -1,6 +1,6 @@
 # Sharing your team
 
-**Templates → Share → Share…** saves all your bots as a single file (`<team>-<version>.openmaus.json`).
+**Templates → Share → Share…** saves all your bots as a single file (`<team>-<version>.openpals.json`).
 Someone else adds it in **Templates → Import**. The team's name starts as "Your bots"; change it before you
 save. Hidden bots stay out.
 

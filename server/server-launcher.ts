@@ -1,5 +1,7 @@
 // Container entry: runs the server with its heap sized to the container, passes the stop signals on, and restarts the
 // server in place on RESTART_EXIT_CODE (a restore commit), since a container restart cuts off a Caddy sharing its network.
+import "../electron/adopt-openpals-env.mjs";
+import { resolveDataDir } from "../electron/app-identity.mjs";
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
@@ -14,7 +16,7 @@ import { restartPolicy } from "./restart.ts";
 export function serverCommand(here: string, env: NodeJS.ProcessEnv, options: { exists?: (path: string) => boolean; box?: BoxMemory } = {}) {
   const bootstrap = join(here, "desktop-entry.mjs");
   const cached = (options.exists ?? existsSync)(bootstrap);
-  const dataDir = env.OMB_DATA_DIR || join(homedir(), ".openmausbot");
+  const dataDir = resolveDataDir(env, homedir());
   return {
     args: [...heapSizeArgs((options.box ?? boxMemory()).cgroupLimit, env.NODE_OPTIONS), cached ? bootstrap : join(here, "index.js")],
     env: { ...env, OMB_SUPERVISED: "1", ...(cached ? { OMB_SERVER_COMPILE_CACHE: join(dataDir, "cache", "node-compile") } : {}) },
@@ -53,7 +55,7 @@ function isEntry(): boolean {
 }
 
 if (isEntry()) {
-  const dataDir = process.env.OMB_DATA_DIR || join(homedir(), ".openmausbot");
+  const dataDir = resolveDataDir(process.env, homedir());
   try {
     // A container starts with nothing of its own running: a lease its earlier run left is a dead server's.
     for (const { path, pid } of clearRecordsFromEarlierRunOfThisContainer(dataDir)) console.log(`Removed ${path}, left by this container's server (process ${pid}) when it stopped without closing.`);

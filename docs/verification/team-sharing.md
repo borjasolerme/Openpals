@@ -19,7 +19,7 @@ bot routine plus a group chat goal. It then checks:
 
 - a dry run (`dryRun: true`) counts every part and writes no
   `published-teams.json`;
-- the saved file is `sales-desk-1.0.0.openmaus.json`, reports the redacted
+- the saved file is `sales-desk-1.0.0.openpals.json`, reports the redacted
   standing instruction and the skipped command server, holds every visible
   bot, and contains no secret, header value, model or thread id;
 - after renaming a bot and saving under another name, the next save keeps the

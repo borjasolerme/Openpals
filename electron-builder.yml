@@ -4,7 +4,8 @@ artifactName: Openpals-${version}-${arch}.${ext}
 
 protocols:
   - name: Openpals package install
-    schemes: [openmausbot]
+    # openmausbot:// links from before the rename keep opening the app.
+    schemes: [openpals, openmausbot]
 
 directories:
   buildResources: build
@@ -182,7 +183,7 @@ linux:
   executableName: openmausbot
   synopsis: Your own team of AI bots, in a chat app
   description: A local-first chat app for running a team of AI agents.
-  maintainer: Milind Soni <46266943+milind-soni@users.noreply.github.com>
+  maintainer: Borja Soler <https://github.com/borjasolerme>
   vendor: Openpals
   syncDesktopName: true
   # The reviewed x64 CLI runtime is staged before packaging and remains
@@ -203,6 +204,9 @@ linux:
       Keywords: AI;Agents;Chat;Productivity;
 
 deb:
+  # The package name from before the rename, so an installed .deb upgrades in place instead of conflicting with a second
+  # package over /opt/Openpals.
+  packageName: openmausbot
   packageCategory: utils
   priority: optional
   # Add the narrow browser policy's parser without replacing Electron's

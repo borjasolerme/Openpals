@@ -183,7 +183,7 @@ engines you use. For path A, run the installed CLI inside the container, for
 example `docker compose exec omb claude`.
 
 Engine logins belong to the service user's home (for example `~/.codex` and
-`~/.claude`), separately from Openpals' own `~/.openmausbot`. Keep that home when
+`~/.claude`), separately from Openpals' own `~/.openpals`. Keep that home when
 restarting or upgrading. The systemd example below includes `~/.local/bin` in PATH.
 
 ## Pair your first device
@@ -330,7 +330,7 @@ Read this before putting anything else in front of the server.
 
 **What does the server think it is?** `https://<address>/.well-known/openmausbot/environment` is public and shows its id, label, version and capabilities; `node --experimental-strip-types server/openmausbot.ts status` prints the same on the server.
 
-**Something else.** `journalctl -u openmausbot --since -10m` (or `docker compose logs omb --tail 100`) shows the server's startup lines. Paste them with your question in an issue at https://github.com/borjasolerme/Openpals/issues.
+**Something else.** `journalctl -u openpals --since -10m` (or `docker compose logs omb --tail 100`) shows the server's startup lines. Paste them with your question in an issue at https://github.com/borjasolerme/Openpals/issues.
 
 ### Ubuntu 24.04 browser sandbox
 

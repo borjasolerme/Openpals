@@ -120,7 +120,7 @@ it is switched on, so the opt-in is never implicit.
 | `OMB_COMPANION_PORT` | `8810` | where devices connect |
 | `OMB_CONTROL_PORT` | `8811` | the pairing page, loopback only, behind a per-launch token |
 | `OMB_CONTROL_TOKEN` | random | that token (43 base64url characters), for a script that starts the sidecar; the desktop app ignores it |
-| `OMB_COMPANION_DIR` | `~/.openmausbot-companion` | paired devices live here |
+| `OPENPALS_COMPANION_DIR` (or `OMB_COMPANION_DIR`) | `~/.openpals-companion` (`~/.openmausbot-companion` on installs from before the rename) | paired devices live here |
 | `OMB_COMPANION_NAME` | your name, from the harness | what the phone calls this computer |
 
 `OMB_COMPANION_NAME` overrides a name the sidecar otherwise asks the harness

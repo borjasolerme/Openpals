@@ -1,4 +1,5 @@
 // Sentinel's files live outside the data dir it scans: it never writes where it only reads, and backups never carry them.
+import { isDefaultDataDir } from "../../electron/app-identity.mjs";
 import { createHash } from "node:crypto";
 import { existsSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
@@ -14,7 +15,7 @@ export function defaultSentinelOut(dataDir: string, platform: NodeJS.Platform = 
     : path.join(state, FOLDER);
   // two workspaces never count into one set of issues
   const resolved = path.resolve(dataDir);
-  if (resolved === path.join(home, ".openmausbot")) return base;
+  if (isDefaultDataDir(resolved, home, path)) return base;
   return path.join(base, `data-${createHash("sha256").update(resolved).digest("hex").slice(0, 12)}`);
 }
 

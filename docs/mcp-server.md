@@ -22,7 +22,7 @@ directly; it serves the same tools:
 ```json
 {
   "mcpServers": {
-    "openmausbot": { "command": "openmausbot", "args": ["mcp"], "env": { "OMB_PORT": "8799" } }
+    "openpals": { "command": "openpals", "args": ["mcp"], "env": { "OPENPALS_PORT": "8799" } }
   }
 }
 ```
@@ -37,7 +37,7 @@ Start Openpals, then configure the MCP client to run:
 ```json
 {
   "mcpServers": {
-    "openmausbot": {
+    "openpals": {
       "command": "pnpm",
       "args": ["--dir", "/absolute/path/to/Openpals", "mcp"]
     }
@@ -70,7 +70,7 @@ client:
    "env": {
      "ELECTRON_RUN_AS_NODE": "1",
      "OMB_PORT": "8799",
-     "OPENMAUSBOT_TOKEN": "omb_sess_..."
+     "OPENPALS_TOKEN": "omb_sess_..."
    }
    ```
 
@@ -87,7 +87,7 @@ macOS example:
 ```json
 {
   "mcpServers": {
-    "openmausbot": {
+    "openpals": {
       "command": "/Applications/Openpals.app/Contents/MacOS/Openpals",
       "args": ["/Applications/Openpals.app/Contents/Resources/server/mcp-server.js"],
       "env": { "ELECTRON_RUN_AS_NODE": "1" }
@@ -109,12 +109,12 @@ With no configuration, the MCP process probes Openpals' three desktop ports (`87
 and accepts only a health response that identifies itself as Openpals. This handles the desktop's normal
 fallback when another local process already owns port 8799.
 
-Set `OMB_PORT` to force one local port, or `OPENMAUSBOT_URL` to use an explicit HTTP(S) origin. Cleartext remote
+Set `OMB_PORT` to force one local port, or `OPENPALS_URL` to use an explicit HTTP(S) origin. Cleartext remote
 HTTP is rejected unless `ALLOW_INSECURE_HTTP=true`; HTTPS should be used outside loopback. An optional
-`OPENMAUSBOT_TOKEN` is sent as a bearer token for authenticated reverse proxies. When a token is set, an
-explicit `OPENMAUSBOT_URL` or `OMB_PORT` is required so the credential is never sent while probing unrelated
-local ports. `OPENMAUSBOT_MCP_TIMEOUT_MS` can set an HTTP timeout between 1,000 and 120,000 milliseconds.
-In packaged builds, `OPENMAUSBOT_TOKEN` is required for mutating tools as
+`OPENPALS_TOKEN` is sent as a bearer token for authenticated reverse proxies. When a token is set, an
+explicit `OPENPALS_URL` or `OMB_PORT` is required so the credential is never sent while probing unrelated
+local ports. `OPENPALS_MCP_TIMEOUT_MS` can set an HTTP timeout between 1,000 and 120,000 milliseconds.
+In packaged builds, `OPENPALS_TOKEN` is required for mutating tools as
 described above; it is not a generic reverse-proxy secret.
 
 ## Tools

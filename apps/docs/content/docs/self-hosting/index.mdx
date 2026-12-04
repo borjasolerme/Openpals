@@ -4,7 +4,7 @@ description: Run the harness and desktop app on infrastructure you control.
 icon: Server
 ---
 
-Openpals is local-first by default: the harness listens on loopback, agent CLIs run on your machine, and application state lives under `~/.openmausbot`.
+Openpals is local-first by default: the harness listens on loopback, agent CLIs run on your machine, and application state lives under `~/.openpals`.
 
 ## Typical self-hosted setup
 
@@ -16,11 +16,11 @@ Openpals is local-first by default: the harness listens on loopback, agent CLIs 
 
 For a Linux service, the VPS guide covers [account setup](/docs/self-hosting/deploy-vps#before-you-start), [browser installation](/docs/self-hosting/deploy-vps#give-the-bots-a-browser-optional), and [unattended startup](/docs/self-hosting/deploy-vps#keep-it-running). Installing browser libraries as administrator still requires installing the browser in the service user's home. The service runs an installed, chosen release; upgrading it is an explicit step.
 
-Stop the server before a filesystem backup. Application state under `.openmausbot` is only part of a complete backup: preserve the service user's engine credentials, browser state, and external workspaces too. See [Data and backups](/docs/self-hosting/data-and-backups).
+Stop the server before a filesystem backup. Application state under `.openpals` (`.openmausbot` on an installation from before the rename) is only part of a complete backup: preserve the service user's engine credentials, browser state, and external workspaces too. See [Data and backups](/docs/self-hosting/data-and-backups).
 
 ## Connect the desktop app to your server
 
-The desktop app shows the bots of one place at a time: your own computer, or one always-on server you run (`openmausbot serve`, Openpals' CLI, which keeps its original name, on a VPS or another machine). To show a server, run `openmausbot pair` on it for a fresh, single-use pairing link, copy the link, and in the app choose **Server → Connect to a Server from Copied Pairing Link…**, or paste it in **Settings → Remote access** and choose **Connect to server**. Confirm the server's address, then finish pairing on its page.
+The desktop app shows the bots of one place at a time: your own computer, or one always-on server you run (`openpals serve`, Openpals' CLI, which keeps its original name, on a VPS or another machine). To show a server, run `openpals pair` on it for a fresh, single-use pairing link, copy the link, and in the app choose **Server → Connect to a Server from Copied Pairing Link…**, or paste it in **Settings → Remote access** and choose **Connect to server**. Confirm the server's address, then finish pairing on its page.
 
 To go back to your own computer, choose **Server → Disconnect from “name”…** or **Disconnect and use this computer** in **Settings → Remote access**. The app signs out and forgets the server; the server's bots and chats stay on the server, which keeps running. Bots on your computer and bots on the server are separate: to bring your computer's bots to the server, use a [backup](/docs/self-hosting/data-and-backups).
 

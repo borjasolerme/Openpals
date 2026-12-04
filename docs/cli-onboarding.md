@@ -11,7 +11,7 @@ corepack pnpm omb
 ```
 
 `corepack pnpm omb` runs `node --experimental-strip-types server/openmausbot.ts`;
-this page writes it as `openmausbot` (the CLI keeps its original name `openmausbot`). Use the same command, from the clone, next time. The first launch guides you through setup; later launches reuse your saved AI connection and phone-access choice. `openmausbot start` is the same as the bare command. If that workspace is already running, Openpals opens it instead of starting a second server.
+this page writes it as `openpals` (`server/openpals.ts` runs the same CLI, and an installed package answers to both `openpals` and `openmausbot`, its name before the rename). Use the same command, from the clone, next time. The first launch guides you through setup; later launches reuse your saved AI connection and phone-access choice. `openpals start` is the same as the bare command. If that workspace is already running, Openpals opens it instead of starting a second server.
 
 ## First launch
 
@@ -44,28 +44,28 @@ After the connection is ready:
 
 Choose **Connect** on the phone. Scanning alone is not a successful pairing. The code is private, single-use, and expires after five minutes. Guided phone pairing grants client access for chat and approvals, not settings or pairing administration.
 
-If the workspace starts but its HTTPS check fails, the local workspace remains usable and no phone code is created. Fix the connection and run `openmausbot pair` in another terminal to try again. A missing Tailscale prerequisite can prevent startup; follow the printed error, or use `openmausbot --local`. To add phone access after skipping it, stop the server, run `openmausbot setup`, then start it again.
+If the workspace starts but its HTTPS check fails, the local workspace remains usable and no phone code is created. Fix the connection and run `openpals pair` in another terminal to try again. A missing Tailscale prerequisite can prevent startup; follow the printed error, or use `openpals --local`. To add phone access after skipping it, stop the server, run `openpals setup`, then start it again.
 
 ## Commands
 
-The examples below write `openmausbot` for `corepack pnpm omb`, run from the clone.
+The examples below write `openpals` for `corepack pnpm omb`, run from the clone.
 
 | Command | Use |
 | --- | --- |
-| `openmausbot` | Set up once, then start with saved settings. |
-| `openmausbot setup` | Revisit AI and optional phone setup, save, and exit without starting. This is not a reset. |
-| `openmausbot --no-open` | Start without opening a browser. |
-| `openmausbot --local` | Ignore saved remote access for this launch; keep the saved choice for next time. |
-| `openmausbot --no-pair` | Suppress phone setup prompts and pairing codes. This does **not** turn off saved remote access; use `--local` for that. |
-| `openmausbot pair` | Create another phone pairing code while the configured workspace and HTTPS connection are running. |
-| `openmausbot sessions` | List paired devices; `openmausbot sessions revoke ID` signs one out. |
-| `openmausbot serve` | Start without onboarding prompts or automatic browser opening; specify remote-access flags explicitly for a service. |
+| `openpals` | Set up once, then start with saved settings. |
+| `openpals setup` | Revisit AI and optional phone setup, save, and exit without starting. This is not a reset. |
+| `openpals --no-open` | Start without opening a browser. |
+| `openpals --local` | Ignore saved remote access for this launch; keep the saved choice for next time. |
+| `openpals --no-pair` | Suppress phone setup prompts and pairing codes. This does **not** turn off saved remote access; use `--local` for that. |
+| `openpals pair` | Create another phone pairing code while the configured workspace and HTTPS connection are running. |
+| `openpals sessions` | List paired devices; `openpals sessions revoke ID` signs one out. |
+| `openpals serve` | Start without onboarding prompts or automatic browser opening; specify remote-access flags explicitly for a service. |
 
 `start` accepts the same server options as `serve`, including `--port`, `--data-dir`, `--tailscale`, and `--public-url`. Keep using your custom data directory and port when starting or pairing:
 
 ```sh
-openmausbot setup --data-dir /path/to/omb-data --port 8799
-openmausbot --data-dir /path/to/omb-data --port 8799
+openpals setup --data-dir /path/to/omb-data --port 8799
+openpals --data-dir /path/to/omb-data --port 8799
 ```
 
 Setup needs an interactive terminal. Later starts can run without one once setup is complete. Stop a running server before changing its setup or access mode: `--local` does not turn off a remote connection belonging to a server that is already running. You do not need to delete configuration, bots, or conversations to reconfigure it.
@@ -76,6 +76,6 @@ API keys are hidden while typed or pasted. New API connections save their key in
 
 The packaged desktop app does not keep your AI provider and service keys there: it encrypts them with the operating system (Keychain on macOS, DPAPI on Windows, the system secret store on Linux, where a desktop without one gets only Electron's fixed-key obfuscation) in `credentials.bin` and moves keys it finds in `config.json` into that store at startup. Keys entered through this CLI setup, OpenCode provider keys, keys given to one engine (`environment` or `key`), and MCP header values stay plaintext in `config.json`, on desktop too. `mcp-oauth.json` is also plaintext.
 
-Ctrl-C during AI setup leaves unsaved OMB changes unapplied. Installations and provider sign-ins already completed remain available. Ctrl-C during the later phone step keeps the AI setup you already saved, and exits without starting a server. Run `openmausbot setup` to continue; no destructive reset is needed.
+Ctrl-C during AI setup leaves unsaved OMB changes unapplied. Installations and provider sign-ins already completed remain available. Ctrl-C during the later phone step keeps the AI setup you already saved, and exits without starting a server. Run `openpals setup` to continue; no destructive reset is needed.
 
 For remote access and background deployment options, see [self-hosting](self-hosting.md) and [the VPS guide](deploy-vps.md).
