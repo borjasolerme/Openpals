@@ -18,17 +18,21 @@ let host: HTMLDivElement, root: Root | null = null;
 let push: ((state: AppUpdateState) => void) | null = null;
 const check = vi.fn<() => Promise<AppUpdateState>>();
 const install = vi.fn<() => Promise<AppUpdateState>>();
+const background = vi.fn<() => Promise<{ available: boolean; on: boolean }>>();
+const setBackground = vi.fn<(on: boolean) => Promise<{ available: boolean; on: boolean }>>();
 const openExternal = vi.fn(async () => true);
 
 beforeEach(() => {
   setLocale("en");
   check.mockReset(); install.mockReset(); openExternal.mockClear();
+  background.mockReset().mockResolvedValue({ available: true, on: true });
+  setBackground.mockReset().mockImplementation(async (on) => ({ available: true, on }));
   push = null;
   Object.assign(window, { ogb: {
     openExternal,
     updates: {
       state: async () => snapshot({}),
-      check, install,
+      check, install, background, setBackground,
       onState: (cb: (state: AppUpdateState) => void) => { push = cb; return () => { push = null; }; },
       onOpen: () => () => {},
     },
@@ -75,12 +79,12 @@ describe("Settings' Check for updates row", () => {
     await mount();
     await show(snapshot({ state: "downloading", percent: 42, latest }));
     expect(host.textContent).toContain("Downloading 42%…");
-    expect(host.querySelector("button")).toBeNull();
+    expect(host.querySelector("button:not([role=switch])")).toBeNull();
     await show(snapshot({ state: "verifying", latest }));
     expect(host.textContent).toContain("Installing…");
     await show(snapshot({ state: "installing", latest }));
     expect(host.textContent).toContain("Installing…");
-    expect(host.querySelector("button")).toBeNull();
+    expect(host.querySelector("button:not([role=switch])")).toBeNull();
   });
 
   it("offers the download page where it can't update itself, and after an error", async () => {
@@ -92,6 +96,27 @@ describe("Settings' Check for updates row", () => {
     await show(snapshot({ state: "error", error: "verify", latest }));
     expect(host.querySelector('[role="alert"]')?.textContent).toContain("isn't signed by the same developer");
     expect(button("page")?.textContent).toBe("Open download page");
+    expect(button("check")).not.toBeNull();
+  });
+
+  it("has a Check for updates automatically switch, on by default, that turns the quiet check off and on", async () => {
+    await mount();
+    const toggle = () => host.querySelector<HTMLButtonElement>("[data-update-background]");
+    expect(host.textContent).toContain("Check for updates automatically");
+    expect(host.textContent).toContain("Nothing downloads until you choose Update and restart");
+    expect(toggle()?.getAttribute("aria-checked")).toBe("true");
+    await act(async () => { toggle()!.click(); await Promise.resolve(); });
+    expect(setBackground).toHaveBeenLastCalledWith(false);
+    expect(toggle()?.getAttribute("aria-checked")).toBe("false");
+    await act(async () => { toggle()!.click(); await Promise.resolve(); });
+    expect(setBackground).toHaveBeenLastCalledWith(true);
+    expect(toggle()?.getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("leaves the switch out where the app can't check by itself (a development run, Windows, Linux)", async () => {
+    background.mockResolvedValue({ available: false, on: true });
+    await mount();
+    expect(host.querySelector("[data-update-background]")).toBeNull();
     expect(button("check")).not.toBeNull();
   });
 

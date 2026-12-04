@@ -129,6 +129,13 @@ describe("profileMenuItems", () => {
     expect(onUsage).toHaveBeenCalledOnce();
     expect(onFeedback).toHaveBeenCalledOnce();
   });
+
+  it("marks Settings with a dot and a second line while a new version of the app is available", () => {
+    const settings = (updateAvailable?: boolean) => build({ updateAvailable }).find((item) => item.key === "settings")!;
+    expect(settings(true)).toMatchObject({ attention: true, subtitle: "New version available" });
+    expect(settings(false).attention).toBeUndefined();
+    expect(settings(undefined).subtitle).toBeUndefined();
+  });
 });
 
 describe("Simple mode's account menu", () => {

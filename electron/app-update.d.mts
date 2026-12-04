@@ -18,6 +18,9 @@ export type AppUpdateState = {
   error?: "check" | "unpackaged" | "verify" | "install";
 };
 
+/** Settings' Check for updates automatically switch. `available`: false in a development run and off macOS. */
+export type AppUpdateBackground = { available: boolean; on: boolean };
+
 export declare const LATEST_RELEASE_API: string;
 export declare const RELEASES_PAGE: string;
 export declare const MAC_ASSET: string;
