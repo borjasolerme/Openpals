@@ -31,7 +31,7 @@ export function readComputerName({ platform = process.platform, run = execFile }
 }
 
 export function installLending({
-  ipcMain, guard, dialog, shell, Tray, Menu, nativeImage, BrowserWindow, iconPath, background, locale,
+  ipcMain, guard, dialog, shell, Tray, Menu, nativeImage, BrowserWindow, iconPath, menuBarIconPath = null, background, locale,
   userData, protectedPaths, fetch, cuaConnection, requestComputerUse, screenLocked, idleSeconds, hostControl, lentBrowser = null,
   window, openSettings, send, loginItem, platform = process.platform, log = () => {}, run = execFile,
 }) {
@@ -42,7 +42,7 @@ export function installLending({
   const dialogs = createLendingDialogs({ dialog, window, validate: validateSharedFolders, isHome: isHomeFolder, device });
   const activityWindow = createActivityWindow({ BrowserWindow, icon: iconPath, background, entries: () => sharing.activity(200), locale });
   const indicator = createLendingIndicator({
-    Tray, Menu, nativeImage, iconPath, device,
+    Tray, Menu, nativeImage, iconPath, device, menuBarIconPath: platform === "darwin" ? menuBarIconPath : null,
     onPause: () => void sharing.pause(),
     onResume: () => sharing.resume(),
     onStop: () => void sharing.turnOff(),

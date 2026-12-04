@@ -9,7 +9,7 @@ import {
   type BotAvatarProps,
   type MausAvatarProps,
 } from "./Avatar";
-import { MASCOT_BODIES } from "../../shared/mascot-bodies";
+import { MASCOT_BODIES, MASCOT_BODY_IDS } from "../../shared/mascot-bodies";
 
 const render = (props: Partial<MausAvatarProps>) =>
   renderToStaticMarkup(createElement(MausAvatar, { color: "green", animated: false, ...props }));
@@ -20,35 +20,42 @@ const renderBot = (bot: Partial<BotAvatarProps["bot"]>) =>
   );
 
 describe("MausAvatar body", () => {
-  it("wears the cursor when no body is given", () => {
-    expect(render({})).toContain(MASCOT_BODIES.cursor.fit);
+  it("wears the planet when no body is given", () => {
+    expect(render({})).toContain(MASCOT_BODIES.planet.fit);
   });
 
   it("wears the body it is given", () => {
-    const markup = render({ bodyId: "star" });
-    expect(markup).toContain(MASCOT_BODIES.star.fit);
+    const markup = render({ bodyId: "ringed" });
+    expect(markup).toContain(MASCOT_BODIES.ringed.fit);
   });
 
-  it("falls back to the cursor for an unknown body", () => {
+  it("falls back to the planet for an unknown body", () => {
     // SAFETY: "hexagram" is deliberately not a MascotBodyId, to exercise the runtime fallback for persisted or streamed
     // data.
     expect(render({ bodyId: "hexagram" as MausAvatarProps["bodyId"] })).toContain(
-      MASCOT_BODIES.cursor.fit,
+      MASCOT_BODIES.planet.fit,
     );
   });
 
+  it("draws a bot an older server still sends in a retired body as its space form", () => {
+    // SAFETY: these are no longer BotBodyIds; an older server or backup may still carry them.
+    expect(renderBot({ mascotBody: "pumpkin" as never })).toContain(MASCOT_BODIES.planet.fit);
+    expect(renderBot({ mascotBody: "hexagon" as never })).toContain(MASCOT_BODIES.sun.fit);
+  });
+
   it("paints the body with the per-bot gradient, never a flat black fill", () => {
-    const markup = render({ bodyId: "circle" });
+    const markup = render({ bodyId: "comet", color: "blue" });
     expect(markup).not.toContain('fill="#000000"');
     expect(markup).not.toContain("{{GRADIENT}}");
     expect(markup).toContain("url(#");
+    expect(markup).toContain('stop-color="#377FE6"');
   });
 });
 
 describe("mascot facial feature colors", () => {
-  it.each(["white", "black"] as const)("uses %s for both eyes and mouth on every body type", (mascotFaceColor) => {
+  it.each(["white", "black"] as const)("uses %s for both eyes and mouth on every body", (mascotFaceColor) => {
     const ink = mascotFaceColor === "white" ? "#ffffff" : "#000000";
-    for (const mascotBody of ["cursor", "star", "pumpkin", "vampire"] as const) {
+    for (const mascotBody of MASCOT_BODY_IDS) {
       for (const color of ["green", "chrome"] as const) {
         const markup = renderBot({ color, mascotBody, mascotFaceColor });
         expect(markup).toContain(`fill="${ink}"`);
@@ -60,7 +67,6 @@ describe("mascot facial feature colors", () => {
 
   it("keeps default inks when an override is reset or comes from an older profile", () => {
     expect(renderBot({ color: "chrome", mascotFaceColor: null })).toContain('stroke="#1E2833"');
-    expect(renderBot({ mascotBody: "pumpkin" })).toContain('stroke="#0d0a10"');
     expect(renderBot({})).toContain('stroke="#ffffff"');
   });
 

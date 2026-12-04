@@ -88,6 +88,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEV_URL = process.env.ELECTRON_START_URL ?? "http://127.0.0.1:5199";
 let SERVER_PORT = 8799;
 const APP_ICON = path.join(__dirname, "resources/app-icon.png");
+const MENU_BAR_ICON = path.join(__dirname, "resources/trayTemplate.png");
 let desktopViewerWindow = null;
 let desktopViewerOwner = null;
 let desktopViewerContextId = null;
@@ -1767,7 +1768,7 @@ app.whenReady().then(async () => {
   }
   registerCuaIpc();
   lending = installLending({
-    ipcMain, guard: workspaceOnly, dialog, shell, Tray, Menu, nativeImage, BrowserWindow, iconPath: APP_ICON,
+    ipcMain, guard: workspaceOnly, dialog, shell, Tray, Menu, nativeImage, BrowserWindow, iconPath: APP_ICON, menuBarIconPath: MENU_BAR_ICON,
     background: () => windowBackground(nativeTheme.shouldUseDarkColors), locale: () => app.getLocale(),
     userData: app.getPath("userData"), protectedPaths: [desktopDataDir()],
     // Each server it is lent to is reached with that server's own lend-only session, never this app's cookies.

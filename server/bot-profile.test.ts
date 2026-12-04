@@ -99,16 +99,20 @@ describe("parseBotProfilePatch (both modes)", () => {
 
 describe("mascotBody", () => {
   it("accepts a known body", () => {
-    expect(parseBotProfilePatch({ mascotBody: "blob" } as never, true)).toEqual({
+    expect(parseBotProfilePatch({ mascotBody: "asteroid" } as never, true)).toEqual({
       ok: true,
-      patch: { mascotBody: "blob" },
+      patch: { mascotBody: "asteroid" },
     });
   });
 
-  it("accepts a Halloween body", () => {
+  it("reads a retired body as its space form", () => {
     expect(parseBotProfilePatch({ mascotBody: "pumpkin" } as never, true)).toEqual({
       ok: true,
-      patch: { mascotBody: "pumpkin" },
+      patch: { mascotBody: "planet" },
+    });
+    expect(parseBotProfilePatch({ mascotBody: "capsule" } as never, true)).toEqual({
+      ok: true,
+      patch: { mascotBody: "saucer" },
     });
   });
 
@@ -116,8 +120,7 @@ describe("mascotBody", () => {
     expect(parseBotProfilePatch({ mascotBody: "hexagram" } as never, true)).toEqual({
       ok: false,
       error:
-        "mascotBody must be cursor, blob, circle, squircle, capsule, drop, shield, hexagon, diamond, star, " +
-        "pumpkin, ghost, witch, bat, cat, skull, monster, mummy, vampire, or spider",
+        "mascotBody must be planet, ringed, moon, star, comet, sun, asteroid, saucer, rocket, or nebula",
     });
   });
 });

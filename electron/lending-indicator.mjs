@@ -18,7 +18,15 @@ export function indicatorText({ server, paused, state, busy, screen = null }, de
   return { line: why ? `Bots on ${name} can use ${it}, but not its apps and screen` : `Bots on ${name} can use ${it}`, title: "", screen: why };
 }
 
-export function createLendingIndicator({ Tray, Menu, nativeImage, iconPath, onPause, onResume, onStop, onActivity, onTerminal, onOpenSettings = () => {}, onStartScreen = () => {}, device = deviceWord() }) {
+/** macOS tints a template image to the menu bar's own light or dark text colour; elsewhere the app icon stands in. */
+function menuBarImage(nativeImage, iconPath, menuBarIconPath) {
+  if (!menuBarIconPath) return nativeImage.createFromPath(iconPath).resize({ width: 18, height: 18 });
+  const image = nativeImage.createFromPath(menuBarIconPath);
+  image.setTemplateImage(true);
+  return image;
+}
+
+export function createLendingIndicator({ Tray, Menu, nativeImage, iconPath, menuBarIconPath = null, onPause, onResume, onStop, onActivity, onTerminal, onOpenSettings = () => {}, onStartScreen = () => {}, device = deviceWord() }) {
   let tray = null;
   let shown = null;
   const draw = view => {
@@ -51,7 +59,7 @@ export function createLendingIndicator({ Tray, Menu, nativeImage, iconPath, onPa
       shown = next;
       if (!next.on) { if (tray && !tray.isDestroyed()) tray.destroy(); tray = null; return; }
       if (!tray || tray.isDestroyed()) {
-        tray = new Tray(nativeImage.createFromPath(iconPath).resize({ width: 18, height: 18 }));
+        tray = new Tray(menuBarImage(nativeImage, iconPath, menuBarIconPath));
         tray.on("click", () => tray?.popUpContextMenu?.());
       }
       draw(next);
