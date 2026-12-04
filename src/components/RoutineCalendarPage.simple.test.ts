@@ -74,7 +74,8 @@ function nodes(value: ReactNode): Node[] {
   return Children.toArray(value).flatMap((child) => {
     if (!isValidElement(child)) return [];
     const node = child as Node;
-    return [node, ...nodes(node.props.children)];
+    const slots = Object.entries(node.props).filter(([key, slot]) => key !== "children" && isValidElement(slot)).map(([, slot]) => slot as ReactNode);
+    return [node, ...nodes(node.props.children), ...slots.flatMap(nodes)];
   });
 }
 function textOf(node: ReactNode): string {

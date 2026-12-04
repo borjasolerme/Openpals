@@ -2,6 +2,7 @@ import type { RefObject } from "react";
 import { ChevronRight, Pause, Plus, Search } from "lucide-react";
 
 import { cn } from "@/lib/cn";
+import { PANE_HEADER_INSET } from "./ui/pane-header";
 import { roomContextWarnings } from "@/lib/context-warning";
 import { effectiveDefaultResponder, jevRoomRoutingOn } from "@/lib/group-routing";
 import { t } from "@/lib/i18n";
@@ -151,7 +152,7 @@ export function RoomHeader({
   if (simple) {
     const more = members.length - SIMPLE_FACES;
     return (
-      <div {...headerDragProps} className="@container/roomhead px-5 py-3 pl-11 md:pl-5">
+      <div {...headerDragProps} className={cn("@container/roomhead py-3", PANE_HEADER_INSET)}>
         <div data-roomhead-row className="flex items-center justify-between gap-3">
           <div data-roomhead-identity className="flex min-w-0 flex-col items-start" style={headerNoDragStyle}>
             <button
@@ -199,8 +200,8 @@ export function RoomHeader({
         {...headerDragProps}
         className={cn(
           // A container query never matches the container itself, so the row that wraps is the child below.
-          "@container/roomhead px-5 py-3",
-          "pl-11 md:pl-5",
+          "@container/roomhead py-3",
+          PANE_HEADER_INSET,
         )}
       >
         <div data-roomhead-row className="flex items-center justify-between @max-3xl/roomhead:flex-wrap @max-3xl/roomhead:gap-y-1">

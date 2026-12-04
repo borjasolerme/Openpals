@@ -7,6 +7,7 @@ import { applySkinChoice, readSkinChoice } from "./lib/skins";
 import { applyChatWidth, readChatWidth } from "./lib/chat-width";
 import { applyFont, readFont } from "./lib/fonts";
 import { applySoftwareRendering } from "./lib/software-rendering";
+import { watchThemeColor } from "./lib/theme-color";
 import { settleAdvancedModeDefault } from "./lib/interface-mode";
 import { LendLinkNotice, PairPage } from "./pair/PairPage";
 import { PageBoundary, reloadOnceForChunk } from "./components/PageBoundary";
@@ -19,6 +20,7 @@ applySkinChoice(readSkinChoice());
 applyFont(readFont());
 applySoftwareRendering();
 applyChatWidth(readChatWidth());
+watchThemeColor();
 
 // The app is its own chunk, so these pages don't parse it. Everywhere else its fetch starts now, alongside the session
 // read, instead of after it. A failed fetch renders as a throw, so PageBoundary offers a reload.

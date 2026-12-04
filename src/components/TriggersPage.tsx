@@ -19,6 +19,7 @@ import { Select } from "./Select";
 import { Switch } from "./SettingsPrimitives";
 import { WebhookEditor } from "./WebhookTrigger";
 import { Button } from "./ui/Button";
+import { EmptyState } from "./ui/EmptyState";
 import { IconButton } from "./ui/IconButton";
 import { SegmentedControl } from "./ui/SegmentedControl";
 
@@ -62,9 +63,9 @@ export function TriggersPage({ onBack, onOpenRoom }: { onBack: () => void; onOpe
 
   return (
     <main className="flex h-full min-w-0 flex-1 flex-col bg-app animate-workspace-in">
-      <header className={cn("shrink-0 border-b border-hairline/35 bg-app py-3 pr-4", macInset && !windowFramed(capabilities) && view === "calendar" ? "pl-21.5" : view === "list" ? "pl-12 md:pl-4" : "pl-4")} style={windowDragStyle}>
+      <header className={cn("shrink-0 border-b border-hairline/35 bg-app py-3 pr-4", macInset && !windowFramed(capabilities) && view === "calendar" ? "pl-21.5" : view === "list" ? "pl-12 md:pl-4 max-md:pl-14" : "pl-4")} style={windowDragStyle}>
         <div className="flex flex-wrap items-center gap-2">
-          <IconButton ref={backButtonRef} onClick={onBack} label="Back" icon={<ArrowLeft size={16} className="rtl:-scale-x-100" />} style={windowNoDragStyle} />
+          <IconButton ref={backButtonRef} onClick={onBack} label="Back" icon={<ArrowLeft size={16} className="rtl:-scale-x-100" />} style={windowNoDragStyle} className={cn(view === "list" && "max-md:hidden")} />
           <h1 data-tour="automations-page" className="mr-1 text-xl font-semibold text-ink">{t("automations.title")}</h1>
           <div className="ml-auto flex items-center gap-3" style={windowNoDragStyle}>
             {showFilter && view === "list" && (
@@ -91,12 +92,12 @@ export function TriggersPage({ onBack, onOpenRoom }: { onBack: () => void; onOpe
             <div className="mx-auto w-full max-w-3xl p-4 sm:p-6">
               <LimitWarnings botFilter={showFilter ? botFilter : "all"} />
               {all.length === 0 && state.routinesLoadState !== "loading" && state.hydrated ? (
-                <section aria-label={t("automations.empty.title")} className="px-6 py-16 text-center">
-                  <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-2xl bg-accent/10 text-accent"><Zap size={22} /></div>
-                  <h2 className="text-xl font-semibold text-ink">{t("automations.empty.title")}</h2>
-                  <button type="button" onClick={() => setNewText(t("automations.empty.example"))} className="mt-3 text-lg text-accent-text underline-offset-2 hover:underline">{t("automations.empty.try")}</button>
-                  <div><button type="button" onClick={() => setNewText("")} className="mt-6 inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-base font-medium text-accent-ink hover:brightness-110"><Plus size={15} />{t("automations.new")}</button></div>
-                </section>
+                <EmptyState
+                  icon={<Zap />}
+                  title={t("automations.empty.title")}
+                  description={<button type="button" onClick={() => setNewText(t("automations.empty.example"))} className="rounded-sm text-accent-text underline-offset-2 hover:underline">{t("automations.empty.try")}</button>}
+                  actions={<Button variant="primary" size="lg" onClick={() => setNewText("")}><Plus size={14} aria-hidden="true" />{t("automations.new")}</Button>}
+                />
               ) : (
                 <ul aria-label={t("automations.title")} className="divide-y divide-hairline/30 overflow-hidden rounded-2xl border border-hairline/40 bg-card">
                   {listed.map((automation) => {
