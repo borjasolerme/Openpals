@@ -83,8 +83,8 @@ describe("internal sign-in route", () => {
 });
 
 function internalDispatch(factory: string): { call: ts.CallExpression; before: string; source: ts.SourceFile } {
-  const text = readFileSync(new URL("../index.ts", import.meta.url), "utf8");
-  const source = ts.createSourceFile("index.ts", text, ts.ScriptTarget.Latest, true);
+  const text = readFileSync(new URL("./internal.ts", import.meta.url), "utf8");
+  const source = ts.createSourceFile("internal.ts", text, ts.ScriptTarget.Latest, true);
   const calls: ts.CallExpression[] = [];
   function visit(node: ts.Node) {
     if (ts.isCallExpression(node) && node.expression.getText(source) === factory) calls.push(node);
