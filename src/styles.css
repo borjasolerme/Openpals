@@ -1054,27 +1054,6 @@
   box-shadow: 0 10px 20px -3px rgb(28 28 28 / 0.1), 0 4px 6px -4px rgb(28 28 28 / 0.1);
 }
 
-/* In Midnight and Daylight a primary action is a neutral pill: white on dark, black on light. Unlayered, so it wins
-   over the accent fill a call site may still carry. */
-:root:is([data-skin="midnight"], [data-skin="daylight"]) .ui-button-primary {
-  border-color: transparent;
-  background: var(--color-ink);
-  color: var(--color-app);
-}
-:root:is([data-skin="midnight"], [data-skin="daylight"]) .ui-button-primary:not(:disabled):is(:hover, :active) {
-  background: color-mix(in srgb, var(--color-ink) 88.5%, var(--color-app));
-  color: var(--color-app);
-  filter: none;
-}
-:root:is([data-skin="midnight"], [data-skin="daylight"]) .ui-button-primary:disabled {
-  opacity: 1;
-  background: color-mix(in srgb, var(--color-ink) 13%, transparent);
-  color: color-mix(in srgb, var(--color-ink) 30%, transparent);
-}
-:root[data-skin="daylight"] .ui-button-primary:disabled {
-  background: color-mix(in srgb, var(--color-ink) 15%, transparent);
-}
-
 /* A primary action that belongs to one bot wears that bot's flat bubble tone in every skin. Unlayered, like the
    neutral pill above, so no utility repaints it. Its focus ring is the global one, 2px off the fill, so it reads on
    any bot colour; a disabled one takes the same quiet colours as a disabled accent button. */
