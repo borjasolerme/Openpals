@@ -302,9 +302,9 @@
      does not meet 4.5:1 and never carries text a person must read. */
   --color-ink-quaternary: color-mix(in srgb, var(--color-ink) 36%, transparent);
   --color-fill-subtle: color-mix(in srgb, var(--color-ink) 4%, transparent);
-  --color-fill: color-mix(in srgb, var(--color-ink) 8%, transparent);
-  --color-fill-strong: color-mix(in srgb, var(--color-ink) 12%, transparent);
-  --color-fill-bold: color-mix(in srgb, var(--color-ink) 16%, transparent);
+  --color-fill: color-mix(in srgb, var(--color-ink) 6%, transparent);
+  --color-fill-strong: color-mix(in srgb, var(--color-ink) 10%, transparent);
+  --color-fill-bold: color-mix(in srgb, var(--color-ink) 14%, transparent);
   --color-line-subtle: color-mix(in srgb, var(--color-ink) 6%, transparent);
   --color-line: color-mix(in srgb, var(--color-ink) 10%, transparent);
   --color-line-strong: color-mix(in srgb, var(--color-ink) 16%, transparent);
@@ -1263,17 +1263,16 @@ body {
     gap: 0.375rem;
     min-height: var(--spacing-control);
     border: 1px solid transparent;
-    border-radius: var(--radius-lg);
+    border-radius: 9999px;
     font-size: var(--text-base);
-    font-weight: 500;
+    font-weight: 400;
     line-height: var(--text-base--line-height);
     letter-spacing: var(--text-base--letter-spacing);
     transition: background-color var(--transition-duration-fast) ease, color var(--transition-duration-fast) ease;
   }
   .ui-button {
-    padding: 0 0.625rem;
-    border-color: var(--color-hairline);
-    background: var(--color-control);
+    padding: 0 0.75rem;
+    background: var(--color-fill);
     color: var(--color-ink);
   }
   .ui-icon-button {
@@ -1289,7 +1288,7 @@ body {
     line-height: var(--text-sm--line-height);
     letter-spacing: var(--text-sm--letter-spacing);
   }
-  .ui-button-sm { padding-inline: 0.5rem; }
+  .ui-button-sm { padding-inline: 0.625rem; }
   .ui-icon-button-sm { width: var(--spacing-control-sm); }
   .ui-button-lg,
   .ui-icon-button-lg { min-height: var(--spacing-control-lg); }
@@ -1305,6 +1304,7 @@ body {
     border-color: transparent;
     background: var(--color-accent);
     color: var(--color-accent-ink);
+    font-weight: 500;
   }
   .ui-button-primary:enabled:hover,
   a.ui-button-primary:hover {
@@ -1316,6 +1316,7 @@ body {
     border-color: transparent;
     background: var(--color-danger);
     color: var(--color-danger-ink);
+    font-weight: 500;
   }
   .ui-button-danger:enabled:hover {
     background: var(--color-danger);
@@ -1336,20 +1337,57 @@ body {
     align-items: center;
     gap: 0.375rem;
     min-height: var(--spacing-control);
-    padding: 0 0.625rem;
-    border: 1px solid color-mix(in srgb, var(--color-hairline) 40%, transparent);
+    padding: 0 0.75rem;
+    border: 1px solid transparent;
     border-radius: 9999px;
-    background: var(--color-panel);
+    background: var(--color-fill);
     color: var(--color-ink-secondary);
     font-size: var(--text-base);
-    font-weight: 500;
+    font-weight: 400;
     line-height: var(--text-base--line-height);
     transition: background-color var(--transition-duration-fast) ease, color var(--transition-duration-fast) ease;
   }
   button.ui-pill:enabled:hover,
   a.ui-pill:hover {
-    background: var(--color-raised);
+    background: var(--color-fill-strong);
     color: var(--color-ink);
+  }
+  /* A filter or choice in a row of options: a soft pill that turns solid ink when chosen (aria-pressed, aria-checked
+     or aria-selected). */
+  .ui-chip {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-height: var(--spacing-control);
+    padding: 0 0.75rem;
+    border: 1px solid transparent;
+    border-radius: 9999px;
+    background: var(--color-fill);
+    color: var(--color-ink);
+    font-size: var(--text-base);
+    font-weight: 400;
+    line-height: var(--text-base--line-height);
+    white-space: nowrap;
+    transition: background-color var(--transition-duration-fast) ease, color var(--transition-duration-fast) ease;
+  }
+  .ui-chip-sm {
+    min-height: var(--spacing-control-sm);
+    padding-inline: 0.625rem;
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+  }
+  .ui-chip:enabled:hover,
+  a.ui-chip:hover { background: var(--color-fill-strong); }
+  .ui-chip:is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [data-selected]) {
+    background: var(--color-ink);
+    color: var(--color-app);
+  }
+  .ui-chip:disabled { cursor: not-allowed; opacity: 0.45; }
+  .ui-chip:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
   }
   button.ui-pill:disabled { opacity: 0.6; }
   /* Inline code inside prose. Sized off the surrounding text so it reads at
@@ -1368,17 +1406,14 @@ body {
     box-decoration-break: clone;
   }
   .ui-button:enabled:hover,
-  .ui-icon-button:enabled:hover {
-    background: var(--color-raised-hover);
+  .ui-icon-button:enabled:hover,
+  a.ui-button:hover {
+    background: var(--color-fill-strong);
     color: var(--color-ink);
-  }
-  .ui-button-ghost:enabled:hover,
-  .ui-icon-button:enabled:hover {
-    background: color-mix(in srgb, var(--color-ink) 8%, transparent);
   }
   .ui-button:enabled:active,
   .ui-icon-button:enabled:active {
-    background: var(--color-raised);
+    background: var(--color-fill-bold);
   }
   .ui-button:disabled,
   .ui-icon-button:disabled {
@@ -1395,25 +1430,6 @@ body {
     .ui-button,
     .ui-icon-button { min-height: var(--spacing-touch); }
     .ui-icon-button { width: var(--spacing-touch); }
-  }
-  /* A secondary action in Midnight and Daylight: a faint ink wash with a hairline of ink. Layered, so a
-     call site's own fill (an ink pill, a danger outline) still wins. */
-  :root[data-skin="midnight"] .ui-button:not(.ui-button-ghost, .ui-button-danger) {
-    border-color: color-mix(in srgb, var(--color-ink) 10%, transparent);
-    background: color-mix(in srgb, var(--color-ink) 4%, transparent);
-  }
-  :root[data-skin="midnight"] .ui-button:not(.ui-button-ghost, .ui-button-danger):enabled:is(:hover, :active) {
-    background: color-mix(in srgb, var(--color-ink) 8%, transparent);
-  }
-  :root:is([data-skin="midnight"], [data-skin="daylight"]) :is(.ui-button, .ui-icon-button) {
-    border-radius: 9999px;
-  }
-  :root[data-skin="daylight"] .ui-button:not(.ui-button-ghost, .ui-button-danger) {
-    border-color: color-mix(in srgb, var(--color-ink) 12%, transparent);
-    background: color-mix(in srgb, var(--color-ink) 6%, transparent);
-  }
-  :root[data-skin="daylight"] .ui-button:not(.ui-button-ghost, .ui-button-danger):enabled:is(:hover, :active) {
-    background: color-mix(in srgb, var(--color-ink) 10%, transparent);
   }
   /* A text field: a md control on a quiet wash, ringed in the focus colour. */
   .ui-field {
@@ -3095,9 +3111,17 @@ button:disabled.bg-danger {
     --color-edge: color-mix(in oklab, var(--color-ink) 50%, var(--color-app));
     --color-scrollbar: color-mix(in oklab, var(--color-ink) 55%, var(--color-app));
     --color-composer-ring: color-mix(in oklab, var(--color-ink) 50%, var(--color-app));
+    --color-fill: color-mix(in srgb, var(--color-ink) 12%, transparent);
+    --color-fill-strong: color-mix(in srgb, var(--color-ink) 18%, transparent);
+    --color-fill-bold: color-mix(in srgb, var(--color-ink) 24%, transparent);
   }
   [data-settings-look] {
     --settings-edge: color-mix(in srgb, var(--color-ink) 45%, transparent);
+  }
+  .ui-button:not(.ui-button-ghost, .ui-button-primary, .ui-button-danger),
+  .ui-chip,
+  .ui-pill {
+    border-color: color-mix(in srgb, var(--color-ink) 50%, transparent);
   }
   .ui-modal,
   :root[data-skin="daylight"] .ui-modal,
