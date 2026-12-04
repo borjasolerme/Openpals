@@ -109,12 +109,12 @@ with the system's Increase contrast setting on.
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/assets/screenshots/automations.png" alt="The Automations page: a weekly cron automation at 16:00 Portugal time, a weekday morning brief, a New signup webhook, and a paused automation that runs when a pull request event happens in GitHub" width="100%">
+      <img src="docs/assets/screenshots/automations.png" alt="The Automations page in list view, with an All bots filter, a List and Calendar switch and a blue New button: nine automations across the bots, among them a weekday morning brief, a weekly digest at 16:00 Portugal time, a New signup webhook, and a paused automation that runs when a pull request event happens in GitHub" width="100%">
       <br>
       <sub><b>Automations in plain words.</b> A schedule, a webhook, or an event in a connected app, each with a bot that runs it.</sub>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/assets/screenshots/model-picker.png" alt="The model menu open in the Developer's chat, with the bot's model checked, more Claude models, thinking levels from Low to Max, and Manage AI accounts" width="100%">
+      <img src="docs/assets/screenshots/model-picker.png" alt="The model menu open in the Developer's chat: the bot's model checked, a choice between this thread only and the bot's default, more Claude models, an Effort setting, a local model option, and links to model providers and API keys" width="100%">
       <br>
       <sub><b>Any model you already pay for.</b> Each bot picks its own engine, model and thinking level.</sub>
     </td>
