@@ -1,7 +1,7 @@
 // Sealed under a key of its own (a 0600 file beside it), never the browser engine's, which every browser process gets in
 // its environment. Neither file is ever backed up, exported or moved: a saved password stays on its computer.
 import { randomBytes, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 
@@ -97,47 +97,112 @@ function sameAccount(login: StoredLogin, input: NewLogin): boolean {
   return (!login.exactHost && !input.exactHost) || login.hosts.some((host) => input.hosts.includes(host));
 }
 
+const UNREADABLE = "saved logins: the saved logins file could not be opened; it will be replaced on the next save";
+const WRONG_OUTSIDE_KEY = "saved logins: the saved logins file can't be opened with OPENPALS_LOGINS_KEY or the data folder's key; saving logins is off until the key they were saved with is set";
+const STILL_DATA_DIR_KEY = "saved logins: still sealed with the key in the data folder, not OPENPALS_LOGINS_KEY; run `openmausbot secrets rekey-logins` with the server stopped to switch";
+
+function dataDirKey(keyFile: string, create: boolean): string | null {
+  try {
+    const existing = readFileSync(keyFile, "utf8").trim();
+    if (/^[0-9a-f]{64}$/u.test(existing)) return existing;
+  } catch {
+  }
+  if (!create) return null;
+  const key = randomBytes(32).toString("hex");
+  mkdirSync(join(keyFile, ".."), { recursive: true });
+  writeFileAtomic(keyFile, `${key}\n`, { mode: 0o600 });
+  return key;
+}
+
+function unseal(sealed: Buffer, keys: ReadonlyArray<string | null | undefined>): { data: StoreFile; key: string } | null {
+  for (const key of keys) {
+    if (!key) continue;
+    try {
+      const disk = fileSchema.parse(JSON.parse(decryptBrowserState(sealed, key)));
+      return { data: { ...disk, logins: disk.logins.map(fromDisk) }, key };
+    } catch {
+    }
+  }
+  return null;
+}
+
+/** The saved-logins key kept in the data folder, or null when there is none. */
+export function readDataDirLoginsKey(dataDir: string): string | null {
+  return dataDirKey(join(dataDir, LOGINS_KEY_FILE), false);
+}
+
+export interface RekeyResult {
+  logins: "none" | "already" | "rekeyed";
+  removedDataDirKey: boolean;
+}
+
+/** Run explicitly, with the server stopped: seals the saved logins with `key` and then deletes the data folder's key.
+ * The sealed text is carried over unchanged and checked to open with the new key before anything is written. */
+export function rekeyLogins(dataDir: string, key: string, options: { dryRun?: boolean } = {}): RekeyResult {
+  const file = join(dataDir, LOGINS_FILE);
+  const keyFile = join(dataDir, LOGINS_KEY_FILE);
+  const oldKey = dataDirKey(keyFile, false);
+  const dropOldKey = () => { if (!options.dryRun) rmSync(keyFile, { force: true }); };
+  if (!existsSync(file)) {
+    if (oldKey) dropOldKey();
+    return { logins: "none", removedDataDirKey: oldKey !== null };
+  }
+  const sealed = readFileSync(file);
+  if (unseal(sealed, [key])) {
+    if (oldKey) dropOldKey();
+    return { logins: "already", removedDataDirKey: oldKey !== null };
+  }
+  if (!unseal(sealed, [oldKey])) throw new Error("The saved logins can't be opened with the data folder's key or the new one, so nothing was changed.");
+  if (!options.dryRun) {
+    const text = decryptBrowserState(sealed, oldKey!);
+    const resealed = encryptBrowserState(text, key);
+    if (decryptBrowserState(resealed, key) !== text) throw new Error("The re-sealed logins did not open again, so nothing was changed.");
+    writeFileAtomic(file, resealed, { mode: 0o600 });
+    dropOldKey();
+  }
+  return { logins: "rekeyed", removedDataDirKey: true };
+}
+
 export class LoginStore {
   private readonly file: string;
   private readonly keyFile: string;
+  private readonly outsideKey: string | undefined;
   private readonly now: () => number;
   private cache: StoreFile | null = null;
+  /** The key the file on disk opened with; new saves keep using it, so no save ever re-keys the file. */
+  private sealedWith: string | null = null;
+  /** Security: with an outside key, a file no key opens is never replaced, since that key may just be the wrong one. */
+  private locked = false;
   private unreadableWarned = false;
   version = 0;
 
-  constructor(options: { dataDir: string; now?: () => number }) {
+  /** `key`: the saved-logins key kept outside the data folder (OPENPALS_LOGINS_KEY); without it the key is a 0600 file beside the logins. */
+  constructor(options: { dataDir: string; now?: () => number; key?: string }) {
     this.file = join(options.dataDir, LOGINS_FILE);
     this.keyFile = join(options.dataDir, LOGINS_KEY_FILE);
+    this.outsideKey = options.key;
     this.now = options.now ?? Date.now;
-  }
-
-  private key(create: boolean): string | null {
-    try {
-      const existing = readFileSync(this.keyFile, "utf8").trim();
-      if (/^[0-9a-f]{64}$/u.test(existing)) return existing;
-    } catch {
-    }
-    if (!create) return null;
-    const key = randomBytes(32).toString("hex");
-    mkdirSync(join(this.keyFile, ".."), { recursive: true });
-    writeFileAtomic(this.keyFile, `${key}\n`, { mode: 0o600 });
-    return key;
   }
 
   private read(): StoreFile {
     if (this.cache) return this.cache;
     let data: StoreFile = EMPTY;
+    this.sealedWith = null;
+    this.locked = false;
     if (existsSync(this.file)) {
-      const key = this.key(false);
+      let opened: ReturnType<typeof unseal> = null;
       try {
-        if (!key) throw new Error("missing key");
-        const disk = fileSchema.parse(JSON.parse(decryptBrowserState(readFileSync(this.file), key)));
-        data = { ...disk, logins: disk.logins.map(fromDisk) };
+        opened = unseal(readFileSync(this.file), [this.outsideKey, dataDirKey(this.keyFile, false)]);
       } catch {
+      }
+      if (opened) {
+        data = opened.data;
+        this.sealedWith = opened.key;
+        if (this.outsideKey && opened.key !== this.outsideKey) this.warnOnce(STILL_DATA_DIR_KEY);
+      } else {
         // Never log an unreadable file's contents.
-        if (!this.unreadableWarned) console.warn("saved logins: the saved logins file could not be opened; it will be replaced on the next save");
-        this.unreadableWarned = true;
-        data = EMPTY;
+        this.locked = Boolean(this.outsideKey);
+        this.warnOnce(this.locked ? WRONG_OUTSIDE_KEY : UNREADABLE);
       }
     }
     this.cache = data;
@@ -145,11 +210,19 @@ export class LoginStore {
     return data;
   }
 
+  private warnOnce(line: string): void {
+    if (this.unreadableWarned) return;
+    this.unreadableWarned = true;
+    console.warn(line);
+  }
+
   private write(data: StoreFile): void {
+    if (this.locked) throw new Error("Saved logins can't be opened with OPENPALS_LOGINS_KEY, so nothing was saved. Set the key they were saved with and restart Openpals.");
     const parsed = fileSchema.parse({ ...data, logins: data.logins.map(toDisk) });
-    const key = this.key(true)!;
+    const key = this.sealedWith ?? this.outsideKey ?? dataDirKey(this.keyFile, true)!;
     mkdirSync(join(this.file, ".."), { recursive: true });
     writeFileAtomic(this.file, encryptBrowserState(JSON.stringify(parsed), key), { mode: 0o600 });
+    this.sealedWith = key;
     this.cache = { ...parsed, logins: parsed.logins.map(fromDisk) };
     this.version++;
   }

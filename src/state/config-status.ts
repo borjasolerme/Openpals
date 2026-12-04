@@ -85,6 +85,8 @@ export interface ConfigStatus {
   live?: LiveSettings;
   /** Keys kept inside another setting (voice, decisions, pictures, live calls), by their desktop credential name. */
   savedKeys?: Partial<Record<NestedKeyName, SavedKey>>;
+  /** Keys a server reads from its environment or a secrets file, by variable name: read-only in Settings. */
+  secretsOutside?: string[];
   /** Shared write-only credential for on-demand GPT Image avatars. */
   imageGen?: {
     configured: boolean;

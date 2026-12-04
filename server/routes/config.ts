@@ -36,6 +36,7 @@ import * as tts from "../tts/index.ts";
 import * as vps from "../vps-computer.ts";
 import type { Postiz } from "../postiz/service.ts";
 import { PASS, type RouteHandler } from "./table.ts";
+import { outsideSecretRefusal, outsideSecretsSetBy, withoutOutsideSecrets } from "../server-secrets.ts";
 
 export interface BusyFlag {
   get(): boolean;
@@ -98,7 +99,10 @@ export function createConfigRoutes(deps: ConfigRouteDeps): RouteHandler {
     }
     if ((method === "PUT" || method === "PATCH") && path === "/api/config") {
       const body = await readBody(req);
-      const patch = parseConfigPatch(body);
+      const parsed = parseConfigPatch(body);
+      const outside = outsideSecretsSetBy(parsed);
+      if (outside.length) return json(res, 409, { error: outsideSecretRefusal(outside), code: "secret_set_outside" });
+      const patch = withoutOutsideSecrets(parsed);
       if (patch.newBotDefaults) {
         if (patch.newBotDefaults.profile.modelSelection) {
           const checked = checkedModelSelection(patch.newBotDefaults.profile.modelSelection);
