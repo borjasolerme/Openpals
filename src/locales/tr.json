@@ -1306,7 +1306,6 @@
   "attach.unavailableOld": "Bu eski dosya referansı artık indirilemez",
   "attach.saveFailed": "Bu dosya kaydedilemedi",
   "attach.previewAria": "{name} önizlemesi",
-  "attach.imagePreview": "Resim önizlemesi",
   "attach.position": "{count} içinden {index}",
   "attach.downloadAria": "{name} indir",
   "attach.download": "İndir",

@@ -1335,7 +1335,6 @@
   "attach.unavailableOld": "Esta referencia antigua de archivo ya no se puede descargar",
   "attach.saveFailed": "No se pudo guardar ese archivo",
   "attach.previewAria": "Vista previa de {name}",
-  "attach.imagePreview": "Vista previa de la imagen",
   "attach.position": "{index} de {count}",
   "attach.downloadAria": "Descargar {name}",
   "attach.download": "Descargar",

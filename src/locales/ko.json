@@ -1510,7 +1510,6 @@
   "attach.downloadFailed": "파일을 다운로드하지 못했어요",
   "attach.saveFailed": "파일을 저장하지 못했어요",
   "attach.previewAria": "{name} 미리보기",
-  "attach.imagePreview": "이미지 미리보기",
   "attach.position": "{count}개 중 {index}번째",
   "attach.downloadAria": "{name} 다운로드",
   "attach.download": "다운로드",
