@@ -141,6 +141,15 @@ describe("Automations page", () => {
     expect(header.get("List")!["aria-selected"]).toBe(true);
   });
 
+  it("keeps the title, List · Calendar and New on one row on a phone: the title gives way, the controls are icons", () => {
+    const html = markup(createElement(RoutinesPage, { onBack: vi.fn(), onOpenRoom: vi.fn() }));
+    const header = html.slice(html.indexOf("data-automations-header"), html.indexOf("</header>"));
+    expect(header).toMatch(/<h1 [^>]*class="min-w-0 flex-1 truncate [^"]*"/);
+    expect(header).toMatch(/<\/h1><div class="flex shrink-0 /);
+    for (const label of ["List", "Calendar", "New"]) expect(header, label).toContain(`<span class="max-sm:sr-only">${label}</span>`);
+    expect(header.match(/<span class="sm:hidden"><svg/g)).toHaveLength(2);
+  });
+
   it("lists each automation as one sentence with a plain status line and a switch", () => {
     const html = markup(createElement(RoutinesPage, { onBack: vi.fn(), onOpenRoom: vi.fn() }));
     expect(html).toContain("Every day at 6:30 AM, Runner summarises my inbox and calendar".replace("my inbox", "your inbox"));

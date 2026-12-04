@@ -2,6 +2,7 @@ import { useRef, type ReactNode, type RefObject } from "react";
 import { AlertTriangle } from "lucide-react";
 
 import { cn } from "@/lib/cn";
+import { t } from "@/lib/i18n";
 import { Button } from "./ui/Button";
 import { Dialog, DialogFooter, DialogPanel } from "./ui/Dialog";
 
@@ -29,7 +30,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
   const cancelRef = useRef<HTMLButtonElement>(null);
   return (
     <Dialog open={props.open} onClose={props.onCancel} initialFocusRef={cancelRef} returnFocusRef={props.returnFocusRef} busy={props.pending}>
-      {(panelRef) => <ConfirmDialogCard ref={panelRef} cancelRef={cancelRef} {...props} />}
+      {(panelRef, close) => <ConfirmDialogCard ref={panelRef} cancelRef={cancelRef} {...props} onCancel={close} />}
     </Dialog>
   );
 }
@@ -40,7 +41,7 @@ export function ConfirmDialogCard({
   title,
   body,
   confirmLabel,
-  cancelLabel = "Cancel",
+  cancelLabel = t("common.cancel"),
   tone = "danger",
   icon,
   onCancel,

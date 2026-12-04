@@ -135,7 +135,9 @@
              6% · line 10% · line-strong 16%.
    Shadow    sm · base · popup · lg.
    Motion    duration-fast 120ms · base 200ms · slow 240ms · slower
-             320ms; ease-standard for anything that arrives.
+             320ms; ease-standard for anything that arrives. A phone
+             sheet rises over duration-sheet 420ms and leaves over
+             sheet-exit 280ms on ease-drawer, the iOS sheet curve.
    ───────────────────────────────────────────────────────────────────────── */
 @theme {
   --text-*: initial;
@@ -201,9 +203,13 @@
   --transition-duration-slow: 240ms;
   --transition-duration-slower: 320ms;
   --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-duration-sheet: 420ms;
+  --transition-duration-sheet-exit: 280ms;
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
   --animate-panel-in: panel-in var(--transition-duration-slow) var(--ease-standard);
-  --animate-sheet-in: sheet-in var(--transition-duration-slow) var(--ease-standard);
+  --animate-sheet-in: sheet-in var(--transition-duration-sheet) var(--ease-drawer);
+  --animate-sheet-out: sheet-out var(--transition-duration-sheet-exit) var(--ease-drawer) forwards;
   --animate-workspace-in: workspace-in var(--transition-duration-base) var(--ease-standard);
   --animate-pop-in: pop-in var(--transition-duration-base) var(--ease-standard);
   --animate-pop-out: pop-out var(--transition-duration-base) var(--ease-standard) forwards;
@@ -1541,7 +1547,7 @@ body {
 .glass-scrim {
   background: color-mix(in srgb, black 28%, transparent);
 }
-@media (prefers-reduced-transparency: reduce) {
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .glass-surface {
     background: var(--color-menu);
     -webkit-backdrop-filter: none;
@@ -1696,7 +1702,7 @@ body {
   :root { --chat-gutter: 0.75rem; }
 }
 .chat-gutter { padding-inline: var(--chat-gutter); }
-@media (prefers-reduced-transparency: reduce) {
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .glass-bar::before {
     background: var(--glass-tint, var(--color-panel));
     -webkit-backdrop-filter: none;
@@ -1794,8 +1800,12 @@ body {
   to { transform: translateX(0); opacity: 1; }
 }
 @keyframes sheet-in {
-  from { transform: translateY(32px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@keyframes sheet-out {
+  from { transform: translateY(0); }
+  to { transform: translateY(100%); }
 }
 @keyframes workspace-in {
   from { opacity: 0.92; }
@@ -1874,6 +1884,10 @@ body {
 @keyframes fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+@keyframes fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 /* The first screen's demo caret: on for the first half of each second, off for the rest. */
 @keyframes meet-caret {
@@ -2037,8 +2051,7 @@ body {
 }
 /* The first run's window: a card over the dimmed app, clear of the window's
    edges and of the macOS traffic lights and Windows caption buttons
-   (--welcome-top, set from WelcomeFlow). On a phone it is nearly the full
-   width, still clear of the edges. */
+   (--welcome-top, set from WelcomeFlow). On a phone it is a sheet. */
 .welcome-frame {
   position: fixed;
   inset: 0;
@@ -2055,9 +2068,43 @@ body {
 .welcome-frame [role="dialog"][data-welcome]:focus-visible {
   outline: none;
 }
-@media (max-width: 639.98px) {
-  .welcome-frame {
-    padding: var(--welcome-top, 12px) 12px 12px;
+/* A modal on a phone: `.sheet-frame` holds it to the bottom edge, below a
+   strip of the dimmed app, and `.sheet` spans the width, rounds only its top
+   corners, scrolls when taller than the frame and keeps its content above the
+   home indicator. A panel that has no bottom padding of its own sets
+   --sheet-pad-end: 0px. Unlayered, so a panel's own width, height, radius and
+   entrance give way. */
+@media (width < 40rem) {
+  .sheet-frame {
+    align-items: flex-end;
+    justify-content: stretch;
+    padding: max(2.75rem, env(safe-area-inset-top)) 0 0;
+  }
+  .sheet {
+    width: 100%;
+    max-width: none;
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    padding-bottom: calc(var(--sheet-pad-end, 1.25rem) + env(safe-area-inset-bottom));
+    animation: none;
+  }
+}
+@media (width < 40rem) and (prefers-reduced-motion: no-preference) {
+  .sheet,
+  .glass-popup-frame[data-settings-sheet] > .glass-popup {
+    animation: var(--animate-sheet-in);
+  }
+  .sheet-frame > .ui-scrim {
+    animation-duration: var(--transition-duration-sheet);
+  }
+  .sheet-frame[data-sheet-closing] .sheet {
+    animation: var(--animate-sheet-out);
+  }
+  .sheet-frame[data-sheet-closing] > .ui-scrim {
+    animation: fade-out var(--transition-duration-sheet-exit) var(--ease-drawer) forwards;
   }
 }
 /* The onboarding preview page flips this to show the reduced variant
@@ -3034,3 +3081,56 @@ button:disabled.bg-danger {
 .trace-step-box { background: color-mix(in srgb, #8b7cf6 14%, var(--color-card)); border-color: color-mix(in srgb, #8b7cf6 30%, var(--color-card)); }
 .trace-step-ink { color: color-mix(in srgb, #7c6cf0 85%, var(--color-ink)); }
 .trace-tool-ink { color: color-mix(in srgb, #1f9a8c 80%, var(--color-ink)); }
+
+/* More contrast (macOS Increase contrast, iOS Increase Contrast): every skin
+   keeps its colours, but the quiet inks become opaque tones close to the ink,
+   hairlines and pane edges darken, glass turns solid (above) and the focus
+   ring thickens. pnpm check:contrast measures each skin with these values. */
+@media (prefers-contrast: more) {
+  :root,
+  [data-skin] {
+    --color-ink-secondary: color-mix(in oklab, var(--color-ink) 92%, var(--color-app));
+    --color-ink-tertiary: color-mix(in oklab, var(--color-ink) 85%, var(--color-app));
+    --color-hairline: color-mix(in oklab, var(--color-ink) 62%, var(--color-app));
+    --color-edge: color-mix(in oklab, var(--color-ink) 50%, var(--color-app));
+    --color-scrollbar: color-mix(in oklab, var(--color-ink) 55%, var(--color-app));
+    --color-composer-ring: color-mix(in oklab, var(--color-ink) 50%, var(--color-app));
+  }
+  [data-settings-look] {
+    --settings-edge: color-mix(in srgb, var(--color-ink) 45%, transparent);
+  }
+  .ui-modal,
+  :root[data-skin="daylight"] .ui-modal,
+  .glass-surface,
+  .glass-card {
+    border-color: color-mix(in srgb, var(--color-ink) 50%, transparent);
+  }
+  .ui-modal-divider,
+  :root[data-skin="daylight"] .ui-modal-divider {
+    background: color-mix(in srgb, var(--color-ink) 50%, transparent);
+  }
+  :focus-visible {
+    outline-width: 3px;
+  }
+}
+@layer utilities {
+  @media (prefers-contrast: more) {
+    .border-line-subtle,
+    .border-line,
+    .border-line-strong,
+    .divide-line-subtle > :not(:last-child) {
+      border-color: color-mix(in srgb, var(--color-ink) 50%, transparent);
+    }
+    .ring-line-subtle,
+    .ring-line,
+    .ring-line-strong {
+      --tw-ring-color: color-mix(in srgb, var(--color-ink) 50%, transparent);
+    }
+    .text-ink-quaternary,
+    [class*="text-ink/"],
+    [class*="text-ink-secondary/"],
+    [class*="text-ink-tertiary/"] {
+      color: var(--color-ink-secondary);
+    }
+  }
+}

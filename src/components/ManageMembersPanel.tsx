@@ -90,7 +90,7 @@ export function ManageMembersPanel({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-black/40"
+      className="sheet-frame fixed inset-0 z-40 flex items-center justify-center bg-black/40"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
@@ -98,7 +98,7 @@ export function ManageMembersPanel({
         role="dialog"
         aria-modal="true"
         aria-label={`Manage members of ${group.name}`}
-        className="w-85 rounded-2xl border border-hairline/50 bg-card p-4 shadow-lg"
+        className="sheet w-85 rounded-2xl border border-hairline/50 bg-card p-4 shadow-lg [--sheet-pad-end:1rem]"
       >
         <div className="mb-1 text-lg font-semibold text-ink">Manage Members</div>
         <div className="mb-3 truncate text-base text-ink-secondary">{group.name}</div>

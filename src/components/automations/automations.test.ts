@@ -71,10 +71,10 @@ describe("+ New", () => {
 
   it("sends what should happen to that bot as a normal chat message and opens the conversation", () => {
     const onClose = vi.fn();
-    const container = mount(createElement(NewAutomation, { initialText: "every morning at 9, send me a summary of my inbox", onClose, onSetUpYourself: vi.fn() }));
-    expect(container.querySelector("textarea")!.getAttribute("placeholder")).toBe("e.g. every morning at 9, send me a summary of my inbox");
-    expect(container.querySelector('select[aria-label="Who should do it?"]')).not.toBeNull();
-    flushSync(() => button(container, "Set it up").click());
+    mount(createElement(NewAutomation, { initialText: "every morning at 9, send me a summary of my inbox", onClose, onSetUpYourself: vi.fn() }));
+    expect(document.body.querySelector("textarea")!.getAttribute("placeholder")).toBe("e.g. every morning at 9, send me a summary of my inbox");
+    expect(document.body.querySelector('select[aria-label="Who should do it?"]')).not.toBeNull();
+    flushSync(() => button(document.body, "Set it up").click());
     expect(fixture.dispatch).toHaveBeenNthCalledWith(1, { type: "select", id: "bot-a" });
     expect(fixture.dispatch).toHaveBeenNthCalledWith(2, { type: "send", botId: "bot-a", text: "every morning at 9, send me a summary of my inbox", threadId: "thread-a" });
     expect(onClose).toHaveBeenCalled();
@@ -82,18 +82,28 @@ describe("+ New", () => {
 
   it("asks no bot question with one bot, and does nothing until something is written", () => {
     fixture.state.bots = [botA];
-    const container = mount(createElement(NewAutomation, { onClose: vi.fn(), onSetUpYourself: vi.fn() }));
-    expect(container.querySelector("select")).toBeNull();
-    expect(button(container, "Set it up").hasAttribute("disabled")).toBe(true);
+    mount(createElement(NewAutomation, { onClose: vi.fn(), onSetUpYourself: vi.fn() }));
+    expect(document.body.querySelector("select")).toBeNull();
+    expect(button(document.body, "Set it up").hasAttribute("disabled")).toBe(true);
   });
 
   it("lets a person set it up themselves: a schedule, or when another app sends something", () => {
     const onSetUpYourself = vi.fn();
-    const container = mount(createElement(NewAutomation, { onClose: vi.fn(), onSetUpYourself }));
-    flushSync(() => button(container, "Set it up yourself").click());
-    flushSync(() => button(container, "When another app sends something").click());
-    flushSync(() => button(container, "Continue").click());
+    mount(createElement(NewAutomation, { onClose: vi.fn(), onSetUpYourself }));
+    flushSync(() => button(document.body, "Set it up yourself").click());
+    flushSync(() => button(document.body, "When another app sends something").click());
+    flushSync(() => button(document.body, "Continue").click());
     expect(onSetUpYourself).toHaveBeenCalledWith("webhook", "bot-a");
+  });
+
+  it("is a bottom sheet on a phone, both while it asks what should happen and while it asks when", () => {
+    mount(createElement(NewAutomation, { onClose: vi.fn(), onSetUpYourself: vi.fn() }));
+    const sheet = () => document.body.querySelector('[role="dialog"]')!;
+    expect(sheet().classList.contains("sheet")).toBe(true);
+    expect(sheet().closest(".sheet-frame")).not.toBeNull();
+    flushSync(() => button(document.body, "Set it up yourself").click());
+    expect(sheet().querySelector('[role="radiogroup"]')).not.toBeNull();
+    expect(sheet().classList.contains("sheet")).toBe(true);
   });
 });
 

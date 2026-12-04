@@ -28,10 +28,10 @@ export function NewRoomPanel({ onClose }: { onClose: () => void }) {
   };
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-black/40"
+      className="sheet-frame fixed inset-0 z-40 flex items-center justify-center bg-black/40"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="w-85 rounded-2xl border border-hairline/50 bg-card p-4 shadow-lg">
+      <div className="sheet w-85 rounded-2xl border border-hairline/50 bg-card p-4 shadow-lg [--sheet-pad-end:1rem]">
         <div className="mb-3 text-lg font-semibold text-ink">{t("sidebar.newChannel.title")}</div>
         <input
           autoFocus

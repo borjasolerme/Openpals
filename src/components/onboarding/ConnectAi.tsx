@@ -151,7 +151,7 @@ export function ConnectAi({ tested }: { tested: WelcomeAiNow | null }) {
 export function ConnectAiDialog({ tested, onClose }: { tested: WelcomeAiNow | null; onClose: () => void }) {
   return (
     <div
-      className="ui-scrim fixed inset-0 z-[60] flex items-center justify-center p-4"
+      className="ui-scrim sheet-frame fixed inset-0 z-[60] flex items-center justify-center p-4"
       onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}
     >
       <div
@@ -165,7 +165,7 @@ export function ConnectAiDialog({ tested, onClose }: { tested: WelcomeAiNow | nu
           event.stopPropagation();
           onClose();
         }}
-        className="ui-modal animate-pop-in flex max-h-[min(640px,calc(100vh-32px))] w-110 max-w-full flex-col overflow-hidden text-left"
+        className="ui-modal sheet animate-pop-in flex max-h-[min(640px,calc(100vh-32px))] w-110 max-w-full flex-col overflow-hidden text-left [--sheet-pad-end:0px]"
       >
         <div className="flex h-13 shrink-0 items-center justify-between pl-4 pr-3">
           <h2 id="connect-ai-title" className="text-lg font-semibold text-ink">{t("onboarding.ai.connectAi")}</h2>
