@@ -2,6 +2,8 @@ import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { Loader2, Trash2, X } from "lucide-react";
 import { IconButton } from "./ui/IconButton";
+import { Button } from "./ui/Button";
+import { Input, TextArea } from "./ui/Input";
 import type { CommandAllowRule, CommandAllowlistResponse } from "../../shared/command-allowlist";
 import { api, useStore } from "@/state/store";
 import { t } from "@/lib/i18n";
@@ -173,20 +175,19 @@ export function CommandAllowlistDialog({ botId, botName, threadId, onClose }: {
             {data.supported ? <form className="mt-5 border-t border-hairline/30 pt-4" onSubmit={(event) => { event.preventDefault(); void save(); }}>
               <p className="text-sm text-ink-secondary">{t("commandAllowlist.provider")}: <span className="text-ink">{providerName(data.context.providerInstanceId)}</span></p>
               <label className="mt-3 block text-sm text-ink-secondary">{t("commandAllowlist.command")}
-                <textarea value={command} onChange={(event) => setCommand(event.target.value)} disabled={Boolean(saving)} required rows={2} spellCheck={false}
+                <TextArea value={command} onChange={(event) => setCommand(event.target.value)} disabled={Boolean(saving)} required rows={2} spellCheck={false}
                   aria-describedby={exactId}
-                  className="mt-1.5 w-full resize-y rounded-lg border border-hairline/50 bg-inset px-3 py-2 font-mono text-sm text-ink focus:border-accent/60 focus:outline-none disabled:opacity-50" />
+                  className="mt-1.5 font-mono" />
               </label>
               <p id={exactId} className="mt-1 text-xs leading-relaxed text-ink-secondary">{t("commandAllowlist.exact")}</p>
               <label className="mt-3 block text-sm text-ink-secondary">{t("commandAllowlist.folder")}
-                <input value={cwd} onChange={(event) => setCwd(event.target.value)} disabled={Boolean(saving)} required spellCheck={false}
-                  className="mt-1.5 w-full rounded-lg border border-hairline/50 bg-inset px-3 py-2 font-mono text-sm text-ink focus:border-accent/60 focus:outline-none disabled:opacity-50" />
+                <Input size="lg" value={cwd} onChange={(event) => setCwd(event.target.value)} disabled={Boolean(saving)} required spellCheck={false}
+                  className="mt-1.5 font-mono" />
               </label>
               <div className="mt-4 flex justify-end">
-                <button type="submit" disabled={Boolean(saving) || !command.trim() || !cwd.trim()}
-                  className="rounded-lg bg-accent px-3.5 py-2 text-base font-medium text-white hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40">
+                <Button variant="primary" size="lg" type="submit" disabled={Boolean(saving) || !command.trim() || !cwd.trim()}>
                   {t(saving === "add" ? "commandAllowlist.adding" : "commandAllowlist.add")}
-                </button>
+                </Button>
               </div>
             </form> : <p className="mt-4 text-sm leading-relaxed text-ink-secondary">{t("commandAllowlist.unsupported")}</p>}
           </>}

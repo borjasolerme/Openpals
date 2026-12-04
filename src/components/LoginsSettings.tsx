@@ -8,7 +8,9 @@ import { relativeTime } from "@/lib/memory";
 import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
 import { useStore } from "@/state/store";
 import { LoginBotPicker, LoginForm } from "./LoginForm";
+import { Button } from "./ui/Button";
 import { Card } from "./ui/Card";
+import { Input } from "./ui/Input";
 
 // Security: a row never shows the password, which no route returns.
 
@@ -18,7 +20,6 @@ const SOURCE_KEYS = {
   "1password": "settings.logins.source.1password",
 } as const;
 
-const ROW_BUTTON = "flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-sm text-ink-secondary hover:bg-control hover:text-ink disabled:opacity-50";
 
 export function LoginsSettings() {
   const { state } = useStore();
@@ -108,12 +109,12 @@ export function LoginsSettings() {
                   </div>
                   {login.source !== "1password" && (
                     <div className="flex shrink-0 gap-1">
-                      <button type="button" className={ROW_BUTTON} disabled={busy} onClick={() => startEdit(login)}
-                        aria-label={t("settings.logins.changeFor", { site: login.site })}>{t("settings.logins.change")}</button>
-                      <button type="button" className={ROW_BUTTON} disabled={busy} onClick={() => void remove(login.id)}
+                      <Button variant="ghost" size="sm" className="shrink-0" disabled={busy} onClick={() => startEdit(login)}
+                        aria-label={t("settings.logins.changeFor", { site: login.site })}>{t("settings.logins.change")}</Button>
+                      <Button variant="ghost" size="sm" className="shrink-0" disabled={busy} onClick={() => void remove(login.id)}
                         aria-label={deleting === login.id ? t("settings.logins.deleteConfirm") : t("settings.logins.deleteFor", { site: login.site })}>
                         <Trash2 size={13} />{deleting === login.id ? t("settings.logins.deleteConfirm") : t("settings.logins.delete")}
-                      </button>
+                      </Button>
                     </div>
                   )}
                 </div>
@@ -215,8 +216,8 @@ function VaultAccess({ vault, bots, botNames, disabled, onChange }: {
           <div className="text-sm text-ink-tertiary">{t("settings.logins.onePassword.vaultUse", { count: String(vault.items), who: botNames(vault.bots) })}</div>
         </div>
         {!editing && (
-          <button type="button" className={ROW_BUTTON} disabled={disabled || busy} onClick={() => { setValue(vault.bots); setEditing(true); }}
-            aria-label={t("settings.logins.onePassword.changeVault", { vault: vault.title })}>{t("settings.logins.change")}</button>
+          <Button variant="ghost" size="sm" className="shrink-0" disabled={disabled || busy} onClick={() => { setValue(vault.bots); setEditing(true); }}
+            aria-label={t("settings.logins.onePassword.changeVault", { vault: vault.title })}>{t("settings.logins.change")}</Button>
         )}
       </div>
       {editing && (
@@ -282,10 +283,10 @@ function OnePasswordConnection({ status, disabled, bots, botNames, onChange }: {
         <form className="flex flex-col gap-2" onSubmit={connect}>
           <p className="text-sm leading-relaxed text-ink-secondary">{t("settings.logins.onePassword.guide")}</p>
           <div className="flex flex-wrap gap-2">
-            <input name="onePasswordToken" type="password" autoComplete="off" spellCheck={false} maxLength={8192} value={token}
+            <Input name="onePasswordToken" type="password" autoComplete="off" spellCheck={false} maxLength={8192} value={token}
               onChange={(event) => setToken(event.target.value)} disabled={disabled || busy !== null}
               aria-label={t("settings.logins.onePassword.token")} placeholder={t("settings.logins.onePassword.token")}
-              className="min-w-0 flex-1 rounded-lg border border-hairline/60 bg-inset px-3 py-1.5 text-base text-ink outline-none placeholder:text-ink-tertiary focus:border-accent disabled:opacity-60" />
+              className="min-w-0 flex-1" />
             <button type="submit" className="ui-button ui-button-primary" disabled={disabled || busy !== null || !token.trim()}>
               {busy === "connect" && <Loader2 size={13} className="animate-spin" />}{t("settings.logins.onePassword.connect")}
             </button>

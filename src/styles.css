@@ -1432,15 +1432,15 @@ body {
     .ui-icon-button { min-height: var(--spacing-touch); }
     .ui-icon-button { width: var(--spacing-touch); }
   }
-  /* A text field: a md control on a quiet wash, ringed in the focus colour. */
+  /* A text field: a md control on the composer's surface inside a faint ink line, so it never reads as a grey button. */
   .ui-field {
     width: 100%;
     min-width: 0;
     min-height: var(--spacing-control);
     padding: 0.25rem 0.625rem;
-    border: 1px solid var(--color-hairline);
+    border: 1px solid var(--color-line-strong);
     border-radius: var(--radius-lg);
-    background: var(--color-inset);
+    background: var(--color-composer);
     color: var(--color-ink);
     font-size: var(--text-base);
     line-height: var(--text-base--line-height);

@@ -14,6 +14,7 @@ import {
 import { BotAvatar } from "./Avatar";
 import { Button } from "./ui/Button";
 import { IconButton } from "./ui/IconButton";
+import { Input, TextArea } from "./ui/Input";
 import { ScreenFrame } from "./ScreenFrame";
 import { RoomHoldsBanner } from "./RoomHoldsBanner";
 import { ThreadChip } from "./ThreadChip";
@@ -625,11 +626,12 @@ function RoomSetup({ group, members }: { group: Group; members: Bot[] }) {
           <span className="text-base font-semibold text-ink">{t("room.folder.title")}</span>
           <span className="mt-1 block text-sm text-ink-secondary">{t("room.setup.folderDetail")}</span>
           <div className="mt-2 flex gap-2">
-            <input
+            <Input
+              size="lg"
               value={folder}
               onChange={(event) => setFolder(event.target.value)}
               placeholder={t("room.folder.own")}
-              className="min-w-0 flex-1 rounded-xl border border-hairline/50 bg-inset px-3 py-2.5 font-mono text-base text-ink placeholder:text-ink-secondary focus:border-accent focus:outline-none"
+              className="min-w-0 flex-1 font-mono"
             />
             {window.ogb?.pickFolder && (
               <Button
@@ -833,12 +835,12 @@ function RoomSetup({ group, members }: { group: Group; members: Bot[] }) {
         <label className="block">
           <span className="text-base font-semibold text-ink">{t("room.setup.instructions")}</span>
           <span className="mt-1 block text-sm text-ink-secondary">{t("room.setup.instructionsDetail")}</span>
-          <textarea
+          <TextArea
             value={instructions}
             onChange={(event) => setInstructions(event.target.value)}
             rows={5}
             placeholder={t("room.setup.instructionsPlaceholder")}
-            className="mt-2 w-full resize-y rounded-xl border border-hairline/50 bg-inset px-3 py-2.5 text-base leading-relaxed text-ink placeholder:text-ink-secondary focus:border-accent focus:outline-none"
+            className="mt-2"
           />
         </label>
 

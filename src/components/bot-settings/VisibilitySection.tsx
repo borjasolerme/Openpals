@@ -5,6 +5,7 @@ import { api, useStore, type Bot } from "@/state/store";
 import { t } from "@/lib/i18n";
 import type { BotVisibility } from "../../../shared/wire";
 import { Button } from "../ui/Button";
+import { TextArea } from "../ui/Input";
 
 export type VisibilityMode = "everyone" | "admins" | "people";
 
@@ -117,13 +118,13 @@ export function VisibilitySection({ bot }: { bot: Bot }) {
       {mode === "people" && (
         <label className="flex flex-col gap-1 text-sm text-ink-secondary">
           {t("botSettings.visibility.peopleLabel")}
-          <textarea
+          <TextArea
             value={people}
             onChange={(e) => { setPeople(e.target.value); setStatus(null); }}
             placeholder={t("botSettings.visibility.peoplePlaceholder")}
             rows={4}
             disabled={busy}
-            className="rounded-lg border border-hairline/40 bg-inset px-3 py-2 font-mono text-base text-ink placeholder:text-ink-secondary focus:outline-none"
+            className="font-mono"
           />
         </label>
       )}

@@ -8,13 +8,12 @@ import { t } from "@/lib/i18n";
 import { saveWebhookCredential, webhookCredentialStore } from "@/lib/webhook-credentials";
 import { api, ApiError, useStore, type OptionCardData } from "@/state/store";
 import { useAutomationActions } from "./automations/actions";
+import { Button } from "./ui/Button";
 
 // The editors live with the Automations page; a chat only loads one when Edit is pressed.
 const RoutineEditor = lazy(async () => ({ default: (await import("./RoutinesPage")).RoutineEditor }));
 const WebhookEditor = lazy(async () => ({ default: (await import("./WebhookTrigger")).WebhookEditor }));
 const AppEventEditor = lazy(async () => ({ default: (await import("./automations/AppEventEditor")).AppEventEditor }));
-
-const ACTION = "rounded-md px-1.5 py-0.5 font-medium hover:bg-inset focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-50";
 
 /** What a chat-made automation leaves in the conversation: one sentence, what happens next or what happened last. */
 export function TriggerCard({ card, threadId }: { card: OptionCardData; threadId?: string }) {
@@ -74,10 +73,10 @@ export function TriggerCard({ card, threadId }: { card: OptionCardData; threadId
       <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 pl-5.5 text-sm">
         <span className={cn("min-w-0 flex-1 basis-48 truncate", status.state === "needs-you" ? "text-warning" : "text-ink-secondary")} title={line}>{line}</span>
         <span className="flex shrink-0 items-center gap-0.5 text-ink-secondary">
-          {status.state !== "done" && <><button type="button" disabled={Boolean(actions.busy)} onClick={() => void actions.toggle(automation)} className={ACTION}>{automation.enabled ? t("automations.pause") : t("automations.resume")}</button><span aria-hidden="true">·</span></>}
-          <button type="button" onClick={() => setEditing(true)} className={ACTION}>{t("automations.edit")}</button>
-          {automation.kind === "webhook" && <><span aria-hidden="true">·</span><button type="button" disabled={Boolean(actions.busy)} onClick={() => void actions.copyAddress(automation.id)} className={ACTION}>{actions.copied === automation.id ? t("automations.address.copied") : t("automations.address.copy")}</button></>}
-          {threadId && card.requestId && <><span aria-hidden="true">·</span><button type="button" onClick={undo} disabled={undoing} className={cn(ACTION, "text-accent")}>{undoing ? t("automations.card.undoing") : t("automations.card.undo")}</button></>}
+          {status.state !== "done" && <><Button variant="ghost" size="sm" disabled={Boolean(actions.busy)} onClick={() => void actions.toggle(automation)}>{automation.enabled ? t("automations.pause") : t("automations.resume")}</Button><span aria-hidden="true">·</span></>}
+          <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>{t("automations.edit")}</Button>
+          {automation.kind === "webhook" && <><span aria-hidden="true">·</span><Button variant="ghost" size="sm" disabled={Boolean(actions.busy)} onClick={() => void actions.copyAddress(automation.id)}>{actions.copied === automation.id ? t("automations.address.copied") : t("automations.address.copy")}</Button></>}
+          {threadId && card.requestId && <><span aria-hidden="true">·</span><Button variant="ghost" size="sm" onClick={undo} disabled={undoing} className="text-accent">{undoing ? t("automations.card.undoing") : t("automations.card.undo")}</Button></>}
         </span>
       </div>
       {(error || actions.error) && <div role="alert" className="mt-1 pl-5.5 text-sm text-warning">{error ?? actions.error}</div>}

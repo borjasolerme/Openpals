@@ -9,6 +9,7 @@ import { localSetupImport } from "@/lib/setup-import";
 import { api, useStore } from "@/state/store";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
+import { TextArea } from "@/components/ui/Input";
 import { GROK_EXPORT_MAX_CHARS, GROK_EXPORT_PROMPT, parseGrokExport, type GrokBot } from "../../shared/grok-import";
 
 const LINE = "text-base leading-relaxed text-ink-secondary";
@@ -83,9 +84,9 @@ function BringBack({ local, look, found, reply, error, onReply, onFile, onFound 
           </div>
         )}
         {found.refused.map((item) => <p key={item.file} role="alert" className="text-base leading-relaxed text-danger">{t("grokMove.refused", { file: item.file, reason: item.error })}</p>)}
-        <textarea value={reply} onChange={(event) => onReply(event.target.value)} rows={4}
+        <TextArea value={reply} onChange={(event) => onReply(event.target.value)} rows={4}
           aria-label={t("grokMove.replyLabel")} placeholder={t("grokMove.replyPlaceholder")}
-          className="mt-1 w-full resize-y rounded-xl border border-hairline/40 bg-inset px-3 py-2.5 text-base text-ink placeholder:text-ink-secondary focus:outline-none" />
+          className="mt-1" />
         {error && <p role="alert" className="text-base leading-relaxed text-danger">{error}</p>}
         <div>
           <Button size="lg" onClick={() => picker.current?.click()}><FileUp size={15} />{t("grokMove.chooseFile")}</Button>

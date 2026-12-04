@@ -7,6 +7,7 @@ import { t } from "@/lib/i18n";
 import { useCaptionChrome, useDesktopCapabilities } from "./DesktopCapabilities";
 import { Button } from "./ui/Button";
 import { IconButton } from "./ui/IconButton";
+import { Input } from "./ui/Input";
 
 type Connection = "connecting" | "connected" | "disconnected";
 
@@ -104,7 +105,7 @@ export function LiveDesktop({ target, threadId, name, poster, expanded, onExpand
               setText("");
             }}
           >
-            <input
+            <Input
               value={text}
               onChange={(event) => setText(event.target.value)}
               maxLength={4096}
@@ -113,7 +114,7 @@ export function LiveDesktop({ target, threadId, name, poster, expanded, onExpand
               spellCheck={false}
               placeholder={t("desktopViewer.text")}
               aria-label={t("desktopViewer.text")}
-              className="w-44 min-w-0 rounded-lg border border-hairline bg-inset px-2.5 py-1.5 text-sm text-ink outline-none focus:border-focus max-sm:w-28"
+              className="w-44 max-sm:w-28"
             />
             <IconButton type="submit" disabled={connection !== "connected" || !text} label={t("desktopViewer.send")} icon={<Send size={14} aria-hidden="true" />} />
           </form>

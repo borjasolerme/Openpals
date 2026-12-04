@@ -26,6 +26,7 @@ import { useOpenComputer, WherePage } from "./ComputerTab";
 import { SettingsPage } from "./SettingsPage";
 import { memoryNotes, withMemoryNote, withoutMemoryNote } from "./memory-notes";
 import type { SimplePageId } from "./page-registry";
+import { Input } from "../ui/Input";
 import { BotSwitch, buttonCls, Card, LinkRow, NoteRow, RadioRow, RowIcon, rowCls, RowText, SwitchRow, TextRow, TrashButton } from "./rows";
 import { useMemoryDoc } from "./use-memory-doc";
 
@@ -397,12 +398,13 @@ export function FolderPage({ bot }: PageContext) {
                 if (path) void save(path);
               }}
             >
-              <input
+              <Input
+                size="lg"
                 value={draft ?? bot.cwd ?? ""}
                 placeholder={t("botAccess.folder.placeholder")}
                 aria-label={t("botAccess.folder.title")}
                 onChange={(event) => setDraft(event.target.value)}
-                className="h-8 min-w-0 flex-1 rounded-lg border border-hairline bg-inset px-2.5 font-mono text-base text-ink outline-none placeholder:text-ink-tertiary focus:border-accent-border"
+                className="flex-1 font-mono"
               />
               <button type="submit" disabled={saving || draft === null} className={buttonCls}>{t("botAccess.folder.save")}</button>
             </form>

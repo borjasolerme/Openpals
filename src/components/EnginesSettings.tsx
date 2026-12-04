@@ -18,6 +18,7 @@ import { Select } from "./Select";
 import { SettingsDisclosureRow, SettingsGroup, SettingsRows } from "./SettingsPrimitives";
 import { InstanceProviderMark } from "./ProviderIcons";
 import { Button } from "./ui/Button";
+import { Input } from "./ui/Input";
 
 interface ProbeResult {
   ok: boolean;
@@ -114,7 +115,8 @@ function CustomPicker({ instance, cliDefault, onClose, onSaved }: {
           ))}
         </Select>
       )}
-      <input
+      <Input
+        size="lg"
         type="text"
         value={manual}
         onChange={(e) => setManual(e.target.value)}
@@ -128,7 +130,7 @@ function CustomPicker({ instance, cliDefault, onClose, onSaved }: {
         aria-label={t("engines.customAria", { name: instance.displayName })}
         spellCheck={false}
         disabled={busy}
-        className="w-full rounded-lg border border-hairline/40 bg-inset px-3 py-2 font-mono text-sm text-ink placeholder:font-sans placeholder:text-ink-secondary focus:outline-none disabled:opacity-50"
+        className="font-mono text-sm placeholder:font-sans"
       />
       {probe && !probe.ok && probe.message && (
         <div role="alert" className="flex gap-1.5 rounded-lg border border-warning/25 bg-warning/10 px-2.5 py-2 text-sm leading-relaxed text-warning">

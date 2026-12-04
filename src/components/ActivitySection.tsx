@@ -10,8 +10,8 @@ import { Select } from "./Select";
 import { Card } from "./ui/Card";
 import { buttonClass } from "./ui/Button";
 import { IconButton } from "./ui/IconButton";
+import { Input } from "./ui/Input";
 
-const inputClass = "rounded-lg border border-hairline/40 bg-inset px-3 py-2 text-base text-ink placeholder:text-ink-secondary focus:outline-none [color-scheme:dark]";
 
 export function ActivityRow({ entry }: { entry: ActivityEntry }) {
   const [open, setOpen] = useState(false);
@@ -87,7 +87,7 @@ export function ActivitySection() {
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1 text-sm text-ink-secondary">
           {t("activity.who")}
-          <input value={filters.who} onChange={(e) => set({ who: e.target.value })} placeholder={t("activity.whoPlaceholder")} className={cn(inputClass, "w-44")} />
+          <Input size="lg" value={filters.who} onChange={(e) => set({ who: e.target.value })} placeholder={t("activity.whoPlaceholder")} className="w-44" />
         </label>
         <label className="flex flex-col gap-1 text-sm text-ink-secondary">
           {t("activity.what")}
@@ -97,11 +97,11 @@ export function ActivitySection() {
         </label>
         <label className="flex flex-col gap-1 text-sm text-ink-secondary">
           {t("activity.from")}
-          <input type="date" value={filters.from} max={filters.to || undefined} onChange={(e) => set({ from: e.target.value })} className={inputClass} />
+          <Input size="lg" type="date" value={filters.from} max={filters.to || undefined} onChange={(e) => set({ from: e.target.value })} className="w-auto [color-scheme:var(--code-color-scheme)]" />
         </label>
         <label className="flex flex-col gap-1 text-sm text-ink-secondary">
           {t("activity.to")}
-          <input type="date" value={filters.to} min={filters.from || undefined} onChange={(e) => set({ to: e.target.value })} className={inputClass} />
+          <Input size="lg" type="date" value={filters.to} min={filters.from || undefined} onChange={(e) => set({ to: e.target.value })} className="w-auto [color-scheme:var(--code-color-scheme)]" />
         </label>
         <IconButton onClick={() => void load()} disabled={loading} label={t("activity.refresh")}
           icon={loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />} />

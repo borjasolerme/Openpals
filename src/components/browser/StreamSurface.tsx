@@ -40,6 +40,7 @@ import { AuthPrompt } from "./AuthPrompt";
 import { SelectPopup, type SelectPopupOption } from "./SelectPopup";
 import { Button } from "../ui/Button";
 import { IconButton } from "../ui/IconButton";
+import { Input } from "../ui/Input";
 
 export interface StreamSurfaceHandle {
   /** The canvas once it shows a frame, to seed picture in picture. */
@@ -721,7 +722,7 @@ export function StreamSurface(props: {
             <p className="break-words text-base">{control.dialog.message}</p>
             {you ? (
               <>
-                {control.dialog.type === "prompt" ? <input aria-label="Dialog response" value={promptText} onChange={(event) => setPromptText(event.target.value)} className="rounded-lg bg-inset px-3 py-2 text-base outline-none focus:ring-1 focus:ring-accent" /> : null}
+                {control.dialog.type === "prompt" ? <Input size="lg" aria-label="Dialog response" value={promptText} onChange={(event) => setPromptText(event.target.value)} /> : null}
                 <div className="flex justify-end gap-2">
                   <Button variant="ghost" onClick={() => direct({ type: "dialog", accept: false })}>Dismiss</Button>
                   <Button variant="primary" onClick={() => direct({ type: "dialog", accept: true, ...(control.dialog?.type === "prompt" ? { promptText } : {}) })}>Accept</Button>

@@ -13,6 +13,7 @@ import { ReadyBotGallery } from "./ReadyBotGallery";
 import { ShareTeamDialog } from "./ShareTeamDialog";
 import { Button } from "./ui/Button";
 import { IconButton } from "./ui/IconButton";
+import { Input } from "./ui/Input";
 import { SegmentedControl } from "./ui/SegmentedControl";
 import { MAX_TEAM_BACKUP_BYTES } from "../../shared/team-backup";
 import { takeImportName } from "../../shared/import-name";
@@ -573,13 +574,14 @@ export function TeamLibraryPanel({
                       <h3 className="mt-3 text-lg font-medium text-ink">{t("templates.loadGithub")}</h3>
                       <p className="mt-1 text-base leading-relaxed text-ink-secondary">{t("templates.githubHint")}</p>
                       <div className="mt-4 flex gap-2">
-                        <input
+                        <Input
+                          size="lg"
                           value={githubUrl}
                           onChange={(event) => setGithubUrl(event.target.value)}
                           onKeyDown={(event) => event.key === "Enter" && void loadGithubTeam()}
                           placeholder={t("templates.githubPlaceholder")}
                           aria-label={t("templates.githubUrl")}
-                          className="min-w-0 flex-1 rounded-xl bg-raised/80 px-3 py-2.5 text-base text-ink placeholder:text-ink-secondary focus:outline-none"
+                          className="flex-1"
                         />
                         <Button
                           variant="primary"
@@ -625,13 +627,14 @@ export function TeamLibraryPanel({
                     {t("templates.scoutHint")}
                   </p>
                   <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-                    <input
+                    <Input
+                      size="lg"
                       value={scoutFolder}
                       onChange={(event) => setScoutFolder(event.target.value)}
                       onKeyDown={(event) => event.key === "Enter" && scoutTarget && void runScout(scoutTarget)}
                       placeholder="/path/to/your/project"
                       aria-label={t("templates.projectFolder")}
-                      className="min-w-0 flex-1 rounded-xl bg-raised/80 px-3 py-2.5 text-base text-ink placeholder:text-ink-secondary focus:outline-none"
+                      className="flex-1"
                     />
                     {Boolean(window.ogb?.pickFolder) && (
                       <Button size="lg" onClick={() => void pickScoutFolder()} disabled={scouting}>
@@ -725,11 +728,12 @@ export function TeamLibraryPanel({
                       )}
 
                       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
-                        <input
+                        <Input
+                          size="lg"
                           value={roomName}
                           onChange={(event) => setRoomName(event.target.value)}
                           aria-label={t("templates.groupChatName")}
-                          className="min-w-0 flex-1 rounded-xl bg-raised/80 px-3 py-2.5 text-base text-ink placeholder:text-ink-secondary focus:outline-none"
+                          className="flex-1"
                         />
                         <Button
                           variant="primary"

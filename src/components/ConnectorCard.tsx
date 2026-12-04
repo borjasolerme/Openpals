@@ -12,6 +12,7 @@ import { mcpSignInLink } from "@/lib/mcp-sign-in";
 import { cn } from "@/lib/cn";
 import { askPrimary, ASK_QUIET_BUTTON, AskCard, AskSettledLine } from "./AskCard";
 import { CardHint } from "./CardHint";
+import { Input } from "./ui/Input";
 
 const STATUS_CHECK_MS = 4_000;
 /** Composio marks an unfinished account EXPIRED shortly after its link lapses; the card keeps asking until it can say so. */
@@ -220,13 +221,14 @@ export function ConnectorCard({ botId, color, threadId, message }: { botId: stri
           <p role="alert" className="text-sm text-danger">
             {t(requiresAccountAlias(errorText) ? "connectors.aliasNeeded" : "connectors.aliasTaken")}
           </p>
-          <input
+          <Input
+            size="lg"
             value={label}
             maxLength={64}
             onChange={(event) => setLabel(event.target.value)}
             placeholder={t("connectors.aliasPlaceholder")}
             aria-label={t("connectors.aliasAriaAnother", { service: connector.label })}
-            className="mt-1.5 h-8 w-full rounded-full bg-inset px-3 text-base text-ink placeholder:text-ink-secondary focus:outline-none focus:ring-1 focus:ring-accent"
+            className="mt-1.5"
           />
         </form>
       ) : error && <p role="alert" className="mt-1.5 text-sm text-danger">{typeof error === "string" ? error : t(error.key)}</p>}

@@ -3,8 +3,8 @@ import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 const VARIANTS = {
-  field: "rounded-lg border border-hairline/40 bg-inset text-ink",
-  pill: "h-8 rounded-full border border-hairline/40 bg-raised/60 font-medium text-ink hover:bg-raised",
+  field: "ui-field text-ink",
+  pill: "h-8 rounded-full bg-fill font-medium text-ink hover:bg-fill-strong",
   ghost: "h-7 rounded-lg border-[0.5px] [border-color:var(--settings-edge,color-mix(in_srgb,var(--color-ink)_8%,transparent))] bg-transparent text-ink hover:bg-fill [field-sizing:content]",
   quiet: "rounded-md bg-fill-subtle text-ink outline-none hover:bg-fill focus-visible:ring-[1.5px] focus-visible:ring-focus",
 } as const;

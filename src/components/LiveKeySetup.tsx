@@ -4,6 +4,8 @@ import { api, useStore, type ConfigStatus } from "@/state/store";
 import { liveDisclosure } from "@/lib/call-mode";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
+import { Button } from "./ui/Button";
+import { Input } from "./ui/Input";
 
 export function LiveKeySetup({ onSaved, compact = false }: { onSaved: () => void; compact?: boolean }) {
   const { dispatch } = useStore();
@@ -49,7 +51,8 @@ export function LiveKeySetup({ onSaved, compact = false }: { onSaved: () => void
       <div className="text-lg font-medium text-ink">{t("call.live.keyTitle")}</div>
       <div className="text-base leading-normal text-ink-secondary">{t("call.live.keyExplain")}</div>
       <div className="text-base leading-normal text-ink-secondary">{liveDisclosure()}</div>
-      <input
+      <Input
+        size="lg"
         type="password"
         autoComplete="off"
         spellCheck={false}
@@ -57,16 +60,17 @@ export function LiveKeySetup({ onSaved, compact = false }: { onSaved: () => void
         onChange={(event) => setKey(event.target.value)}
         placeholder="sk-…"
         aria-label={t("call.live.keyField")}
-        className="rounded-lg border border-hairline bg-inset px-3 py-2 text-base text-ink outline-none focus:border-accent/60"
       />
       {error && <div className="text-sm text-danger">{error}</div>}
-      <button
+      <Button
+        variant="primary"
+        size="lg"
         type="submit"
         disabled={!key.trim() || saving}
-        className="self-start rounded-lg bg-accent px-3 py-1.5 text-base font-medium text-white hover:brightness-110 disabled:opacity-50"
+        className="self-start"
       >
         {saving ? t("call.live.keySaving") : compact ? t("common.save") : t("call.live.keySaveAndCall")}
-      </button>
+      </Button>
     </form>
   );
 }

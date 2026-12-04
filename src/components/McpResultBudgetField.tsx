@@ -1,5 +1,6 @@
 import { t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
+import { Input } from "./ui/Input";
 
 export interface McpMessage {
   key: LocaleKey;
@@ -45,12 +46,13 @@ export function McpResultBudgetField({ value, onChange }: { value: string; onCha
   return (
     <label className="block">
       <span className="text-sm font-medium text-ink-secondary">{t("mcp.field.resultBudget")}</span>
-      <input
+      <Input
+        size="lg"
         value={value}
         onChange={(event) => onChange(event.target.value)}
         inputMode="numeric"
         placeholder="8000"
-        className="mt-1.5 w-full rounded-lg border border-hairline/60 bg-raised px-3 py-2.5 text-base text-ink outline-none focus:border-accent"
+        className="mt-1.5"
       />
       <span className="mt-1.5 block text-xs text-ink-secondary">{t("mcp.resultBudgetHint")}</span>
     </label>

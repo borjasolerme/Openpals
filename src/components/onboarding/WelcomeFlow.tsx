@@ -85,7 +85,7 @@ const STEP_LABEL: Readonly<Record<BeatId, LocaleKey>> = {
 function Stepper({ beats, beat, reached, onGo }: { beats: readonly BeatId[]; beat: BeatId; reached: number; onGo: (beat: BeatId) => void }) {
   return (
     <nav aria-label={t("onboarding.steps.label")} className="shrink-0 px-4 pt-2 sm:px-6">
-      <ol className="flex gap-0.5 rounded-xl bg-fill-subtle p-1 sm:gap-1">
+      <ol className="flex gap-0.5 rounded-xl bg-fill p-1 sm:gap-1">
         {beats.map((id, at) => {
           const current = id === beat;
           return (
@@ -93,7 +93,7 @@ function Stepper({ beats, beat, reached, onGo }: { beats: readonly BeatId[]; bea
               <button type="button" data-welcome-step={id} aria-current={current ? "step" : undefined} disabled={at > reached}
                 onClick={() => onGo(id)}
                 className={cn("flex h-8 w-full min-w-0 items-center justify-center gap-1 rounded-lg px-1 text-sm leading-5 transition-colors disabled:cursor-default sm:gap-1.5 sm:px-1.5 sm:text-base",
-                  current ? "bg-fill-strong font-medium text-ink" : "text-ink-secondary enabled:hover:bg-fill enabled:hover:text-ink disabled:opacity-50")}>
+                  current ? "bg-raised font-medium text-ink shadow-sm" : "text-ink-secondary enabled:hover:bg-fill enabled:hover:text-ink disabled:opacity-50")}>
                 <span aria-hidden="true" className={cn("flex size-4.5 shrink-0 items-center justify-center rounded-full text-xs font-medium leading-none",
                   current ? "bg-ink text-app" : "bg-fill")}>{at + 1}</span>
                 <span className="truncate">{t(STEP_LABEL[id])}</span>

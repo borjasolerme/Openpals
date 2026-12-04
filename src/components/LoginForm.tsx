@@ -5,11 +5,12 @@ import type { LoginBots } from "../../shared/logins";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import type { LoginFieldsInput } from "@/lib/logins";
+import { Button } from "./ui/Button";
+import { Input } from "./ui/Input";
 
 // Security: the browser is asked not to fill or remember these fields, what was typed is dropped once saved, and a
 // saved password is never shown.
 
-const FIELD = "w-full min-w-0 rounded-lg border border-hairline/60 bg-inset px-3 py-1.5 text-base text-ink outline-none placeholder:text-ink-tertiary focus:border-accent disabled:opacity-60";
 const LABEL = "flex flex-col gap-1 text-sm font-medium text-ink-secondary";
 
 export function LoginForm({
@@ -60,29 +61,29 @@ export function LoginForm({
       {site && (
         <label className={LABEL}>
           {t("logins.site")}
-          <input name="site" type="text" inputMode="url" autoComplete="off" spellCheck={false} required maxLength={2048}
+          <Input size="lg" name="site" type="text" inputMode="url" autoComplete="off" spellCheck={false} required maxLength={2048}
             placeholder={t("logins.sitePlaceholder")} value={site.value} onChange={(event) => site.onChange(event.target.value)}
-            disabled={pending} className={FIELD} autoFocus={autoFocus} aria-describedby={`${id}-site`} />
+            disabled={pending} autoFocus={autoFocus} aria-describedby={`${id}-site`} />
           <span id={`${id}-site`} className="text-sm font-normal leading-snug text-ink-tertiary">{t("logins.siteHint")}</span>
         </label>
       )}
       {username && (
         <label className={LABEL}>
           {t("logins.username")}
-          <input name="username" type="text" autoComplete="off" spellCheck={false} maxLength={512} value={user}
-            onChange={(event) => setUser(event.target.value)} disabled={pending} className={FIELD} autoFocus={autoFocus && !site} />
+          <Input size="lg" name="username" type="text" autoComplete="off" spellCheck={false} maxLength={512} value={user}
+            onChange={(event) => setUser(event.target.value)} disabled={pending} autoFocus={autoFocus && !site} />
         </label>
       )}
       <label className={LABEL}>
         {t(replacing ? "logins.passwordKeep" : "logins.password")}
-        <input name="password" type="password" autoComplete="new-password" spellCheck={false} maxLength={512} value={password}
-          required={!replacing} placeholder="••••••••" onChange={(event) => setPassword(event.target.value)} disabled={pending} className={FIELD}
+        <Input size="lg" name="password" type="password" autoComplete="new-password" spellCheck={false} maxLength={512} value={password}
+          required={!replacing} placeholder="••••••••" onChange={(event) => setPassword(event.target.value)} disabled={pending}
           autoFocus={autoFocus && !site && !username} />
       </label>
       <label className={LABEL}>
         {t(replacing ? "logins.totpKeep" : "logins.totp")}
-        <input name="totp" type="password" autoComplete="off" spellCheck={false} maxLength={2048} value={totp}
-          onChange={(event) => setTotp(event.target.value)} disabled={pending} className={FIELD} aria-describedby={`${id}-totp`} />
+        <Input size="lg" name="totp" type="password" autoComplete="off" spellCheck={false} maxLength={2048} value={totp}
+          onChange={(event) => setTotp(event.target.value)} disabled={pending} aria-describedby={`${id}-totp`} />
         <span id={`${id}-totp`} className="text-sm font-normal leading-snug text-ink-tertiary">{t("logins.totpHint")}</span>
       </label>
       {children}
@@ -92,11 +93,11 @@ export function LoginForm({
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <div className="flex flex-wrap justify-end gap-2">
         {onCancel && (
-          <button type="button" onClick={onCancel} disabled={pending} className="ui-button">{t("logins.cancel")}</button>
+          <Button onClick={onCancel} disabled={pending}>{t("logins.cancel")}</Button>
         )}
-        <button type="submit" disabled={pending} className="ui-button ui-button-primary inline-flex items-center gap-1.5">
+        <Button type="submit" variant="primary" disabled={pending}>
           {pending && <Loader2 size={13} className="animate-spin" />}{submitLabel}
-        </button>
+        </Button>
       </div>
     </form>
   );

@@ -9,6 +9,7 @@ import { t } from "@/lib/i18n";
 import { plainSignIn } from "@/lib/onboarding";
 import { api, useStore, type InstanceInfo } from "@/state/store";
 import { IconButton } from "@/components/ui/IconButton";
+import { fieldClass } from "@/components/ui/Input";
 import { deviceSignInLink, isDeviceSignInCode } from "../../../shared/device-sign-in";
 
 const POLL_MS = 2_000;
@@ -144,7 +145,7 @@ function PasteSlot({ name, onSubmit }: { name: string; onSubmit: (code: string) 
     <form data-sign-in="paste" className="relative w-72 max-w-full" onSubmit={(event) => { event.preventDefault(); onSubmit(code); }}>
       <input autoFocus value={code} onChange={(event) => setCode(event.target.value)} aria-label={t("onboarding.ai.paste", { name })}
         placeholder={t("onboarding.ai.paste", { name })}
-        className="h-9 w-full rounded-4xl border-[0.5px] border-line bg-composer pl-4 pr-10 text-lg leading-5 text-ink placeholder:text-ink-tertiary" />
+        className={fieldClass("lg", "h-9 rounded-full pl-4 pr-10 text-lg leading-5")} />
       <button type="submit" disabled={!code.trim()} aria-label={t("onboarding.ai.pasteSubmit")} title={t("onboarding.ai.pasteSubmit")}
         className="absolute right-1 top-1 flex size-7 items-center justify-center rounded-full bg-ink text-app disabled:opacity-40">
         <ArrowUp size={14} strokeWidth={2} />

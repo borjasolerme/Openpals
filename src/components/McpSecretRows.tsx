@@ -6,12 +6,11 @@ import type { PastedGap } from "@/lib/mcp-paste";
 
 import { secretRow, type SecretRow } from "./mcp-draft";
 import { IconButton } from "./ui/IconButton";
+import { Input } from "./ui/Input";
 
 export function gapHint(gap: PastedGap): string {
   return t(gap.kind === "variable" ? "mcp.paste.variable" : "mcp.paste.placeholder", { name: gap.names.join(", ") });
 }
-
-const INPUT = "w-full min-w-0 rounded-lg border border-hairline/60 bg-raised px-3 py-2.5 font-mono text-sm text-ink outline-none focus:border-accent";
 
 /** Name and value rows. Values are typed like passwords and never shown back. `valuesOf` shows only values, under their
  * names: the ones a paste couldn't give, or every named one. */
@@ -32,9 +31,9 @@ export function McpSecretRows({ kind, rows, onChange, valuesOf, placeholder }: {
     update(row.id, { name: text.slice(0, at).trim(), value: text.slice(at + 1).trim() });
   };
   const valueInput = (row: SecretRow) => (
-    <input type="password" aria-label={row.name.trim() || t("mcp.row.value")} value={row.value} autoComplete="new-password" spellCheck={false}
+    <Input size="lg" type="password" aria-label={row.name.trim() || t("mcp.row.value")} value={row.value} autoComplete="new-password" spellCheck={false}
       placeholder={placeholder ?? (row.saved ? t("mcp.oauth.secretSaved") : t("mcp.row.value"))}
-      onChange={(event) => update(row.id, { value: event.target.value })} className={INPUT} />
+      onChange={(event) => update(row.id, { value: event.target.value })} className="font-mono" />
   );
   return (
     <div className="space-y-2">
@@ -47,10 +46,10 @@ export function McpSecretRows({ kind, rows, onChange, valuesOf, placeholder }: {
             </label>
           ) : (
             <div className="flex items-center gap-2">
-              <input aria-label={t(kind === "header" ? "mcp.row.headerName" : "mcp.row.envName")} value={row.name} spellCheck={false} autoComplete="off"
+              <Input size="lg" aria-label={t(kind === "header" ? "mcp.row.headerName" : "mcp.row.envName")} value={row.name} spellCheck={false} autoComplete="off"
                 placeholder={kind === "header" ? "Authorization" : "API_KEY"} onChange={(event) => update(row.id, { name: event.target.value })}
                 onPaste={(event) => pasteName(row, event)}
-                className={`${INPUT} max-w-[42%]`} />
+                className="max-w-[42%] font-mono" />
               {valueInput(row)}
               <IconButton label={t("mcp.row.remove", { name: row.name.trim() || t("mcp.row.value") })}
                 onClick={() => onChange(rows.length > 1 ? rows.filter((other) => other.id !== row.id) : [secretRow()])}

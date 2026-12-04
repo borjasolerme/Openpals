@@ -127,6 +127,7 @@ const { LibraryTab } = await import("./bot-panel/LibraryTab");
 const { ApprovalChip } = await import("./ComposerPlusMenu");
 const { callMode, setCallMode } = await import("@/lib/call-mode");
 const { ComputerTab, WherePage } = await import("./bot-panel/ComputerTab");
+const { Input } = await import("./ui/Input");
 const { PageBody, AppsPage, RoutinesPage, MemoryPage, SkillsPage, FolderPage, BrowserPage } = await import("./bot-panel/pages");
 const { BrowserLogins } = await import("./bot-panel/browser-logins");
 const { PAGES, sectionTarget } = await import("./bot-panel/page-registry");
@@ -1129,7 +1130,7 @@ describe("the drill-in pages", () => {
     const typed = body("folder");
     expect(find(typed, "data-panel-choice", "pick").props.checked).toBe(true);
     const form = find(typed, "data-panel-form", "folder-path");
-    change(nodes(form.props.children).find((node) => node.type === "input")!, "/tmp/work");
+    change(nodes(form.props.children).find((node) => node.type === Input)!, "/tmp/work");
     submit(find(body("folder"), "data-panel-form", "folder-path"));
     expect(fixture.api).toHaveBeenLastCalledWith("/api/bots/scout", { method: "PATCH", body: JSON.stringify({ cwd: "/tmp/work" }) });
   });

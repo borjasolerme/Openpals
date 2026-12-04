@@ -17,6 +17,7 @@ import { RoomWorkingFolder, roomWorkingFolder } from "../RoomWorkingFolder";
 import { buttonCls, Card, ColRow, NavRow, PageHeader, roundButtonCls, rowCls, RowText } from "../bot-panel/rows";
 import { sidePanelCls } from "../bot-panel/side-panel";
 import { ResponderPage } from "./ResponderPage";
+import { TextArea } from "../ui/Input";
 
 type RoomPage = "responder" | "folder";
 
@@ -61,7 +62,7 @@ function InstructionsRow({ group }: { group: Group }) {
     return (
       <ColRow data-panel-row="instructions">
         <RowText title={t("room.panel.instructions")} />
-        <textarea
+        <TextArea
           autoFocus
           dir="auto"
           aria-label={t("room.panel.instructions")}
@@ -71,7 +72,7 @@ function InstructionsRow({ group }: { group: Group }) {
           onKeyDown={onKeyDown}
           placeholder={t("room.bulletin.placeholder")}
           rows={6}
-          className="w-full resize-y rounded-lg border border-hairline bg-inset px-2.5 py-2 text-base leading-relaxed text-ink outline-none placeholder:text-ink-tertiary focus:border-accent-border"
+          className="leading-relaxed"
         />
         <div className="flex justify-end">
           <button

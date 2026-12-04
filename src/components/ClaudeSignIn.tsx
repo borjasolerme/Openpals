@@ -5,6 +5,7 @@ import { t } from "@/lib/i18n";
 import { openExternalLink } from "@/lib/app-links";
 import { type DeviceSignInStatus } from "./DeviceSignIn";
 import { Button, buttonClass } from "./ui/Button";
+import { Input } from "./ui/Input";
 
 const SIGN_IN_HOSTS = ["claude.com", "claude.ai", "console.anthropic.com", "platform.claude.com"];
 
@@ -142,7 +143,8 @@ export function ClaudeSignIn({ instanceId, autoStart = false, onDone }: {
         <div className="space-y-1.5">
           <label className="block text-sm font-medium text-ink" htmlFor={`claude-code-${instanceId}`}>{t("accounts.claude.step2")}</label>
           <div className="flex gap-2">
-            <input
+            <Input
+              size="lg"
               id={`claude-code-${instanceId}`}
               value={code}
               onChange={(event) => setCode(event.target.value)}
@@ -150,7 +152,7 @@ export function ClaudeSignIn({ instanceId, autoStart = false, onDone }: {
               spellCheck={false}
               autoFocus
               placeholder={t("accounts.claude.codePlaceholder")}
-              className="min-w-0 flex-1 rounded-lg border border-hairline/40 bg-inset px-3 py-2 font-mono text-base text-ink outline-none focus:border-accent-border"
+              className="flex-1 font-mono"
             />
             <Button type="submit" variant="primary" size="lg" disabled={busy !== null || code.trim().length < 8} className="shrink-0">
               {busy === "finish" && <Loader2 size={13} className="animate-spin" />}

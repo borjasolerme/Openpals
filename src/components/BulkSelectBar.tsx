@@ -45,8 +45,6 @@ function bulkDeleteOutcome(outcome: BulkDeleteResult): string {
 
 const OLDER_DAYS = 30;
 
-const chip = "rounded-full border border-hairline/50 px-2.5 py-0.5 text-xs text-ink-secondary hover:bg-raised hover:text-ink disabled:opacity-40";
-
 /** Each render hands `forRows` the rows the list shows, in display order, so ranges and filters touch only visible rows. */
 export function useBulkSelect() {
   const [active, setActive] = useState(false);
@@ -76,10 +74,10 @@ export function BulkSelectFilters({ rows, selected, now, onChange, onDone }: {
 }) {
   const add = (ids: string[]) => onChange(new Set([...selected, ...ids]));
   return <div className="flex flex-wrap items-center gap-1 px-2 pb-1.5 pt-1" role="group" aria-label={t("task.bulk.select")}>
-    <button type="button" className={chip} onClick={() => onChange(selectAll(rows))}>{t("task.bulk.selectAll")}</button>
-    <button type="button" className={chip} onClick={() => add(olderThanIds(rows, OLDER_DAYS, now))}>{t("task.bulk.older", { days: OLDER_DAYS })}</button>
-    <button type="button" className={chip} onClick={() => add(archivedIds(rows))}>{t("task.bulk.archived")}</button>
-    <button type="button" className={chip} disabled={selected.size === 0} onClick={() => onChange(clearSelection())}>{t("task.bulk.clear")}</button>
+    <Button size="sm" onClick={() => onChange(selectAll(rows))}>{t("task.bulk.selectAll")}</Button>
+    <Button size="sm" onClick={() => add(olderThanIds(rows, OLDER_DAYS, now))}>{t("task.bulk.older", { days: OLDER_DAYS })}</Button>
+    <Button size="sm" onClick={() => add(archivedIds(rows))}>{t("task.bulk.archived")}</Button>
+    <Button size="sm" disabled={selected.size === 0} onClick={() => onChange(clearSelection())}>{t("task.bulk.clear")}</Button>
     <button type="button" onClick={onDone} className="ml-auto rounded px-1.5 py-0.5 text-xs font-medium text-accent hover:underline">{t("task.bulk.done")}</button>
   </div>;
 }

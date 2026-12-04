@@ -8,6 +8,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { MenuItem } from "./ui/MenuItem";
 import { Button } from "./ui/Button";
 import { IconButton } from "./ui/IconButton";
+import { Input } from "./ui/Input";
 import { ClaudeSignIn } from "./ClaudeSignIn";
 import { DeviceSignIn, deviceSignInProvider } from "./DeviceSignIn";
 import { ChatGptPlanStatus } from "./ChatGptPlanStatus";
@@ -170,10 +171,10 @@ function RenameForm({ instance, onDone }: { instance: InstanceInfo; onDone: () =
   return (
     <form className="flex min-w-0 flex-1 flex-col gap-1" onSubmit={(event) => { event.preventDefault(); void save(); }}>
       <div className="flex gap-2">
-        <input value={name} onChange={(event) => setName(event.target.value)} maxLength={80} autoFocus disabled={saving}
+        <Input value={name} onChange={(event) => setName(event.target.value)} maxLength={80} autoFocus disabled={saving}
           aria-label={t("accounts.nameLabel")}
           onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); onDone(); } }}
-          className="min-w-0 flex-1 rounded-lg border border-hairline/40 bg-inset px-2.5 py-1.5 text-base text-ink outline-none focus:border-accent-border disabled:opacity-50" />
+          className="flex-1" />
         <Button type="submit" disabled={saving || !name.trim()}>
           {saving ? <Loader2 size={13} className="animate-spin" /> : t("common.save")}
         </Button>
@@ -292,15 +293,15 @@ export function AddAccount({ label, endpoint, extra, folder: offerFolder = false
     <form data-add-account={endpoint} className="space-y-2.5 rounded-xl border border-hairline/50 bg-app p-3" onSubmit={(event) => { event.preventDefault(); void add(); }}>
       <label className="flex flex-col gap-1 text-sm font-medium text-ink">
         {t("accounts.nameLabel")}
-        <input value={name} onChange={(event) => setName(event.target.value)} placeholder={t("accounts.namePlaceholder")} maxLength={80} autoFocus required disabled={saving} aria-describedby={describedBy}
-          className="rounded-lg border border-hairline/40 bg-inset px-3 py-2 text-base font-normal text-ink outline-none focus:border-accent-border disabled:opacity-50" />
+        <Input size="lg" value={name} onChange={(event) => setName(event.target.value)} placeholder={t("accounts.namePlaceholder")} maxLength={80} autoFocus required disabled={saving} aria-describedby={describedBy}
+          className="font-normal" />
       </label>
       {offerFolder && (
         <details className="text-sm text-ink-secondary">
           <summary className="cursor-pointer select-none hover:text-ink">{t("accounts.folderToggle")}</summary>
-          <input value={folder} onChange={(event) => setFolder(event.target.value)} placeholder="~/.claude-work" maxLength={4096} spellCheck={false} disabled={saving}
+          <Input size="lg" value={folder} onChange={(event) => setFolder(event.target.value)} placeholder="~/.claude-work" maxLength={4096} spellCheck={false} disabled={saving}
             aria-label={t("accounts.folderToggle")}
-            className="mt-2 w-full rounded-lg border border-hairline/40 bg-inset px-3 py-2 font-mono text-sm text-ink outline-none focus:border-accent-border disabled:opacity-50" />
+            className="mt-2 font-mono" />
           <p className="mt-1 leading-relaxed">{t("accounts.folderHint")}</p>
         </details>
       )}

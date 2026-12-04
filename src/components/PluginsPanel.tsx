@@ -40,6 +40,7 @@ import { SavedKeysReset } from "./SavedKeysReset";
 import { Button } from "./ui/Button";
 import { Chip, chipClass } from "./ui/Chip";
 import { IconButton } from "./ui/IconButton";
+import { Input } from "./ui/Input";
 import { ServiceIcon, type ToolkitCard } from "./ServiceIcon"; import { AppsSection } from "./AppsSection";
 export { ServiceIcon, type ToolkitCard } from "./ServiceIcon";
 
@@ -896,7 +897,8 @@ export function PluginsPanel() {
                 void connect(card.slug, alias);
               }}
             >
-              <input
+              <Input
+                size="lg"
                 autoFocus
                 value={aliasDraft}
                 maxLength={64}
@@ -905,7 +907,7 @@ export function PluginsPanel() {
                 aria-label={accounts.length > 0
                   ? t("connectors.aliasAriaAnother", { service: card.label })
                   : t("connectors.aliasAriaNew", { service: card.label })}
-                className="h-8 min-w-0 flex-1 rounded-full bg-inset px-3 text-base text-ink placeholder:text-ink-secondary focus:outline-none focus:ring-1 focus:ring-accent"
+                className="flex-1 rounded-full"
               />
               <Button
                 type="submit"

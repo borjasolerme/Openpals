@@ -56,6 +56,7 @@ import { MENU_SHEET, navigateMenu } from "./menu-recipe";
 import { MenuItem } from "./ui/MenuItem";
 import { Button } from "./ui/Button";
 import { IconButton } from "./ui/IconButton";
+import { Input } from "./ui/Input";
 import { ELEVATED_CONTROL } from "./elevated";
 import { SidebarResizeHandle, useSidebarWidth } from "./SidebarResizeHandle";
 import { PHONE_TOP_BUTTON, SIMPLE_CORNER_BUTTON, SIMPLE_ROW_FOCUS, SIMPLE_TOP_BUTTON, SidebarSearchPill, SidebarSearchToggle } from "./SidebarSimpleTop";
@@ -263,7 +264,8 @@ function RoomContextMenu({
     >
       {describing ? (
         <div className="flex items-center gap-1 px-2 py-1">
-          <input
+          <Input
+            size="lg"
             autoFocus
             value={descriptionDraft}
             maxLength={120}
@@ -281,14 +283,15 @@ function RoomContextMenu({
                 onClose();
               }
             }}
-            className="min-w-0 flex-1 rounded-lg bg-raised px-2 py-1.5 text-lg text-ink focus:outline-none focus:ring-1 focus:ring-accent"
+            className="min-w-0 flex-1"
           />
           <IconButton size="lg" onClick={saveDescription} label={t("sidebar.room.saveDescription")} title={t("common.save")} className="shrink-0" icon={<Check size={15} />} />
           <IconButton size="lg" onClick={onClose} label={t("common.cancel")} title={t("common.cancel")} className="shrink-0" icon={<X size={15} />} />
         </div>
       ) : renaming ? (
         <div className="flex items-center gap-1 px-2 py-1">
-          <input
+          <Input
+            size="lg"
             autoFocus
             value={draft}
             maxLength={100}
@@ -305,7 +308,7 @@ function RoomContextMenu({
                 onClose();
               }
             }}
-            className="min-w-0 flex-1 rounded-lg bg-raised px-2 py-1.5 text-lg text-ink focus:outline-none focus:ring-1 focus:ring-accent"
+            className="min-w-0 flex-1"
           />
           <IconButton size="lg" onClick={saveRename} label={isBotChat ? t("sidebar.room.saveChatName") : t("sidebar.room.saveChannelName")} title={t("common.save")} className="shrink-0" icon={<Check size={15} />} />
           <IconButton size="lg" onClick={onClose} label={isBotChat ? t("sidebar.room.cancelChatRename") : t("sidebar.room.cancelChannelRename")} title={t("common.cancel")} className="shrink-0" icon={<X size={15} />} />

@@ -7,6 +7,7 @@ import { describePart, describeSkip, preparePictures, saveShareFile, type ShareS
 import { api } from "@/state/store";
 import { Button } from "./ui/Button";
 import { IconButton } from "./ui/IconButton";
+import { Input, TextArea } from "./ui/Input";
 import type { NewBotDefaults } from "../../shared/new-bot-defaults";
 import type { PackageDocument, PackageSummary } from "../../shared/package-format";
 
@@ -168,7 +169,6 @@ export function SharePresetDialog({ onClose }: { onClose: () => void }) {
   }, []);
 
   const localSkips = includePicture ? picture?.skipped ?? [] : [];
-  const field = "mt-1 w-full rounded-lg border border-hairline/50 bg-inset px-3 py-2 text-lg text-ink disabled:opacity-60";
   return createPortal(
     <div className="sheet-frame fixed inset-0 z-[80] flex items-center justify-center bg-black/55 p-4" onMouseDown={(event) => {
       if (event.target === event.currentTarget && !saving) onClose();
@@ -217,17 +217,17 @@ export function SharePresetDialog({ onClose }: { onClose: () => void }) {
               </fieldset>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <label className="block text-base text-ink-secondary">{t("presetShare.name")}
-                  <input value={name} maxLength={100} disabled={saving} onChange={(event) => setName(event.target.value)} className={field} />
+                  <Input size="lg" value={name} maxLength={100} disabled={saving} onChange={(event) => setName(event.target.value)} className="mt-1" />
                 </label>
                 <label className="block text-base text-ink-secondary">{t("teamShare.release")}
-                  <input value={release} maxLength={20} disabled={saving} placeholder="1.0.0" onChange={(event) => setRelease(event.target.value)} className={field} />
+                  <Input size="lg" value={release} maxLength={20} disabled={saving} placeholder="1.0.0" onChange={(event) => setRelease(event.target.value)} className="mt-1" />
                 </label>
               </div>
               <label className="mt-3 block text-base text-ink-secondary">{t("presetShare.description")}
-                <input value={description} maxLength={300} disabled={saving} onChange={(event) => setDescription(event.target.value)} className={field} />
+                <Input size="lg" value={description} maxLength={300} disabled={saving} onChange={(event) => setDescription(event.target.value)} className="mt-1" />
               </label>
               <label className="mt-3 block text-base text-ink-secondary">{t("teamShare.notes")}
-                <textarea value={notes} maxLength={4000} rows={2} disabled={saving} onChange={(event) => setNotes(event.target.value)} className={field} />
+                <TextArea value={notes} maxLength={4000} rows={2} disabled={saving} onChange={(event) => setNotes(event.target.value)} className="mt-1" />
               </label>
             </>
           )}

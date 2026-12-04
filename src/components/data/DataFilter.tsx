@@ -7,6 +7,7 @@ import { isNumericType, isTemporalType } from "./data-format";
 import { Button } from "../ui/Button";
 import { chipClass } from "../ui/Chip";
 import { IconButton } from "../ui/IconButton";
+import { Input } from "../ui/Input";
 
 export interface DataFilterValue { column?: string; text: string }
 
@@ -75,8 +76,7 @@ export function DataFilter({ columns, value, onChange }: { columns: DataColumn[]
         </div>
         <div className="min-h-0 overflow-y-auto p-3">
           <label className="flex flex-col gap-1.5 text-xs text-ink-secondary">{t("data.filter.contains")}
-            <input ref={input} value={value.text} onChange={(event) => onChange({ ...value, text: event.target.value })} aria-label={t("data.filter.value")} placeholder={t("data.filter.value")}
-              className="w-full rounded-md border border-hairline/50 bg-inset px-2 py-1.5 text-sm text-ink outline-none focus-visible:ring-1 focus-visible:ring-accent" />
+            <Input ref={input} value={value.text} onChange={(event) => onChange({ ...value, text: event.target.value })} aria-label={t("data.filter.value")} placeholder={t("data.filter.value")} />
           </label>
           <Button variant="ghost" size="sm" disabled={!value.text && value.column === undefined} className="mt-2" onClick={() => { onChange({ text: "" }); setChoosing(true); setSearch(""); }}>{t("data.filter.clear")}</Button>
         </div>

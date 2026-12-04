@@ -15,6 +15,7 @@ vi.mock("react", async (original) => ({ ...await original<typeof import("react")
 vi.mock("@/state/store", () => ({ api: fixture.api }));
 import { WorkspaceBackupRecovery, WorkspaceBackupRestartNotice, WorkspaceBackupSettings, WorkspaceBackupSummaryView } from "./WorkspaceBackupSettings";
 import { Button } from "./ui/Button";
+import { Input } from "./ui/Input";
 
 type Node = ReactElement<{ children?: ReactNode; type?: string; disabled?: boolean; value?: string; onChange?: (event: unknown) => void; onSubmit?: (event: unknown) => void; onClick?: () => void }>;
 function nodes(value: ReactNode): Node[] {
@@ -23,6 +24,7 @@ function nodes(value: ReactNode): Node[] {
   return [node, ...Children.toArray(node.props.children).flatMap(nodes)];
 }
 const isButton = (node: Node) => node.type === "button" || node.type === Button;
+const isInput = (node: Node) => node.type === "input" || node.type === Input;
 function render(recovery: boolean | "restart" | "cloud" = false) {
   fixture.index = 0; fixture.effects = [];
   let tree: ReactNode;
@@ -62,7 +64,7 @@ describe("Settings full backups", () => {
     await ready();
     storage.set("omb-drafts", "private draft"); storage.set("auth-token", "not exported"); storage.set("omb-webhook-credentials", "not exported either");
     let view = render();
-    const passwords = view.nodes.filter((node) => node.type === "input" && node.props.type === "password");
+    const passwords = view.nodes.filter((node) => isInput(node) && node.props.type === "password");
     change(passwords[0], "correct horse battery"); change(passwords[1], "correct horse battery");
     view = render();
     const link = { href: "", download: "", click: vi.fn(), remove: vi.fn() };
@@ -93,7 +95,7 @@ describe("Settings full backups", () => {
     view = render();
     const replace = () => render().nodes.find((node) => isButton(node) && node.props.children === "Replace installation")!;
     expect(replace().props.disabled).toBe(true);
-    const confirm = view.nodes.filter((node) => node.type === "input" && !node.props.type)[0];
+    const confirm = view.nodes.filter((node) => isInput(node) && !node.props.type)[0];
     change(confirm, "replace"); expect(replace().props.disabled).toBe(true);
     change(confirm, "REPLACE"); expect(replace().props.disabled).toBe(false);
     fixture.api.mockResolvedValueOnce({ restartRequired: true, restoreId: "stage-id" });
@@ -123,7 +125,7 @@ describe("Settings full backups", () => {
     await validate();
     fixture.api.mockResolvedValueOnce({ id: "upload-new" }).mockResolvedValueOnce({ id: "stage-old", summary });
     await validate();
-    change(render().nodes.find((node) => node.type === "input" && !node.props.type)!, "REPLACE");
+    change(render().nodes.find((node) => isInput(node) && !node.props.type)!, "REPLACE");
     fixture.api.mockRejectedValueOnce(expired);
     render().nodes.find((node) => isButton(node) && node.props.children === "Replace installation")!.props.onClick!(); await flush();
     expect(render().html).not.toContain("Validated backup");

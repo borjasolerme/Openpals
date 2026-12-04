@@ -4,6 +4,7 @@ import { t } from "@/lib/i18n";
 import { imeComposing } from "@/lib/send-key";
 import { cn } from "@/lib/cn";
 import { api, type ConfigStatus } from "@/state/store";
+import { Input } from "./ui/Input";
 
 /** What a paired phone calls this computer; empty keeps the default. Saved when the field loses focus or on Enter. */
 export function ComputerNameRow({ saved, onSaved, className }: { saved: string; onSaved: (name: string) => void; className?: string }) {
@@ -30,10 +31,10 @@ export function ComputerNameRow({ saved, onSaved, className }: { saved: string; 
   return (
     <div data-computer-name className={cn("flex flex-col gap-1", className)}>
       <label htmlFor="computer-name" className="text-base font-medium text-ink">{t("remote.computerName.title")}</label>
-      <input id="computer-name" value={draft} disabled={saving} placeholder={t("remote.computerName.placeholder")}
+      <Input size="lg" id="computer-name" value={draft} disabled={saving} placeholder={t("remote.computerName.placeholder")}
         aria-describedby="computer-name-help" onChange={(event) => setDraft(event.target.value)} onBlur={() => void save()}
         onKeyDown={(event) => { if (event.key !== "Enter" || imeComposing(event.nativeEvent)) return; event.currentTarget.blur(); }}
-        className="w-full max-w-xs rounded-lg border border-hairline/40 bg-inset px-3 py-2 text-base text-ink placeholder:text-ink-secondary focus:outline-none" />
+        className="max-w-xs" />
       <p id="computer-name-help" className="text-sm text-ink-secondary">{t("remote.computerName.help")}</p>
       {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
     </div>

@@ -8,6 +8,7 @@ import { ELEVATED_CONTROL, ELEVATED_HOVER } from "../elevated";
 import { Switch } from "../SettingsPrimitives";
 import { Button, buttonClass } from "../ui/Button";
 import { IconButton } from "../ui/IconButton";
+import { Input } from "../ui/Input";
 
 export const rowCls = "flex min-h-11.5 items-center gap-2.5 px-3.5 py-2.5";
 export const roundButtonCls = `flex size-8.5 shrink-0 items-center justify-center rounded-full text-ink ${ELEVATED_CONTROL} ${ELEVATED_HOVER} [:root[data-skin=daylight]_&]:shadow-sm`;
@@ -290,13 +291,14 @@ export function TextRow({ value, placeholder, label, action, disabled, onChange,
         if (value.trim() && !disabled) onSubmit();
       }}
     >
-      <input
+      <Input
+        size="lg"
         value={value}
         placeholder={placeholder}
         aria-label={label}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
-        className="h-8 min-w-0 flex-1 rounded-lg border border-hairline bg-inset px-2.5 text-base text-ink outline-none placeholder:text-ink-tertiary focus:border-accent-border disabled:opacity-50"
+        className="flex-1"
       />
       <Button type="submit" size="lg" disabled={disabled || !value.trim()} className="shrink-0">{action}</Button>
     </form>

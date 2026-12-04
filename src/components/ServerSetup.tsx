@@ -7,12 +7,12 @@ import { t } from "@/lib/i18n";
 import { connectServer, isServerPairingLink } from "@/lib/place";
 import { Button } from "./ui/Button";
 import { IconButton } from "./ui/IconButton";
+import { Input } from "./ui/Input";
 import { INSTALL_COMMAND, serverSetupAvailable, useServerSetup, type ServerSetupProgress, type ServerSetupRequest } from "@/lib/server-setup";
 
 const BOAT_SIGN_UP = "https://boat.dev";
 // Its Tailscale steps bring in the phone pairing flow, which the launch bundle leaves out.
 const MacHomeGuide = lazy(async () => ({ default: (await import("./onboarding/MacHomeGuide")).MacHomeGuide }));
-const FIELD = "h-9 w-full min-w-0 rounded-lg border border-hairline/60 bg-inset px-3 text-base text-ink placeholder:text-ink-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-focus/60 disabled:opacity-60";
 const TEXT_INPUT = { autoCapitalize: "none", autoCorrect: "off", autoComplete: "off", spellCheck: false } as const;
 const OPTION = "flex flex-col gap-2.5 rounded-lg bg-fill-subtle p-3";
 
@@ -61,8 +61,8 @@ function SetupOption({ kind, title, badge, hint, label, placeholder, secret = fa
       </div>
       <label htmlFor={id} className="sr-only">{label}</label>
       <div className="flex gap-2 max-sm:flex-col">
-        <input id={id} type={secret ? "password" : "text"} value={value} onChange={(event) => setValue(event.target.value)}
-          placeholder={placeholder ?? label} {...TEXT_INPUT} className={FIELD} />
+        <Input size="lg" id={id} type={secret ? "password" : "text"} value={value} onChange={(event) => setValue(event.target.value)}
+          placeholder={placeholder ?? label} {...TEXT_INPUT} />
         <Button type="submit" variant="primary" size="lg" disabled={!value.trim()} className="shrink-0">{t("serverSetup.start")}</Button>
       </div>
       {footer}
@@ -119,8 +119,8 @@ function PairingLinkForm() {
     <form data-pairing-form="" className="flex flex-col gap-1.5" onSubmit={(event) => void connect(event)}>
       <label htmlFor={id} className="text-sm text-ink-secondary">{t("serverSetup.paste")}</label>
       <div className="flex gap-2 max-sm:flex-col">
-        <input id={id} data-pairing-link="" value={link} onChange={(event) => { setLink(event.target.value); setError(null); }}
-          placeholder="https://…/pair#code=…" disabled={busy} {...TEXT_INPUT} className={FIELD} />
+        <Input size="lg" id={id} data-pairing-link="" value={link} onChange={(event) => { setLink(event.target.value); setError(null); }}
+          placeholder="https://…/pair#code=…" disabled={busy} {...TEXT_INPUT} />
         <Button type="submit" variant="primary" size="lg" disabled={busy || !link.trim()} className="shrink-0">
           {busy && <Loader2 size={14} aria-hidden="true" className="animate-spin" />}
           {t("serverSetup.connect")}

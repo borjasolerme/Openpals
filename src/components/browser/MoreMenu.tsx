@@ -6,6 +6,7 @@ import { useRef, type ReactNode } from "react";
 
 import type { PreviewViewportSetting } from "@/lib/browser-stream-client";
 import { t } from "@/lib/i18n";
+import { IconButton } from "@/components/ui/IconButton";
 
 /** Chrome's own zoom levels. */
 export const ZOOM_LEVELS = [0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5] as const;
@@ -26,8 +27,7 @@ export const VIEWPORTS: ReadonlyArray<{ label: string; setting: PreviewViewportS
 const sameSetting = (a: PreviewViewportSetting, b: PreviewViewportSetting) =>
   a.mode === b.mode && (a.mode !== "preset" || (b.mode === "preset" && a.preset === b.preset));
 
-const item = "flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-left hover:bg-inset disabled:cursor-not-allowed disabled:opacity-40";
-const small = "rounded-md border border-hairline p-1 text-ink-secondary hover:bg-inset hover:text-ink disabled:opacity-40";
+const item = "flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-left hover:bg-fill disabled:cursor-not-allowed disabled:opacity-40";
 
 export function MoreMenu({ stream, ready, typing, setting, zoom, pip, onViewport, onZoom, onPip, onType, onSecret, onReconnect, onRestart }: {
   /** Viewport sizes, zoom and picture in picture come with the v2 stream only. */
@@ -55,7 +55,7 @@ export function MoreMenu({ stream, ready, typing, setting, zoom, pip, onViewport
   const section = (children: ReactNode) => <div className="border-b border-hairline/40 py-1 last:border-b-0">{children}</div>;
   return (
     <details ref={menu} className="relative shrink-0">
-      <summary className="list-none cursor-pointer rounded-md p-1.5 text-ink-secondary hover:bg-inset hover:text-ink [&::-webkit-details-marker]:hidden" aria-label="Browser menu" title="Browser menu"><EllipsisVertical size={16} /></summary>
+      <summary className="list-none cursor-pointer rounded-md p-1.5 text-ink-secondary hover:bg-fill hover:text-ink [&::-webkit-details-marker]:hidden" aria-label="Browser menu" title="Browser menu"><EllipsisVertical size={16} /></summary>
       <div className="absolute right-0 top-full z-40 mt-2 flex w-56 flex-col rounded-xl border border-hairline/50 bg-card p-1 text-sm text-ink shadow-popup" role="menu">
         {stream ? section(<>
           <div className="px-3 pb-1 pt-1.5 text-xs text-ink-tertiary">Page size</div>
@@ -67,10 +67,10 @@ export function MoreMenu({ stream, ready, typing, setting, zoom, pip, onViewport
           <div className="flex items-center justify-between gap-2 px-3 py-1.5">
             <span>Zoom</span>
             <span className="flex items-center gap-1">
-              <button type="button" className={small} aria-label="Zoom out" disabled={!ready || zoom <= ZOOM_LEVELS[0]} onClick={() => onZoom(nextZoom(zoom, -1))}><Minus size={12} /></button>
+              <IconButton size="sm" label="Zoom out" icon={<Minus size={12} />} disabled={!ready || zoom <= ZOOM_LEVELS[0]} onClick={() => onZoom(nextZoom(zoom, -1))} />
               <span className="min-w-11 text-center tabular-nums text-ink-secondary" aria-live="polite">{Math.round(zoom * 100)}%</span>
-              <button type="button" className={small} aria-label="Zoom in" disabled={!ready || zoom >= ZOOM_LEVELS.at(-1)!} onClick={() => onZoom(nextZoom(zoom, 1))}><Plus size={12} /></button>
-              <button type="button" className={small} aria-label="Reset zoom" disabled={!ready || zoom === 1} onClick={() => onZoom(1)}><RotateCcw size={12} /></button>
+              <IconButton size="sm" label="Zoom in" icon={<Plus size={12} />} disabled={!ready || zoom >= ZOOM_LEVELS.at(-1)!} onClick={() => onZoom(nextZoom(zoom, 1))} />
+              <IconButton size="sm" label="Reset zoom" icon={<RotateCcw size={12} />} disabled={!ready || zoom === 1} onClick={() => onZoom(1)} />
             </span>
           </div>
         </>) : null}
