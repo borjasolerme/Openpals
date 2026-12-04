@@ -27,7 +27,7 @@ export const SESSION_TTL_MS = daysMs(process.env.OMB_SESSION_TTL_DAYS, 30);
 export const SESSION_MAX_AGE_MS = daysMs(process.env.OMB_SESSION_MAX_DAYS, 180);
 export const SESSION_RENEW_WHEN_LEFT_MS = SESSION_TTL_MS / 2;
 /** OMB_SESSION_IDLE_DAYS (default: the session term): revoke a session this many days after its last use. An access
- * token (`openmausbot token create`) is exempt: it ends on its own date. */
+ * token (`openpals token create`) is exempt: it ends on its own date. */
 export const SESSION_IDLE_MS = daysMs(process.env.OMB_SESSION_IDLE_DAYS, SESSION_TTL_MS / 86_400_000);
 
 export function cookieMaxAgeSeconds(session: { expiresAt: number }, now = Date.now()): number {
@@ -55,7 +55,7 @@ const sessionSchema = z.object({
   email: z.string().max(320).optional(),
   /** `portal`: set only by the internal verified-portal issuance path. Never by email or pairing input. */
   membershipAuthority: z.literal("portal").optional(),
-  /** An access token for a script (`openmausbot token create`): it ends at expiresAt and never renews. */
+  /** An access token for a script (`openpals token create`): it ends at expiresAt and never renews. */
   token: z.literal(true).optional(),
 });
 

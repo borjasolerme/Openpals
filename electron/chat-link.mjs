@@ -1,6 +1,8 @@
-// openmausbot://thread/<thread-id>?bot=<bot-id> and openmausbot://bot/<bot-id>. The page checks them strictly against
-// its chats; opening one never sends, interrupts or creates anything.
-const CHAT_LINK_PREFIXES = ["openmausbot://thread/", "openmausbot://bot/"];
+// openpals://thread/<thread-id>?bot=<bot-id> and openpals://bot/<bot-id>, and the same under openmausbot://. The page
+// checks them strictly against its chats; opening one never sends, interrupts or creates anything.
+import { URL_SCHEMES } from "./app-identity.mjs";
+
+const CHAT_LINK_PREFIXES = URL_SCHEMES.flatMap((scheme) => [`${scheme}://thread/`, `${scheme}://bot/`]);
 const MAX_LINK_LENGTH = 1024;
 
 export function chatLinkFrom(value) {

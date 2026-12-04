@@ -44,7 +44,7 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-describe("openmausbot secrets move", () => {
+describe("openpals secrets move", () => {
   it("a dry run lists what would move and changes nothing", () => {
     const before = snapshot();
     const run = cli("move", "--secrets-file", secretsFile, "--dry-run", "--json");
@@ -117,7 +117,7 @@ describe("openmausbot secrets move", () => {
   });
 });
 
-describe("openmausbot secrets rekey-logins", () => {
+describe("openpals secrets rekey-logins", () => {
   it("needs a key outside the data dir, re-keys on request, and a dry run changes nothing", () => {
     expect(cli("rekey-logins").err[0]).toContain("No saved-logins key is set outside the data dir");
     const keyFile = join(dir, "logins.key");

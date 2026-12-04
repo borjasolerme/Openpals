@@ -4,8 +4,7 @@ export interface ChatLinkAddress {
   threadId?: string;
 }
 
-const THREAD_URL_PREFIX = "openmausbot://thread/";
-const BOT_URL_PREFIX = "openmausbot://bot/";
+const LINK_SCHEMES = ["openpals", "openmausbot"] as const;
 const ID_LIMIT = 256;
 
 const plainId = (value: string): string | null => {
@@ -14,9 +13,10 @@ const plainId = (value: string): string | null => {
   return value;
 };
 
-function chatUrl(value: string, prefix: string, host: string): { url: URL; id: string } | null {
+function chatUrl(value: string, host: string): { url: URL; id: string } | null {
   const raw = value.trim();
-  if (!raw.toLowerCase().startsWith(prefix)) return null;
+  const lower = raw.toLowerCase();
+  if (!LINK_SCHEMES.some((scheme) => lower.startsWith(`${scheme}://${host}/`))) return null;
   let url: URL;
   try {
     url = new URL(raw);
@@ -36,11 +36,12 @@ function chatUrl(value: string, prefix: string, host: string): { url: URL; id: s
   return plain ? { url, id: plain } : null;
 }
 
-/** openmausbot://thread/<thread-id>?bot=<owner-id> and openmausbot://bot/<owner-id>, the links Electron forwards. */
+/** openpals://thread/<thread-id>?bot=<owner-id> and openpals://bot/<owner-id> (or openmausbot://, the scheme from
+ * before the rename), the links Electron forwards. */
 export function parseChatLink(value: string): ChatLinkAddress | null {
-  const bot = chatUrl(value, BOT_URL_PREFIX, "bot");
+  const bot = chatUrl(value, "bot");
   if (bot) return [...bot.url.searchParams.keys()].length ? null : { botId: bot.id };
-  const thread = chatUrl(value, THREAD_URL_PREFIX, "thread");
+  const thread = chatUrl(value, "thread");
   if (!thread) return null;
   const keys = [...thread.url.searchParams.keys()];
   if (keys.some((key) => key !== "bot") || keys.length > 1) return null;

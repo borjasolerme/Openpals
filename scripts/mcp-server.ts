@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Model Context Protocol (MCP) server for OpenMausBot over JSON-RPC 2.0 stdio,
+// Model Context Protocol (MCP) server for Openpals over JSON-RPC 2.0 stdio,
 // for external agents (Hermes, Claude Desktop, Cursor, etc.).
+import "../electron/adopt-openpals-env.mjs";
 import readline from "node:readline";
 import { isRecord, projectMessage } from "./mcp-message-projection.ts";
 
@@ -16,7 +17,7 @@ export function validateBaseUrl(url: string): string {
     throw new Error("Openpals URL must use http:// or https://");
   }
   if (parsed.username || parsed.password) {
-    throw new Error("Openpals URL must not contain credentials; use OPENMAUSBOT_TOKEN instead");
+    throw new Error("Openpals URL must not contain credentials; use OPENPALS_TOKEN instead");
   }
   if ((parsed.pathname !== "/" && parsed.pathname !== "") || parsed.search || parsed.hash) {
     throw new Error("Openpals URL must be an origin without a path, query, or fragment");
@@ -78,7 +79,7 @@ async function fetchJson(url: string, options: RequestInit = {}): Promise<any> {
     if (response.status === 403 && !new Headers(headers).has("Authorization")) {
       throw new OpenMausBotApiError(403,
         "Openpals refused this write because the installed desktop app requires a paired session token. " +
-        "Set OPENMAUSBOT_TOKEN as described in docs/mcp-server.md.",
+        "Set OPENPALS_TOKEN as described in docs/mcp-server.md.",
       );
     }
     throw new OpenMausBotApiError(response.status, `Openpals API error (${response.status}): ${text || response.statusText}`);
@@ -113,7 +114,7 @@ export async function probeBaseUrls(candidates: string[]): Promise<string> {
 export async function resolveBaseUrl(): Promise<string> {
   if (discoveredBaseUrl) return discoveredBaseUrl;
   if (process.env.OPENMAUSBOT_TOKEN?.trim() && !configuredUrl) {
-    throw new Error("Set OPENMAUSBOT_URL or OMB_PORT when using OPENMAUSBOT_TOKEN so credentials are never sent during port discovery");
+    throw new Error("Set OPENPALS_URL or OMB_PORT when using OPENPALS_TOKEN so credentials are never sent during port discovery");
   }
   discoveredBaseUrl = await probeBaseUrls(DISCOVERY_URLS);
   return discoveredBaseUrl;

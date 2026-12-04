@@ -363,6 +363,16 @@ describe("resolveRequestAuth", () => {
       options("/api/routines"),
     );
     expect(desktop.auth?.kind).toBe("loopback");
+    const renamed = resolveRequestAuth(
+      request({ host: "127.0.0.1:8799", "x-openpals-desktop-owner": "owner-token-123" }, "POST"),
+      options("/api/routines"),
+    );
+    expect(renamed.auth?.kind).toBe("loopback");
+    const wrongRenamed = resolveRequestAuth(
+      request({ host: "127.0.0.1:8799", "x-openpals-desktop-owner": "not-the-token" }, "POST"),
+      options("/api/routines"),
+    );
+    expect(wrongRenamed.status).toBe(403);
 
     expect(resolveRequestAuth(
       request({ host: "127.0.0.1:8799" }, "GET"),

@@ -17,10 +17,10 @@ mkdir -p ~/.local/bin && printf '#!/bin/sh\nexec node --experimental-strip-types
 ```
 
 ```sh
-openmausbot serve --no-pair &         # a workspace with no screen (or use your desktop app)
-openmausbot engine set claude --key-env ANTHROPIC_API_KEY
-openmausbot team apply launch-room.yaml
-openmausbot run "Room Lead" "Rehearse the launch of https://example.com" --export ./rehearsal
+openpals serve --no-pair &         # a workspace with no screen (or use your desktop app)
+openpals engine set claude --key-env ANTHROPIC_API_KEY
+openpals team apply launch-room.yaml
+openpals run "Room Lead" "Rehearse the launch of https://example.com" --export ./rehearsal
 ```
 
 `run` prints progress as it goes, then the Room Lead's final reply and the
@@ -28,9 +28,13 @@ files it links, and writes everything to `./rehearsal`.
 
 ## Which workspace, and as whom
 
-- `--url URL` or `OPENMAUSBOT_URL`: a workspace somewhere else. Use `https://`
+The names from before the rename to Openpals still work: `OPENMAUSBOT_URL` and
+`OPENMAUSBOT_TOKEN` for `OPENPALS_URL` and `OPENPALS_TOKEN`, and every `OMB_`
+name for its `OPENPALS_` one. When both are set, the `OPENPALS_` name wins.
+
+- `--url URL` or `OPENPALS_URL`: a workspace somewhere else. Use `https://`
   unless it is this computer (`ALLOW_INSECURE_HTTP=true` allows plain `http://`).
-- `--port N` or `OMB_PORT`: this computer, on that port.
+- `--port N` or `OPENPALS_PORT` (`OMB_PORT`): this computer, on that port.
 - Otherwise the command looks on this computer's usual ports (8799, 18799,
   28799), as the desktop app uses them.
 
@@ -38,26 +42,26 @@ On this computer a headless server treats you as its owner, and no token is
 needed. Anywhere else you need a token:
 
 ```sh
-openmausbot connect https://maus.example.com --code ABCD1234 --out ~/.openmausbot-token
-openmausbot doctor --url https://maus.example.com --token-file ~/.openmausbot-token
+openpals connect https://maus.example.com --code ABCD1234 --out ~/.openmausbot-token
+openpals doctor --url https://maus.example.com --token-file ~/.openmausbot-token
 ```
 
 Get the code in the app under **Settings → Phone → Set up a phone**, or on
-the server with `openmausbot pair --client --ttl 24h` (a code lasts five
+the server with `openpals pair --client --ttl 24h` (a code lasts five
 minutes unless `--ttl` says otherwise, at most a day, and works once). On this
 computer's own server, `connect` makes the code itself (`--client` gives a
 token that can chat but not change settings). The token goes to a file only
 you can read, and is never printed. Pass it with `--token-file FILE` or
-`OPENMAUSBOT_TOKEN`; there is no `--token` flag, because a command line can be
+`OPENPALS_TOKEN`; there is no `--token` flag, because a command line can be
 read by other programs. A token is never sent while the command is still
 looking for a server: with a token, name the server.
 
 For CI, make an access token that ends on a date you choose:
 
 ```sh
-openmausbot token create "Nightly CI" --scope client --expires 90d --out ci-token   # on the server, or with an admin token
-openmausbot token list                     # name, scope, end date, last used (never the token)
-openmausbot token revoke ID                # it stops working at once
+openpals token create "Nightly CI" --scope client --expires 90d --out ci-token   # on the server, or with an admin token
+openpals token list                     # name, scope, end date, last used (never the token)
+openpals token revoke ID                # it stops working at once
 ```
 
 A `connect` session renews itself while it is used, up to 180 days; an access
@@ -89,7 +93,7 @@ redaction the transcript uses). Durations are written `90`, `90s`, `5m`, `2h` or
 
 ## Commands
 
-Run `openmausbot help VERB` for any of these. A TARGET is a bot or room by
+Run `openpals help VERB` for any of these. A TARGET is a bot or room by
 name or id, or `--bot ID`, `--channel ID` or `--thread ID`; `--task ID` picks
 one of its conversations.
 
@@ -120,7 +124,7 @@ The message for `send` and `run` can be the next word, `--text TEXT`,
 Before you install a server, check the machine it will run on:
 
 ```text
-$ sudo openmausbot doctor --host --data-dir /srv/openpals
+$ sudo openpals doctor --host --data-dir /srv/openpals
 ok    Ubuntu 24.04.1 LTS, kernel 6.8.0-45-generic
 ok    x86_64
 ok    Docker 27.3.1
@@ -142,7 +146,7 @@ It checks the system (Ubuntu 24.04 or 22.04, or Debian 12, are the ones we
 test), the processor (x86_64; arm64 runs a server but not a self-hosted Team
 server), Docker or Podman, that unprivileged user namespaces are allowed (the
 AppArmor and Debian switches), seccomp, cgroup v2, free disk for the data
-folder (`--data-dir`, else `OMB_DATA_DIR` or `~/.openmausbot`: at least 10 GB,
+folder (`--data-dir`, else `OMB_DATA_DIR` or `~/.openpals`: at least 10 GB,
 and 100 GB for a Team server), disk encryption, CPUs and memory (a Team needs
 4 CPUs and 8 GB), the server's port (`--port`, else 8799), ports 80 and 443
 (required with `--domain HOST`, else only a warning), and the clock against
@@ -156,14 +160,14 @@ servers, and exits 7.
 ## run and wait
 
 ```sh
-openmausbot run "Room Lead" --message-file brief.md --timeout 45m --on-input exit --export ./out
+openpals run "Room Lead" --message-file brief.md --timeout 45m --on-input exit --export ./out
 ```
 
 `run` starts a new conversation (titled by `--title` or the message's first
 line) unless `--task current` or `--task ID` says otherwise, sends the message
 once, and waits for the whole job: the bot's own turn and every piece of work
 it handed to a teammate, and theirs in turn. Its first progress line names the
-conversation and when the job began (`since`), so a later `openmausbot wait
+conversation and when the job began (`since`), so a later `openpals wait
 --thread ID --since MS` can pick the same job up again.
 
 - `--wait job` (the default) waits for the bot and every teammate; `--wait turn`
@@ -218,8 +222,8 @@ have).
 ## export
 
 ```sh
-openmausbot export "Room Lead" --out ./rehearsal          # its current conversation
-openmausbot export --thread 3f2a… --out ./rehearsal --root ROOT_ID
+openpals export "Room Lead" --out ./rehearsal          # its current conversation
+openpals export --thread 3f2a… --out ./rehearsal --root ROOT_ID
 ```
 
 | Written | What it holds |
@@ -242,7 +246,7 @@ lists are removed first, and nothing else in the folder is touched.
 ## events
 
 ```sh
-openmausbot events --job 3f2a… --until-settled > events.jsonl
+openpals events --job 3f2a… --until-settled > events.jsonl
 ```
 
 One JSON line per event: messages as they are written and changed, threads,
@@ -259,8 +263,8 @@ always JSON lines; `--jsonl` is accepted and changes nothing.
 ## engine
 
 ```sh
-openmausbot engine set claude --key-env ANTHROPIC_API_KEY --base-url https://gateway.example.com --install
-openmausbot engine list
+openpals engine set claude --key-env ANTHROPIC_API_KEY --base-url https://gateway.example.com --install
+openpals engine list
 ```
 
 KIND is `claude`, `openai`, `openrouter`, `openai-compatible` (needs
@@ -283,10 +287,10 @@ instructions, models, approval levels and computers,
 skills, rooms, and the engines they run on. Write it in YAML or JSON.
 
 ```sh
-openmausbot team apply launch-room.yaml             # plan, then apply
-openmausbot team apply launch-room.yaml --dry-run   # only the plan
-openmausbot team apply launch-room.yaml --check     # exit 6 if anything would change (CI)
-openmausbot team export --out exported.yaml
+openpals team apply launch-room.yaml             # plan, then apply
+openpals team apply launch-room.yaml --dry-run   # only the plan
+openpals team apply launch-room.yaml --check     # exit 6 if anything would change (CI)
+openpals team export --out exported.yaml
 ```
 
 Apply prints its plan, then makes the changes:
@@ -333,7 +337,7 @@ bots:                                       # at least one
     description: TEXT
     chief: true                             # the Chief of Staff (one for all the bots); false removes it
     soul: TEXT | { file: PATH }             # standing instructions, at most 24,000 bytes
-    model: claude/claude-sonnet-5-5         # INSTANCE/MODEL; openmausbot models lists them
+    model: claude/claude-sonnet-5-5         # INSTANCE/MODEL; openpals models lists them
     effort: none | low | medium | high | xhigh | max
     approval: ask | edits | auto | full     # a new bot starts at full; Custom is set in the desktop app
     computer: auto | off | browser | local | cloud
@@ -388,7 +392,7 @@ One Room Lead and the visitors who rehearse a launch, on a sandbox with no
 Claude login: the key runs every Claude bot.
 
 ```yaml
-# launch-room.yaml — openmausbot team apply launch-room.yaml
+# launch-room.yaml — openpals team apply launch-room.yaml
 version: 1
 
 engines:
@@ -443,7 +447,7 @@ Then rehearse, wait for every visitor, and keep the report, transcripts and
 screenshots:
 
 ```sh
-openmausbot run "Room Lead" "Rehearse the launch of https://example.com with every visitor, then write report.md." \
+openpals run "Room Lead" "Rehearse the launch of https://example.com with every visitor, then write report.md." \
   --timeout 45m --export ./rehearsal
 ```
 
@@ -466,26 +470,26 @@ an engine that can limit built-in tools.
     printf '#!/bin/sh\nexec node --experimental-strip-types "%s/server/openmausbot.ts" "$@"\n' "$RUNNER_TEMP/openpals" > "$HOME/.local/bin/openmausbot"
     chmod +x "$HOME/.local/bin/openmausbot"
     npm install -g @anthropic-ai/claude-code
-- run: openmausbot serve --no-pair --data-dir "$RUNNER_TEMP/omb" &
+- run: openpals serve --no-pair --data-dir "$RUNNER_TEMP/omb" &
   env: { OMB_ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}" }   # the workspace's Claude key from the start
-- run: openmausbot doctor --wait 2m          # the server answers and an engine is ready
-- run: openmausbot team apply team.yaml
-- run: openmausbot run "Release checker" "Check the deploy at ${{ env.URL }}" --timeout 20m --strict --export ./out
+- run: openpals doctor --wait 2m          # the server answers and an engine is ready
+- run: openpals team apply team.yaml
+- run: openpals run "Release checker" "Check the deploy at ${{ env.URL }}" --timeout 20m --strict --export ./out
 - uses: actions/upload-artifact@v4
   with: { name: release-check, path: ./out }
 ```
 
 `doctor --wait` waits for an engine too, so the server gets its key in its
 own environment, as here (`OMB_ANTHROPIC_API_KEY`; the team file's `engines:`
-section, or `openmausbot engine set`, can set it later instead).
+section, or `openpals engine set`, can set it later instead).
 
 The step fails when the job fails (exit 1), needs someone (exit 3) or runs out
 of time (exit 4). To drive a workspace that is already running elsewhere, set
-`OPENMAUSBOT_URL` and pass a token made with `openmausbot connect` as a secret
+`OPENPALS_URL` and pass a token made with `openpals connect` as a secret
 file (`--token-file`).
 
 ## For other agents
 
-`openmausbot mcp` serves the same operations as MCP tools on stdin and stdout
+`openpals mcp` serves the same operations as MCP tools on stdin and stdout
 ([docs/mcp-server.md](mcp-server.md)): `wait_for_conversation` waits on the
 same job, and returns the same result, as `wait`.

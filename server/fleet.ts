@@ -48,7 +48,7 @@ export function agentUnit(spec: { node: string; script: string; operator: string
   const layout = spec.layout ?? fleetLayout();
   const strip = spec.script.endsWith(".ts") ? " --experimental-strip-types" : "";
   return [
-    "# Written by `openmausbot fleet init`. The operator workspace creates and manages workspaces through this.",
+    "# Written by `openpals fleet init`. The operator workspace creates and manages workspaces through this.",
     "[Unit]",
     "Description=Openpals fleet agent",
     "After=network-online.target",
@@ -146,7 +146,7 @@ export function templateUnit(spec: { node: string; script: string; layout?: Flee
   const layout = spec.layout ?? fleetLayout();
   const strip = spec.script.endsWith(".ts") ? " --experimental-strip-types" : "";
   return [
-    "# Written by `openmausbot fleet init`. One unit for every workspace: %i is the slug.",
+    "# Written by `openpals fleet init`. One unit for every workspace: %i is the slug.",
     "[Unit]",
     "Description=Openpals workspace %i",
     "After=network-online.target openmausbot-fence.service",
@@ -181,7 +181,7 @@ export function templateUnit(spec: { node: string; script: string; layout?: Flee
 
 export function fenceUnit(layout = fleetLayout()): string {
   return [
-    "# Written by `openmausbot fleet init`: keeps each workspace's loopback ports to its own user.",
+    "# Written by `openpals fleet init`: keeps each workspace's loopback ports to its own user.",
     "[Unit]",
     "Description=Openpals per-workspace loopback fence",
     "",
@@ -480,7 +480,7 @@ export function upgradePlan(input: { registry: FleetRegistry }): FleetStep[] {
   ];
 }
 
-/** The same shape `openmausbot access` writes; the server reads it live. */
+/** The same shape `openpals access` writes; the server reads it live. */
 export function applySignIn(configText: string, action: "add" | "remove", email: string, chatOnly: boolean): { config: string; summary: string } {
   const entry = email.trim().toLowerCase();
   assertEmailOrDomain(entry);

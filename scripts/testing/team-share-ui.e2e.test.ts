@@ -103,11 +103,11 @@ describe("Share team in the real renderer", () => {
     await expect.poll(snapshot, { timeout: 10_000 }).toContain("Removed what looked like a key or password from:");
     await ui("screenshot", "--out", join(ROOT, ".omb-scratch", "verify-evidence", "share-team-dialog.png"));
     await click("Save file");
-    await expect.poll(snapshot, { timeout: 10_000 }).toContain("Saved your-bots-1.0.0.openmaus.json");
+    await expect.poll(snapshot, { timeout: 10_000 }).toContain("Saved your-bots-1.0.0.openpals.json");
     await evaluate("window.__shareBlob.text().then((text) => { window.__shareText = text; }); true");
     await expect.poll(async () => typeof (await evaluate("window.__shareText")), { timeout: 5_000 }).toBe("string");
     const saved = JSON.parse(await evaluate("window.__shareText") as string);
-    expect(await evaluate("window.__shareDownload")).toBe("your-bots-1.0.0.openmaus.json");
+    expect(await evaluate("window.__shareDownload")).toBe("your-bots-1.0.0.openpals.json");
     expect(saved).toMatchObject({ format: "openmaus.package", version: 2, package: { id: "your-bots", team: { name: "Your bots" } } });
     expect(saved.package.team).not.toHaveProperty("brief");
     const savedNames: string[] = saved.package.agents.map((agent: { name: string }) => agent.name);
@@ -122,7 +122,7 @@ describe("Share team in the real renderer", () => {
 
     // Add the saved file back through Import: the preview names every part.
     await click("Import");
-    await evaluate(`(() => { const input = document.querySelector('[role=dialog] input[type=file]'); const transfer = new DataTransfer(); transfer.items.add(new File([window.__shareText], 'your-bots-1.0.0.openmaus.json', { type: 'application/json' })); input.files = transfer.files; input.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+    await evaluate(`(() => { const input = document.querySelector('[role=dialog] input[type=file]'); const transfer = new DataTransfer(); transfer.items.add(new File([window.__shareText], 'your-bots-1.0.0.openpals.json', { type: 'application/json' })); input.files = transfer.files; input.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
     await expect.poll(snapshot, { timeout: 10_000 }).toContain(`${savedNames.length} bots · shared team`);
     const preview = await snapshot();
     expect(preview).not.toContain("Shared instructions");

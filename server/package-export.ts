@@ -695,7 +695,7 @@ export function createTeamPackageExport(input: TeamExportInput): TeamExportResul
   const exportedRoutines = new Set(routines.map((routine) => routine.key));
   return {
     document,
-    filename: `${document.package.id}-${document.package.release}.openmaus.json`,
+    filename: `${document.package.id}-${document.package.release}.openpals.json`,
     redacted: [...new Set([...addressRedactions, ...redacted])],
     skipped,
     published: {
@@ -800,7 +800,7 @@ export function createLibraryPackageExport(input: LibraryExportInput): LibraryEx
   }
   return {
     document,
-    filename: `${document.package.id}-${document.package.release}.openmaus.json`,
+    filename: `${document.package.id}-${document.package.release}.openpals.json`,
     redacted,
     skipped,
     published: { packageId, lastRelease: release },

@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { adoptOpenpalsEnv } from "../electron/app-identity.mjs";
 import { DATA_DIR, loadConfig, saveConfig, syncCredentialEnv, WORKSPACE_CREDENTIAL_ENV } from "./config.ts";
 import {
   loadServerSecrets, outsideSecretRefusal, outsideSecretsSetBy, parseSecretsText, readServerSecrets, SecretsFileError, SERVER_SECRETS, withoutOutsideSecrets,
@@ -165,6 +166,17 @@ describe("the saved-logins key", () => {
 
     loadServerSecrets({ dataDir, dockerDir, env, log: () => {} });
     expect(env.OPENPALS_LOGINS_KEY).toBeUndefined();
+  });
+
+  it("is still read after the entry point moves OPENPALS_ settings onto their OMB_ names", () => {
+    const keyFile = privateFile(join(dir, "logins.key"), `${"ef".repeat(32)}\n`);
+    const file = privateFile(join(dir, "secrets.env"), `OMB_OPENAI_API_KEY=${FILE_KEY}\n`);
+    const env = adoptOpenpalsEnv<NodeJS.ProcessEnv>({ OPENPALS_LOGINS_KEY_FILE: keyFile, OPENPALS_SECRETS_FILE: file, OPENPALS_ANTHROPIC_API_KEY: ENV_KEY });
+    const secrets = readServerSecrets({ dataDir, dockerDir, env });
+    expect(secrets.loginsKey).toBe("ef".repeat(32));
+    expect(secrets.fromFiles.get("OMB_OPENAI_API_KEY")).toBe(FILE_KEY);
+    expect(secrets.outside.has("OMB_ANTHROPIC_API_KEY")).toBe(true);
+    expect(adoptOpenpalsEnv<NodeJS.ProcessEnv>({ OPENPALS_LOGINS_KEY: LOGINS_KEY }).OPENPALS_LOGINS_KEY).toBe(LOGINS_KEY);
   });
 
   it("refuses a key of the wrong shape and a key file other users can open", () => {

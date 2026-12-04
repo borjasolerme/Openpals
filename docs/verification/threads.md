@@ -36,7 +36,7 @@ land in the bot's main chat. Rooms keep their own threads.
    list, **New thread** and **All threads**.
 7. In **Settings → General → Parallel threads**, select one, then start work in
    two rooms' threads: the second shows **Queued** until the first stops.
-8. An `openmausbot://bot/<id>` or `openmausbot://thread/<id>?bot=<id>` link opens
+8. An `openpals://bot/<id>` or `openpals://thread/<id>?bot=<id>` link opens
    the bot's main chat; a room's thread link opens that room thread.
 
 Never publish a raw launch receipt: it contains short-lived fixture

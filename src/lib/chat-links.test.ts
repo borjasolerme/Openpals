@@ -11,6 +11,13 @@ describe("parseChatLink", () => {
     expect(parseChatLink("OpenMausBot://bot/scout%20two")).toEqual({ botId: "scout two" });
   });
 
+  it("reads the same links under openpals://", () => {
+    expect(parseChatLink(`openpals://thread/${uuid}?bot=scout`)).toEqual({ threadId: uuid, botId: "scout" });
+    expect(parseChatLink("Openpals://bot/scout")).toEqual({ botId: "scout" });
+    expect(parseChatLink("openpals://bots/scout")).toBeNull();
+    expect(parseChatLink("openpalsx://bot/scout")).toBeNull();
+  });
+
   it("rejects near-misses", () => {
     for (const miss of [
       `openmausbot://thread/${uuid}/extra?bot=scout`,

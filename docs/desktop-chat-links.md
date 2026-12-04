@@ -6,25 +6,25 @@ opens that chat in the desktop app, so an external dashboard, a browser
 bookmark, or a script can bring the person straight to the right conversation:
 
 ```text
-openmausbot://thread/<thread-id>?bot=<bot-id>
+openpals://thread/<thread-id>?bot=<bot-id>
 ```
 
 A dashboard that only knows a bot (or a room) also has a link, which opens
 its current conversation:
 
 ```text
-openmausbot://bot/<bot-id>
+openpals://bot/<bot-id>
 ```
 
 ## The link
 
-- **`openmausbot://thread/<thread-id>?bot=<bot-id>`** — one exact chat. The
+- **`openpals://thread/<thread-id>?bot=<bot-id>`** — one exact chat. The
   `?bot=` part names who owns it (a bot id or a room id). It is optional when
-  opening (a bare `openmausbot://thread/<thread-id>` resolves against the chats
+  opening (a bare `openpals://thread/<thread-id>` resolves against the chats
   on this computer the same way a pasted in-app reference does), but **Copy
   link** always writes it, and the app checks it strictly: if the thread is not
   that bot's, nothing opens.
-- **`openmausbot://bot/<bot-id>`** — the bot's current conversation, exactly
+- **`openpals://bot/<bot-id>`** — the bot's current conversation, exactly
   as clicking the bot in the sidebar opens it: with threads hidden, its main
   thread, the conversation the person last wrote in. Handy for a team map
   whose Chat button only knows the bot's id. A room's id works here too.

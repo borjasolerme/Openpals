@@ -22,7 +22,7 @@ You'll get a response as soon as possible, normally within a few days.
   (`server/request-auth.ts`): health, who-am-I, brand and the per-turn `/api/internal/*`
   capability routes. Reading or posting into a thread, opening a thread, stopping a request,
   withdrawing a queued line, or answering (even declining) a card that way is a vulnerability.
-- API keys live in `~/.openmausbot/config.json` and are write-only through the API (`configured`
+- API keys live in `~/.openpals/config.json` and are write-only through the API (`configured`
   booleans out, never values). The packaged desktop app keeps AI provider and service keys in an
   OS-encrypted store (`credentials.bin`) instead; OpenCode provider keys, per-engine `environment`
   or `key` values, MCP header values and `mcp-oauth.json` stay plaintext on every install. A server
