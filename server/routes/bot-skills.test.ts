@@ -1,4 +1,5 @@
-import { existsSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
@@ -9,9 +10,10 @@ import { json, readBody } from "../harness/http.ts";
 import type { RequestAuth } from "../request-auth.ts";
 import { installLibrarySkill, readLibrarySkillFile, setLibrarySkillEveryBot } from "../skill-library.ts";
 import type { Store } from "../store.ts";
-import { installSkill, listSkills, resolveBotSkills } from "../skills.ts";
+import { applyStagedSkillWrite, installSkill, listSkills, readSkillFile, resolveBotSkills, setSkillEnabled, stageSkillWrite } from "../skills.ts";
 import { fakeGitHub } from "../testing/fake-github.ts";
 import { workspaceDir } from "../workspace.ts";
+import { extractZip } from "../zip-archive.ts";
 import { createBotSkillsRoutes } from "./bot-skills.ts";
 import { dispatchRoutes } from "./table.ts";
 
@@ -29,7 +31,7 @@ async function serve(botId: string) {
     store,
     cfg: {} as AppConfig,
     listBotSkills: () => [],
-    readBotSkillFile: () => null,
+    readBotSkillFile: (bot, name) => readSkillFile(bot.id, name),
     stagedSkillListing: (staged) => staged,
   })];
   const server = createServer(async (req, res) => {
@@ -164,5 +166,77 @@ describe("removing a skill from one bot", () => {
     });
     expect(cleared.status).toBe(200);
     expect(resolveBotSkills(first, []).map((skill) => skill.name)).toContain(shared);
+  });
+});
+
+describe("switching on a learned skill whose SKILL.md the bot edited in place", () => {
+  it("shows the edited text for review and enables exactly the reviewed bytes", async () => {
+    const botId = `edited-${Math.random().toString(36).slice(2, 10)}`;
+    const name = "invoice-sweep";
+    const base = await serve(botId);
+    const staged = stageSkillWrite(botId, {
+      action: "create",
+      files: [{ path: "SKILL.md", content: `---\nname: ${name}\ndescription: Sweeps invoices.\n---\n\n# Sweep\n` }, { path: "references/checks.md", content: "# Checks\n" }],
+      source: "learn:conversation",
+    });
+    if ("error" in staged) throw new Error(staged.error);
+    expect(applyStagedSkillWrite(botId, staged.id)).toMatchObject({ name, enabled: true });
+    expect(setSkillEnabled(botId, name, false)).toMatchObject({ enabled: false });
+    const folder = join(workspaceDir(botId), "skills", name);
+    appendFileSync(join(folder, "SKILL.md"), "\nAlso file the receipts.\n");
+    const patch = (body: unknown) => fetch(`${base}/api/bots/${botId}/skills/${name}`, {
+      method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+    });
+
+    const read = await fetch(`${base}/api/bots/${botId}/skills/${name}`);
+    expect(read.status).toBe(200);
+    const shown = await read.json() as { text: string; changedSha256: string };
+    expect(shown.text).toContain("Also file the receipts.");
+    expect(shown.changedSha256).toMatch(/^[a-f0-9]{64}$/);
+
+    expect((await patch({ enabled: true })).status).toBe(404);
+    expect((await patch({ enabled: true, reviewedSha256: "0".repeat(64) })).status).toBe(409);
+    expect((await patch({ enabled: true, reviewedSha256: shown.changedSha256 })).status).toBe(200);
+    expect(listSkills(botId).find((skill) => skill.name === name)).toMatchObject({ enabled: true, editable: true, sha256: shown.changedSha256 });
+    expect(readSkillFile(botId, name)).toBe(shown.text);
+
+    expect(setSkillEnabled(botId, name, false)).toMatchObject({ enabled: false });
+    appendFileSync(join(folder, "SKILL.md"), "More.\n");
+    appendFileSync(join(folder, "references", "checks.md"), "Changed too.\n");
+    expect((await fetch(`${base}/api/bots/${botId}/skills/${name}`)).status).toBe(404);
+  });
+});
+
+describe("downloading a skill", () => {
+  it("saves a skill with reference files as a zip of its folder, and one with only SKILL.md as that file", async () => {
+    const botId = `download-${Math.random().toString(36).slice(2, 10)}`;
+    const base = await serve(botId);
+    const skillMd = (name: string) => `---\nname: ${name}\ndescription: Sweeps invoices.\n---\n\n# Sweep\n`;
+    const staged = stageSkillWrite(botId, {
+      action: "create",
+      files: [{ path: "SKILL.md", content: skillMd("invoice-sweep") }, { path: "references/checks.md", content: "# Checks\n" }],
+      source: "learn:conversation",
+    });
+    if ("error" in staged) throw new Error(staged.error);
+    expect(applyStagedSkillWrite(botId, staged.id)).toMatchObject({ name: "invoice-sweep" });
+    expect(installSkill(botId, "private:test", [{ path: "SKILL.md", content: skillMd("plain-notes") }])).toMatchObject({ name: "plain-notes" });
+
+    const zipped = await fetch(`${base}/api/bots/${botId}/skills/invoice-sweep/download`);
+    expect(zipped.status).toBe(200);
+    expect(zipped.headers.get("content-type")).toBe("application/zip");
+    expect(zipped.headers.get("content-disposition")).toBe('attachment; filename="invoice-sweep.zip"');
+    const scratch = mkdtempSync(join(tmpdir(), "skill-download-"));
+    writeFileSync(join(scratch, "skill.zip"), Buffer.from(await zipped.arrayBuffer()));
+    await extractZip(join(scratch, "skill.zip"), join(scratch, "out"), { maxEntries: 10 });
+    expect(readFileSync(join(scratch, "out", "invoice-sweep", "SKILL.md"), "utf8")).toBe(skillMd("invoice-sweep"));
+    expect(readFileSync(join(scratch, "out", "invoice-sweep", "references", "checks.md"), "utf8")).toBe("# Checks\n");
+    rmSync(scratch, { recursive: true, force: true });
+
+    const single = await fetch(`${base}/api/bots/${botId}/skills/plain-notes/download`);
+    expect(single.headers.get("content-disposition")).toBe('attachment; filename="plain-notes-SKILL.md"');
+    expect(await single.text()).toBe(skillMd("plain-notes"));
+
+    appendFileSync(join(workspaceDir(botId), "skills", "plain-notes", "SKILL.md"), "Changed.\n");
+    expect((await fetch(`${base}/api/bots/${botId}/skills/plain-notes/download`)).status).toBe(404);
   });
 });

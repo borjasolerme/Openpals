@@ -1,8 +1,8 @@
-import { BookOpen, Trash2 } from "lucide-react";
+import { BookOpen, MoreHorizontal } from "lucide-react";
 import { t } from "@/lib/i18n";
 import { skillImportLines } from "@/lib/skill-import";
 import type { SkillImportSummary } from "../../../shared/skill-import";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 
 import { useStore, type Bot } from "@/state/store";
 import { useBotEditor } from "./BotEditorContext";
@@ -12,7 +12,9 @@ import { inputCls } from "./field";
 import { WriteCommandCard } from "./WriteCommandCard";
 import { Select } from "../Select";
 import { Button } from "../ui/Button";
-import { IconButton } from "../ui/IconButton";
+import { iconButtonClass } from "../ui/IconButton";
+import { SidebarPopoverMenu, type SidebarMenuItem } from "../SidebarPopoverMenu";
+import { readSkillText, useSkillActions } from "./skill-actions";
 
 export interface ManagedSkill {
   name: string;
@@ -46,7 +48,7 @@ export function useManagedSkills(bot: Bot) {
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState("");
   const [error, setError] = useState("");
-  const [reviewing, setReviewing] = useState<{ skill: ManagedSkill; text: string } | null>(null);
+  const [reviewing, setReviewing] = useState<{ skill: ManagedSkill; text: string; changedSha256?: string } | null>(null);
   const assignmentBusy = useRef(false);
 
   const refresh = async (cancelled?: () => boolean) => {
@@ -123,9 +125,9 @@ export function useManagedSkills(bot: Bot) {
       if (!skill.enabled) {
         // Security: a disabled import has not necessarily been reviewed; its integrity-checked bytes need one explicit
         // review before they reach the prompt.
-        const result = (await api(skill.origin === "library" ? `/api/skills-library/${encodeURIComponent(skill.name)}` : `/api/bots/${bot.id}/skills/${encodeURIComponent(skill.name)}`)) as { text?: string };
+        const result = (await api(skill.origin === "library" ? `/api/skills-library/${encodeURIComponent(skill.name)}` : `/api/bots/${bot.id}/skills/${encodeURIComponent(skill.name)}`)) as { text?: string; changedSha256?: string };
         if (!result.text) throw new Error("The skill contents are unavailable; remove and import or learn it again.");
-        setReviewing({ skill, text: result.text });
+        setReviewing({ skill, text: result.text, ...(result.changedSha256 ? { changedSha256: result.changedSha256 } : {}) });
         return;
       }
       await api(`/api/bots/${bot.id}/skills/${encodeURIComponent(skill.name)}`, {
@@ -142,13 +144,13 @@ export function useManagedSkills(bot: Bot) {
 
   const enableReviewed = async () => {
     if (!reviewing) return;
-    const { skill } = reviewing;
+    const { skill, changedSha256 } = reviewing;
     setWorking(skill.name);
     setError("");
     try {
       await api(skill.origin === "library" ? `/api/skills-library/${encodeURIComponent(skill.name)}` : `/api/bots/${bot.id}/skills/${encodeURIComponent(skill.name)}`, {
         method: "PATCH",
-        body: JSON.stringify({ enabled: true }),
+        body: JSON.stringify(changedSha256 ? { enabled: true, reviewedSha256: changedSha256 } : { enabled: true }),
       });
       setReviewing(null);
       await refresh();
@@ -168,6 +170,7 @@ export function useManagedSkills(bot: Bot) {
 export function SkillReviewDialog({
   skill,
   text,
+  changed = false,
   error,
   working,
   onCancel,
@@ -175,45 +178,17 @@ export function SkillReviewDialog({
 }: {
   skill: ManagedSkill;
   text: string;
+  /** The SKILL.md was edited in place after its last review; enabling accepts this text. */
+  changed?: boolean;
   error: string;
   working: boolean;
   onCancel: () => void;
   onEnable: () => void;
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
-  const cancel = useRef(onCancel);
-  cancel.current = onCancel;
-
-  useEffect(() => {
-    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const dialog = dialogRef.current;
-    const parentDialog = dialog?.parentElement?.closest<HTMLElement>('[role="dialog"]');
-    dialog?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        if (!working) cancel.current();
-      }
-      if (event.key !== "Tab" || !dialog) return;
-      const controls = dialog.querySelectorAll<HTMLElement>('button:not([disabled]), [tabindex="0"]');
-      const first = controls[0];
-      const last = controls[controls.length - 1];
-      if (!first || !last) return;
-      if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      if (previousFocus && previousFocus !== document.body && previousFocus.isConnected) previousFocus.focus();
-      else parentDialog?.focus();
-    };
-  }, [working]);
+  useDialogFocus(dialogRef, () => {
+    if (!working) onCancel();
+  });
 
   return (
     <div
@@ -231,7 +206,11 @@ export function SkillReviewDialog({
         <div className="mt-1 break-all text-sm text-ink-secondary">
           Source: {skill.source}
         </div>
-        {skill.warnings.length > 0 && (
+        {changed ? (
+          <div className="mt-2 rounded-lg bg-warning/10 px-3 py-2 text-sm text-warning">
+            {t("skills.review.changed")}
+          </div>
+        ) : skill.warnings.length > 0 && (
           <div className="mt-2 rounded-lg bg-warning/10 px-3 py-2 text-sm text-warning">
             {skill.warnings.join(" · ")}
           </div>
@@ -270,40 +249,7 @@ export function SkillsSection({ bot }: { bot: Bot }) {
   const [source, setSource] = useState("");
   const [importing, setImporting] = useState(false);
   const [importMessage, setImportMessage] = useState("");
-  const skillDialogRef = useRef<HTMLDivElement>(null);
-  const skillDialogOpen = Boolean(viewing);
-
-  useEffect(() => {
-    if (!skillDialogOpen) return;
-    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const dialog = skillDialogRef.current;
-    const parentDialog = dialog?.parentElement?.closest<HTMLElement>('[role="dialog"]');
-    dialog?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        if (!working) setViewing(null);
-      }
-      if (event.key !== "Tab" || !dialog) return;
-      const controls = dialog.querySelectorAll<HTMLElement>('button:not([disabled]), [tabindex="0"]');
-      const first = controls[0];
-      const last = controls[controls.length - 1];
-      if (!first || !last) return;
-      if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      if (previousFocus && previousFocus !== document.body && previousFocus.isConnected) previousFocus.focus();
-      else parentDialog?.focus();
-    };
-  }, [skillDialogOpen, working]);
+  const actions = useSkillActions(bot, { onError: setError, onShared: () => refresh() });
 
   useEffect(() => {
     setViewing(null);
@@ -343,9 +289,7 @@ export function SkillsSection({ bot }: { bot: Bot }) {
   const view = async (skill: ManagedSkill) => {
     setError("");
     try {
-      const result = skill.origin === "library"
-        ? ((await api(`/api/skills-library/${encodeURIComponent(skill.name)}`)) as { text?: string })
-        : ((await api(`/api/bots/${bot.id}/skills/${encodeURIComponent(skill.name)}`)) as { text?: string });
+      const result = await readSkillText(api, bot, skill);
       setViewing({ name: skill.name, text: result.text ?? "" });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not load this skill.");
@@ -476,17 +420,10 @@ export function SkillsSection({ bot }: { bot: Bot }) {
                       onClick={() => void toggle(skill)}
                     />
                   )}
-                  {skill.origin !== "imported" && skill.origin !== "native" && (
-                    <IconButton
-                      size="lg"
-                      label={`Remove ${skill.name}`}
-                      title="Remove skill"
-                      disabled={Boolean(working)}
-                      onClick={() => void remove(skill)}
-                      icon={<Trash2 size={15} />}
-                      className="shrink-0 enabled:hover:text-danger"
-                    />
-                  )}
+                  <SkillMenu
+                    label={t("skills.actions.menu", { name: skill.name })}
+                    items={actions.items(skill, { view: () => void view(skill), remove: () => void remove(skill), disabled: Boolean(working) })}
+                  />
                 </div>
                 <div className="mt-1 truncate text-xs text-ink-secondary" title={skill.source}>Source: {skill.source}</div>
                 {skill.warnings.length > 0 && (
@@ -501,6 +438,7 @@ export function SkillsSection({ bot }: { bot: Bot }) {
             {staged.length} proposal{staged.length === 1 ? " is" : "s are"} waiting for a decision in chat.
           </div>
         )}
+        {actions.note && <div role="status" className="mt-2 text-sm text-ink-secondary">{actions.note}</div>}
         {error && <div role="alert" className="mt-2 text-sm text-danger">{error}</div>}
       </div>
 
@@ -511,6 +449,7 @@ export function SkillsSection({ bot }: { bot: Bot }) {
         <SkillReviewDialog
           skill={reviewing.skill}
           text={reviewing.text}
+          changed={Boolean(reviewing.changedSha256)}
           error={error}
           working={working === reviewing.skill.name}
           onCancel={() => setReviewing(null)}
@@ -518,32 +457,88 @@ export function SkillsSection({ bot }: { bot: Bot }) {
         />
       )}
 
-      {viewing && (
-        <div
-          ref={skillDialogRef}
-          tabIndex={-1}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="skill-view-title"
-          className="sheet-frame fixed inset-0 z-[90] flex items-center justify-center bg-black/45 p-6"
-        >
-          <div className="sheet flex max-h-[min(760px,90vh)] w-full max-w-2xl flex-col rounded-2xl bg-card p-5 shadow-lg">
-            <div className="flex items-center justify-between gap-3">
-              <div id="skill-view-title" className="text-xl font-semibold text-ink">{viewing.name}</div>
-              <Button variant="ghost" onClick={() => setViewing(null)}>
-                Close
-              </Button>
-            </div>
-            <pre
-              tabIndex={0}
-              aria-label={`Full SKILL.md for ${viewing.name}`}
-              className="mt-3 min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-inset p-3 font-mono text-sm leading-relaxed text-ink"
-            >
-              {viewing.text}
-            </pre>
-          </div>
-        </div>
-      )}
+      {viewing && <SkillViewDialog name={viewing.name} text={viewing.text} onClose={() => setViewing(null)} />}
     </div>
+  );
+}
+
+function useDialogFocus(dialogRef: RefObject<HTMLDivElement | null>, onEscape: () => void) {
+  const escape = useRef(onEscape);
+  escape.current = onEscape;
+  useEffect(() => {
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const dialog = dialogRef.current;
+    const parentDialog = dialog?.parentElement?.closest<HTMLElement>('[role="dialog"]');
+    dialog?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        escape.current();
+      }
+      if (event.key !== "Tab" || !dialog) return;
+      const controls = dialog.querySelectorAll<HTMLElement>('button:not([disabled]), [tabindex="0"]');
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (!first || !last) return;
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      if (previousFocus && previousFocus !== document.body && previousFocus.isConnected) previousFocus.focus();
+      else parentDialog?.focus();
+    };
+  }, [dialogRef]);
+}
+
+export function SkillViewDialog({ name, text, onClose }: { name: string; text: string; onClose: () => void }) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, onClose);
+  return (
+    <div
+      ref={dialogRef}
+      tabIndex={-1}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="skill-view-title"
+      className="sheet-frame fixed inset-0 z-[90] flex items-center justify-center bg-black/45 p-6"
+    >
+      <div className="sheet flex max-h-[min(760px,90vh)] w-full max-w-2xl flex-col rounded-2xl bg-card p-5 shadow-lg">
+        <div className="flex items-center justify-between gap-3">
+          <div id="skill-view-title" className="text-xl font-semibold text-ink">{name}</div>
+          <Button variant="ghost" onClick={onClose}>
+            {t("common.close")}
+          </Button>
+        </div>
+        <pre
+          tabIndex={0}
+          aria-label={`Full SKILL.md for ${name}`}
+          className="mt-3 min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-inset p-3 font-mono text-sm leading-relaxed text-ink"
+        >
+          {text}
+        </pre>
+      </div>
+    </div>
+  );
+}
+
+export function SkillMenu({ label, items, ...rest }: { label: string; items: SidebarMenuItem[]; "data-panel-action"?: string }) {
+  return (
+    <span {...rest} className="shrink-0">
+      <SidebarPopoverMenu
+        ariaLabel={label}
+        align="end"
+        items={items}
+        triggerClassName={iconButtonClass("md")}
+        triggerTitle={label}
+        renderTrigger={() => <MoreHorizontal size={15} aria-hidden="true" />}
+      />
+    </span>
   );
 }

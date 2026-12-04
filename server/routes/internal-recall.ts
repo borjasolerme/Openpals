@@ -10,9 +10,9 @@ import { DATA_DIR, skillAuthoringEnabled } from "../config.ts";
 import { appendDecision } from "../decision-log.ts";
 import { claimRecallCrossings, recallCrossingLabel } from "../recall-disclosure.ts";
 import { learnSource } from "../skill-learn.ts";
-import { listStagedSkillWrites, rejectStagedSkillWrite, stageSkillWrite } from "../skills.ts";
+import { listStagedSkillWrites, rejectStagedSkillWrite, stageSkillRenameOrDelete, stageSkillWrite } from "../skills.ts";
 import { parseSince, parseUntil } from "../recent-work.ts";
-import { parseSkillManageReferences } from "../skill-request-card.ts";
+import { parseSkillManageReferences, skillCardAnswer } from "../skill-request-card.ts";
 import { readMessageText, recallMessages, recentMessages } from "../message-db.ts";
 import { roomSkillsRefusal } from "../agents-turn.ts";
 import { searchMemoryFiles } from "../workspace.ts";
@@ -20,9 +20,10 @@ import { PASS } from "./table.ts";
 import type { InternalRouteHandler } from "./internal.ts";
 
 const SESSION_READ_MAX_CHARS = 8_000;
+const SKILL_MANAGE_ACTIONS = ["create", "update", "rename", "delete"] as const;
 
 export interface InternalRecallRouteDeps {
-  appendSkillRequestCard(args: { botId: string; threadId: string; applied?: boolean | undefined; previous?: { preview: string; source: string; references?: { path: string; content: string; }[] | undefined; } | undefined; staged: { id: string; action: "create" | "update"; name: string; gist: string; source: string; files: { path: string; content: string; }[]; sha256: string; referencesSha256?: string | undefined; warnings: string[]; }; } & Pick<SkillRequestCardData, "shared">): { requestId: string; summary: string; };
+  appendSkillRequestCard(args: { botId: string; threadId: string; applied?: boolean | undefined; previous?: { preview: string; source: string; enabled?: boolean | undefined; references?: { path: string; content: string; }[] | undefined; } | undefined; staged: { id: string; action: StagedSkillAction; name: string; fromName?: string | undefined; gist: string; source: string; files: { path: string; content: string; }[]; sha256: string; referencesSha256?: string | undefined; warnings: string[]; }; } & Pick<SkillRequestCardData, "shared">): { requestId: string; summary: string; };
   appliesDirectly(botId: string, threadId: string): DirectApply | null;
   applyOwnStagedSkill(from: BotRecord, threadId: string, staged: StagedSkillWrite, direct: DirectApply): ({ result: SkillListing; settlementPending?: true | undefined; message?: string | undefined; } | { error: string; }) & { shared?: string | undefined; shareError?: string | undefined; };
   cfg: AppConfig;
@@ -153,15 +154,62 @@ export function createInternalRecallRoutes(deps: InternalRecallRouteDeps): Inter
       const direct = appliesDirectly(from.id, fromThreadId);
       const persistence = skillProposalPersistence(from.id, fromThreadId, !direct);
       if (!persistence.ok) return json(res, persistence.status, { error: persistence.error });
-      const action = body.action === "create" || body.action === "update" ? body.action : "";
-      if (!action) return json(res, 400, { error: 'action must be "create" or "update"' });
+      const settleStaged = (staged: StagedSkillWrite) => {
+        if (direct) {
+          const applied = applyOwnStagedSkill(from, fromThreadId, staged, direct);
+          if ("error" in applied) return json(res, 422, { state: "failed", error: applied.error });
+          return json(res, 201, { state: "applied", stagedId: staged.id, name: staged.name, action: staged.action,
+            gist: staged.gist, warnings: staged.warnings, ...applied, summary: `Skill ${staged.name} ${skillCardAnswer(staged.action).done}.` });
+        }
+        let card: ReturnType<typeof appendSkillRequestCard>;
+        try {
+          card = appendSkillRequestCard({ botId: from.id, threadId: fromThreadId, staged });
+        } catch (error) {
+          rejectStagedSkillWrite(from.id, staged.id);
+          throw error;
+        }
+        appendDecision(DATA_DIR, {
+          threadId: fromThreadId,
+          requestId: card.requestId,
+          botId: from.id,
+          botName: from.name,
+          tool: "stage_skill",
+          summary: card.summary,
+          decision: "card-shown",
+          source: "skill",
+        });
+        return json(res, 201, {
+          state: "pending",
+          stagedId: staged.id,
+          name: staged.name,
+          action: staged.action,
+          gist: staged.gist,
+          warnings: staged.warnings,
+          summary: card.summary,
+        });
+      };
+      const action = SKILL_MANAGE_ACTIONS.find((known) => known === body.action);
+      if (!action) return json(res, 400, { error: 'action must be "create", "update", "rename" or "delete"' });
+      const targetName = typeof body.skill_name === "string" ? body.skill_name.trim() : "";
+      if (action === "rename" || action === "delete") {
+        if (!targetName) return json(res, 400, { error: `skill_name is required when action is ${action}` });
+        if (skillsHost.editable(from.id, targetName)) {
+          return json(res, 400, { error: `"${targetName}" is shared with your team; ask the person to ${action} it on the Skills page.` });
+        }
+        const newName = typeof body.new_name === "string" ? body.new_name.trim() : "";
+        if (action === "rename" && listBotSkills(from).some((skill) => skill.name === newName)) {
+          return json(res, 422, { error: `a skill named "${newName}" already exists — choose a different name` });
+        }
+        const staged = stageSkillRenameOrDelete(from.id, { action, targetName, newName, gist: typeof body.gist === "string" ? body.gist : undefined });
+        if ("error" in staged) return json(res, 422, { error: staged.error });
+        return settleStaged(staged);
+      }
       const skillMd = typeof body.skill_md === "string" ? body.skill_md : "";
       if (!skillMd.trim()) {
         return json(res, 400, { error: 'skill_manage needs skill_md: the full SKILL.md including YAML frontmatter, for example ---\\nname: file-expense\\ndescription: Files an expense in the company portal.\\n---\\n\\n# File expense\\n' });
       }
       const source = typeof body.source === "string" ? body.source.trim() : "";
       if (!source) return json(res, 400, { error: 'source must be a URL, folder, or "conversation"' });
-      const targetName = typeof body.skill_name === "string" ? body.skill_name.trim() : "";
       if (action === "update" && !targetName) {
         return json(res, 400, { error: "skill_name is required when action is update" });
       }
@@ -176,38 +224,7 @@ export function createInternalRecallRoutes(deps: InternalRecallRouteDeps): Inter
         source: learnSource(source),
       });
       if ("error" in staged) return json(res, 422, { error: staged.error });
-      if (direct) {
-        const applied = applyOwnStagedSkill(from, fromThreadId, staged, direct);
-        if ("error" in applied) return json(res, 422, { state: "failed", error: applied.error });
-        return json(res, 201, { state: "applied", stagedId: staged.id, name: staged.name, action: staged.action,
-          gist: staged.gist, warnings: staged.warnings, ...applied, summary: `Skill ${staged.name} ${staged.action === "create" ? "enabled" : "updated"}.` });
-      }
-      let card: ReturnType<typeof appendSkillRequestCard>;
-      try {
-        card = appendSkillRequestCard({ botId: from.id, threadId: fromThreadId, staged });
-      } catch (error) {
-        rejectStagedSkillWrite(from.id, staged.id);
-        throw error;
-      }
-      appendDecision(DATA_DIR, {
-        threadId: fromThreadId,
-        requestId: card.requestId,
-        botId: from.id,
-        botName: from.name,
-        tool: "stage_skill",
-        summary: card.summary,
-        decision: "card-shown",
-        source: "skill",
-      });
-      return json(res, 201, {
-        state: "pending",
-        stagedId: staged.id,
-        name: staged.name,
-        action: staged.action,
-        gist: staged.gist,
-        warnings: staged.warnings,
-        summary: card.summary,
-      });
+      return settleStaged(staged);
     }
     return PASS;
   };

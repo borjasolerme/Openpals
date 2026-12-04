@@ -1,10 +1,11 @@
 // Learned-skill files on disk: SKILL.md plus at most MAX_SKILL_REFERENCES references/<topic>.md files,
 // published as one immutable reviewed revision and never read through a symlink.
 import { createHash, randomUUID } from "node:crypto";
-import { lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync } from "node:fs";
+import { closeSync, constants, fstatSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 import { writeFileAtomic } from "./atomic.ts";
+import { SKILL_FILE_MAX_BYTES } from "../shared/skill-md.ts";
 
 export const STAGED_SKILL_FILE_MAX_BYTES = 32 * 1024;
 export const MAX_SKILL_REFERENCES = 8;
@@ -207,4 +208,30 @@ export function publishReviewedRevision(
     throw new Error("the reviewed revision changed while it was being published");
   }
   return revision;
+}
+
+export function readStoredSkillMd(directory: string): string | null {
+  let descriptor: number | null = null;
+  try {
+    const path = join(directory, "SKILL.md");
+    const before = lstatSync(path);
+    if (!before.isFile() || before.size > SKILL_FILE_MAX_BYTES) return null;
+    descriptor = openSync(path, constants.O_RDONLY | (process.platform === "win32" ? 0 : constants.O_NOFOLLOW ?? 0));
+    const opened = fstatSync(descriptor);
+    if (
+      !opened.isFile() ||
+      opened.size > SKILL_FILE_MAX_BYTES ||
+      opened.dev !== before.dev ||
+      opened.ino !== before.ino
+    ) return null;
+    return readFileSync(descriptor, "utf8");
+  } catch {
+    return null;
+  } finally {
+    if (descriptor !== null) {
+      try {
+        closeSync(descriptor);
+      } catch {}
+    }
+  }
 }

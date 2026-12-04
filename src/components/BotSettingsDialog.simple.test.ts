@@ -202,6 +202,11 @@ const find = (rendered: { nodes: Node[] }, attr: string, value: unknown = true) 
   if (!found) throw new Error(`no node with ${attr}=${String(value)}`);
   return found;
 };
+type MenuItem = { key: string; onSelect: () => void };
+const menuItems = (rendered: { nodes: Node[] }, name: string) =>
+  find(rendered, "data-panel-action", `skill-menu:${name}`).props.items as MenuItem[];
+const menuKeys = (rendered: { nodes: Node[] }, name: string) => menuItems(rendered, name).map((item) => item.key);
+const menuItem = (rendered: { nodes: Node[] }, name: string, key: string) => menuItems(rendered, name).find((item) => item.key === key)!;
 const segment = (rendered: { nodes: Node[] }, attr: string) => {
   const found = rendered.nodes.find((node) => node.props.attr === attr);
   if (!found) throw new Error(`no segmented control ${attr}`);
@@ -1068,17 +1073,18 @@ describe("the drill-in pages", () => {
     expect(fixture.skills.toggle).toHaveBeenCalledWith(off);
     expect(rendered.html).not.toContain("Write a command");
 
-    click(find(rendered, "data-panel-action", "remove-skill:summarise"));
+    expect(menuKeys(rendered, "summarise")).toEqual(["view", "download", "copy", "remove"]);
+    menuItem(rendered, "summarise", "remove").onSelect();
     await Promise.resolve();
     expect(fixture.api).toHaveBeenCalledWith("/api/bots/scout/skills/summarise", { method: "DELETE" });
     await Promise.resolve();
     expect(fixture.skills.refresh).toHaveBeenCalled();
-    click(find(rendered, "data-panel-action", "remove-skill:triage"));
+    menuItem(rendered, "triage", "remove").onSelect();
     expect(fixture.api).toHaveBeenCalledWith("/api/bots/scout/skills/triage", { method: "DELETE" });
     expect(fixture.skills.putAssignments).not.toHaveBeenCalled();
     fixture.skills.skills = [skill("pdf", true, "imported"), skill("engine-notes", true, "native")];
-    expect(has(body("skills"), "data-panel-action", "remove-skill:pdf")).toBe(false);
-    expect(has(body("skills"), "data-panel-action", "remove-skill:engine-notes")).toBe(false);
+    expect(menuKeys(body("skills"), "pdf")).not.toContain("remove");
+    expect(menuKeys(body("skills"), "engine-notes")).not.toContain("remove");
     fixture.skills.skills = [shared, off];
 
     (find(rendered, "data-panel-form", "skill-import").props.onChange as (value: string) => void)("owner/repo");
