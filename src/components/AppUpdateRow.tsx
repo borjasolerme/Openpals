@@ -4,8 +4,8 @@ import { appVersion } from "@/lib/app-links";
 import { productName } from "@/lib/brand";
 import { activeLocale, t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
-import type { AppUpdateState } from "../../electron/app-update.mjs";
-import { SettingRow } from "./SettingsPrimitives";
+import type { AppUpdateBackground, AppUpdateState } from "../../electron/app-update.mjs";
+import { SettingRow, Switch } from "./SettingsPrimitives";
 import { Button } from "./ui/Button";
 
 const ERROR_KEYS: Record<NonNullable<AppUpdateState["error"]>, LocaleKey> = {
@@ -32,6 +32,31 @@ function status(update: AppUpdateState | null): string | undefined {
     case "installing": return t("settings.updates.installing");
     default: return undefined;
   }
+}
+
+/** Check for updates automatically: shown only where the desktop app can check unattended (its packaged macOS build). */
+function BackgroundCheckRow() {
+  const bridge = window.ogb?.updates;
+  const [state, setState] = useState<AppUpdateBackground | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void bridge?.background?.().then((next) => { if (alive) setState(next); }).catch(() => {});
+    return () => { alive = false; };
+  }, [bridge]);
+  if (!bridge?.setBackground || !state?.available) return null;
+  const set = (on: boolean) => {
+    setBusy(true); setFailed(false);
+    void bridge.setBackground!(on).then(setState, () => setFailed(true)).finally(() => setBusy(false));
+  };
+  return (
+    <SettingRow title={t("settings.updates.background.title")} subtitle={t("settings.updates.background.subtitle")}
+      message={failed ? <span role="alert" className="text-danger">{t("settings.updates.background.failed")}</span> : undefined}>
+      <Switch checked={state.on} disabled={busy} data-update-background aria-label={t("settings.updates.background.title")}
+        onClick={() => set(!state.on)} />
+    </SettingRow>
+  );
 }
 
 /** Settings → General: this app's commit and build date, and Check for updates. Only in the desktop app, on its own page. */
@@ -67,6 +92,7 @@ export function AppUpdateRow() {
             <Button data-update-check disabled={state === "checking"} onClick={check}>{t("settings.updates.check")}</Button>}
         </div>
       </SettingRow>
+      <BackgroundCheckRow />
     </div>
   );
 }

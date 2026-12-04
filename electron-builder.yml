@@ -114,9 +114,10 @@ mac:
     NSAccessibilityUsageDescription: Openpals uses Accessibility when you let a bot control this Mac.
     NSScreenCaptureUsageDescription: Openpals uses Screen Recording so bots can see this Mac before acting.
     NSDownloadsFolderUsageDescription: Openpals looks in Downloads for the file your Grok Bot saved when you move it here.
-  # Notarization runs manually after the build (notarytool + staple),
-  # mirroring the BlueyLite ship_release.sh flow.
-  notarize: false
+  # electron-builder 26.15 notarizes and staples the signed app with
+  # @electron/notarize only when Apple credentials are in the environment;
+  # without them it logs "skipped macOS notarization" and the build goes on.
+  notarize: true
 
 dmg:
   sign: true
