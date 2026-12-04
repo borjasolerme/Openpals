@@ -15,6 +15,7 @@ import {
 } from "./routine-request-schemas.ts";
 import { runsOnce } from "../shared/limit-reset.ts";
 import { limitResetOccurrence } from "./routine-schedules.ts";
+import { serverLine } from "./server-lines.ts";
 import {
   intervalHasRestrictions,
   nextOccurrence,
@@ -448,7 +449,7 @@ function normalizedOperation(
 }
 
 export function asSchedule(schedule: RoutineRequestSchedule, now: number): RoutineSchedule {
-  if (schedule.type === "cron") return { ...schedule };
+  if (schedule.type === "cron" || schedule.type === "app_event") return structuredClone(schedule);
   if (schedule.type === "limit_reset") return { type: "limit_reset", engine: schedule.engine, repeat: schedule.repeat, at: null };
   if (schedule.type === "once") return { type: "once", at: schedule.at };
   if (schedule.type === "interval") {
@@ -488,7 +489,7 @@ function effectiveSchedule(
   current: RoutineRequestSchedule,
   incoming: RoutineRequestScheduleChanges,
 ): RoutineRequestSchedule {
-  if (incoming.type === "cron" || incoming.type === "limit_reset") return { ...incoming };
+  if (incoming.type === "cron" || incoming.type === "limit_reset" || incoming.type === "app_event") return structuredClone(incoming);
   if (incoming.type !== "interval") {
     return incoming.type === "once"
       ? { type: "once", at: incoming.at }
@@ -564,7 +565,7 @@ function formatInstant(at: number, timeZone: string): string {
 }
 
 export function scheduleText(schedule: RoutineRequestSchedule, timeZone: string, engines?: LimitResetEngines): string {
-  if (schedule.type === "cron") return `${cronScheduleLabel(schedule)} · Cron: ${schedule.expression}`;
+  if (schedule.type === "cron") return `${cronScheduleLabel(schedule)} · Cron: ${schedule.expression}`; if (schedule.type === "app_event") return `When ${schedule.toolkit} reports ${schedule.eventName ?? schedule.trigger}`;
   if (schedule.type === "limit_reset") {
     const name = engines?.name(schedule.engine) ?? schedule.engine;
     return schedule.repeat === "every_reset" ? `Each time ${name}'s usage limit resets` : `When ${name}'s usage limit resets`;
@@ -592,7 +593,7 @@ export function scheduleText(schedule: RoutineRequestSchedule, timeZone: string,
 
 export function consequenceLine(schedule: RoutineRequestSchedule, continuity = false): string {
   const session = continuity ? "each run starts a fresh session with the previous run's report" : "each run starts a fresh session";
-  if (schedule.type === "cron") return `Will run at matching calendar times, ${plainTimeZone(schedule.timeZone)}; ${session}.`;
+  if (schedule.type === "cron") return `Will run at matching calendar times, ${plainTimeZone(schedule.timeZone)}; ${session}.`; if (schedule.type === "app_event") return serverLine(undefined, "server.routineRequest.appEventConsequence", { app: schedule.toolkit, session });
   if (schedule.type === "once") return "Will run once; that run starts a fresh session.";
   if (schedule.type === "limit_reset") {
     return schedule.repeat === "every_reset"

@@ -56,7 +56,7 @@ const DESK = {
   skills: [{ name: "Greet", description: "Greet people", instructions: "Say hello." }],
   routines: [
     { name: "Open up", instruction: "Open the door.", trigger: "schedule", schedule_cron: "0 8 * * 1-5", timezone: "Asia/Tokyo", paused: false },
-    { name: "On ping", instruction: "Answer it.", trigger: "slack", trigger_details: "#door" },
+    { name: "On ping", instruction: "Answer it.", trigger: "sentry", trigger_details: "new errors in door-api" },
   ],
   apps: [{ name: "Linear", mcp_url: "https://mcp.linear.app/mcp", headers: { Authorization: "Bearer real-secret-value" } }, { name: "Gmail", mcp_url: "" }],
 };
@@ -78,7 +78,7 @@ describe("a moved Bot, through the real package path", () => {
 
     const memory = app.workspace.readMemoryFile(bot.id).text;
     expect(memory).toContain("- The door sticks");
-    expect(memory).toContain("- Lives in Tokyo");
+    expect(memory, "facts about the person go to team memory, once for every bot").not.toContain("Lives in Tokyo");
     expect(app.workspace.readMemoryTopic(bot.id, "grok-bot-event-routines.md")).toContain("Answer it.");
     expect(app.routines.listRoutines().map((routine) => routine.name)).toEqual(["Desk: Open up"]);
 

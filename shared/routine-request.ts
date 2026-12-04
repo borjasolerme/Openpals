@@ -4,6 +4,7 @@
  * text), so a confirmation survives a restart without asking the model again.
  */
 
+import type { AppEventSchedule } from "./app-events.ts";
 import type { LimitResetRepeat } from "./limit-reset.ts";
 import type { RoutineCronSchedule } from "./routine-schedule.ts";
 
@@ -20,6 +21,8 @@ export type RoutineRequestSchedule =
   | { type: "limit_reset"; engine: string; repeat: LimitResetRepeat }
   | { type: "daily"; time: string; weekdays: number[] }
   | RoutineCronSchedule
+  /** Set up in the Automations page only: a request may keep one, never make one. */
+  | AppEventSchedule
   | {
     type: "interval";
     everyMinutes: number;

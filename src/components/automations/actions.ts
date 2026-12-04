@@ -27,7 +27,7 @@ export function useAutomationActions() {
   };
 
   const toggle = (automation: Automation) => attempt(`toggle:${automation.id}`, async () => {
-    if (automation.kind === "schedule") {
+    if (automation.kind !== "webhook") {
       const response = await api(`/api/routines/${automation.id}`, { method: "PATCH", body: JSON.stringify({ enabled: !automation.enabled }) });
       dispatch({ type: "routinePatched", routine: response.routine });
       return;
@@ -36,14 +36,14 @@ export function useAutomationActions() {
     dispatch({ type: "webhookPatched", webhook: response.webhook });
   });
 
-  const runNow = (automation: Automation) => attempt(`run:${automation.id}`, () => automation.kind === "schedule"
+  const runNow = (automation: Automation) => attempt(`run:${automation.id}`, () => automation.kind !== "webhook"
     ? new Promise<void>((resolve, reject) => dispatch({ type: "runRoutine", routineId: automation.id, onStarted: () => resolve(), onError: reject }))
     : api(`/api/webhooks/${automation.id}/test`, { method: "POST", body: JSON.stringify({ event: "openmaus.test", message: "A test run from Automations" }) }));
 
   /** Asks once (a person deleting their own automation), then deletes it. */
   const remove = async (automation: Automation, question: string): Promise<boolean> => {
     if (!window.confirm(question)) return false;
-    if (automation.kind === "schedule") {
+    if (automation.kind !== "webhook") {
       dispatch({ type: "deleteRoutine", routineId: automation.id });
       return true;
     }

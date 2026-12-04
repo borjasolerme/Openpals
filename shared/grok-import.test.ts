@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { GROK_EXPORT_FORMAT, GROK_EXPORT_PROMPT, GROK_NOTES_FILE, GrokImportError, grokMovePlan, mergeGrokBots, parseGrokExport, type GrokBot } from "./grok-import.ts";
+import { grokAppParts, grokPlanApps } from "./grok-apps.ts";
+import { GROK_EXPORT_FORMAT, GROK_EXPORT_PROMPT, GROK_NOTES_FILE, GrokImportError, grokMovePlan, grokTeamFacts, mergeGrokBots, parseGrokExport, type GrokBot } from "./grok-import.ts";
 import { parsePackageDocument } from "./package-format.ts";
 
 const TOKEN = "sk-abcdefghijklmnopqrstuvwx";
@@ -89,7 +90,7 @@ describe("reading what a Bot wrote", () => {
     const moved = grokMovePlan(bot!, { timeZone: "UTC" });
     expect(moved.skills.map((skill) => skill.folder)).toEqual(["s"]);
     expect(moved.document.package.routines!.map((routine) => routine.name)).toEqual(["Old: r"]);
-    expect(moved.apps).toBe(1);
+    expect(moved.apps).toEqual([{ name: "Slack", toolkit: "slack" }]);
   });
 
   it("asks the Bot for no secrets and names the file per Bot", () => {
@@ -113,7 +114,7 @@ describe("what an export may never bring", () => {
   it("redacts token-shaped text everywhere, including the notes", () => {
     const moved = grokMovePlan(parseGrokExport(FILE)[0]!, { timeZone: "UTC" });
     expect(JSON.stringify(moved)).not.toContain(TOKEN);
-    expect(moved.document.package.agents[0]!.seed!.memory[GROK_NOTES_FILE]).toContain("Reproduce the ticket");
+    expect(moved.document.package.routines!.find((routine) => routine.name.endsWith("Escalations"))!.prompt).toContain("Reproduce the ticket");
     expect(moved.document.package.agents[0]!.seed!.memory["MEMORY.md"]).toContain("is old");
   });
 
@@ -136,7 +137,7 @@ describe("what an export may never bring", () => {
     expect(connections!.find((connection) => connection.label === "Userinfo")!.mcp.url).toBe("https://mcp.example.com/mcp");
     expect(connections!.find((connection) => connection.label === "Stream")!.mcp.transport).toBe("sse");
     for (const name of ["Zapier", "Bearer", "Local", "Plain"]) expect(connections!.some((connection) => connection.label === name), name).toBe(false);
-    expect(moved.apps, "all of them need connecting again").toBe(7);
+    expect(moved.apps, "all of them need connecting again").toHaveLength(7);
     expect(JSON.stringify(moved)).not.toMatch(/real-secret-value|real-env-secret|a1b2c3d4e5f6|abc&/);
   });
 
@@ -156,8 +157,10 @@ describe("what comes over", () => {
     expect(agent).toMatchObject({ name: "Account Health", title: "Customer success", soul: BOT.instructions, skills: ["weekly-account-health"] });
     const memory = agent.seed!.memory["MEMORY.md"]!;
     expect(memory.match(/three weeks without a login/gi)).toHaveLength(1);
-    expect(memory).toContain("## About the person\n\n- Works in America/New_York");
-    expect(moved).toMatchObject({ routines: 2, notes: 2, memories: 3, apps: 2 });
+    expect(memory, "facts about the person go to team memory, not each bot").not.toContain("America/New_York");
+    expect(moved).toMatchObject({ routines: 3, events: 1, notes: 1, memories: 2, noInstructions: false });
+    expect(moved.userFacts).toEqual(["Works in America/New_York", "Churn signal: three weeks without a login"]);
+    expect(moved.apps).toEqual([{ name: "Linear" }, { name: "Gmail", toolkit: "gmail" }]);
     expect(moved.skills).toEqual([{ folder: "weekly-account-health", name: "Weekly account health", on: true }]);
   });
 
@@ -179,16 +182,32 @@ describe("what comes over", () => {
     expect(plan({ name: "Desk", routines }).document.package.routines!.map((routine) => routine.name)).toEqual(["Desk: Reminder", "Desk: Reminder (2)"]);
   });
 
-  it("creates nothing for any event, webhooks included: each is saved in a notes file with its trigger and instruction", () => {
+  it("turns an event a connected app reports into a paused app-event routine", () => {
     const moved = plan();
-    expect(moved.document.package.routines!.map((routine) => routine.name)).toEqual(["Account Health: Morning watch list", "Account Health: Monday check"]);
-    const notes = moved.document.package.agents[0]!.seed!.memory[GROK_NOTES_FILE]!;
-    expect(notes).toContain("## Escalations");
-    expect(notes).toContain("- Trigger: slack");
-    expect(notes).toContain("- Details: #customer-escalations, phrase 'needs repro'");
+    expect(moved.document.package.routines!.map((routine) => routine.name)).toEqual(["Account Health: Morning watch list", "Account Health: Monday check", "Account Health: Escalations"]);
+    const escalations = moved.document.package.routines![2]!;
+    expect(escalations).toMatchObject({ enabledAfterInstall: false, schedule: { type: "app_event", toolkit: "slack", trigger: "SLACK_CHANNEL_MESSAGE_RECEIVED", match: "needs repro" } });
+    const cases: Array<[string, string, object]> = [
+      ["github", "PRs merged in github.com/acme/web", { toolkit: "github", trigger: "GITHUB_PULL_REQUEST_EVENT", config: { owner: "acme", repo: "web" } }],
+      ["github", "new issues on acme/api", { toolkit: "github", trigger: "GITHUB_ISSUE_ADDED_EVENT", config: { owner: "acme", repo: "api" } }],
+      ["linear", "issue assigned to me", { toolkit: "linear", trigger: "LINEAR_ISSUE_UPDATED_TRIGGER" }],
+      ["email", "mail from boss@acme.com", { toolkit: "gmail", trigger: "GMAIL_NEW_GMAIL_MESSAGE", config: { query: "from:boss@acme.com" } }],
+    ];
+    for (const [trigger, details, schedule] of cases) {
+      const one = plan({ name: "E", routines: [{ name: "r", instruction: "i", trigger, trigger_details: details }] });
+      expect(one.document.package.routines![0]!.schedule, details).toMatchObject({ type: "app_event", ...schedule });
+      expect(one.document.package.routines![0]!.schedule, details).not.toHaveProperty("accountId");
+      expect(one).toMatchObject({ routines: 1, events: 1, notes: 0 });
+    }
+  });
+
+  it("keeps every event no connected app reports, webhooks included, in a notes file with its trigger and instruction", () => {
+    const notes = plan().document.package.agents[0]!.seed!.memory[GROK_NOTES_FILE]!;
+    expect(notes).not.toContain("## Escalations");
     expect(notes).toContain("## Order hook");
+    expect(notes).toContain("- Trigger: webhook");
     expect(notes).toContain("File the order.");
-    for (const trigger of ["github", "linear", "sentry", "pagerduty", "email", "other"]) {
+    for (const trigger of ["sentry", "pagerduty", "webhook", "other"]) {
       const one = plan({ name: "E", routines: [{ name: "r", instruction: "i", trigger, schedule_cron: "0 9 * * *" }] });
       expect(one.document.package.routines, trigger).toBeUndefined();
       expect(one.notes, trigger).toBe(1);
@@ -211,7 +230,7 @@ describe("what comes over", () => {
   });
 
   it("an empty Bot and a very busy one both become valid packages", () => {
-    expect(plan({ name: "Empty", instructions: "Just chat." })).toMatchObject({ skills: [], routines: 0, notes: 0, memories: 0, apps: 0 });
+    expect(plan({ name: "Empty", instructions: "Just chat." })).toMatchObject({ skills: [], routines: 0, notes: 0, memories: 0, apps: [], userFacts: [] });
     const busy = plan({
       name: "Busy",
       skills: Array.from({ length: 35 }, (_, i) => ({ name: `Skill ${i}`, instructions: `Do ${i}.` })),
@@ -222,20 +241,20 @@ describe("what comes over", () => {
     expect(busy.document.package.routines).toHaveLength(50);
     expect(busy.routines).toBe(50);
     expect(busy.document.package.connections).toHaveLength(20);
-    expect(busy.apps).toBe(25);
+    expect(busy.apps).toHaveLength(25);
   });
 
   it("a malformed item costs only itself", () => {
     const moved = plan({ name: "M", skills: ["just a name", { name: "Good", instructions: "x" }, 7], routines: [null, { name: "Good r", instruction: "y", schedule_cron: "0 9 * * *" }], apps: [3, { name: "Gmail" }], memories: [{}, "kept"] });
     expect(moved.skills.map((skill) => skill.folder)).toEqual(["good"]);
     expect(moved.document.package.routines!.map((routine) => routine.name)).toEqual(["M: Good r"]);
-    expect(moved).toMatchObject({ memories: 1, apps: 1 });
+    expect(moved).toMatchObject({ memories: 1, apps: [{ name: "Gmail", toolkit: "gmail" }] });
   });
 
   it("an existing server name is skipped, never overwritten or carried, and needs no connecting again", () => {
     const moved = grokMovePlan(parseGrokExport(FILE)[0]!, { timeZone: "UTC", takenServers: new Set(["linear"]) });
     expect(moved.document.package.connections).toBeUndefined();
-    expect(moved.apps).toBe(1);
+    expect(moved.apps).toEqual([{ name: "Gmail", toolkit: "gmail" }]);
   });
 
   it("two Bots with the same skill and routine names stay separate packages", () => {
@@ -249,5 +268,75 @@ describe("what comes over", () => {
   it("merges the same Bot across files by name, whatever the case", () => {
     const bot = (name: string, memories: string[]): GrokBot => ({ name, title: "", description: "", instructions: "", memories, userFacts: [], skills: [], routines: [], apps: [] });
     expect(mergeGrokBots([bot("Desk", ["a"]), bot("desk", ["a", "b"]), bot("Other", [])]).map((item) => [item.name, item.memories])).toEqual([["Desk", ["a", "b"]], ["Other", []]]);
+  });
+});
+
+describe("apps named, not counted", () => {
+  it("splits a plugin that bundles apps and finds each in Connected apps", () => {
+    expect(grokAppParts("Composio (Granola, Gmail, Google Sheets)")).toEqual(["Granola", "Gmail", "Google Sheets"]);
+    expect(grokAppParts("Composio (Linear)")).toEqual(["Linear"]);
+    expect(grokAppParts("X (Twitter)")).toEqual(["X (Twitter)"]);
+    expect(grokAppParts("Cursor GitHub (connect_github)")).toEqual(["Cursor GitHub (connect_github)"]);
+    expect(grokAppParts("Gmail and Google Calendar")).toEqual(["Gmail", "Google Calendar"]);
+    expect(grokPlanApps(["Composio (Granola, Gmail, Google Sheets)", "GitHub", "X (Twitter)", "Google Drive MCP", "gmail", "Notes Vault"])).toEqual([
+      { name: "Granola" }, { name: "Gmail", toolkit: "gmail" }, { name: "Google Sheets", toolkit: "googlesheets" }, { name: "GitHub", toolkit: "github" },
+      { name: "X (Twitter)", toolkit: "twitter" }, { name: "Google Drive MCP", toolkit: "googledrive" }, { name: "Notes Vault" },
+    ]);
+  });
+
+  it("names every built-in plugin of an export that has no addresses", () => {
+    const moved = plan({ name: "P", apps: [{ name: "Composio (Granola, Gmail, Google Sheets)" }, { name: "Linear" }, { name: "Slack" }, { name: "Weather" }] });
+    expect(moved.apps.map((app) => [app.name, app.toolkit ?? null])).toEqual([
+      ["Granola", null], ["Gmail", "gmail"], ["Google Sheets", "googlesheets"], ["Linear", "linear"], ["Slack", "slack"], ["Weather", null],
+    ]);
+    expect(moved.document.package.connections).toBeUndefined();
+  });
+});
+
+describe("one-time routines", () => {
+  const NOW = Date.UTC(2026, 11, 4, 12);
+  const once = (routine: object, now = NOW) => grokMovePlan(parseGrokExport(JSON.stringify({ format: GROK_EXPORT_FORMAT, bots: [{ name: "O", routines: [{ name: "Call", instruction: "Call the bank.", trigger: "schedule", ...routine }] }] }))[0]!, { timeZone: "UTC", now });
+
+  it("runs once at that time in the routine's zone, never every year", () => {
+    const moved = once({ schedule_text: "Once December 29 at 10:00 AM (exact timing)", schedule_cron: "0 10 29 12 *", timezone: "Europe/Madrid" });
+    expect(moved.document.package.routines![0]).toMatchObject({ enabledAfterInstall: false, schedule: { type: "once", at: Date.UTC(2026, 11, 29, 9) } });
+    expect(moved.notes).toBe(0);
+  });
+
+  it("keeps a one-time routine whose time has passed in the notes file instead", () => {
+    const moved = once({ schedule_text: "Once October 29 at 10:00 AM (exact timing)", schedule_cron: "0 10 29 10 *", timezone: "America/New_York" });
+    expect(moved.document.package.routines).toBeUndefined();
+    expect(moved.notes).toBe(1);
+    expect(moved.document.package.agents[0]!.seed!.memory[GROK_NOTES_FILE]).toContain("Call the bank.");
+  });
+
+  it("reads one from its words, a year it names, or a fixed-date cron with a hint, and leaves a yearly date yearly", () => {
+    expect(once({ schedule_text: "Once January 3 at 9:30 PM" }).document.package.routines![0]!.schedule).toEqual({ type: "once", at: Date.UTC(2027, 0, 3, 21, 30) });
+    expect(once({ schedule_text: "Once on Friday, March 5, 2027 at 8 AM" }).document.package.routines![0]!.schedule).toEqual({ type: "once", at: Date.UTC(2027, 2, 5, 8) });
+    expect(once({ schedule_text: "Once March 5, 2026 at 8 AM" }).notes).toBe(1);
+    expect(once({ name: "One-time renewal", schedule_cron: "0 9 15 1 *" }).document.package.routines![0]!.schedule).toEqual({ type: "once", at: Date.UTC(2027, 0, 15, 9) });
+    expect(once({ name: "Birthday", schedule_text: "Every year on October 29", schedule_cron: "0 10 29 10 *" }).document.package.routines![0]!.schedule).toMatchObject({ type: "cron", expression: "0 10 29 10 *" });
+    expect(once({ schedule_text: "Once, some time soon" }).notes).toBe(1);
+  });
+});
+
+describe("facts about the person", () => {
+  it("go to team memory once across every Bot moved together, keyed by the fact", () => {
+    const first = plan({ name: "A", user_facts: ["Lives in Madrid", "Prefers short replies"], memories: ["A's own note"] });
+    const second = plan({ name: "B", user_facts: ["lives in  madrid", "Has a dog"], memories: ["B's own note"] });
+    const facts = grokTeamFacts([...first.userFacts, ...second.userFacts]);
+    expect(facts.map((fact) => fact.detail)).toEqual(["Lives in Madrid", "Prefers short replies", "Has a dog"]);
+    expect(facts.every((fact) => fact.kind === "person" && fact.key.startsWith("grok-person:"))).toBe(true);
+    expect(grokTeamFacts(["Lives in Madrid"])[0]!.key).toBe(facts[0]!.key);
+    expect(first.document.package.agents[0]!.seed!.memory["MEMORY.md"]).toContain("A's own note");
+    expect(JSON.stringify(first.document)).not.toContain("Madrid");
+  });
+});
+
+describe("a Bot with no instructions", () => {
+  it("still moves, and the plan says so", () => {
+    const moved = plan({ name: "Legal drops", skills: [{ name: "Drop", instructions: "Save it." }] });
+    expect(moved.noInstructions).toBe(true);
+    expect(moved.document.package.agents[0]!.soul).toBeUndefined();
   });
 });

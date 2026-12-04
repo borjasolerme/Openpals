@@ -1,4 +1,5 @@
 // What a routine's schedule is and when it next runs: parsed from input, loaded from disk, cloned and merged on edits.
+import { normalizeAppEventSchedule, type AppEventSchedule } from "../shared/app-events.ts";
 import { AFTER_RESET_MS, type LimitResetSchedule, type LimitResetScheduleInput } from "../shared/limit-reset.ts";
 import { normalizeCronSchedule, nextCronRuns, type RoutineCronSchedule } from "../shared/routine-schedule.ts";
 import type { RoutineIntervalWindow } from "../shared/routines.ts";
@@ -25,7 +26,8 @@ export type RoutineSchedule =
   | { type: "daily"; time: string; weekdays: number[] }
   | RoutineCronSchedule
   | RoutineIntervalSchedule
-  | LimitResetSchedule;
+  | LimitResetSchedule
+  | AppEventSchedule;
 
 export type RoutineScheduleInput =
   | Exclude<RoutineSchedule, RoutineIntervalSchedule | LimitResetSchedule>
@@ -43,6 +45,7 @@ export function cleanDays(days: unknown): number[] {
 export function cloneSchedule(schedule: RoutineSchedule): RoutineSchedule {
   if (schedule.type === "once") return { type: "once", at: schedule.at };
   if (schedule.type === "cron" || schedule.type === "limit_reset") return { ...schedule };
+  if (schedule.type === "app_event") return structuredClone(schedule);
   if (schedule.type === "interval") {
     return {
       type: "interval",
@@ -112,6 +115,7 @@ const ENGINE_ID = /^[\w.:-]{1,128}$/;
 
 function parseSchedule(schedule: RoutineScheduleInput, after: number): RoutineSchedule {
   if (schedule?.type === "cron") return normalizeCronSchedule(schedule, after);
+  if (schedule?.type === "app_event") return normalizeAppEventSchedule(schedule);
   if (schedule?.type === "limit_reset") {
     const engine = typeof schedule.engine === "string" ? schedule.engine.trim() : "";
     if (!ENGINE_ID.test(engine)) throw new Error("Choose which AI's limit to wait for");
@@ -173,6 +177,7 @@ export function loadSchedule(value: unknown, after: number): RoutineSchedule | n
 export function nextOccurrence(schedule: RoutineSchedule, after: number): number | null {
   if (schedule.type === "once") return schedule.at > after ? schedule.at : null;
   if (schedule.type === "limit_reset") return schedule.at !== null && schedule.at > after ? schedule.at : null;
+  if (schedule.type === "app_event") return null;
   if (schedule.type === "cron") return nextCronRuns(schedule, after, 1)[0] ?? null;
   if (schedule.type === "interval") {
     const intervalMs = schedule.everyMinutes * 60_000;

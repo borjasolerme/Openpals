@@ -75,7 +75,7 @@ export interface Routine {
   lastSkippedAt?: number;
   failureStreak?: number;
   weekRuns?: { ok: number; total: number };
-  warning?: string;
+  warning?: string; eventTrouble?: string;
   heldFor?: RoutineHoldCause;
   sourceThreadId?: string;
   resultsThreadId?: string;
@@ -118,8 +118,8 @@ export interface RoutineRun {
   /** Time spent waiting on the person's answers, which the run limit does not count. */
   waitedMs?: number;
   triggerSource?: RoutineRunTrigger;
-  /** "wait": a wait's follow-up started it (its triggerSource stays "webhook", an outside event). */
-  eventSource?: "wait";
+  /** "wait": a wait's follow-up started it; "app": a connected app's event (its triggerSource stays "webhook", an outside event). */
+  eventSource?: "wait" | "app";
   webhookId?: string;
   deliveryId?: string;
   sourceThreadId?: string;
@@ -494,9 +494,7 @@ export class RoutineManager {
   }
 
   isActiveThread(threadId: string): boolean {
-    return this.runs.some(
-      (run) => run.threadId === threadId && ["running", "waiting"].includes(run.status),
-    );
+    return this.runs.some((run) => run.threadId === threadId && ["running", "waiting"].includes(run.status));
   }
 
   runForThread(threadId: string): RoutineRun | null {
@@ -771,7 +769,7 @@ export class RoutineManager {
 
   enqueueWebhook(input: {
     webhookId: string; webhookName: string; prompt: string; botId: string; runOn: RoutineRunOn; deliveryId: string; receivedAt: number;
-    eventSource?: "wait";
+    eventSource?: "wait" | "app"; definition?: Partial<Pick<RoutineRun, "durationMinutes" | "timeoutMinutes" | "access" | "deliver">>;
     /** Where the run reports, instead of the event's own results chat. */
     resultsThreadId?: string;
   }): { id: string } {
@@ -785,7 +783,7 @@ export class RoutineManager {
       id: randomUUID(), routineId: input.webhookId, routineName: input.webhookName, prompt: input.prompt, target: "bot",
       botId: input.botId, runOn: input.runOn, scheduledFor: input.receivedAt, status: "queued", manual: false,
       triggerSource: "webhook", webhookId: input.webhookId, deliveryId: input.deliveryId, attachments: [], createdAt: this.now(),
-      resultsThreadId: input.resultsThreadId ?? this.options.eventResultsThread?.(input), ...(input.eventSource ? { eventSource: input.eventSource } : {}),
+      resultsThreadId: input.resultsThreadId ?? this.options.eventResultsThread?.(input), ...(input.eventSource ? { eventSource: input.eventSource } : {}), ...input.definition,
     };
     this.commitEvent(run, input.deliveryId, () => { this.runs.push(run); });
     return cloneRun(run);
@@ -812,21 +810,23 @@ export class RoutineManager {
   }
 
   activeWebhookRunCount(webhookId: string): number {
-    return this.runs.filter(
-      (run) => run.webhookId === webhookId && ["queued", "running", "waiting"].includes(run.status),
-    ).length;
+    return this.runs.filter((run) => run.webhookId === webhookId && ["queued", "running", "waiting"].includes(run.status)).length;
+  }
+
+  /** An app-event routine's trouble: why its app's trigger cannot be set up or heard; undefined clears it. */
+  noteEventTrouble(id: string, trouble: string | undefined): void {
+    const routine = this.routines.find((candidate) => candidate.id === id), next = trouble?.slice(0, 300) || undefined;
+    if (!routine || routine.eventTrouble === next || this.unreadable) return;
+    if (next) routine.eventTrouble = next; else delete routine.eventTrouble;
+    this.saveLater(); this.emitRoutine(routine);
   }
 
   cancelQueuedWebhook(webhookId: string, message: string): void {
     let changed = false;
     for (const run of this.runs) {
       if (run.webhookId !== webhookId || run.status !== "queued") continue;
-      run.status = "cancelled";
-      run.attention = undefined;
-      run.finishedAt = this.now();
-      run.error = message.slice(0, 500);
-      this.emitRun(run);
-      changed = true;
+      Object.assign(run, { status: "cancelled", attention: undefined, finishedAt: this.now(), error: message.slice(0, 500) } satisfies Partial<RoutineRun>);
+      this.emitRun(run); changed = true;
     }
     if (changed) this.saveLater();
   }

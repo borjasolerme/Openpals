@@ -1,5 +1,6 @@
 /** Routine wire shapes: the routine and run records as they ride the REST
  * snapshot and the `routine` / `routine.run` live frames. */
+import type { AppEventSchedule } from "./app-events.ts";
 import type { LimitResetSchedule, LimitResetScheduleInput } from "./limit-reset.ts";
 import type { RoutineCronSchedule } from "./routine-schedule.ts";
 import type { ModelSelection } from "./wire.ts";
@@ -12,6 +13,7 @@ export interface RoutineIntervalWindow {
 export type RoutineSchedule =
   | RoutineCronSchedule
   | LimitResetSchedule
+  | AppEventSchedule
   | { type: "once"; at: number }
   | { type: "daily"; time: string; weekdays: number[] }
   | {
@@ -27,7 +29,7 @@ export type RoutineSchedule =
   };
 
 export type RoutineScheduleInput =
-  | Extract<RoutineSchedule, { type: "once" | "daily" | "cron" }>
+  | Extract<RoutineSchedule, { type: "once" | "daily" | "cron" | "app_event" }>
   | LimitResetScheduleInput
   | {
     type: "interval";
@@ -156,6 +158,8 @@ export interface Routine {
   weekRuns?: { ok: number; total: number };
   /** A plain sentence when the routine names a path that cannot exist on the computer that runs it. */
   warning?: string;
+  /** An app-event routine: a plain sentence while its app's trigger cannot be set up or listened to. */
+  eventTrouble?: string;
   /** Set while OpenMausBot keeps it paused because its owner left; turning it on or off clears it. */
   heldFor?: RoutineHoldCause;
   attachments?: RoutineContextAttachment[];
@@ -183,8 +187,9 @@ export interface RoutineRun {
   status: RoutineRunStatus;
   manual: boolean;
   triggerSource?: RoutineRunTrigger;
-  /** "wait": a wait's follow-up started it. triggerSource is then "webhook" (an outside event). */
-  eventSource?: "wait";
+  /** "wait": a wait's follow-up started it; "app": a connected app's event. triggerSource is then "webhook" (an outside
+   * event). */
+  eventSource?: "wait" | "app";
   webhookId?: string;
   deliveryId?: string;
   /** Room task created for a team-goal run. */

@@ -546,6 +546,7 @@ import { selfThreadOpening, selfThreadRefusal } from "./host/self-threads.ts";
 import { createCardRequester, linePersonKey } from "./host/thread-person.ts";
 import { createThreadRoutes } from "./routes/threads.ts";
 import { createWebhookRoutes } from "./routes/webhooks.ts";
+import { createAppEventRoutes } from "./routes/app-events.ts"; import { appEventScheduleIn, createAppEventRoutines } from "./app-event-routines.ts"; import { composioTriggerApi } from "./composio-triggers.ts";
 import { withScopeHint } from "./connector-scope-hint.ts";
 import { connectorRequestItems } from "./connector-request-items.ts";
 import { onThreadSeen, personAsks as personAskAt, sawThread } from "./thread-presence.ts"; import { createWarmSummaryHost, HARNESS_IDLE_FRACTION } from "./host/warm-summary-host.ts";
@@ -7821,8 +7822,9 @@ const limitFailovers = new LimitFailovers({ file: join(DATA_DIR, "limit-failover
   } });
 const automationDestinations = createAutomationDestinations({ store, mainThread: botMainThread, runs: () => routines?.listRuns() ?? [] });
 const routineModelChecks: RoutineModelChecks = { check: (raw) => checkedModelSelection(raw), bot: (botId) => store.bot(botId), engineSwitchNeedsAsk };
+const appEvents = createAppEventRoutines({ api: () => composioTriggerApi(cfg), routines: () => routines?.listRoutines() ?? [], noteTrouble: (id, trouble) => routines?.noteEventTrouble(id, trouble), enqueue: (input) => routines!.enqueueWebhook(input), pendingRuns: (id) => routines?.activeWebhookRunCount(id) ?? 0, pause: (id) => { routines?.update(id, { enabled: false }); }, resultsThread: (routine) => automationDestinations.routine(routine, false)?.threadId });
 routines = new RoutineManager({
-  emit: broadcast, limitResetAt: (engine) => limitClock.resetAt(engine), checks: proactive.checks,
+  emit: (payload) => { broadcast(payload); if (payload.kind === "routine" || payload.kind === "routine.deleted") appEvents.routinesChanged(); }, limitResetAt: (engine) => limitClock.resetAt(engine), checks: proactive.checks,
   limitBackup: (botId, scope) => { const bot = store.bot(botId); return quotaSwitchEnabled() ? Boolean(bot && limitTakeover.backups(botId, bot.modelSelection, scope, approvalModeFor(bot)).length) : Boolean(bot && startupBackups(bot, cfg.automaticRecovery).length); },
   launchId: DESKTOP_MANAGED && /^[\w-]{1,100}$/.test(process.env.OMB_DESKTOP_LAUNCH_ID ?? "")
     ? process.env.OMB_DESKTOP_LAUNCH_ID : undefined,
@@ -8479,6 +8481,7 @@ const webhookIngressStatus = () => ({
   baseUrl: webhookIngress?.baseUrl ?? `http://127.0.0.1:${WEBHOOK_PORT}`,
   ...(webhookIngressError ? { error: webhookIngressError } : {}),
 });
+ROUTES.push(createAppEventRoutes({ api: () => composioTriggerApi(cfg), streamState: () => appEvents.streamState() }));
 ROUTES.push(createWebhookRoutes({ webhooks, ingress: webhookIngressStatus, visible: (auth) => visibleTo(viewerFor(auth)) }));
 
 const RUNTIME_KEEP_MS = 30 * 24 * 60 * 60_000;
@@ -13173,6 +13176,7 @@ const handleRequest = async (req: IncomingMessage, res: ServerResponse) => {
     }
     const routineBodyRefusal = (body: unknown, existing?: Routine): { status: number; error: string } | null => {
       const hidden = hiddenRoutineTarget(body, visible);
+      if (!hidden && !ownerOrAdmin(auth) && appEventScheduleIn(body, existing)) return { status: 403, error: "Only the owner can start an automation from a connected app's events" };
       return hidden ? { status: 404, error: hidden } : routineModelRefusal(body, routineModelChecks, existing);
     };
     if (path === "/api/routines" && method === "POST") {
@@ -13935,7 +13939,7 @@ server.listen(PORT, "127.0.0.1", async () => {
     if (companyShutdown) return;
   }
   // Only once every registry is initialized and the endpoint listens: earlier dispatch can hit uninitialized bindings.
-  routines!.start(); botWaits.start(); proactive.start();
+  routines!.start(); botWaits.start(); proactive.start(); void appEvents.sync();
   limitClock.start();
   memoryUpkeep.start();
 });
@@ -13981,7 +13985,7 @@ const gracefulShutdown = createGracefulShutdown({
       workComputers.close();
       vps.closeAllVpsDesktopTunnels();
       watchdog.stop();
-      routines?.close();
+      routines?.close(); appEvents.stop();
       calendarCalls?.stop(); botWaits.stop();
       memoryUpkeep.stop();
       cacheKeepWarm.dispose(); warmSummaries.dispose();
