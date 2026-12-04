@@ -19,7 +19,6 @@ export async function verifyTeamBackup(report: (event: unknown) => void = () => 
     const doctor = await command("doctor") as { ok: boolean };
     assert.equal(doctor.ok, true);
     const { bot } = await command("new-bot", "--name", "Backup probe") as { bot: { id: string } };
-    await request(`/api/bots/${bot.id}`, { method: "PATCH", body: JSON.stringify({ chiefOfStaff: true }) }, url);
     await post("/api/groups", { name: "Existing room", memberIds: [bot.id] });
     const soul = "Keep the fixture's standing instructions. 🐭\n";
     await request(`/api/bots/${bot.id}/profile`, { method: "PATCH", body: JSON.stringify({ soul }) }, url);
@@ -35,7 +34,6 @@ export async function verifyTeamBackup(report: (event: unknown) => void = () => 
     assert.equal(imported.bots.length, before.bots.length);
     const added = imported.bots.find((candidate: { name: string }) => candidate.name === "Backup probe 2");
     assert.ok(added);
-    assert.ok(!added.chiefOfStaff);
     assert.equal(added.soul, soul);
     const after = await request("/api/bots", {}, url);
     for (const existing of before.bots) assert.deepEqual(after.bots.find((candidate: { id: string }) => candidate.id === existing.id), existing);
@@ -59,7 +57,7 @@ export async function verifyTeamBackup(report: (event: unknown) => void = () => 
     const packageExport = await post("/api/teams/export", { format: "package", name: "Fixture manifest" });
     // Older library files, repeated imports, project rooms and Markdown all
     // use the same additive path. Compare EVERY existing record each time,
-    // including previous imports, the Chief and room membership.
+    // including previous imports and room membership.
     for (const example of [
       { format: "legacy v1", path: "/api/teams/import?mode=add", body: { ...manifest, version: 1, team: { ...manifest.team, room: { name: "Ignored legacy room", defaultResponder: { kind: "everyone" } } } } },
       { format: "legacy v2 project", path: "/api/teams/import?mode=project&room=Template%20room", body: manifest },
@@ -69,7 +67,7 @@ export async function verifyTeamBackup(report: (event: unknown) => void = () => 
       const existing = await request("/api/bots", {}, url);
       const result = await post(example.path, example.body);
       assert.ok(result.bots.length > 0);
-      assert.ok(result.bots.every((candidate: { chiefOfStaff?: boolean; messages: unknown[] }) => !candidate.chiefOfStaff && candidate.messages.length === 0));
+      assert.ok(result.bots.every((candidate: { messages: unknown[] }) => candidate.messages.length === 0));
       if (example.format.includes("project")) assert.ok(result.group);
       const current = await request("/api/bots", {}, url);
       assert.equal(current.bots.length, existing.bots.length + result.bots.length);

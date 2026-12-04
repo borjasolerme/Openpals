@@ -7,7 +7,7 @@ import { agentsMcp } from "./drivers/agents-mcp.ts";
 import { agentsServerEnv, botDrivenConversation, COMPUTER_OFF_REFUSAL, computerPickRefusal, directTurnKind, roomSkillsRefusal, type AgentsConversation, type AgentsTurn } from "./agents-turn.ts";
 
 const HOST: AgentsConversation["host"] = { skillAuthoring: true, escalations: true, voiceNotes: true, x: true };
-const CHAT: AgentsConversation = { threadId: "thread-1", bot: { id: "bot-1", chiefOfStaff: true }, room: false, host: HOST };
+const CHAT: AgentsConversation = { threadId: "thread-1", bot: { id: "bot-1" }, room: false, host: HOST };
 const ROOM: AgentsConversation = { ...CHAT, threadId: "room-1", room: true };
 
 /** Every kind of turn a direct chat gets and what that turn may do, as the harness hands it over. */

@@ -27,7 +27,7 @@ async function fixture(server: RestartableServer) {
     return parsed;
   };
   const bot = (await api("/api/bots", { name: "Postie" })).bot;
-  const chief = (await api("/api/bots", { name: "Clive" })).bot;
+  const lead = (await api("/api/bots", { name: "Clive" })).bot;
   const task = async (threadId: string, botId = bot.id) => (await api("/api/bots?messages=0")).bots.find((one: any) => one.id === botId).tasks.find((row: any) => row.threadId === threadId);
   const owner = async (botId = bot.id) => (await api("/api/bots?messages=0")).bots.find((one: any) => one.id === botId);
   const notes = async () => (await api("/api/notifications")).notifications as any[];
@@ -38,7 +38,7 @@ async function fixture(server: RestartableServer) {
   const turns = () => existsSync(`${planPath}.evidence.jsonl`) ? readFileSync(`${planPath}.evidence.jsonl`, "utf8").trim().split("\n").filter(Boolean).map((line) => JSON.parse(line)) : [];
   const said = async (threadId: string, text: string) => expect.poll(async () => (await messages(threadId)).some((message) => message.text === text && message.turnTerminal), { timeout: 20_000 }).toBe(true);
   const settled = (threadId: string) => expect.poll(async () => (await task(threadId))?.busy, { timeout: 20_000 }).toBe(false);
-  return { server, api, bot, chief, task, owner, notes, notesOf, messages, card, say, turns, said, settled, plan: (plan: unknown) => writeFileSync(planPath, JSON.stringify(plan)) };
+  return { server, api, bot, lead, task, owner, notes, notesOf, messages, card, say, turns, said, settled, plan: (plan: unknown) => writeFileSync(planPath, JSON.stringify(plan)) };
 }
 
 it("a card in the person's own conversation: they are told, it waits on them, and no \"finished\" says otherwise", () => scenario(async (f) => {
@@ -82,7 +82,7 @@ it("a card in the person's own conversation: they are told, it waits on them, an
 
 it("a card in work a bot handed on reaches the person, and saving it carries the work on", () => scenario(async (f) => {
   f.plan({
-    [f.chief.id]: { script: [
+    [f.lead.id]: { script: [
       { key: "hand", match: ["GET-MAIL"], steps: [{ arguments: { bot_ids: [f.bot.id], message: "WORK: read the mail", thread: "new" } }], reply: "HANDED: Postie is on it." },
       { key: "any", match: [], repeat: true, reply: "BACK: noted." },
     ] },
@@ -92,10 +92,10 @@ it("a card in work a bot handed on reaches the person, and saving it carries the
       { key: "any", match: [], repeat: true, reply: "OK" },
     ] },
   });
-  await f.say(f.chief.threadId, "GET-MAIL please", f.chief.id);
+  await f.say(f.lead.threadId, "GET-MAIL please", f.lead.id);
   let work: any;
   await expect.poll(async () => {
-    work = (await f.owner()).tasks.find((row: any) => row.openedBy?.botId === f.chief.id);
+    work = (await f.owner()).tasks.find((row: any) => row.openedBy?.botId === f.lead.id);
     return work?.threadId && (await f.card(work.threadId)) !== undefined;
   }, { timeout: 20_000 }).toBe(true);
   await f.said(work.threadId, "ASKED: waiting for the password.");
@@ -153,7 +153,7 @@ it("a card a webhook's run asks for reaches the person, and its report is not ca
 it("work queued for a bot busy elsewhere does not blame a card that holds no slot", () => scenario(async (f) => {
   const gate = join(f.server.dataDir, "free-the-slot");
   f.plan({
-    [f.chief.id]: { script: [
+    [f.lead.id]: { script: [
       { key: "hand", match: ["GET-MAIL"], steps: [{ arguments: { bot_ids: [f.bot.id], message: "WORK: read the mail", thread: "new" } }], reply: "HANDED: Postie is on it." },
       { key: "any", match: [], repeat: true, reply: "BACK: noted." },
     ] },
@@ -172,10 +172,10 @@ it("work queued for a bot busy elsewhere does not blame a card that holds no slo
   await f.say(task.threadId, "BUSY for a while");
   await expect.poll(async () => (await f.task(task.threadId))?.busy, { timeout: 15_000 }).toBe(true);
 
-  await f.say(f.chief.threadId, "GET-MAIL please", f.chief.id);
-  await f.said(f.chief.threadId, "HANDED: Postie is on it.");
+  await f.say(f.lead.threadId, "GET-MAIL please", f.lead.id);
+  await f.said(f.lead.threadId, "HANDED: Postie is on it.");
   await new Promise((resolve) => setTimeout(resolve, 1_500));
-  expect((await f.messages(f.chief.threadId)).filter((message) => String(message.tool?.name ?? "").includes("behind your"))).toEqual([]);
+  expect((await f.messages(f.lead.threadId)).filter((message) => String(message.tool?.name ?? "").includes("behind your"))).toEqual([]);
   writeFileSync(gate, "go");
   await f.said(task.threadId, "FREE: the other job is done.");
 }), hostTimeout(90_000));

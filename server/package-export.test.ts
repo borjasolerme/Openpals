@@ -34,7 +34,7 @@ describe("package export", () => {
           id: "private-id",
           threadId: "private-thread",
           name: "Lead",
-          title: "Chief",
+          title: "Coordinator",
           description: "Coordinates",
           soul: "Preserve the mission.\n",
           notifications: true,
@@ -42,7 +42,6 @@ describe("package export", () => {
           unread: false,
           modelSelection: { instanceId: "private-engine", model: "secret-model", effort: "medium" },
           resumeCursors: { provider: "secret-session" },
-          chiefOfStaff: true,
           composio: true,
           connectorTools: { gmail: { tools: "*" } },
           cwd: "/private/path",
@@ -154,7 +153,6 @@ describe("package export", () => {
     expect(exported).toMatchObject({
       format: "openmaus.package",
       package: {
-        chiefOfStaff: "lead",
         requirements: { apps: [{ slug: "github" }] },
         rooms: [{ members: ["lead"], defaultResponder: { kind: "agent", agent: "lead" } }],
         routines: [
@@ -258,7 +256,7 @@ describe("whole-team export (package v2)", () => {
   });
   const fixture = () => {
     const bots = [
-      bot("lead", "Morgan", { chiefOfStaff: true, soul: "Coordinate the desk.\n", avatarUrl: "/api/attachments/a.png", avatarCrop: "rounded",
+      bot("lead", "Morgan", { soul: "Coordinate the desk.\n", avatarUrl: "/api/attachments/a.png", avatarCrop: "rounded",
         mcpServers: ["crm", "local-tool", "plain-http"], playbooks: [{ key: "qualify", name: "Qualify", summary: "Check fit", triggers: ["qualify"], instructions: "Ask four questions." }] }),
       bot("scout", "Scout", { mcpServers: ["crm"] }),
       bot("hidden", "Archived", { hidden: true }),
@@ -289,7 +287,7 @@ describe("whole-team export (package v2)", () => {
     const pkg = result.document.package;
     expect(result.document).toMatchObject({ format: "openmaus.package", version: 2 });
     expect(pkg.agents.map((agent) => agent.key)).toEqual(["morgan", "scout"]);
-    expect(pkg.team).toEqual({ name: "Sales desk", leader: "morgan" });
+    expect(pkg.team).toEqual({ name: "Sales desk" });
     expect(pkg.agents[0]).toMatchObject({
       name: "Morgan", soul: "Coordinate the desk.\n", playbooks: ["qualify"], skills: ["pricing"], connections: ["crm"],
       appearance: { color: "green", avatar: { mime: "image/png", data: PNG, crop: "rounded" } },

@@ -60,8 +60,6 @@ export interface ReadAndDraftDeps {
   /** The run holding these checked items may draft a reply in this thread, to this address. */
   mayDraft(checkKey: string, threadId: string, to: string | undefined): boolean;
   drafted(checkKey: string, threadId: string): void;
-  /** Drafts a confined conversation was let write, by its bot. */
-  wroteDrafts?(botId: string, count: number): void;
 }
 
 export interface DraftReply { threadId: string; to?: string }
@@ -173,7 +171,6 @@ export function createReadAndDraft(deps: ReadAndDraftDeps) {
     });
     if (refused !== null) return refuse(bot, threadId, refused);
     for (const reply of drafts) deps.drafted(run.checkKey!, reply.threadId);
-    if (drafts.length) deps.wroteDrafts?.(bot.id, drafts.length);
     return false;
   }
 

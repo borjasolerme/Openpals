@@ -25,10 +25,9 @@ import {
 } from "./agents-bridge.ts";
 
 const flag = (on: boolean) => (on ? "1" : "0");
-const profile = (options: { chief?: boolean; skills?: boolean; voice?: boolean; memory?: boolean; botId?: string } = {}): CatalogProfile =>
+const profile = (options: { skills?: boolean; voice?: boolean; memory?: boolean; botId?: string } = {}): CatalogProfile =>
   catalogProfileFromEnv({
     OMB_BOT_ID: options.botId ?? "bot-bridge",
-    OMB_CHIEF_OF_STAFF: flag(options.chief ?? false),
     OMB_SKILL_AUTHORING_ENABLED: flag(options.skills ?? false),
     OMB_VOICE_NOTES: flag(options.voice ?? false),
     OMB_MEMORY_ENABLED: flag(options.memory ?? true),
@@ -40,8 +39,8 @@ const profile = (options: { chief?: boolean; skills?: boolean; voice?: boolean; 
  * matrix does, plus the two the matrix leaves out: memory off and Watcher. */
 function everyProfile(): Array<{ name: string; profile: CatalogProfile }> {
   const all: Array<{ name: string; profile: CatalogProfile }> = [];
-  for (const chief of [true, false]) for (const skills of [false, true]) for (const voice of [false, true]) {
-    all.push({ name: JSON.stringify({ chief, skills, voice }), profile: profile({ chief, skills, voice }) });
+  for (const skills of [false, true]) for (const voice of [false, true]) {
+    all.push({ name: JSON.stringify({ skills, voice }), profile: profile({ skills, voice }) });
   }
   all.push({ name: "memory off", profile: profile({ memory: false }) });
   all.push({ name: "watcher", profile: profile({ botId: WATCHER_OPTIONS_CARD_BOT_ID }) });
@@ -50,8 +49,7 @@ function everyProfile(): Array<{ name: string; profile: CatalogProfile }> {
 
 const bridgeFor = (options: Parameters<typeof profile>[0] = {}) => createToolBridge(availableTools(profile(options)) as BridgeTool[]);
 const names = (tools: readonly { name: string }[]) => tools.map((tool) => tool.name);
-const FULL_CHIEF = { chief: true, skills: true, voice: true } as const;
-const CHIEF_ONLY = ["create_bot", "list_team_setup", "propose_team_setup", "propose_bot_deletion", "manage_room", "retry_thread"];
+const FULL = { skills: true, voice: true } as const;
 
 type Match = { name: string; description: string; inputSchema: Record<string, unknown> };
 type FindPayload = { matches: Match[]; next: string };
@@ -66,7 +64,7 @@ const reportedAs = (name: string) => [name, `mcp__agents__${name}`, `agents__${n
 
 describe("what a bridged turn is listed", () => {
   it("keeps the hot tools, in catalog order, then find_tool and use_tool", () => {
-    // A bot that is not a Chief, with nothing optional on: the smallest turn.
+    // A bot with nothing optional on: the smallest turn.
     expect(names(bridgeFor().listed)).toEqual([
       "tool_result_read",
       "list_room_targets",
@@ -83,8 +81,8 @@ describe("what a bridged turn is listed", () => {
       FIND_TOOL,
       USE_TOOL,
     ]);
-    // and the fullest: a Watcher with a voice, whatever its role and features
-    expect(names(bridgeFor({ ...FULL_CHIEF, botId: WATCHER_OPTIONS_CARD_BOT_ID }).listed)).toEqual([
+    // and the fullest: a Watcher with a voice, whatever its features
+    expect(names(bridgeFor({ ...FULL, botId: WATCHER_OPTIONS_CARD_BOT_ID }).listed)).toEqual([
       "create_options_card",
       "tool_result_read",
       "list_room_targets",
@@ -126,8 +124,8 @@ describe("what a bridged turn is listed", () => {
     // A changed instruction replaces the older note instead of sitting beside it.
     expect(bridgeFor().listed.find((tool) => tool.name === "memory_update")!.description)
       .toContain("supersede, not append, a changed fact or instruction");
-    // A role and the other features change only what sits behind use_tool.
-    for (const options of [{ chief: true }, { skills: true }]) {
+    // The other features change only what sits behind use_tool.
+    for (const options of [{ skills: true }]) {
       expect(names(bridgeFor(options).listed), JSON.stringify(options)).toEqual(names(bridgeFor().listed));
     }
   });
@@ -162,7 +160,7 @@ describe("what a bridged turn is listed", () => {
       }
     }
     // today that is the two the hot list names anyway
-    expect(names(availableTools(profile({ ...FULL_CHIEF }))).filter((tool) => reportedAs(tool).some(isOutboundTool))).toEqual(["post_to_room", "send_voice_note"]);
+    expect(names(availableTools(profile({ ...FULL }))).filter((tool) => reportedAs(tool).some(isOutboundTool))).toEqual(["post_to_room", "send_voice_note"]);
     // and the bridge's own two names are not outward either
     for (const spelling of [...reportedAs(USE_TOOL), ...reportedAs(FIND_TOOL)]) expect(isOutboundTool(spelling), spelling).toBe(false);
     // derived, not listed by hand: a future tool named like a send is kept,
@@ -174,7 +172,7 @@ describe("what a bridged turn is listed", () => {
   });
 
   it("gives the two bridge tools flat schemas no provider conversion can mangle", () => {
-    const bridge = bridgeFor(FULL_CHIEF);
+    const bridge = bridgeFor(FULL);
     const find = bridge.listed.find((tool) => tool.name === FIND_TOOL)!;
     const use = bridge.listed.find((tool) => tool.name === USE_TOOL)!;
     for (const tool of [find, use]) {
@@ -197,7 +195,7 @@ describe("what a bridged turn is listed", () => {
   });
 
   it("marks find_tool as the read it is, with the marks the catalog's reads carry, and claims nothing for use_tool", () => {
-    const tools = availableTools(profile(FULL_CHIEF)) as BridgeTool[];
+    const tools = availableTools(profile(FULL)) as BridgeTool[];
     const bridge = createToolBridge(tools);
     expect(bridge.listed.find((tool) => tool.name === FIND_TOOL)!.annotations).toEqual(READ_ONLY_ANNOTATIONS);
     expect(bridge.listed.find((tool) => tool.name === FIND_TOOL)!.annotations).toEqual(tools.find((tool) => tool.name === "trigger_info")!.annotations);
@@ -211,12 +209,9 @@ describe("what a bridged turn is listed", () => {
       const listedNames = description.slice(description.lastIndexOf(": ") + 2).replace(/\.$/, "").split(", ");
       expect(listedNames, name).toEqual(names(bridge.hidden));
     }
-    // A bot that is not a Chief is not told the Chief-only tools exist.
-    const plain = bridgeFor().listed.find((tool) => tool.name === FIND_TOOL)!.description;
-    for (const chiefOnly of CHIEF_ONLY) {
-      expect(plain, chiefOnly).not.toContain(chiefOnly);
-      expect(bridgeFor({ chief: true }).listed.find((tool) => tool.name === FIND_TOOL)!.description, chiefOnly).toContain(chiefOnly);
-    }
+    // A bot whose skill authoring is off is not told the skill tools exist.
+    expect(bridgeFor().listed.find((tool) => tool.name === FIND_TOOL)!.description).not.toContain("skill_manage");
+    expect(bridgeFor({ skills: true }).listed.find((tool) => tool.name === FIND_TOOL)!.description).toContain("skill_manage");
   });
 
   it("caps the list of names, and says how many it left out", () => {
@@ -261,7 +256,7 @@ describe("find_tool", () => {
     ["retry the failed thread", "retry_thread"],
     ["cron", "trigger"],
   ])("ranks the hidden tool first from how a person would ask: %s", async (query, expected) => {
-    const matches = (await found(bridgeFor(FULL_CHIEF), query)).matches;
+    const matches = (await found(bridgeFor(FULL), query)).matches;
     expect(matches[0]!.name).toBe(expected);
     expect(matches.length).toBeLessThanOrEqual(FIND_MATCHES_MAX);
   });
@@ -274,12 +269,12 @@ describe("find_tool", () => {
     ["delete a teammate", "propose_bot_deletion"],
     ["my skills", "skills_list"],
   ])("returns the hidden tool among its few matches for a looser request: %s", async (query, expected) => {
-    expect(names((await found(bridgeFor(FULL_CHIEF), query)).matches)).toContain(expected);
+    expect(names((await found(bridgeFor(FULL), query)).matches)).toContain(expected);
   });
 
   it("matches on words, not meaning: a request that shares none with any tool gets the names instead", async () => {
     // A known limit of a lexical search: trigger is what "nudge me" wants, but no word of it is in any tool.
-    const payload = await found(bridgeFor(FULL_CHIEF), "nudge me tomorrow at 9");
+    const payload = await found(bridgeFor(FULL), "nudge me tomorrow at 9");
     expect(payload.matches).toEqual([]);
     expect(payload.next).toContain("trigger");
   });
@@ -293,8 +288,7 @@ describe("find_tool", () => {
         const listed = tools.find((tool) => tool.name === hidden.name)!;
         // The description carries the rules a bot must follow (end the turn,
         // never claim success, call only when asked), so it is not shortened;
-        // the schema is this turn's own, a Chief-only parameter left out
-        // where the turn's list leaves it out. Nothing else rides along.
+        // the schema is this turn's own. Nothing else rides along.
         expect(JSON.stringify(match), hidden.name).toBe(JSON.stringify({ name: listed.name, description: listed.description, inputSchema: listed.inputSchema }));
       }
       // every catalog description is one line already
@@ -303,13 +297,13 @@ describe("find_tool", () => {
   });
 
   it("reads a tool's other name, asked for exactly, as the tool it belongs to", async () => {
-    const bridge = bridgeFor(FULL_CHIEF);
+    const bridge = bridgeFor(FULL);
     expect((await found(bridge, "create_trigger")).matches[0]!.name).toBe("trigger");
     expect((await found(bridge, "update_widget")).matches[0]!.name).toBe("show_widget");
   });
 
   it("says how to run a match", async () => {
-    expect((await found(bridgeFor(FULL_CHIEF), "list my routines")).next).toContain(`${USE_TOOL}({ "name": `);
+    expect((await found(bridgeFor(FULL), "list my routines")).next).toContain(`${USE_TOOL}({ "name": `);
   });
 
   it("never answers with more than a model should be handed, so no schema is cut short", async () => {
@@ -321,7 +315,7 @@ describe("find_tool", () => {
       const bridge = createToolBridge(availableTools(turn) as BridgeTool[]);
       expect(Math.max(...bridge.hidden.map((tool) => JSON.stringify(tool).length)), name).toBeLessThan(20_000);
     }
-    const bridge = bridgeFor(FULL_CHIEF);
+    const bridge = bridgeFor(FULL);
     for (const query of ["routine schedule cron timezone interval webhook bot", "team setup bots models rooms", "propose change profile model routine"]) {
       const answer = await bridge.find({ query });
       expect(JSON.parse(answer.text).matches.length, query).toBe(FIND_MATCHES_MAX);
@@ -332,7 +326,7 @@ describe("find_tool", () => {
   it("never returns a tool outside this turn's profile", async () => {
     const plain = bridgeFor();
     const allowed = new Set(names(plain.hidden));
-    for (const query of ["create a new specialist bot", "delete a teammate", "set up the team", "retry a failed thread", "save a skill", "send a voice note", ...CHIEF_ONLY, "skill_manage", "send_voice_note"]) {
+    for (const query of ["create a new specialist bot", "delete a teammate", "set up the team", "retry a failed thread", "save a skill", "send a voice note", "raise_escalation", "skill_manage", "send_voice_note"]) {
       const answer = await plain.find({ query });
       const matches = answer.isError ? [] : (JSON.parse(answer.text) as FindPayload).matches;
       for (const match of matches) expect(allowed.has(match.name), `${query} → ${match.name}`).toBe(true);
@@ -376,8 +370,7 @@ describe("use_tool", () => {
     // What a schema would refuse and the tool takes on purpose
     // (normalizeScheduleInput in agents-call.ts): a schedule sent as text,
     // "Daily", a short weekday. And what the tool, or the harness behind
-    // it, refuses itself: a wrong type, a missing field, a parameter only
-    // a Chief has.
+    // it, refuses itself: a wrong type, a missing field, another bot's id.
     for (const args of [
       { name: "create_trigger", arguments: { name: "Brief", instructions: "Summarize.", schedule: JSON.stringify({ type: "Daily", time: "09:00" }) } },
       { name: "create_trigger", arguments: { name: "Brief", instructions: "Summarize.", schedule: { type: "weekly", time: "09:00", weekdays: ["mon"] } } },

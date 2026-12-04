@@ -50,5 +50,5 @@ test("every window the desktop opens is sandboxed, isolated and without Node", (
       }
     }
   }
-  assert.ok(windows >= 5, `found only ${windows} windows`);
+  assert.ok(windows >= 4, `found only ${windows} windows`);
 });

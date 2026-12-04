@@ -15,10 +15,9 @@ function fakeHost(): CoordinatorHost {
     run: vi.fn(async (node: HandoffView) => ({ ok: true, text: `${node.botId} done` })),
     report: vi.fn(),
     changed: vi.fn(),
-    names: vi.fn((node: HandoffView) => ({ requester: "Chief", assignee: node.botId })),
+    names: vi.fn((node: HandoffView) => ({ requester: "Planner", assignee: node.botId })),
     park: vi.fn(),
     levelOf: vi.fn(() => ({ level: "ask" as const })),
-    chiefOf: vi.fn(() => false),
   };
 }
 
@@ -28,14 +27,14 @@ describe("createCoordinator", () => {
     try {
       const coordinator = createCoordinator({ dataDir: dir, host: fakeHost(), log: () => {} });
       expect(coordinator).toBeInstanceOf(RuntimeCoordinator);
-      const chief = { botId: "chief", threadId: "chief-chat" };
-      coordinator.beginTurn({ id: "gen-1", address: chief, brief: "Ship it", level: "ask", origin: { kind: "user", request: "Ship it" } });
-      const { node, duplicate } = coordinator.enqueue(chief, "gen-1", undefined, { botId: "builder", threadId: "builder-work" }, "Build it");
+      const planner = { botId: "planner", threadId: "planner-chat" };
+      coordinator.beginTurn({ id: "gen-1", address: planner, brief: "Ship it", level: "ask", origin: { kind: "user", request: "Ship it" } });
+      const { node, duplicate } = coordinator.enqueue(planner, "gen-1", undefined, { botId: "builder", threadId: "builder-work" }, "Build it");
       expect(duplicate).toBe(false);
       expect(node).toMatchObject({ status: "queued", botId: "builder", parentId: "gen-1", kind: "work" });
-      const { node: asked } = coordinator.enqueue(chief, "gen-1", undefined, { botId: "tester", threadId: "tester-work" },
+      const { node: asked } = coordinator.enqueue(planner, "gen-1", undefined, { botId: "tester", threadId: "tester-work" },
         "Is staging up?", { mode: "consult", doneWhen: "a yes or a no" });
-      const { node: told } = coordinator.enqueue(chief, "gen-1", undefined, { botId: "ops", threadId: "ops-work" }, "FYI", { mode: "notify" });
+      const { node: told } = coordinator.enqueue(planner, "gen-1", undefined, { botId: "ops", threadId: "ops-work" }, "FYI", { mode: "notify" });
       const rows = readHandoffs(dir);
       expect(rows.map((row) => [row.id, row.status])).toEqual([["gen-1", "source"], [node.id, "queued"], [asked.id, "queued"], [told.id, "queued"]]);
       expect(rows[0]).toMatchObject({ origin: { kind: "user", request: "Ship it" }, mode: "work", reply: "resume" });
@@ -53,10 +52,10 @@ describe("createCoordinator", () => {
     const dir = mkdtempSync(join(tmpdir(), "coordinator-"));
     try {
       const coordinator = createCoordinator({ dataDir: dir, host: fakeHost(), log: () => {} });
-      coordinator.beginTurn({ id: "gen-1", address: { botId: "chief", threadId: "chief-chat" }, brief: "Connect GitHub and ship", level: "auto",
+      coordinator.beginTurn({ id: "gen-1", address: { botId: "planner", threadId: "planner-chat" }, brief: "Connect GitHub and ship", level: "auto",
         origin: { kind: "user", request: "Connect GitHub and ship" } });
       coordinator.endTurn("gen-1", { ok: true, text: "", cards: { question: "Connect GitHub", ids: ["msg-1"] } });
-      expect(coordinator.parkedDirect("chief-chat")?.id).toBe("gen-1");
+      expect(coordinator.parkedDirect("planner-chat")?.id).toBe("gen-1");
       const rows = readHandoffs(dir);
       expect(rows).toHaveLength(1);
       expect(rows[0]).toMatchObject({ id: "gen-1", status: "waiting", question: "Connect GitHub", cards: ["msg-1"], origin: { kind: "user", request: "Connect GitHub and ship" } });
@@ -73,7 +72,7 @@ describe("createCoordinator: wave-2 seam fields", () => {
     try {
       const host: CoordinatorHost = { ...fakeHost(), outward: vi.fn(() => []) };
       const coordinator = createCoordinator({ dataDir: dir, host, log: () => {} });
-      coordinator.beginTurn({ id: "gen-1", address: { botId: "chief", threadId: "chief-chat" }, brief: "Fill the sheet", level: "auto",
+      coordinator.beginTurn({ id: "gen-1", address: { botId: "planner", threadId: "planner-chat" }, brief: "Fill the sheet", level: "auto",
         origin: { kind: "user", request: "Fill the sheet" } });
       coordinator.endTurn("gen-1", { ok: true, text: "half", cap: { note: "The step cap was reached.", handoffPath: "/handoffs/1.md" } });
       const rows = readHandoffs(dir);

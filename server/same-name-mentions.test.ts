@@ -4,26 +4,26 @@ import { roomPostRefusal, sameNameRefusal, sameNameRefusalForBots, sharedNamesNo
 import { mentionedBots, roomResponders } from "./store.ts";
 
 const analyst = { id: "quill-analyst", name: "Quill", title: "Analyst" };
-const chief = { id: "quill-chief", name: "Quill", title: "", chiefOfStaff: true };
+const lead = { id: "quill-lead", name: "Quill", title: "Team lead" };
 const scout = { id: "scout", name: "Scout", title: "Support agent" };
-const room = [analyst, chief, scout];
+const room = [analyst, lead, scout];
 
 describe("a person's room line that tags a name two bots share", () => {
   it("is refused in plain words that name each bot by its role", () => {
     expect(sameNameRefusal("@Quill can you check this?", room, undefined, undefined)).toBe(
-      'Two bots here are named "Quill": Quill, Analyst and Quill, Chief of Staff. Pick the one you mean from the @ list.',
+      'Two bots here are named "Quill": Quill, Analyst and Quill, Team lead. Pick the one you mean from the @ list.',
     );
   });
 
   it("names three or more, and a bot with no role by its name alone", () => {
     const plain = { id: "quill-plain", name: "QUILL", title: "  " };
     expect(sameNameRefusal("hey @quill", [...room, plain], [], "en")).toBe(
-      '3 bots here are named "Quill": Quill, Analyst; Quill, Chief of Staff; QUILL. Pick the one you mean from the @ list.',
+      '3 bots here are named "Quill": Quill, Analyst; Quill, Team lead; QUILL. Pick the one you mean from the @ list.',
     );
   });
 
   it("goes when the bot was picked from the @ list, or the name is only one bot's", () => {
-    expect(sameNameRefusal("@Quill can you check this?", room, [chief.id], undefined)).toBeNull();
+    expect(sameNameRefusal("@Quill can you check this?", room, [lead.id], undefined)).toBeNull();
     expect(sameNameRefusal("@Scout can you check this?", room, undefined, undefined)).toBeNull();
     expect(sameNameRefusal("@everyone standup", room, undefined, undefined)).toBeNull();
     expect(sameNameRefusal("no tags at all", room, undefined, undefined)).toBeNull();
@@ -32,25 +32,25 @@ describe("a person's room line that tags a name two bots share", () => {
 
 describe("room routing with picks", () => {
   it("sends a picked line to the picked bot alone, not the older one", () => {
-    expect(roomResponders("@Quill take this", room, { kind: "member", botId: scout.id }, [chief.id])).toEqual([chief]);
+    expect(roomResponders("@Quill take this", room, { kind: "member", botId: scout.id }, [lead.id])).toEqual([lead]);
     expect(mentionedBots("@Quill take this", room, [analyst.id])).toEqual([analyst]);
   });
 
   it("wakes none of the bots of a shared name a bot tagged with no pick, and still the others it named", () => {
     expect(roomResponders("@Quill take this", room, { kind: "mentions" })).toEqual([]);
     expect(roomResponders("@Quill and @Scout take this", room, { kind: "mentions" })).toEqual([scout]);
-    expect(mentionedBots("@Quill take this", room)).toEqual([analyst, chief]);
+    expect(mentionedBots("@Quill take this", room)).toEqual([analyst, lead]);
   });
 
   it("keeps @everyone and a unique name as they were", () => {
-    expect(roomResponders("@everyone standup", room, { kind: "mentions" }, [chief.id])).toEqual(room);
+    expect(roomResponders("@everyone standup", room, { kind: "mentions" }, [lead.id])).toEqual(room);
     expect(roomResponders("@Scout look", room, { kind: "member", botId: analyst.id })).toEqual([scout]);
-    expect(roomResponders("hello", room, { kind: "member", botId: analyst.id }, [chief.id])).toEqual([analyst]);
+    expect(roomResponders("hello", room, { kind: "member", botId: analyst.id }, [lead.id])).toEqual([analyst]);
   });
 });
 
 describe("a bot's or another app's room line that tags a name two bots share", () => {
-  const ids = `Quill, Analyst (id ${analyst.id}); Quill, Chief of Staff (id ${chief.id})`;
+  const ids = `Quill, Analyst (id ${analyst.id}); Quill, Team lead (id ${lead.id})`;
 
   it("is refused with each bot's role and id, and how to send it again", () => {
     expect(sameNameRefusalForBots("@Quill check this", room, undefined, "Launch", "posted")).toBe(
@@ -66,8 +66,8 @@ describe("a bot's or another app's room line that tags a name two bots share", (
     const launch = { name: "Launch", memberIds: room.map((bot) => bot.id) };
     const lookup = (id: string) => room.find((bot) => bot.id === id);
     expect(roomPostRefusal(undefined, "@Quill check this", launch, lookup)).toEqual({ status: 409, error: expect.stringContaining(ids) });
-    expect(roomPostRefusal([chief.id], "@Quill check this", launch, lookup)).toBeNull();
-    expect(roomPostRefusal("quill-chief", "@Quill check this", launch, lookup)).toEqual({ status: 400, error: "mention_ids must be a list of up to 20 bot ids" });
+    expect(roomPostRefusal([lead.id], "@Quill check this", launch, lookup)).toBeNull();
+    expect(roomPostRefusal("quill-lead", "@Quill check this", launch, lookup)).toEqual({ status: 400, error: "mention_ids must be a list of up to 20 bot ids" });
     expect(roomPostRefusal(undefined, "@Scout check this", launch, lookup)).toBeNull();
   });
 

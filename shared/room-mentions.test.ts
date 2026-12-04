@@ -3,29 +3,29 @@ import { describe, expect, it } from "vitest";
 import { MENTION_PICKS_MAX, parseMentionPicks, resolveMentions } from "./room-mentions.ts";
 
 const analyst = { id: "quill-analyst", name: "Quill", title: "Analyst" };
-const chief = { id: "quill-chief", name: "quill", chiefOfStaff: true };
+const editor = { id: "quill-editor", name: "quill" };
 const scout = { id: "scout", name: "Scout" };
-const room = [analyst, chief, scout];
+const room = [analyst, editor, scout];
 const ids = (bots: Array<{ id: string }>) => bots.map((bot) => bot.id);
 
 describe("resolveMentions", () => {
   it("reaches the picked bot among two that share a name, and only it", () => {
-    expect(resolveMentions("@Quill can you check this?", room, [chief.id])).toEqual({ bots: [chief], ambiguous: [] });
+    expect(resolveMentions("@Quill can you check this?", room, [editor.id])).toEqual({ bots: [editor], ambiguous: [] });
     expect(resolveMentions("@Quill can you check this?", room, [analyst.id])).toEqual({ bots: [analyst], ambiguous: [] });
   });
 
   it("reaches both when both were picked, in the order the line names them", () => {
-    expect(ids(resolveMentions("@Scout and @Quill", room, [chief.id, analyst.id]).bots)).toEqual([scout.id, analyst.id, chief.id]);
+    expect(ids(resolveMentions("@Scout and @Quill", room, [editor.id, analyst.id]).bots)).toEqual([scout.id, analyst.id, editor.id]);
   });
 
   it("reports a typed name two bots share with both bots, instead of the first one", () => {
     const typed = resolveMentions("@quill can you check this?", room);
-    expect(typed.ambiguous).toEqual([[analyst, chief]]);
-    expect(typed.bots).toEqual([analyst, chief]);
+    expect(typed.ambiguous).toEqual([[analyst, editor]]);
+    expect(typed.bots).toEqual([analyst, editor]);
   });
 
   it("reports a shared name once however often the line tags it", () => {
-    expect(resolveMentions("@Quill, @QUILL and (@quill)", room).ambiguous).toEqual([[analyst, chief]]);
+    expect(resolveMentions("@Quill, @QUILL and (@quill)", room).ambiguous).toEqual([[analyst, editor]]);
   });
 
   it("still resolves a name only one bot has, with or without a pick", () => {
@@ -36,7 +36,7 @@ describe("resolveMentions", () => {
   it("never adds a picked bot the line does not tag, nor one archived", () => {
     expect(resolveMentions("@Scout look", room, [analyst.id])).toEqual({ bots: [scout], ambiguous: [] });
     expect(resolveMentions("no tags here", room, [analyst.id])).toEqual({ bots: [], ambiguous: [] });
-    expect(resolveMentions("@Quill look", [analyst, { ...chief, hidden: true }])).toEqual({ bots: [analyst], ambiguous: [] });
+    expect(resolveMentions("@Quill look", [analyst, { ...editor, hidden: true }])).toEqual({ bots: [analyst], ambiguous: [] });
   });
 
   it("lets a longer name win over a shared shorter one", () => {

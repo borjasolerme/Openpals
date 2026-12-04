@@ -16,7 +16,7 @@ ChatGPT as rows (Signed in, or Sign in ›) with Other ways to connect; Bots &
 apps offers Create a bot (the new-bot flow), Move from Grok Bot, a personal
 Composio key saved as the `composio-personal` MCP server, or a Composio project
 key, all optional. Open Openpals opens the chat with the bot brought in (the one
-created first, else the first bot moved from Grok Bot), or the Chief's chat. A
+created first, else the first bot moved from Grok Bot), or the first bot's chat. A
 new install has no bots until the person creates one; with none, the main area
 offers Create your first bot. A hosted place's admin sees only its welcome. The
 app tour starts only from Settings → Replay app tour.
@@ -157,7 +157,7 @@ pnpm exec vitest run src/lib/onboarding.test.ts src/lib/welcome-draft.test.ts sr
 
 `verify-onboarding-ui.ts` passed end to end on a fresh `ui launch` fixture (Oct
 27 2026). That fixture's fake engine always reports a signed-in account, so the
-no-AI first screen, the Chief screen with bots to choose and narrow windows were
-checked in `onboarding-preview.html` (`?ai=0`, `?screen=chief&bots=3`,
+no-AI first screen, the Bots & apps screen with bots to choose and narrow windows were
+checked in `onboarding-preview.html` (`?ai=0`, `?screen=bring&bots=3`,
 `?w=840&h=620`) in Midnight and Daylight. Before and after screenshots are in
 `evidence/onboarding/`.

@@ -107,7 +107,7 @@ const refusalOf = (answer: Answer): string => {
 it("keeps a turn on the whole catalog until the switch is on, then mounts the bridge and says so, in a chat and in a room", async () => {
   await withFixture(async ({ api, control, launched }) => {
     const { bot } = await control(["new-bot", "--name", "Bridge fixture"]);
-    const { bot: teammate } = await control(["new-bot", "--name", "Bridge teammate"]);
+    await control(["new-bot", "--name", "Bridge teammate"]);
 
     // Off by default: the whole catalog, no bridge tools, nothing in the prompt.
     await control(["send", "--bot", bot.id, "--text", "Stay active."]);
@@ -143,8 +143,8 @@ it("keeps a turn on the whole catalog until the switch is on, then mounts the br
     for (const prompt of [before.systemPrompt, after.systemPrompt]) expect(prompt).toContain("set it up with trigger action=create in this turn");
     // said once
     expect(after.systemPrompt.split(AGENTS_TOOL_BRIDGE_PROMPT)).toHaveLength(2);
-    // a fixture bot is not a Chief of Staff, so create_bot is not one of its tools
-    expect(bridged.env.OMB_CHIEF_OF_STAFF).toBe("0");
+    // escalations are off in the fixture, so raise_escalation is not one of its tools
+    expect(bridged.env.OMB_ESCALATIONS).toBe("0");
 
     // While that turn is open its capability is good: the proxy the engine
     // was handed answers through the fixture's own harness.
@@ -170,19 +170,18 @@ it("keeps a turn on the whole catalog until the switch is on, then mounts the br
 
       // a name outside this turn's profile; arguments the tool's schema refuses;
       // an outward action, which keeps its own name
-      expect(refusalOf(await use(ask, "create_bot", { name: "Scout", role: "Ops", instructions: "Work." }))).toBe("Unknown tool: create_bot");
-      expect((await call(ask, "create_bot", { name: "Scout", role: "Ops", instructions: "Work." })).error).toEqual({ code: -32602, message: "Unknown tool: create_bot" });
+      expect(refusalOf(await use(ask, "raise_escalation", { reason: "Waiting on a key." }))).toBe("Unknown tool: raise_escalation");
+      expect((await call(ask, "raise_escalation", { reason: "Waiting on a key." })).error).toEqual({ code: -32602, message: "Unknown tool: raise_escalation" });
       // arguments the tool will not take are refused by the tool, in the words a direct call gets
       const misfit = await use(ask, "session_read", { thread_id: 7 });
       expect(refusalOf(misfit)).toBe(textOf(await call(ask, "session_read", { thread_id: 7 })));
       expect(refusalOf(await use(ask, "post_to_room", { group_id: "room-1", message: "Shipped." }))).toContain("post_to_room is in your tool list: call it directly");
 
-      // A parameter only a Chief may pass. The bridged list leaves it out of
-      // this bot's schema and use_tool checks no schema, so it is the harness
-      // that refuses it, as it refuses the same call made directly.
-      const other = { title: "Lead", reason: "asked", for_bot_id: teammate.id };
+      // use_tool checks no schema, so it is the harness that refuses another
+      // bot's id it cannot change, as it refuses the same call made directly.
+      const other = { title: "Lead", reason: "asked", for_bot_id: "no-such-bot" };
       const refused = await use(ask, "propose_profile", other);
-      expect(refusalOf(refused)).toContain("only the Chief of Staff can change another bot's profile");
+      expect(refusalOf(refused)).toContain("That bot no longer exists");
       expect(refused.result).toEqual((await call(ask, "propose_profile", other)).result);
     });
     // A tool selection saved after this turn decided to bridge is the one in
@@ -218,7 +217,7 @@ it("keeps a turn on the whole catalog until the switch is on, then mounts the br
   });
 }, hostTimeout(90_000));
 
-it("leaves every gate and limit where it was: a tool selection, a Chief-only tool and the per-turn thread limit hold for a bridged call as for a direct one", async () => {
+it("leaves every gate and limit where it was: a tool selection, a refused bot creation and the per-turn thread limit hold for a bridged call as for a direct one", async () => {
   await withFixture(async ({ api, control, launched }) => {
     expect((await api("PATCH", "/api/config", { features: { agentsToolBridge: true } })).status).toBe(200);
 
@@ -255,14 +254,13 @@ it("leaves every gate and limit where it was: a tool selection, a Chief-only too
     expect(bridged.env.OMB_AGENTS_TOOL_BRIDGE).toBe("1");
     expect(bridged.env.OMB_BOT_ID).toBe(bot.id);
 
-    // The harness refuses a Chief-only tool to this bot whatever its proxy
-    // lists. Started as if it were a Chief's, the proxy lets the call
-    // through, and the harness's own refusal comes back the same both ways.
-    await withServer({ ...bridged, env: { ...bridged.env, OMB_CHIEF_OF_STAFF: "1" } }, async (ask) => {
-      const scout = { name: "Scout", role: "Ops", instructions: "Work." };
-      const direct = await call(ask, "create_bot", scout);
-      const throughBridge = await use(ask, "create_bot", scout);
-      expect(refusalOf(throughBridge)).toContain("only the Chief of Staff can create operator bots");
+    // The harness refuses a bot whose name is taken, and its refusal comes
+    // back the same through the bridge as called directly.
+    await withServer(bridged, async (ask) => {
+      const twin = { name: bot.name, role: "Ops", instructions: "Work." };
+      const direct = await call(ask, "create_bot", twin);
+      const throughBridge = await use(ask, "create_bot", twin);
+      expect(refusalOf(throughBridge)).toContain(`@${bot.name} already exists`);
       expect(throughBridge.result).toEqual(direct.result);
     });
 

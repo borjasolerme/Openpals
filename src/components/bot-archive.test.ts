@@ -10,8 +10,7 @@ vi.mock("@/state/store", async (importOriginal) => ({
 }));
 
 const { initialState } = await import("@/state/store");
-const { archivableChief, archiveBotWithNotice } = await import("./bot-archive");
-const { botConfirmCopy } = await import("./ArchivedBotsPanel");
+const { archiveBotWithNotice } = await import("./bot-archive");
 
 const make = (id: string, extra: Partial<Bot> = {}): Bot => ({
   id, threadId: `${id}-thread`, name: id[0]!.toUpperCase() + id.slice(1), title: "", description: "", notifications: true,
@@ -49,18 +48,6 @@ describe("archiving a bot", () => {
     expect(fixture.dispatch.mock.calls.map(([action]) => action.type)).toEqual(["botPatched"]);
     await archiveBotWithNotice(nova, { bots: [scout, nova], selectedId: "scout", dispatch: fixture.dispatch, notify });
     expect(notify).toHaveBeenLastCalledWith({ error: true, text: "Server is offline" });
-  });
-
-  it("archives a Chief of Staff, which stops being the Chief, instead of losing its chats to a delete", async () => {
-    const chief = make("chief", { chiefOfStaff: true });
-    expect(archivableChief([chief, scout], "chief")).toBe(chief);
-    expect(archivableChief([chief], "chief"), "the last active bot stays").toBeUndefined();
-    expect(archivableChief([chief, scout], "scout"), "only a Chief is offered this").toBeUndefined();
-    expect(botConfirmCopy("delete", "Chief", true).body).toContain("Archive it instead to keep every conversation");
-    expect(botConfirmCopy("delete", "Scout").body).not.toContain("Archive it instead");
-    fixture.api.mockResolvedValue({ bot: { ...chief, hidden: true, chiefOfStaff: false } });
-    await archiveBotWithNotice(chief, { bots: [chief, scout], selectedId: "scout", dispatch: fixture.dispatch, notify: vi.fn() });
-    expect(fixture.api).toHaveBeenCalledWith("/api/bots/chief", { method: "PATCH", body: JSON.stringify({ hidden: true, chiefOfStaff: false }) });
   });
 
 });

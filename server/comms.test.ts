@@ -300,18 +300,18 @@ describe("routine comms e2e on the job runtime (fake ACP fleet)", () => {
             },
             config: { cli: FAKE_CLI, fullAuto: true },
           },
-          // A Chief that hands work on only on the first assignment prompt,
+          // A lead that hands work on only on the first assignment prompt,
           // then answers ordinary follow-ups while the worker remains gated.
-          chiefAsync: {
+          leadAsync: {
             driver: "grokAgent",
             environment: {
               FAKE_ACP_MODE: "chief-delegate",
-              FAKE_ACP_TASKID_FILE: join(home, "chief-task-id"),
-              FAKE_ACP_LOG_FILE: join(home, "chief-fake.log"),
+              FAKE_ACP_TASKID_FILE: join(home, "lead-task-id"),
+              FAKE_ACP_LOG_FILE: join(home, "lead-fake.log"),
             },
             config: { cli: FAKE_CLI, fullAuto: true },
           },
-          chiefCreator: {
+          creator: {
             driver: "grokAgent",
             environment: { FAKE_ACP_MODE: "create-peer" },
             config: { cli: FAKE_CLI, fullAuto: true },
@@ -497,16 +497,15 @@ describe("routine comms e2e on the job runtime (fake ACP fleet)", () => {
   );
 
   it(
-    "lets a Chief create a safe operator and delegate work to it",
+    "lets a bot create a safe operator and delegate work to it",
     async () => {
-      const chief = await named("Atlas", {
-        chiefOfStaff: true,
+      const lead = await named("Atlas", {
         approvalMode: "ask",
-        modelSelection: { instanceId: "chiefCreator", model: "fake-model" },
+        modelSelection: { instanceId: "creator", model: "fake-model" },
       });
-      const defaultSelection = chief.modelSelection;
+      const defaultSelection = lead.modelSelection;
 
-      const send = await startRoutine(chief.id, "Create the specialist team and start the design review.");
+      const send = await startRoutine(lead.id, "Create the specialist team and start the design review.");
       expect(send.status).toBe(201);
       const threadId = send.body.run.threadId;
       // Team setup applies at once at every level, Ask included: its one record is a notice with Undo, and nothing waits on a person.
@@ -529,7 +528,7 @@ describe("routine comms e2e on the job runtime (fake ACP fleet)", () => {
           work.push(...((await api("GET", `/api/threads/${task.threadId}/messages?limit=50`)).body.messages ?? []));
         }
         return work.some((message: any) => message.text?.includes("Review the new onboarding flow."));
-      }, 30_000, "Chief never created and delegated to Pixel");
+      }, 30_000, "Atlas never created and delegated to Pixel");
 
       expect(operator).toMatchObject({
         title: "Product designer",
@@ -539,9 +538,8 @@ describe("routine comms e2e on the job runtime (fake ACP fleet)", () => {
         approvalMode: "full",
         modelSelection: defaultSelection,
       });
-      expect(operator.chiefOfStaff).toBeFalsy();
-      // A bot a Chief creates starts with the Chief's own connected apps, never more.
-      const atlas = (await api("GET", "/api/bots")).body.bots.find((bot: any) => bot.id === chief.id);
+      // A bot another bot creates starts with its creator's own connected apps, never more.
+      const atlas = (await api("GET", "/api/bots")).body.bots.find((bot: any) => bot.id === lead.id);
       expect(operator.composio).toEqual(atlas.composio);
       expect(operator.mcpServers).toEqual(atlas.mcpServers);
       expect(notice.teamSetupRequest.undo.created).toEqual([operator.id]);
@@ -661,58 +659,58 @@ describe("routine comms e2e on the job runtime (fake ACP fleet)", () => {
   );
 
   it(
-    "keeps a Chief available while its delegated teammate is still working",
+    "keeps a bot available while its delegated teammate is still working",
     async () => {
       await hideAll();
       rmSync(gateFile, { force: true });
 
       const helper = await named("LongWorker", { modelSelection: { instanceId: "helperGate", model: "fake-model" } });
-      const chief = await named("Atlas", { chiefOfStaff: true, modelSelection: { instanceId: "chiefAsync", model: "fake-model" } });
+      const lead = await named("Atlas", { modelSelection: { instanceId: "leadAsync", model: "fake-model" } });
 
       try {
-        expect((await startRoutine(chief.id, "ASSIGN_TO_PEER: have @LongWorker handle the long task.")).status).toBe(201);
+        expect((await startRoutine(lead.id, "ASSIGN_TO_PEER: have @LongWorker handle the long task.")).status).toBe(201);
 
-        let chiefBot: any;
+        let leadBot: any;
         let helperBot: any;
         await waitUntil(async () => {
-          chiefBot = await bot(chief.id);
+          leadBot = await bot(lead.id);
           helperBot = await bot(helper.id);
-          const acknowledged = chiefBot.messages.some(
+          const acknowledged = leadBot.messages.some(
             (message: any) => message.kind === "text" && message.text?.startsWith("assigned:") && message.text.includes('"requestId"'),
           );
-          return Boolean(acknowledged && !chiefBot.busy && helperBot.busy);
-        }, 30_000, "Chief did not become available while its teammate worked");
+          return Boolean(acknowledged && !leadBot.busy && helperBot.busy);
+        }, 30_000, "Atlas did not become available while its teammate worked");
 
         expect(helperBot.busy).toBe(true);
-        expect((await api("POST", `/api/bots/${chief.id}/messages`, {
+        expect((await api("POST", `/api/bots/${lead.id}/messages`, {
           text: "CHIEF_FOLLOW_UP: are you still available while that runs?",
         })).status).toBe(202);
         await waitUntil(async () => {
-          chiefBot = await bot(chief.id);
+          leadBot = await bot(lead.id);
           helperBot = await bot(helper.id);
-          const answeredFollowUp = chiefBot.messages.some(
+          const answeredFollowUp = leadBot.messages.some(
             (message: any) => message.kind === "text" && message.text?.includes("hello from fake acp"),
           );
-          return Boolean(answeredFollowUp && !chiefBot.busy && helperBot.busy);
-        }, 20_000, "Chief stayed tied to the delegated worker");
+          return Boolean(answeredFollowUp && !leadBot.busy && helperBot.busy);
+        }, 20_000, "Atlas stayed tied to the delegated worker");
 
         writeFileSync(gateFile, "go");
         await waitUntil(async () => {
-          chiefBot = await bot(chief.id);
-          const replied = chip(chiefBot.messages, "LongWorker replied");
+          leadBot = await bot(lead.id);
+          const replied = chip(leadBot.messages, "LongWorker replied");
           return Boolean(replied && replied.from?.botId === helper.id && replied.tool.ok === true);
-        }, 20_000, "worker result did not return to the Chief conversation");
-        const [work] = assignments(helper.id, chief.id);
+        }, 20_000, "worker result did not return to the delegating conversation");
+        const [work] = assignments(helper.id, lead.id);
         expect(work).toMatchObject({ status: "completed", text: "long delegated task" });
         const inbound = (await threadMessages(work.threadId)).find((m: any) => m.roomRequest?.id === work.id && m.roomRequest.phase === "request");
         expect(inbound.text).toContain("long delegated task");
         expect(work.result.startsWith("echo: ")).toBe(true);
 
         await waitUntil(async () => {
-          chiefBot = await bot(chief.id);
-          return chiefBot.messages.some((message: any) => message.kind === "text" && message.text === WOKE_WITH_RESULT);
-        }, 20_000, "Chief did not wake with the delegated result");
-        expect(chiefBot.busy).toBeFalsy();
+          leadBot = await bot(lead.id);
+          return leadBot.messages.some((message: any) => message.kind === "text" && message.text === WOKE_WITH_RESULT);
+        }, 20_000, "Atlas did not wake with the delegated result");
+        expect(leadBot.busy).toBeFalsy();
       } finally {
         writeFileSync(gateFile, "go");
         await waitUntil(async () => {
@@ -726,24 +724,24 @@ describe("routine comms e2e on the job runtime (fake ACP fleet)", () => {
   );
 
   it(
-    "tells a Chief, and shows it, when its delegated teammate is waiting on an approval",
+    "tells a bot, and shows it, when its delegated teammate is waiting on an approval",
     async () => {
       await hideAll();
       const helper = await named("Gatekeeper", { approvalMode: "ask", modelSelection: { instanceId: "helperPermission", model: "fake-model" } });
-      // A Chief on Ask passes no level down, so the teammate's own Ask holds.
-      const chief = await named("Warden", { chiefOfStaff: true, approvalMode: "ask", modelSelection: { instanceId: "chiefAsync", model: "fake-model" } });
-      const chiefThreads = async () => {
-        const tasks = (await bot(chief.id)).tasks as any[];
+      // A bot on Ask passes no level down, so the teammate's own Ask holds.
+      const lead = await named("Warden", { approvalMode: "ask", modelSelection: { instanceId: "leadAsync", model: "fake-model" } });
+      const leadThreads = async () => {
+        const tasks = (await bot(lead.id)).tasks as any[];
         const out: Array<{ threadId: string; messages: any[] }> = [];
         for (const task of tasks) {
-          const switched = await api("POST", `/api/bots/${chief.id}/tasks/${task.threadId}`);
+          const switched = await api("POST", `/api/bots/${lead.id}/tasks/${task.threadId}`);
           out.push({ threadId: task.threadId, messages: switched.body.bot?.messages ?? [] });
         }
         return out;
       };
 
       try {
-        expect((await startRoutine(chief.id, "ASSIGN_TO_PEER: have @Gatekeeper handle the guarded task.")).status).toBe(201);
+        expect((await startRoutine(lead.id, "ASSIGN_TO_PEER: have @Gatekeeper handle the guarded task.")).status).toBe(201);
 
         let waitingThreadId = "";
         await waitUntil(async () => {
@@ -755,22 +753,22 @@ describe("routine comms e2e on the job runtime (fake ACP fleet)", () => {
         let found: any;
         let sourceThreadId = "";
         await waitUntil(async () => {
-          for (const thread of await chiefThreads()) {
+          for (const thread of await leadThreads()) {
             const candidate = thread.messages.find((message: any) =>
               message.kind === "activity" && message.threadRef?.threadId === waitingThreadId && message.tool?.name?.startsWith("Waiting on your"));
             if (candidate) { found = candidate; sourceThreadId = thread.threadId; }
           }
           return Boolean(found);
-        }, 10_000, "no waiting-on-approval chip in the Chief's conversation");
+        }, 10_000, "no waiting-on-approval chip in Warden's conversation");
         expect(found.tool.name).toBe("Waiting on your approval in @Gatekeeper");
         expect(found.threadRef.botId).toBe(helper.id);
 
-        const taskId = readFileSync(join(home, "chief-task-id"), "utf8").trim();
+        const taskId = readFileSync(join(home, "lead-task-id"), "utf8").trim();
         expect(taskId).toBeTruthy();
         const minted = await request("/api/testing/internal-capability", {
           method: "POST",
           headers: { "content-type": "application/json", "x-openmausbot-test-capability": TEST_CAPABILITY_KEY },
-          body: JSON.stringify({ botId: chief.id, threadId: sourceThreadId, kind: "agents" }),
+          body: JSON.stringify({ botId: lead.id, threadId: sourceThreadId, kind: "agents" }),
         });
         expect(minted.status).toBe(201);
         const { token } = await minted.json() as { token: string };
@@ -790,7 +788,7 @@ describe("routine comms e2e on the job runtime (fake ACP fleet)", () => {
         });
         expect(answered.status, JSON.stringify(answered.body)).toBeLessThan(300);
         await waitUntil(async () => {
-          const thread = (await chiefThreads()).find((candidate) => candidate.threadId === sourceThreadId);
+          const thread = (await leadThreads()).find((candidate) => candidate.threadId === sourceThreadId);
           return Boolean(thread?.messages.some((message: any) =>
             message.id === found.id && message.tool?.name === "@Gatekeeper got your approval"));
         }, 20_000, "the chip did not settle once the approval was answered");

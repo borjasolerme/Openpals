@@ -202,7 +202,6 @@ export function createBotPatchRoutes(deps: BotPatchRouteDeps): RouteHandler {
         else if (chosen && !chosen.routineRunId && chosen.archivedAt === undefined) patch.mainThreadChoice = chosen.threadId;
         else return json(res, 400, { error: "mainThreadChoice must be one of this bot's conversations" });
       }
-      if (body.chiefOfStaff === false) patch.chiefOfStaff = false;
       if (body.fallback !== undefined) {
         if (!Array.isArray(body.fallback) || body.fallback.length > 5) {
           return json(res, 400, { error: "fallback must be a list of up to five { instanceId, model } entries" });
@@ -374,9 +373,6 @@ export function createBotPatchRoutes(deps: BotPatchRouteDeps): RouteHandler {
           });
         }
       }
-      if (body.chiefOfStaff !== undefined && typeof body.chiefOfStaff !== "boolean") {
-        return json(res, 400, { error: "chiefOfStaff must be true or false" });
-      }
       if (body.cloudBackend !== undefined) {
         const backendError = cloudBackendChangeError(Boolean(existingBot?.busy), activeVpsThreads.has(m[1]));
         if (backendError) return json(res, 409, { error: backendError });
@@ -428,9 +424,6 @@ export function createBotPatchRoutes(deps: BotPatchRouteDeps): RouteHandler {
         const checked = validateBotCwd(body.cwd);
         if (!checked.ok) return json(res, 400, { error: checked.error });
         patch.cwd = checked.cwd ?? undefined;
-      }
-      if (body.hidden === true && existingBot?.chiefOfStaff && body.chiefOfStaff !== false) {
-        return json(res, 400, { error: "choose another Chief of Staff before hiding this bot" });
       }
       // Type-checked, not copied: a string alwaysAllow would answer .includes() with substring matches.
       if (body.autoApprove !== undefined) {
@@ -689,11 +682,6 @@ export function createBotPatchRoutes(deps: BotPatchRouteDeps): RouteHandler {
           void forgetTemporaryBrowser(bot.id).catch((error) => console.warn("temporary browser cleanup failed", error));
         }
       }
-      const chiefChanges =
-        body.chiefOfStaff === true
-          ? store.setChiefOfStaff(bot.id)
-          : [];
-      if (chiefChanges === null) return json(res, 404, { error: "no such bot" });
       if (beforeProfile) {
         const now = store.bot(bot.id)!;
         recordProfileChange(bot.id, "user", "api", beforeProfile, profileSnapshot(now));

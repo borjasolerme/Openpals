@@ -1,4 +1,4 @@
-import { hintSeen, MET_CHIEF_HINT, welcomeDue, type WelcomeViewer } from "@/lib/onboarding";
+import { hintSeen, QUIET_FIRST_CHAT_HINT, welcomeDue, type WelcomeViewer } from "@/lib/onboarding";
 import type { AppState } from "@/state/store";
 
 export function cornerPopupWaits(state: AppState,
@@ -19,8 +19,8 @@ export function firstReplyPending(state: Pick<AppState, "bots" | "groups" | "hyd
   return !state.bots.some((bot) => bot.tasks?.some((task) => answered(task.usage))) && !state.groups.some((group) => answered(group.usage));
 }
 
-/** After a first run that met the Chief, its first conversation stays the person's: every corner notice waits until
- * they have written and had a reply. */
+/** After a first run, its first conversation stays the person's: every corner notice waits until they have written and
+ * had a reply. */
 export function firstChatQuiet(state: Pick<AppState, "bots" | "groups" | "hydrated" | "config">): boolean {
-  return hintSeen(state.config?.onboarding, MET_CHIEF_HINT) && firstReplyPending(state) !== false;
+  return hintSeen(state.config?.onboarding, QUIET_FIRST_CHAT_HINT) && firstReplyPending(state) !== false;
 }

@@ -4,6 +4,7 @@ import { join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
 import { launchVerificationServer, runControlOmb, verificationServerEnvironment } from "../scripts/control-omb.ts";
+import { AUTO_RETRY_LEAD } from "./incidents.ts";
 import { waitForExit } from "./testing/cleanup.ts";
 import { readHandoffs } from "./testing/handoff-rows.ts";
 
@@ -97,11 +98,6 @@ async function withRecoveryFixture(
       const { instances } = await api("GET", "/api/instances") as { instances: any[] };
       return instances.find((instance) => instance.instanceId === "codex")?.models.options.some((option: any) => option.id === "gpt-fake-default");
     }, { timeout: 20_000 }).toBe(true);
-    // Chief first makes the starter its team's Chief, which answers a teammate's failed run with a Problems to look at turn
-    // of its own on Claude: the backup engine, whose prompts these tests count. Stepped down, only the runs under test run.
-    const { bots } = await api("GET", "/api/bots") as { bots: Array<{ id: string; chiefOfStaff?: boolean }> };
-    const starter = bots.find((bot) => bot.chiefOfStaff)!;
-    await api("PATCH", `/api/bots/${starter.id}`, { chiefOfStaff: false });
     // Armed once the server is up: the failure is the turns' to meet, not the
     // model discovery the server runs while it starts.
     writeFileSync(failureFile, JSON.stringify(options.error ?? transient));
@@ -287,11 +283,11 @@ it.each([true, false])("uses the ordered bot list only for proven pre-prompt fai
 }, 90_000);
 
 it.each([
-  { name: "disabled and the bot has no backups of its own", enabled: false, ownBackups: false },
-  { name: "prompt already accepted", method: "session/prompt" },
-  { name: "partial output", method: "session/prompt", afterOutput: true },
-  { name: "authentication failure", error: { code: -32603, message: "Authentication required: invalid API key" } },
-])("does not automatically replay when $name", async ({ name: _name, ownBackups = true, ...options }) => {
+  { name: "disabled and the bot has no backups of its own", enabled: false, ownBackups: false, retried: true },
+  { name: "prompt already accepted", method: "session/prompt", retried: true },
+  { name: "partial output", method: "session/prompt", afterOutput: true, retried: true },
+  { name: "authentication failure", error: { code: -32603, message: "Authentication required: invalid API key" }, retried: false },
+])("the engine backup does not replay the turn when $name; Openpals retries the thread once unless only the person can fix it", async ({ name: _name, ownBackups = true, retried, ...options }) => {
   await withRecoveryFixture(options, async ({ api, control, calls, backupPrompts }) => {
     const { bot } = await control("new-bot", "--name", "No replay");
     const threadId = bot.activeTaskId;
@@ -301,11 +297,13 @@ it.each([
     expect((await control("wait", "--bot", bot.id, "--task", threadId, "--timeout", "30")).status)
       .toBe(options.afterOutput ? "settled" : "failed");
     expect(backupPrompts()).toHaveLength(0);
-    expect(calls().filter((call) => call.method.endsWith(".error"))).toHaveLength(1);
+    await expect.poll(() => calls().filter((call) => call.method.endsWith(".error")).length, { timeout: 15_000 }).toBe(retried ? 2 : 1);
+    await control("wait", "--bot", bot.id, "--task", threadId, "--timeout", "30");
     const state = (await api("GET", "/api/bots")).bots.find((entry: any) => entry.id === bot.id);
     expect(state.tasks.find((task: any) => task.threadId === threadId)).toMatchObject({ modelSelection: primary, busy: false });
     const { messages } = await control("messages", "--bot", bot.id, "--task", threadId, "--limit", "20");
     expect(messages.filter((message: any) => message.role === "user" && message.text === "DO_NOT_REPLAY_THIS_9S")).toHaveLength(1);
+    expect(messages.filter((message: any) => message.role === "user" && message.text?.startsWith(AUTO_RETRY_LEAD))).toHaveLength(retried ? 1 : 0);
     expect(messages.some((message: any) => message.tool?.ok === false)).toBe(true);
     expect(messages.some((message: any) => message.tool?.name?.startsWith("recovery:"))).toBe(false);
   });

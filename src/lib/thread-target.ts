@@ -24,11 +24,3 @@ export function resolvedThreadTarget(
   const ownedByIt = bots.length === 1 && bots[0]!.id === target.botId && groups.length === 0;
   return unowned || ownedByIt ? { botId: target.botId, threadId: target.threadId } : undefined;
 }
-
-export function existingThreadTarget(
-  target: { botId: string; threadId: string } | null,
-  state: { bots: ThreadOwner[]; groups: ThreadOwner[] },
-): { botId: string; threadId: string } | undefined {
-  const resolved = resolvedThreadTarget(target ?? undefined, state);
-  return resolved && state.bots.some((bot) => ownsThread(bot, resolved.threadId)) ? resolved : undefined;
-}

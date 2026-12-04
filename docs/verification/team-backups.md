@@ -6,12 +6,13 @@ This is the legacy partial team-copy format. The sidebar no longer offers it;
 use **Settings → Backups** for a [full workspace backup](workspace-backups.md).
 Existing `.mausbackup.json` files remain importable through
 Teams → Import → choose the file → review → **Import backup**.
-Import always adds independent copies; existing bots, the Chief, rooms and
+Import always adds independent copies; existing bots, rooms and
 chats are never archived, overwritten or merged. Repeated imports number
-copies. The backup's Chief becomes the Chief only while the workspace has none.
+copies. An older backup that marks a Chief of Staff imports that bot as an
+ordinary bot.
 
 The private portable backup includes active and archived bot profiles,
-instructions (SOUL.md), room membership, the Chief, playbooks, paused
+instructions (SOUL.md), room membership, playbooks, paused
 routine definitions, each bot's memory (`MEMORY.md`, `memory/<topic>.md` and
 the `memory/log/` daily logs, with secrets removed on the way out), and
 conversation text from every task and branch. Action cards become inert
@@ -51,7 +52,7 @@ The output records doctor, new-bot, send, wait and messages; the export/import
 counts; exact original-record and transcript comparisons; rejection of old
 replace mode and malformed files; and settled turns on imported bots. It also
 imports legacy v1/v2 templates, a project and repeated Markdown packages,
-checking that no imported bot becomes Chief and that existing bots, the Chief,
+checking that existing bots,
 rooms and the original conversation remain unchanged after each import.
 Keep that JSON output and the printed persistent server log as evidence.
 
@@ -62,7 +63,7 @@ is applied: a file that says a bot may use the helper imports like one that
 says nothing, so a file cannot put a bot on the helper.
 
 `server/team-backup.test.ts` additionally covers all-task/branch restoration,
-a backup's Chief taking over only when there is none, room-goal routines, repeat imports, restart persistence,
+a backup that marks a Chief of Staff importing as ordinary bots, room-goal routines, repeat imports, restart persistence,
 malformed reference graphs, permission injection and rollback on failure.
 The scripted fixture does not by itself prove the native file picker or
 download UI; verify those separately in a renderer connected to a fixture.

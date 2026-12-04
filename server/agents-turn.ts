@@ -3,12 +3,11 @@
 // price: what the server lists comes from the conversation alone, and a turn that may not use a listed tool is told why
 // when it calls it.
 import { AGENTS_PROXY_ENV } from "./agents-bridge-switch.ts";
-import { roleToolEnv } from "./chief-level.ts";
 
 /** The facts of a conversation that decide its agents tools. A settings change may change them; a turn never does. */
 export interface AgentsConversation {
   threadId: string;
-  bot: NonNullable<Parameters<typeof roleToolEnv>[0]> & { id: string; computer?: string; memoryEnabled?: boolean; xResearch?: boolean };
+  bot: { id: string; computer?: string; memoryEnabled?: boolean; xResearch?: boolean };
   /** A room's thread: rooms refuse widgets, pages and a computer pick. */
   room: boolean;
   /** Only bots or automation drive it (`botDrivenConversation`): no turn in it is a person's own message to pick a computer for. */
@@ -44,7 +43,6 @@ export function agentsServerEnv(conversation: AgentsConversation, turn: AgentsTu
     OMB_VOICE_NOTES: flag(host.voiceNotes),
     OMB_X_RESEARCH: flag(host.x && bot.xResearch !== false),
     OMB_RESEARCH: flag(host.x && bot.xResearch !== false),
-    ...roleToolEnv(bot),
     OMB_ESCALATIONS: flag(host.escalations),
     OMB_COMPUTER_SELECTION: flag(!conversation.room && bot.computer !== "off" && !conversation.botDriven),
   };

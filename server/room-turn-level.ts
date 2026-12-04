@@ -1,4 +1,4 @@
-// A Chief's delegated level rides the room handoff, never the shared room thread, so permission requests read it here.
+// A room turn's level rides its handoff, never the shared room thread, so permission requests read it here.
 import type { ApprovalMode } from "../shared/approval-mode.ts";
 
 export type RoomTurnLevels = ReturnType<typeof createRoomTurnLevels>;

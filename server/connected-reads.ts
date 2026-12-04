@@ -38,13 +38,6 @@ export interface EmailHeader {
   preview: string;
 }
 
-export interface ThreadMessage {
-  id: string;
-  at: number;
-  /** The sender's lower-case address, or "" when the answer named none. */
-  from: string;
-}
-
 const SIGNED_OUT = /\b(?:unauthori[sz]ed|unauthenticated|invalid[_ ]grant|expired|re-?connect|not connected|no connected account|not active|initiated|initializing|permission denied|forbidden|401|403)\b/i;
 
 /** A read that failed: the app, what went wrong, and whether reconnecting the app is what fixes it. */
@@ -66,21 +59,14 @@ export const CALENDAR_LIST_TOOL = "GOOGLECALENDAR_EVENTS_LIST";
 export const CALENDARS_TOOL = "GOOGLECALENDAR_LIST_CALENDARS";
 export const GMAIL_FETCH_TOOL = "GMAIL_FETCH_EMAILS";
 export const GMAIL_PROFILE_TOOL = "GMAIL_GET_PROFILE";
-export const GMAIL_MESSAGE_TOOL = "GMAIL_FETCH_MESSAGE_BY_MESSAGE_ID";
-export const GMAIL_THREAD_TOOL = "GMAIL_FETCH_MESSAGE_BY_THREAD_ID";
 const CALENDAR_READS_AT_ONCE = 4;
 const CALENDAR_PAGES = 20;
 const CALENDAR_NAME_MAX = 80;
-const GOOGLE_NOT_FOUND = /\brequested entity was not found\b/i;
-const MESSAGE_WORD = /\b(?:message|email|thread)\b/i;
-const MISSING_WORD = /\b(?:not found|deleted|no longer exists)\b/i;
-const OTHER_SUBJECT = /\b(?:account|connect|o?auth|token|permission|scope|credential|tool|integration)/i;
 const MULTI_EXECUTE = "COMPOSIO_MULTI_EXECUTE_TOOL";
 const CALL_ID = "omb-check-call";
 const PREVIEW_MAX = 300;
 const ADDRESS = /^[\w.+][\w.+-]*@[\w-]+(?:\.[\w-]+)+$/;
 const PRIMARY_CALENDAR = { id: "primary", name: "primary", primary: true, owned: true, read: true } as const;
-const GONE = Symbol("gone");
 const SHORTENED = Symbol("shortened");
 
 const record = (value: unknown): Record<string, unknown> | undefined =>
@@ -94,13 +80,6 @@ export const isAddress = (value: string): boolean => ADDRESS.test(value);
 class ToolAnswerError extends Error {}
 /** The connected-apps service sends an answer past its size limit as a short preview with no data: the read must ask for less. */
 class ShortenedAnswerError extends Error {}
-
-/** Whether a Gmail tool's own error says the message asked for is missing, while naming no account, connection, token,
- * permission or tool. */
-export function messageGone(toolError: string): boolean {
-  if (OTHER_SUBJECT.test(toolError)) return false;
-  return GOOGLE_NOT_FOUND.test(toolError) || (MESSAGE_WORD.test(toolError) && MISSING_WORD.test(toolError));
-}
 
 async function inParallel<T, R>(items: readonly T[], limit: number, run: (item: T) => Promise<R>): Promise<R[]> {
   const results: R[] = [];
@@ -174,11 +153,6 @@ function senderOf(item: Record<string, unknown>): string {
 
 function oneLine(value: unknown, max: number): string {
   return Array.from(flat(typeof value === "string" ? value.replace(/[^\P{C}\s]/gu, "") : "")).slice(0, max).join("").trim();
-}
-
-function addressIn(sender: string): string {
-  const candidate = (/<([^<>\s]+)>/.exec(sender)?.[1] ?? sender).trim().toLowerCase();
-  return ADDRESS.test(candidate) ? candidate : "";
 }
 
 function calendarEvent(raw: unknown, calendar: { id: string; owned: boolean }): CalendarEvent | null {
@@ -277,25 +251,6 @@ export function nextPageOf(data: unknown): string | undefined {
   return typeof token === "string" ? token : undefined;
 }
 
-export function messageFromData(data: unknown): EmailHeader {
-  const top = record(data);
-  const header = emailHeader(record(top?.message) ?? record(top?.response_data) ?? top);
-  if (!header) throw new Error("the Gmail message could not be read");
-  return header;
-}
-
-export function threadFromData(data: unknown): ThreadMessage[] {
-  const list = listIn(data, ["messages"]);
-  if (!list) throw new Error("the Gmail thread had no message list");
-  const messages = list.flatMap((raw): ThreadMessage[] => {
-    const item = record(raw);
-    const id = messageId(item);
-    return item && id ? [{ id, at: sentAt(item), from: addressIn(senderOf(item)) }] : [];
-  });
-  if (list.length > 0 && messages.length === 0) throw new Error("none of the thread's messages could be read");
-  return messages;
-}
-
 export function profileFromData(data: unknown): string {
   const address = [record(data), record(record(data)?.response_data)].map((body) => body?.emailAddress).find((value) => typeof value === "string");
   const normalised = typeof address === "string" ? address.trim().toLowerCase() : "";
@@ -355,9 +310,6 @@ export interface ReadSession {
   events(fromMs: number, toMs: number): Promise<CalendarEvent[]>;
   /** Inbox mail since `sinceMs`, newest first, at most `limit`; `more` when there was more than that. */
   emails(sinceMs: number, limit: number): Promise<{ emails: EmailHeader[]; more: boolean }>;
-  /** Null only when Gmail says the message is gone. */
-  message(messageId: string): Promise<EmailHeader | null>;
-  thread(threadId: string): Promise<ThreadMessage[]>;
   /** The connected Gmail account's own address. */
   address(): Promise<string>;
 }
@@ -393,10 +345,9 @@ export function createConnectedReads(deps: ConnectedReadDeps): ConnectedReads {
       return init.transportSessionId;
     }
 
-    /** One tool's data, GONE when `gone` says the tool's own failure means the thing asked for is missing, or SHORTENED
-     *  when `shortened` is set and the answer was too large to come back whole. */
-    async function call(slug: string, args: Record<string, unknown>, options: { signal?: AbortSignal; gone?: (toolError: string) => boolean; shortened?: boolean } = {}): Promise<unknown> {
-      const { gone, shortened, signal = AbortSignal.timeout(readTimeoutMs) } = options;
+    /** One tool's data, or SHORTENED when `shortened` is set and the answer was too large to come back whole. */
+    async function call(slug: string, args: Record<string, unknown>, options: { signal?: AbortSignal; shortened?: boolean } = {}): Promise<unknown> {
+      const { shortened, signal = AbortSignal.timeout(readTimeoutMs) } = options;
       const app = appOf(slug);
       let account: string | undefined;
       try {
@@ -424,7 +375,6 @@ export function createConnectedReads(deps: ConnectedReadDeps): ConnectedReads {
         return toolData(slug, parseMcpResponse(new TextDecoder().decode(answer.bytes), CALL_ID));
       } catch (error) {
         if (error instanceof SourceError) throw error;
-        if (gone && error instanceof ToolAnswerError && gone(error.message)) return GONE;
         if (shortened && error instanceof ShortenedAnswerError) return SHORTENED;
         if (signal.aborted) throw new SourceError(app, `${slug} did not answer within ${Math.round(readTimeoutMs / 1000)} seconds`);
         // Only the tool's own refusal points at the named account; a relay hiccup (HTTP 5xx) is a later try.
@@ -502,14 +452,6 @@ export function createConnectedReads(deps: ConnectedReadDeps): ConnectedReads {
         }
         const newest = [...new Map(found.map((email) => [email.id, email])).values()].sort((a, b) => b.at - a.at);
         return { emails: newest.slice(0, limit), more: newest.length > limit || page !== undefined };
-      },
-      async message(id) {
-        const data = await call(GMAIL_MESSAGE_TOOL, { user_id: "me", message_id: id, format: "metadata" }, { gone: messageGone });
-        return data === GONE ? null : parsed("gmail", () => messageFromData(data));
-      },
-      async thread(threadId) {
-        const data = await call(GMAIL_THREAD_TOOL, { user_id: "me", thread_id: threadId });
-        return parsed("gmail", () => threadFromData(data));
       },
       async address() {
         const data = await call(GMAIL_PROFILE_TOOL, { user_id: "me" });

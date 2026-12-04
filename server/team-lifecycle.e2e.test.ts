@@ -39,8 +39,6 @@ it("drops saved departments and migrates legacy bots and rooms through restart, 
     await waitForExit(fixture.child, { signal: "SIGTERM" });
     const legacyBots = JSON.parse(readFileSync(join(dataDir, "bots.json"), "utf8"));
     const legacyGroups = JSON.parse(readFileSync(join(dataDir, "groups.json"), "utf8"));
-    const chief = legacyBots.filter((bot: any) => bot.chiefOfStaff).map((bot: any) => bot.id);
-    expect(chief).toHaveLength(1);
     const legacyBot = legacyBots.find((bot: any) => bot.id === a.id);
     const legacyChief = legacyBots.find((bot: any) => bot.id === b.id);
     const legacyGroup = legacyGroups.find((group: any) => group.id === room.id);
@@ -78,7 +76,7 @@ it("drops saved departments and migrates legacy bots and rooms through restart, 
     const recoveredGroup = recovered.groups.find((group: any) => group.id === room.id);
     expect(recoveredBot).toMatchObject({ tasks: [{ threadId: a.activeTaskId }] });
     expect(recoveredGroup).toMatchObject({ defaultResponder: { kind: "member", botId: a.id } });
-    expect(recovered.bots.filter((bot: any) => bot.chiefOfStaff).map((bot: any) => bot.id)).toEqual(chief);
+    for (const bot of recovered.bots) expect(bot).not.toHaveProperty("chiefOfStaff");
     for (const record of [recoveredBot, recoveredGroup, recovered.bots.find((bot: any) => bot.id === b.id)]) {
       expect(record).not.toHaveProperty("section");
       expect(record).not.toHaveProperty("managedSections");

@@ -8,7 +8,6 @@ export interface PendingTeamImport {
   name: string;
   description: string;
   members: Array<{ name: string; title: string }>;
-  chiefOfStaff?: string;
   rooms: number;
   playbooks: number;
   routines: number;
@@ -104,7 +103,6 @@ function sharedTeamPreview(document: PackageDocument, manifest: unknown): Pendin
   const pkg = document.package;
   if (!pkg.agents.length) return libraryPreview(document, manifest);
   const referenced = new Set(pkg.agents.flatMap((agent) => agent.skills ?? []));
-  const leader = pkg.team?.leader ? pkg.agents.find((agent) => agent.key === pkg.team?.leader)?.name : undefined;
   return {
     manifest,
     kind: "package",
@@ -113,7 +111,6 @@ function sharedTeamPreview(document: PackageDocument, manifest: unknown): Pendin
     teamName: pkg.team?.name ?? pkg.name,
     description: pkg.summary,
     members: pkg.agents.map((agent) => ({ name: agent.name, title: agent.title ?? "" })),
-    ...(leader ? { chiefOfStaff: leader } : {}),
     ...(pkg.team?.brief?.trim() ? { brief: pkg.team.brief } : {}),
     pictures: pkg.agents.map((agent) => agent.appearance.avatar
       ? `data:${agent.appearance.avatar.mime};base64,${agent.appearance.avatar.data}`
@@ -170,10 +167,6 @@ function packagePreview(root: Record<string, unknown>, manifest: unknown): Pendi
     if (typeof value.name !== "string" || !value.name.trim()) throw new Error(`Bot ${index + 1} does not have a name.`);
     return { name: value.name.trim(), title: typeof value.title === "string" ? value.title.trim() : "" };
   });
-  const chiefKey = typeof pkg.chiefOfStaff === "string" ? pkg.chiefOfStaff : undefined;
-  const chief = chiefKey
-    ? (pkg.agents as Array<Record<string, unknown>>).find((agent) => agent.key === chiefKey)?.name
-    : undefined;
   const requirements = pkg.requirements && typeof pkg.requirements === "object" && !Array.isArray(pkg.requirements)
     ? pkg.requirements as Record<string, unknown>
     : {};
@@ -196,7 +189,6 @@ function packagePreview(root: Record<string, unknown>, manifest: unknown): Pendi
     name: pkg.name.trim(),
     description: typeof pkg.summary === "string" ? pkg.summary.trim() : "",
     members,
-    ...(typeof chief === "string" ? { chiefOfStaff: chief } : {}),
     rooms: Array.isArray(pkg.rooms) ? pkg.rooms.length : 0,
     playbooks: Array.isArray(pkg.playbooks) ? pkg.playbooks.length : 0,
     routines: Array.isArray(pkg.routines) ? pkg.routines.length : 0,

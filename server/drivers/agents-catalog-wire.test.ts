@@ -23,42 +23,36 @@ interface Profile {
 
 const flag = (on: boolean) => (on ? "1" : "0");
 
-/** Every combination agentsIntegration() can produce; a name without "+non-chief" is a Chief of Staff's conversation, and
- * every one is a direct chat whose bot may pick its computer, unless it says otherwise. */
+/** Every combination agentsIntegration() can produce; every one is a direct chat whose bot may pick its computer, unless
+ * it says otherwise. */
 function profiles(): Record<string, Profile> {
   const all: Record<string, Profile> = {};
-  for (const chief of [true, false]) {
-    for (const skills of [false, true]) {
-      for (const voice of [false, true]) {
-        const name = [skills && "skills", voice && "voice", !chief && "non-chief"]
-          .filter(Boolean).join("+") || "default";
-        all[name] = {
-          env: {
-            OMB_SKILL_AUTHORING_ENABLED: flag(skills),
-            OMB_VOICE_NOTES: flag(voice),
-            OMB_CHIEF_OF_STAFF: flag(chief),
-            OMB_COMPUTER_SELECTION: "1",
-          },
-        };
-      }
+  for (const skills of [false, true]) {
+    for (const voice of [false, true]) {
+      const name = [skills && "skills", voice && "voice"].filter(Boolean).join("+") || "default";
+      all[name] = {
+        env: {
+          OMB_SKILL_AUTHORING_ENABLED: flag(skills),
+          OMB_VOICE_NOTES: flag(voice),
+          OMB_COMPUTER_SELECTION: "1",
+        },
+      };
     }
   }
   all["skills+voice+escalations"] = { env: { ...all["skills+voice"]!.env, OMB_ESCALATIONS: "1" } };
   // Research is on only with a treg key and the bot's switch; the fullest profile carries it.
   all["skills+voice+escalations+x"] = { env: { ...all["skills+voice+escalations"]!.env, OMB_X_RESEARCH: "1", OMB_RESEARCH: "1" } };
   all["default+legacy-switches"] = {
-    env: { ...all.default!.env, OMB_ROOM_TURN: "1", OMB_OWN_THREAD_CREATION: "1", OMB_EXTERNAL_RUNTIME: "1", OMB_ACTIVE_WAITS: "0" },
+    env: { ...all.default!.env, OMB_ROOM_TURN: "1", OMB_OWN_THREAD_CREATION: "1", OMB_EXTERNAL_RUNTIME: "1", OMB_ACTIVE_WAITS: "0", OMB_CHIEF_OF_STAFF: "1" },
   };
   // A chat that can never pick its computer: its Works on is Off, or it works on its team's computer. A room is one too.
   all["default+no-computer-pick"] = { env: { ...all.default!.env, OMB_COMPUTER_SELECTION: "0" } };
-  for (const name of ["default", "non-chief"]) all[`${name}+room`] = { env: { ...all[name]!.env, OMB_COMPUTER_SELECTION: "0", OMB_ROOM: "1" } };
+  all["default+room"] = { env: { ...all.default!.env, OMB_COMPUTER_SELECTION: "0", OMB_ROOM: "1" } };
   return all;
 }
 
 const PROFILES = profiles();
-const CHIEF_ONLY_TOOLS = ["create_bot", "list_team_setup", "list_team_library", "propose_team_setup", "propose_bot_deletion", "manage_room", "retry_thread"];
-const CHIEF_TARGET_TOOLS = ["propose_profile", "propose_model"];
-const CHIEF_PROFILE_TARGET = " A Chief of Staff may pass for_bot_id (from list_bots) for a requested change to another bot on its team.";
+const TEAM_TOOLS = ["create_bot", "list_team_setup", "list_team_library", "propose_team_setup", "propose_bot_deletion", "manage_room", "retry_thread"];
 const TEAMWORK_TOOLS = ["list_room_targets", "coordinate_bots", "assignment_status", "list_bots", "list_rooms", "list_threads", "close_thread", "start_thread", "post_to_room"];
 const RESEARCH_TOOLS = ["x_search", "research_search", "research_endpoint", "research_call"];
 /** The fullest profile, checked in whole; every other one is pinned by tool names, bytes and sha256. */
@@ -66,20 +60,15 @@ const FULL = "skills+voice+escalations+x";
 
 /** Bytes when the budget was last set; a profile may move at most 2% either way (lower it to lock in a win). */
 const BUDGET_BASELINE: Record<string, number> = {
-  "default": 54052,
-  "voice": 54833,
-  "skills": 56865,
-  "skills+voice": 57646,
-  "non-chief": 46087,
-  "voice+non-chief": 46868,
-  "skills+non-chief": 48900,
-  "skills+voice+non-chief": 49681,
-  "default+legacy-switches": 54052,
-  "skills+voice+escalations": 59552,
-  "skills+voice+escalations+x": 63380,
-  "default+no-computer-pick": 52875,
-  "default+room": 45661,
-  "non-chief+room": 37102,
+  "default": 53528,
+  "voice": 54309,
+  "skills": 56341,
+  "skills+voice": 57122,
+  "skills+voice+escalations": 57919,
+  "skills+voice+escalations+x": 61747,
+  "default+legacy-switches": 53528,
+  "default+no-computer-pick": 52351,
+  "default+room": 45137,
 };
 
 const RPC_PREFIX = '{"jsonrpc":"2.0","id":1,"result":';
@@ -178,9 +167,8 @@ describe("agents proxy tools/list golden", () => {
 
   it("every profile is a by-name subset of the full golden, tool bytes included", () => {
     const full = new Map(toolsOf(wires[FULL]!).map((tool) => [tool.name, JSON.stringify(tool)]));
-    for (const [name, profile] of Object.entries(PROFILES)) {
+    for (const name of Object.keys(PROFILES)) {
       for (const tool of toolsOf(wires[name]!)) {
-        if (profile.env.OMB_CHIEF_OF_STAFF === "0" && CHIEF_TARGET_TOOLS.includes(tool.name)) continue;
         expect(JSON.stringify(tool), `${name}: ${tool.name}`).toBe(full.get(tool.name));
       }
     }
@@ -205,15 +193,13 @@ describe("agents proxy tools/list golden", () => {
   });
 
   // Providers cache a prompt from its start, tools first: one bot's id in a schema makes every other bot rewrite the whole list.
-  it("lists the same bytes for two bots of the same role", () => {
-    for (const chief of [true, false]) {
-      const lists = ["bot-one", "bot-two"].map((botId) => JSON.stringify(availableTools({ ...catalogProfileFromEnv({}), chief, botId })));
-      expect(lists[1]).toBe(lists[0]);
-      expect(lists[0]).not.toContain("bot-one");
-    }
+  it("lists the same bytes for two bots", () => {
+    const lists = ["bot-one", "bot-two"].map((botId) => JSON.stringify(availableTools({ ...catalogProfileFromEnv({}), botId })));
+    expect(lists[1]).toBe(lists[0]);
+    expect(lists[0]).not.toContain("bot-one");
   });
 
-  it("mounts raise_escalation only where chief escalations are on", () => {
+  it("mounts raise_escalation only where escalations are on", () => {
     const names = (wire: string) => toolsOf(wire).map((tool) => tool.name);
     expect(names(wires["skills+voice+escalations"]!).filter((tool) => tool !== "raise_escalation")).toEqual(names(wires["skills+voice"]!));
     for (const [name, profile] of Object.entries(PROFILES)) {
@@ -226,43 +212,28 @@ describe("agents proxy tools/list golden", () => {
     const profile = catalogProfileFromEnv({ OMB_BOT_ID: "bot-golden", OMB_CHIEF_OF_STAFF: "1", OMB_COMPUTER_SELECTION: "1", OMB_ROOM_TURN: "1", OMB_OWN_THREAD_CREATION: "1", OMB_EXTERNAL_RUNTIME: "1", OMB_ACTIVE_WAITS: "0" });
     expect(JSON.stringify({ tools: availableTools(profile) })).toBe(wires.default);
     expect(profile).not.toHaveProperty("activeWaits");
+    expect(profile).not.toHaveProperty("chief");
     expect(profile).not.toHaveProperty("coordinating");
     expect(profile).not.toHaveProperty("externalRuntime");
     expect(profile).not.toHaveProperty("ownThreadCreation");
   });
 
-  it("shows only a Chief of Staff the Chief-only tools, and for_bot_id on another bot's profile or model", () => {
+  it("gives every bot the team tools, and for_bot_id on another bot's profile or model", () => {
     type SchemaTool = Tool & { description: string; inputSchema: { properties: Record<string, unknown> } };
-    const nonChief = Object.keys(PROFILES).filter((name) => PROFILES[name]!.env.OMB_CHIEF_OF_STAFF === "0");
-    expect(nonChief).toHaveLength(5);
-    for (const name of nonChief) {
-      const chiefTools = toolsOf(wires[name.startsWith("non-chief") ? name.replace("non-chief", "default") : name.replace("+non-chief", "")]!) as SchemaTool[];
-      const tools = new Map((toolsOf(wires[name]!) as SchemaTool[]).map((tool) => [tool.name, tool]));
-      expect(chiefTools.map((tool) => tool.name)).toEqual(expect.arrayContaining(CHIEF_ONLY_TOOLS));
-      expect([...tools.keys()], name).toEqual(chiefTools.map((tool) => tool.name).filter((tool) => !CHIEF_ONLY_TOOLS.includes(tool)));
-      for (const chiefTool of chiefTools.filter((tool) => tools.has(tool.name))) {
-        let expected: SchemaTool = chiefTool;
-        if (CHIEF_TARGET_TOOLS.includes(chiefTool.name)) {
-          const { for_bot_id: forBotId, ...properties } = chiefTool.inputSchema.properties;
-          expect(forBotId, `${name}: ${chiefTool.name}`).toBeDefined();
-          expected = { ...chiefTool, description: chiefTool.description.replace(CHIEF_PROFILE_TARGET, ""), inputSchema: { ...chiefTool.inputSchema, properties } };
-        }
-        expect(JSON.stringify(tools.get(chiefTool.name)), `${name}: ${chiefTool.name}`).toBe(JSON.stringify(expected));
+    for (const [name, wire] of Object.entries(wires)) {
+      const tools = new Map((toolsOf(wire) as SchemaTool[]).map((tool) => [tool.name, tool]));
+      for (const tool of TEAM_TOOLS) expect(tools.has(tool), `${name}: ${tool}`).toBe(true);
+      for (const tool of ["propose_profile", "propose_model", "trigger_info", "trigger", "delete_trigger"]) {
+        expect(tools.get(tool)!.inputSchema.properties, `${name}: ${tool}`).toHaveProperty("for_bot_id");
       }
-      expect(chiefTools.find((tool) => tool.name === "propose_profile")!.description).toContain(CHIEF_PROFILE_TARGET);
-      expect(JSON.stringify(CHIEF_TARGET_TOOLS.map((tool) => tools.get(tool)))).not.toContain("for_bot_id");
-      for (const trigger of ["trigger_info", "trigger", "delete_trigger"]) {
-        expect(tools.get(trigger)!.inputSchema.properties, `${name}: ${trigger}`).toHaveProperty("for_bot_id");
-      }
+      expect(wire, name).not.toMatch(/Chief/);
     }
   });
 
   it("leaves out only what a room, and a chat that can never pick its computer, would be refused", () => {
     const names = (name: string) => toolsOf(wires[name]!).map((tool) => tool.name);
     expect(names("default+no-computer-pick")).toEqual(names("default").filter((tool) => tool !== "select_computer"));
-    for (const name of ["default", "non-chief"]) {
-      expect(names(`${name}+room`), name).toEqual(names(name).filter((tool) => !["select_computer", "show_widget", "show_html", "wait_until", "list_waits", "cancel_wait"].includes(tool)));
-    }
+    expect(names("default+room")).toEqual(names("default").filter((tool) => !["select_computer", "show_widget", "show_html", "wait_until", "list_waits", "cancel_wait"].includes(tool)));
     for (const [name, profile] of Object.entries(PROFILES)) {
       expect(names(name).includes("select_computer"), name).toBe(profile.env.OMB_COMPUTER_SELECTION === "1");
       expect(names(name).includes("show_widget"), name).toBe(profile.env.OMB_ROOM !== "1");
@@ -336,7 +307,7 @@ describe("agents proxy tools/list from the packaged bundle", () => {
 
 describe("agents proxy tools/list wire size", () => {
   it("prints per-tool and total UTF-8 bytes", () => {
-    const shown = [FULL, "skills+voice+non-chief"];
+    const shown = [FULL, "default"];
     const perTool = new Map<string, Record<string, number>>();
     for (const name of shown) {
       for (const tool of toolsOf(wires[name]!)) {

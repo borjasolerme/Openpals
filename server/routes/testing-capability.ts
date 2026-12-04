@@ -1,7 +1,6 @@
 import type { BotRecord, GroupRecord, Store } from "../store.ts";
 import type { Coordinator, HandoffOpener, HandoffStatus } from "../coordinator.ts";
 import type { InternalCapability } from "../internal-capability.ts";
-import type { createDelegatedLevel } from "../host/delegated-level.ts";
 import { requestWorkOrigin } from "../peer-provenance.ts";
 import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
@@ -15,7 +14,6 @@ export interface TestingCapabilityRouteDeps {
   beginInternalCapabilityGeneration(threadId: string): string;
   connectorThread(botId: string, threadId: string): { bot: BotRecord; group: undefined; } | { bot: BotRecord; group: GroupRecord; } | null;
   coordinator: Coordinator;
-  delegatedLevel: Pick<ReturnType<typeof createDelegatedLevel>, "roomTurn">;
   handoffOpener(capability: Pick<InternalCapability, "threadId" | "botId" | "externalRuntime">, threadId: string): HandoffOpener | undefined;
   mintInternalCapability(capability: Omit<InternalCapability, "turnStartedAt" | "orphanExpiresAt">, { perTurn }?: { perTurn?: boolean | undefined; }): string;
   standInRoots: Set<string>;
@@ -25,7 +23,7 @@ export interface TestingCapabilityRouteDeps {
 export function createTestingCapabilityRoutes(deps: TestingCapabilityRouteDeps): RouteHandler {
   const {
     ENDED, MAX_COMMS_DEPTH, activeInternalGenerationByThread, approvalModeForTurn, beginInternalCapabilityGeneration,
-    connectorThread, coordinator, delegatedLevel, handoffOpener, mintInternalCapability, standInRoots, store,
+    connectorThread, coordinator, handoffOpener, mintInternalCapability, standInRoots, store,
   } = deps;
   return async ({ req, res, path, method, json, readBody }) => {
     // Test-only routes exist only when the launcher sets a high-entropy test key, which production builds never set.
@@ -64,7 +62,7 @@ export function createTestingCapabilityRoutes(deps: TestingCapabilityRouteDeps):
         const opener = handoffOpener({ botId: minted.id, threadId }, threadId);
         coordinator.beginTurn({
           id: generation, address: { botId: minted.id, threadId, ...(owner?.group ? { groupId: owner.group.id } : {}) }, brief: latestUser?.text ?? "",
-          level: owner?.group ? delegatedLevel.roomTurn(minted, threadId, undefined) : approvalModeForTurn(store.projectBotForTask(minted.id, threadId) ?? minted, false, threadId),
+          level: approvalModeForTurn(owner?.group ? minted : store.projectBotForTask(minted.id, threadId) ?? minted, false, threadId),
           ...(opener ? { opener } : {}), origin: requestWorkOrigin({ line: latestUser }),
         });
       }

@@ -243,7 +243,6 @@ const packageDocumentV1Schema = z.object({
       playbooks: z.array(key).max(40).optional(),
       skills: z.array(skillName).max(PACKAGE_V1_MAX_SKILLS).optional(),
     })).min(1).max(200),
-    chiefOfStaff: key.optional(),
     rooms: z.array(roomSchema).max(30).optional(),
     routines: z.array(z.object({
       key,
@@ -462,8 +461,6 @@ export const packageDocumentSchema = z.object({
       brief: z.string({ error: "must be text" }).refine((value) => utf8Bytes(value) <= TEAM_BRIEF_MAX_BYTES, {
         message: `must be at most ${TEAM_BRIEF_MAX_BYTES} bytes`,
       }).optional(),
-      /** The team's Chief of Staff. */
-      leader: key.optional(),
     }).optional(),
     agents: z.array(agentSchema).max(200).default([]),
     rooms: z.array(roomSchema).max(30).optional(),
@@ -603,7 +600,6 @@ function checkV1References(pkg: PackageDocumentV1["package"]): void {
   const skills = uniqueKeys((pkg.skills?.entries ?? []).map((skill) => skill.name), "skill");
   uniqueKeys((pkg.rooms ?? []).map((room) => room.key), "room");
   uniqueKeys((pkg.routines ?? []).map((routine) => routine.key), "routine");
-  if (pkg.chiefOfStaff && !agents.has(pkg.chiefOfStaff)) throw invalid(`Unknown Chief of Staff: ${pkg.chiefOfStaff}`);
   for (const agent of pkg.agents) {
     for (const playbook of agent.playbooks ?? []) {
       if (!playbooks.has(playbook)) throw invalid(`Agent ${agent.key} references unknown playbook: ${playbook}`);
@@ -651,7 +647,6 @@ function checkV2References(pkg: PackageDefinition): void {
   const connections = uniqueKeys((pkg.connections ?? []).map((connection) => connection.key), "connection");
   const skills = uniqueKeys((pkg.skills?.entries ?? []).map((skill) => skill.name), "skill");
 
-  if (pkg.team?.leader && !agents.has(pkg.team.leader)) throw invalid(`Unknown team leader: ${pkg.team.leader}`);
   const checkAssignments = (owner: string, assigned: { playbooks?: string[]; skills?: string[] }) => {
     for (const playbook of uniqueKeys(assigned.playbooks ?? [], `playbook in ${owner}`)) {
       if (!playbooks.has(playbook)) throw invalid(`${owner} references unknown playbook: ${playbook}`);
@@ -710,7 +705,7 @@ function markdownDocument(markdown: string): unknown {
   }
   const { botmrr, ...definition } = metadata as Record<string, unknown>;
   if (botmrr !== BOTMRR_MARKDOWN_VERSION) throw new PackageFormatError("unsupported_version", "BotMRR Markdown version is not supported");
-  for (const heading of ["Activation", "Mission", "Outcomes", "Connections", "Team", "Chief of Staff", "Completion rule"]) {
+  for (const heading of ["Activation", "Mission", "Outcomes", "Connections", "Team", "Completion rule"]) {
     if (!markdown.includes(`## ${heading}`)) throw new PackageFormatError("invalid", `This Markdown is missing its ${heading} section`);
   }
   return { format: PACKAGE_FORMAT, version: PACKAGE_V1_VERSION, package: definition };
@@ -745,17 +740,17 @@ function normalizedRelease(release: string): string {
   return release.split(".").map((part) => String(Number.parseInt(part, 10))).join(".");
 }
 
-/** v1 → v2: chiefOfStaff becomes team.leader, the team is named after the
- * package, routines stay paused. Everything else is copied as it is. */
+/** v1 → v2: the team is named after the package, routines stay paused.
+ * Everything else is copied as it is. */
 export function upgradeV1(document: PackageDocumentV1): PackageDocument {
-  const { chiefOfStaff, ...pkg } = document.package;
+  const pkg = document.package;
   return validateV2({
     format: PACKAGE_FORMAT,
     version: PACKAGE_VERSION,
     package: {
       ...pkg,
       release: normalizedRelease(pkg.release),
-      team: { name: pkg.name.slice(0, 60).trim(), ...(chiefOfStaff ? { leader: chiefOfStaff } : {}) },
+      team: { name: pkg.name.slice(0, 60).trim() },
       ...(pkg.routines ? { routines: pkg.routines.map((routine) => ({ ...routine, enabledAfterInstall: false })) } : {}),
     },
   });
@@ -831,7 +826,7 @@ export function downgradeToV1(document: PackageDocument):
     return [{ ...kept, enabledAfterInstall: false as const }];
   });
   const {
-    team, notes: _notes, presets: _presets, connections: _connections,
+    team: _team, notes: _notes, presets: _presets, connections: _connections,
     skills: _skills, agents: _agents, routines: _routines, ...rest
   } = pkg;
   // Older apps know no Auto room: spell one as its lead, as exports do.
@@ -841,7 +836,6 @@ export function downgradeToV1(document: PackageDocument):
     ...rest,
     ...(rooms ? { rooms } : {}),
     agents,
-    ...(team.leader ? { chiefOfStaff: team.leader } : {}),
     ...(routines.length ? { routines } : {}),
     ...(skills.length ? { skills: { version: 1, entries: skills } } : {}),
   };

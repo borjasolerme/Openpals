@@ -11,7 +11,12 @@ matching time; no model runs in the background to check the date.
 
 A routine can also name **checks** (calendar, mail, other routines' runs): plain
 code that runs on each tick before any AI turn, so a quiet tick costs nothing.
-See [Proactive routines](proactive-routines.md).
+Only new mail, a meeting with other people within four hours, or another
+routine's finished run starts one AI run, with what was found in records
+blocks. With `access: "read-and-draft"` that run may only read Gmail and Google
+Calendar and write one reply draft per thread it was handed, to that thread's
+sender (`server/read-and-draft.ts`); every other request is refused outright.
+See [Routine checks and read-and-draft runs](verification/routine-checks.md).
 
 In **Automations → Schedule**, choose **Monthly**, **Yearly**, or **Custom cron
 (advanced)** in the existing routine editor. Monthly offers days 1–31 and

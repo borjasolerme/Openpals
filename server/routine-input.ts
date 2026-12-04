@@ -89,7 +89,6 @@ export function sanitizeInput(input: RoutineInput, after: number): Omit<Routine,
     throw new Error("An automation that starts on an app's event runs one bot, with no checks and no run at startup");
   }
   if (input.access != null && input.access !== "read-and-draft") throw new Error("Choose read-and-draft access or none");
-  if (input.deliver != null && (input.deliver !== "brief" || target !== "bot")) throw new Error("Only a bot routine can deliver to the brief");
   return {
     name,
     prompt,
@@ -108,6 +107,5 @@ export function sanitizeInput(input: RoutineInput, after: number): Omit<Routine,
     ...(input.runOnStartup === true && !runsOnce(schedule) ? { runOnStartup: true } : {}),
     ...(checks ? { checks } : {}),
     ...(input.access === "read-and-draft" ? { access: "read-and-draft" as const } : {}),
-    ...(input.deliver === "brief" ? { deliver: "brief" as const } : {}),
   };
 }

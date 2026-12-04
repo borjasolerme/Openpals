@@ -148,9 +148,6 @@ async function scenario(test: (f: any) => Promise<void>, options: { env?: Record
     const cli = (...args: string[]) => runControlOmb([...args, "--url", url]) as Promise<any>;
     const bot = async (name: string) => (await cli("new-bot", "--name", name)).bot;
     const clive = await bot("Clive");
-    // The seeded Chief would get an incident report for each of Clive's failed runs, turns these scenarios do not script.
-    const seeded = ((await api("GET", "/api/bots?messages=0")).body.bots as any[]).find((candidate) => candidate.chiefOfStaff);
-    if (seeded) expect((await api("PATCH", `/api/bots/${seeded.id}`, { chiefOfStaff: false })).status).toBe(200);
     const planPath = join(dataDir, "room-plan.json");
     const plan: Record<string, { script: unknown[] }> = { [clive.id]: { script: [] } };
     const script = (botId: string, ...entries: unknown[]) => {
@@ -655,9 +652,8 @@ it("T9 parks the root on a sign-in card and runs it again with the signed-in lin
   expect(f.turns(f.clive.id).map((record: any) => record.planKey)).toEqual(["C0", "C1"]);
 }), hostTimeout(60_000));
 
-it("T10 parks a teammate's turn on its credential card, tells the Chief at once, and the key answers the teammate", () => scenario(async (f) => {
+it("T10 parks a teammate's turn on its credential card, tells its requester at once, and the key answers the teammate", () => scenario(async (f) => {
   const mira = (await f.cli("new-bot", "--name", "Mira")).bot;
-  expect((await f.api("PATCH", `/api/bots/${f.clive.id}`, { chiefOfStaff: true })).status).toBe(200);
   const brief = "T10-BRIEF: set up the Grok model for the export; ask for the key you need.";
   f.script(f.clive.id,
     { key: "C0", match: ["T10-JOB"], steps: [{ arguments: { bot_ids: [mira.id], message: brief } }], reply: "C0: Mira is on it." },
@@ -678,7 +674,7 @@ it("T10 parks a teammate's turn on its credential card, tells the Chief at once,
   expect(f.eventsOf(child.id)).toContain("parked");
   await expect.poll(async () => (await f.chips(job, "needs your input")).length, { timeout: 15_000 }).toBe(1);
   expect(chipText((await f.chips(job, "needs your input"))[0])).toContain("provide");
-  // At Full access the Chief hears of it at once and carries on; the teammate's work stays parked on the card.
+  // At Full access the requester hears of it at once and carries on; the teammate's work stays parked on the card.
   await expect.poll(() => f.turns(f.clive.id).map((record: any) => record.planKey), { timeout: 30_000 }).toEqual(["C0", "C-WAITS"]);
   expect(f.own(f.turn("C-WAITS"))).toContain("it is already in front of them: do not ask them again");
   await expect.poll(() => f.roots()[0].status, { timeout: 15_000 }).toBe("waiting");

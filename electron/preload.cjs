@@ -218,14 +218,6 @@ const bridge = {
     ipcRenderer.on("speech:end", handler);
     return () => ipcRenderer.removeListener("speech:end", handler);
   },
-  talkShortcut: {
-    state: () => ipcRenderer.invoke("talk-shortcut:state"),
-    set: (change) => ipcRenderer.invoke("talk-shortcut:set", {
-      ...(typeof change?.enabled === "boolean" ? { enabled: change.enabled } : {}),
-      ...(typeof change?.key === "string" ? { key: change.key } : {}),
-    }),
-  },
-  callActive: (active) => ipcRenderer.invoke("call:active", active === true).then(() => undefined),
   onOpenAppSettings: (cb) => {
     appSettingsListeners.add(cb);
     return () => appSettingsListeners.delete(cb);

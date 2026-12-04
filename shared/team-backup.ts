@@ -107,7 +107,6 @@ const backupSchema = z.object({
     mascotExpression: z.string().max(80).optional(),
     mascotBody: z.string().max(40).optional(),
     mascotFaceColor: mascotFaceColorSchema.optional(),
-    chiefOfStaff: z.boolean(),
     hidden: z.boolean(),
     playbooks: z.array(playbook).max(200),
     connectorTools: connectorTools.optional(),
@@ -137,7 +136,6 @@ const backupSchema = z.object({
     timeoutMinutes: z.number().int().min(5).max(240).optional(),
     checks: z.array(z.enum(["calendar", "mail", "runs"])).max(3).optional(),
     access: z.literal("read-and-draft").optional(),
-    deliver: z.literal("brief").optional(),
   })).max(2_000),
 });
 
@@ -160,7 +158,6 @@ export function parseTeamBackup(input: unknown): TeamBackup {
   };
   const bots = unique(backup.bots.map((bot) => bot.key), "bot key");
   const groups = unique(backup.groups.map((group) => group.key), "room key");
-  if (backup.bots.some((bot) => bot.chiefOfStaff && bot.hidden)) throw new Error("Invalid backup: a Chief of Staff must be visible");
   for (const group of backup.groups) {
     if (group.memberIds.some((id) => !bots.has(id))) throw new Error("Invalid backup: unknown room member");
     unique(group.memberIds, "room member");

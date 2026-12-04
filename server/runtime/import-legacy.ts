@@ -63,7 +63,7 @@ export function importLegacyHandoffs(store: RuntimeStore, file: string, now: num
           kind: n.groupId ? "room_thread" : parent ? "work_thread" : "standing_thread", threadId: n.threadId,
           ...(n.groupId ? { groupId: n.groupId } : {}) } },
         mode: "work", reply: "resume", brief: n.text.slice(0, 12_000), status,
-        level: "ask", levelSource: "own",
+        level: "ask",
         executions: n.status === "source" ? Math.max(1, n.executions) : n.executions, restarts: n.restarts,
         createdAt: n.createdAt, lastActivityAt: n.lastProgressAt ?? n.startedAt ?? n.createdAt,
         result: n.result.slice(0, 12_000), rework: false, version: 1,
@@ -206,7 +206,7 @@ export function importLegacyDelegations(store: RuntimeStore, dataDir: string, no
           id: rootId, rootId, depth: 0, origin: ledgerOrigin(first.origin, threadId), requester,
           assignee: { botId: sourceBotId, destination: { kind: "standing_thread", threadId } },
           mode: "work", reply: external ? "poll" : "resume", brief: "", status: awaited ? "waiting" : "completed",
-          level: "ask", levelSource: "own", executions: 1, restarts: 0, createdAt, startedAt: createdAt, lastActivityAt: now,
+          level: "ask", executions: 1, restarts: 0, createdAt, startedAt: createdAt, lastActivityAt: now,
           result: "", rework: false, budgets: { since: now, requests: 0, executions: 0, wakes: 0 }, version: 1,
           ...(awaited ? {} : { outcome: "done" as const, finishedAt: now, reportedAt: now }),
         };
@@ -229,7 +229,7 @@ export function importLegacyDelegations(store: RuntimeStore, dataDir: string, no
           id: item.id, rootId, parentId: rootId, depth: 1, origin: ledgerOrigin(item.origin, threadId), requester,
           assignee: { botId: item.toBotId, destination: { kind: item.targetThreadId ? "work_thread" : "standing_thread", threadId: targetThreadId } },
           mode: notify ? "notify" : "work", reply: notify ? "none" : poll ? "poll" : "resume", brief: clip(item.message, BRIEF_MAX),
-          status: "queued", level: "ask", levelSource: "own", executions: 0, restarts: 0,
+          status: "queued", level: "ask", executions: 0, restarts: 0,
           createdAt: item.queuedAt ?? now, lastActivityAt: now, result: "", rework: false, version: 1,
           ...(item.approvalAlreadyGranted ? { approved: true } : {}),
         };
@@ -250,7 +250,7 @@ export function importLegacyDelegations(store: RuntimeStore, dataDir: string, no
           id: rootId, rootId, depth: 0, origin: { kind: "outside", source: "chat", ref: receipt.sourceThreadId },
           requester: { kind: "bot_turn", botId: sourceBotId, threadId: receipt.sourceThreadId },
           assignee: { botId: sourceBotId, destination: { kind: "standing_thread", threadId: receipt.sourceThreadId } },
-          mode: "work", reply: "resume", brief: "", status: "completed", outcome: "done", level: "ask", levelSource: "own",
+          mode: "work", reply: "resume", brief: "", status: "completed", outcome: "done", level: "ask",
           executions: 1, restarts: 0, createdAt, startedAt: createdAt, lastActivityAt: finishedAt, finishedAt, reportedAt: finishedAt,
           result: "", rework: false, budgets: { since: now, requests: 0, executions: 0, wakes: 0 }, version: 1,
         };
@@ -268,7 +268,7 @@ export function importLegacyDelegations(store: RuntimeStore, dataDir: string, no
         assignee: { botId: receipt.toBotId, destination: { kind: "standing_thread", threadId: "" } },
         mode: "work", reply: "resume", brief: "", status: end.status, outcome: end.outcome,
         ...(receipt.status === "done" ? {} : { outcomeDetail: `legacy receipt: ${receipt.status}` }),
-        level: "ask", levelSource: "own", executions: ran ? 1 : 0, restarts: 0,
+        level: "ask", executions: ran ? 1 : 0, restarts: 0,
         createdAt: receipt.finishedAt, ...(ran ? { startedAt: receipt.finishedAt } : {}), lastActivityAt: receipt.finishedAt,
         finishedAt: receipt.finishedAt, reportedAt: receipt.finishedAt, result: clip(receipt.result ?? "", BRIEF_MAX), rework: false, version: 1,
       };

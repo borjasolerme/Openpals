@@ -941,7 +941,7 @@ describe("Store", () => {
     expect(saved.find((bot) => bot.id === absent.id)).not.toHaveProperty("cloudBackend");
   });
 
-  it("drops saved departments on load, rewrites the files without them, and keeps the Chief outside any department", () => {
+  it("drops saved departments on load and rewrites the files without them", () => {
     const store = new Store(selection);
     const filed = store.createBot();
     const unfiled = store.createBot();
@@ -949,15 +949,14 @@ describe("Store", () => {
     type Saved = Record<string, unknown> & { id: string };
     const read = (name: string): Saved[] => JSON.parse(readFileSync(join(DATA_DIR, name), "utf8"));
     const bots = read("bots.json");
-    Object.assign(bots.find((bot) => bot.id === filed.id)!, { section: "Delivery", chiefOfStaff: true, managedSections: ["Research"] });
-    Object.assign(bots.find((bot) => bot.id === unfiled.id)!, { chiefOfStaff: true, managedSections: [] });
+    Object.assign(bots.find((bot) => bot.id === filed.id)!, { section: "Delivery", managedSections: ["Research"] });
+    Object.assign(bots.find((bot) => bot.id === unfiled.id)!, { managedSections: [] });
     writeFileSync(join(DATA_DIR, "bots.json"), JSON.stringify(bots));
     const groups = read("groups.json");
     groups.find((group) => group.id === room.id)!.section = "Delivery";
     writeFileSync(join(DATA_DIR, "groups.json"), JSON.stringify(groups));
 
     const reloaded = new Store(selection);
-    expect(reloaded.bots.filter((bot) => bot.chiefOfStaff).map((bot) => bot.id)).toEqual([unfiled.id]);
     for (const record of [reloaded.bot(filed.id), reloaded.bot(unfiled.id), reloaded.group(room.id)]) {
       expect(record).not.toHaveProperty("section");
       expect(record).not.toHaveProperty("managedSections");
@@ -966,7 +965,28 @@ describe("Store", () => {
       expect(record).not.toHaveProperty("section");
       expect(record).not.toHaveProperty("managedSections");
     }
-    expect(read("bots.json").filter((bot) => bot.chiefOfStaff).map((bot) => bot.id)).toEqual([unfiled.id]);
+  });
+
+  it("loads a bot saved as Chief of Staff as an ordinary bot, hidden as it was, and rewrites bots.json without the mark", () => {
+    const store = new Store(selection);
+    const shown = store.createBot();
+    const archived = store.createBot();
+    type Saved = Record<string, unknown> & { id: string };
+    const read = (): Saved[] => JSON.parse(readFileSync(join(DATA_DIR, "bots.json"), "utf8"));
+    const bots = read();
+    Object.assign(bots.find((bot) => bot.id === shown.id)!, { chiefOfStaff: true, lastTeamSetupReceipt: { requestId: "old-setup",
+      result: { state: "applied", bots: [{ id: archived.id, name: archived.name, action: "updated", chiefOfStaff: false }] } } });
+    Object.assign(bots.find((bot) => bot.id === archived.id)!, { chiefOfStaff: true, hidden: true });
+    writeFileSync(join(DATA_DIR, "bots.json"), JSON.stringify(bots));
+
+    const reloaded = new Store(selection);
+    expect(reloaded.bot(shown.id)).not.toHaveProperty("chiefOfStaff");
+    expect(reloaded.bot(shown.id)?.hidden).toBeUndefined();
+    expect(reloaded.bot(shown.id)?.lastTeamSetupReceipt?.result.bots).toEqual([{ id: archived.id, name: archived.name, action: "updated" }]);
+    expect(reloaded.bot(archived.id)).not.toHaveProperty("chiefOfStaff");
+    expect(reloaded.bot(archived.id)?.hidden).toBe(true);
+    for (const record of read()) expect(record).not.toHaveProperty("chiefOfStaff");
+    expect(JSON.stringify(read())).not.toContain("chiefOfStaff");
   });
 
   it("drops the old helper's marks on load, archives a helper taken off the sidebar, and rewrites bots.json", () => {
@@ -1177,9 +1197,8 @@ describe("Store", () => {
     const store = new Store(selection, (chosen) => ({ ...chosen, effort: "medium" }));
     const defaulted = store.createBot();
     const explicit = store.createBot({ modelSelection: { instanceId: "codex", model: "chosen" } });
-    const chief = store.createBot({ name: "Chief" });
-    store.patchBot(chief.id, { chiefOfStaff: true });
-    store.applyTeamSetup({ version: 1, requestId: "setup-effort", botId: chief.id, threadId: chief.threadId,
+    const requester = store.createBot({ name: "Ops" });
+    store.applyTeamSetup({ version: 1, requestId: "setup-effort", botId: requester.id, threadId: requester.threadId,
       reason: "Requested", createdAt: 1, requesterRevision: "fixture", operations: [
         { action: "create", botId: "set-up", threadId: "set-up-thread", fields: { name: "Analyst", modelSelection: selection() } },
       ] });
@@ -1192,10 +1211,9 @@ describe("Store", () => {
 
   it("starts a bot a team setup creates at the saved New bot level, and at the default without one", () => {
     const store = new Store(selection);
-    const chief = store.createBot({ name: "Chief" });
-    store.patchBot(chief.id, { chiefOfStaff: true });
-    const setup = (requestId: string, botId: string, approval?: "ask" | "auto" | "full") => store.applyTeamSetup({ version: 1, requestId, botId: chief.id,
-      threadId: chief.threadId, reason: "Requested", createdAt: 1, requesterRevision: "fixture", operations: [
+    const requester = store.createBot({ name: "Ops" });
+    const setup = (requestId: string, botId: string, approval?: "ask" | "auto" | "full") => store.applyTeamSetup({ version: 1, requestId, botId: requester.id,
+      threadId: requester.threadId, reason: "Requested", createdAt: 1, requesterRevision: "fixture", operations: [
         { action: "create", botId, threadId: `${botId}-thread`, fields: { name: botId, modelSelection: selection() } },
       ] }, approval);
     setup("setup-auto", "templated", "auto");
@@ -1210,10 +1228,9 @@ describe("Store", () => {
 
   it("lands a created specialist in its proposed working folder, keeping the private workspace clean", () => {
     const store = new Store(selection);
-    const chief = store.createBot({ name: "Chief" });
-    store.patchBot(chief.id, { chiefOfStaff: true });
+    const requester = store.createBot({ name: "Ops" });
     const folder = mkdtempSync(join(tmpdir(), "omb-store-cwd-"));
-    store.applyTeamSetup({ version: 1, requestId: "setup-cwd", botId: chief.id, threadId: chief.threadId,
+    store.applyTeamSetup({ version: 1, requestId: "setup-cwd", botId: requester.id, threadId: requester.threadId,
       reason: "Requested", createdAt: 1, requesterRevision: "fixture", operations: [
         { action: "create", botId: "cwd-bot", threadId: "cwd-thread", fields: { name: "Foldered", modelSelection: selection(), cwd: folder } },
         { action: "create", botId: "plain-bot", threadId: "plain-thread", fields: { name: "Plain", modelSelection: selection(), cwd: "" } },
@@ -1267,26 +1284,6 @@ describe("Store", () => {
     expect(reloaded.bot(bot.id)!.modelSelection).toEqual(next);
     expect(reloaded.projectBotForTask(bot.id, first)!.modelSelection).toEqual(pinned);
     expect(reloaded.projectBotForTask(bot.id, second.threadId)!.modelSelection).toEqual(next);
-  });
-
-  it("keeps one persisted Chief of Staff and supports handoff", () => {
-    const store = new Store(selection);
-    const first = store.createBot();
-    const second = store.createBot();
-    store.createBot();
-
-    expect(store.setChiefOfStaff(first.id)?.map((bot) => bot.id)).toEqual([first.id]);
-    expect(store.bot(first.id)?.chiefOfStaff).toBe(true);
-
-    const changed = store.setChiefOfStaff(second.id)!;
-    expect(changed.map((bot) => bot.id).sort()).toEqual([first.id, second.id].sort());
-    expect(store.bot(first.id)?.chiefOfStaff).toBe(false);
-    expect(store.bot(second.id)?.chiefOfStaff).toBe(true);
-
-    const reloaded = new Store(selection);
-    expect(reloaded.bots.filter((bot) => bot.chiefOfStaff).map((bot) => bot.id)).toEqual([second.id]);
-    expect(reloaded.setChiefOfStaff(null)?.map((bot) => bot.id)).toEqual([second.id]);
-    expect(reloaded.bots.some((bot) => bot.chiefOfStaff)).toBe(false);
   });
 
   it("patchMessage merges card patches and returns null for unknown ids", () => {
@@ -2297,28 +2294,26 @@ describe("soul", () => {
     save.mockRestore();
   });
 
-  it("gives a teammate a restricted Chief's reviewed setup creates the Chief's own audience", () => {
+  it("gives a teammate a restricted bot's reviewed setup creates the requesting bot's own audience", () => {
     const store = new Store(selection);
-    const chief = store.createBot({ name: "Board", visibility: { people: ["hr@example.test"] } });
-    store.patchBot(chief.id, { chiefOfStaff: true });
-    const request: TeamSetupRequest = { version: 1, requestId: "setup-restricted", botId: chief.id, threadId: chief.threadId,
+    const requester = store.createBot({ name: "Board", visibility: { people: ["hr@example.test"] } });
+    const request: TeamSetupRequest = { version: 1, requestId: "setup-restricted", botId: requester.id, threadId: requester.threadId,
       reason: "Requested", createdAt: 1, requesterRevision: "fixture", operations: [
-        { action: "create", botId: "created-by-chief", threadId: "created-by-chief-thread", fields: { name: "Layoff Modeler", modelSelection: selection() } },
+        { action: "create", botId: "created-by-board", threadId: "created-by-board-thread", fields: { name: "Layoff Modeler", modelSelection: selection() } },
       ] };
     store.applyTeamSetup(request);
-    expect(new Store(selection).bot("created-by-chief")?.visibility).toEqual({ people: ["hr@example.test"] });
-    expect(new Store(selection).bot("created-by-chief")).toMatchObject({ autoApprove: false, approvePeerComms: false });
+    expect(new Store(selection).bot("created-by-board")?.visibility).toEqual({ people: ["hr@example.test"] });
+    expect(new Store(selection).bot("created-by-board")).toMatchObject({ autoApprove: false, approvePeerComms: false });
     const open = new Store(selection);
-    const everyoneChief = open.createBot({ name: "Ops" });
-    open.patchBot(everyoneChief.id, { chiefOfStaff: true });
-    open.applyTeamSetup({ ...request, requestId: "setup-open", botId: everyoneChief.id, threadId: everyoneChief.threadId, operations: [
+    const everyoneBot = open.createBot({ name: "Ops" });
+    open.applyTeamSetup({ ...request, requestId: "setup-open", botId: everyoneBot.id, threadId: everyoneBot.threadId, operations: [
       { action: "create", botId: "created-open", threadId: "created-open-thread", fields: { name: "Helper", modelSelection: selection() } },
     ] });
     expect(open.bot("created-open")?.visibility).toBeUndefined();
   });
 
-  const createdBy = (store: Store, chief: BotRecord, botId: string, requestId = `setup-${botId}`) => {
-    store.applyTeamSetup({ version: 1, requestId, botId: chief.id, threadId: chief.threadId, reason: "Requested", createdAt: 1,
+  const createdBy = (store: Store, creator: BotRecord, botId: string, requestId = `setup-${botId}`) => {
+    store.applyTeamSetup({ version: 1, requestId, botId: creator.id, threadId: creator.threadId, reason: "Requested", createdAt: 1,
       requesterRevision: "fixture", operations: [
         { action: "create", botId, threadId: `${botId}-thread`, fields: { name: botId, modelSelection: selection() } },
       ] });
@@ -2326,50 +2321,50 @@ describe("soul", () => {
   };
   const grantsOf = (bot: BotRecord) => ({ composio: bot.composio, connectorTools: bot.connectorTools, connectorScopes: bot.connectorScopes, mcpServers: bot.mcpServers });
 
-  it("starts a bot a Chief creates with the Chief's own connected apps and levels, copied, never more", () => {
+  it("starts a bot another bot creates with the creator's own connected apps and levels, copied, never more", () => {
     const store = new Store(selection);
-    const chief = store.createBot({ name: "Ops" });
-    store.patchBot(chief.id, { chiefOfStaff: true, composio: true, mcpServers: ["notes"],
+    const creator = store.createBot({ name: "Ops" });
+    store.patchBot(creator.id, { composio: true, mcpServers: ["notes"],
       connectorTools: { gmail: { tools: ["GMAIL_FETCH_EMAILS"] }, slack: { tools: "*" } },
       connectorScopes: { apps: { gmail: "read", slack: "write" } } });
-    const helper = createdBy(store, chief, "helper");
+    const helper = createdBy(store, creator, "helper");
     expect(grantsOf(helper)).toEqual({ composio: true, mcpServers: ["notes"],
       connectorTools: { gmail: { tools: ["GMAIL_FETCH_EMAILS"] }, slack: { tools: "*" } },
       connectorScopes: { apps: { gmail: "read", slack: "write" } } });
     expect(grantsOf(new Store(selection).bot("helper")!)).toEqual(grantsOf(helper));
     expect(helper).toMatchObject({ autoApprove: false, approvePeerComms: false });
-    chief.connectorScopes!.apps.gmail = "write";
-    (chief.connectorTools!.gmail.tools as string[]).push("GMAIL_SEND_EMAIL");
-    expect(helper.connectorScopes?.apps.gmail, "a copy, not the Chief's own record").toBe("read");
+    creator.connectorScopes!.apps.gmail = "write";
+    (creator.connectorTools!.gmail.tools as string[]).push("GMAIL_SEND_EMAIL");
+    expect(helper.connectorScopes?.apps.gmail, "a copy, not the creator's own record").toBe("read");
     expect(helper.connectorTools?.gmail).toEqual({ tools: ["GMAIL_FETCH_EMAILS"] });
 
-    store.patchBot(chief.id, { connectorScopes: { apps: { slack: "read" } }, connectorTools: { slack: { tools: ["SLACK_LIST_CHANNELS"] } }, mcpServers: [] });
-    const later = createdBy(store, chief, "later");
-    expect(grantsOf(later), "what the Chief has when the bot is made").toEqual({ composio: true, mcpServers: [],
+    store.patchBot(creator.id, { connectorScopes: { apps: { slack: "read" } }, connectorTools: { slack: { tools: ["SLACK_LIST_CHANNELS"] } }, mcpServers: [] });
+    const later = createdBy(store, creator, "later");
+    expect(grantsOf(later), "what the creator has when the bot is made").toEqual({ composio: true, mcpServers: [],
       connectorTools: { slack: { tools: ["SLACK_LIST_CHANNELS"] } }, connectorScopes: { apps: { slack: "read" } } });
     expect(grantsOf(helper).connectorScopes, "a bot made earlier keeps its own").toEqual({ apps: { gmail: "read", slack: "write" } });
 
-    store.patchBot(chief.id, { composio: false, connectorTools: undefined, connectorScopes: undefined, mcpServers: undefined });
-    expect(grantsOf(createdBy(store, chief, "off")), "off stays off, even once the switch is turned on").toEqual({ composio: false, connectorTools: {} });
+    store.patchBot(creator.id, { composio: false, connectorTools: undefined, connectorScopes: undefined, mcpServers: undefined });
+    expect(grantsOf(createdBy(store, creator, "off")), "off stays off, even once the switch is turned on").toEqual({ composio: false, connectorTools: {} });
   });
 
-  it("leaves a bot the person creates with today's defaults, whatever a Chief has", () => {
+  it("leaves a bot the person creates with today's defaults, whatever another bot has", () => {
     const store = new Store(selection);
-    const chief = store.createBot({ name: "Ops" });
-    store.patchBot(chief.id, { chiefOfStaff: true, composio: false, connectorTools: {}, connectorScopes: { apps: {} }, mcpServers: [] });
+    const creator = store.createBot({ name: "Ops" });
+    store.patchBot(creator.id, { composio: false, connectorTools: {}, connectorScopes: { apps: {} }, mcpServers: [] });
     const mine = store.createBot({ name: "Mine" });
     for (const field of ["composio", "connectorTools", "connectorScopes", "mcpServers"]) expect(mine).not.toHaveProperty(field);
   });
 
-  it("gives a restricted Chief's apps to the bot it makes, which only the Chief's people see", () => {
+  it("gives a restricted creator's apps to the bot it makes, which only the creator's people see", () => {
     const store = new Store(selection);
     const ada = "ada@acme.test";
-    const chief = store.createBot({ name: "Ada's Chief", visibility: { people: [ada] } });
-    store.patchBot(chief.id, { chiefOfStaff: true, connectorTools: { gmail: { tools: "*" }, slack: { tools: ["SLACK_SEND_MESSAGE"] } },
+    const creator = store.createBot({ name: "Ada's Ops", visibility: { people: [ada] } });
+    store.patchBot(creator.id, { connectorTools: { gmail: { tools: "*" }, slack: { tools: ["SLACK_SEND_MESSAGE"] } },
       connectorScopes: { apps: { gmail: "write", slack: "read" } } });
-    const helper = createdBy(store, chief, "ada-helper");
+    const helper = createdBy(store, creator, "ada-helper");
     expect(helper).toMatchObject({ visibility: { people: [ada] } });
-    expect(grantsOf(helper)).toEqual(grantsOf(chief));
+    expect(grantsOf(helper)).toEqual(grantsOf(creator));
   });
 
   it("deleteBot removes the bot folder with the workspace", () => {
@@ -2423,13 +2418,12 @@ describe("soul", () => {
 
   it("reviewed setup freezes legacy thread settings and persists its receipt on reload", () => {
     const store = new Store(selection);
-    const chief = store.createBot({ name: "Clive" });
+    const requester = store.createBot({ name: "Clive" });
     const bot = store.createBot({ name: "Patch" });
-    store.patchBot(chief.id, { chiefOfStaff: true });
     store.patchBot(bot.id, { approvalMode: "edits", autoApprove: false, alwaysAllow: ["Read"] });
     const task = bot.tasks![0];
     delete task.modelSelection; delete task.approvalMode; delete task.autoApprove; delete task.alwaysAllow;
-    const request: TeamSetupRequest = { version: 1, requestId: "setup-reload", botId: chief.id, threadId: chief.threadId,
+    const request: TeamSetupRequest = { version: 1, requestId: "setup-reload", botId: requester.id, threadId: requester.threadId,
       reason: "Requested", createdAt: 1, requesterRevision: "fixture", operations: [
         { action: "update", botId: bot.id, fields: { modelSelection: { instanceId: "codex", model: "fixture" } } },
       ] };
@@ -2441,51 +2435,27 @@ describe("soul", () => {
     const result = store.applyTeamSetup(request);
     expect(store.applyTeamSetup(request)).toEqual(result);
     const reloaded = new Store(selection);
-    expect(reloaded.bot(chief.id)?.lastTeamSetupReceipt?.requestId).toBe(request.requestId);
+    expect(reloaded.bot(requester.id)?.lastTeamSetupReceipt?.requestId).toBe(request.requestId);
     expect(reloaded.bot(bot.id)).toMatchObject({ modelSelection: { instanceId: "codex", model: "fixture" } });
     expect(reloaded.bot(bot.id)?.tasks?.[0]).toMatchObject({ approvalMode: "ask", autoApprove: false, alwaysAllow: [] });
     expect(reloaded.bot(bot.id)?.tasks?.[0].modelSelection).toBeUndefined();
     expect(reloaded.projectBotForTask(bot.id, bot.threadId)?.modelSelection).toEqual({ instanceId: "codex", model: "fixture" });
   });
 
-  it("persists reviewed Chief replacement atomically", () => {
-    const store = new Store(selection);
-    const chief = store.createBot({ name: "Outgoing" });
-    const successor = store.createBot({ name: "Successor" });
-    store.patchBot(chief.id, { chiefOfStaff: true });
-    const request: TeamSetupRequest = { version: 1, requestId: "leadership-reload", botId: chief.id, threadId: chief.threadId,
-      reason: "Requested succession", createdAt: 1, requesterRevision: "fixture", operations: [
-        { action: "update", botId: successor.id, fields: { chiefOfStaff: true } },
-        { action: "update", botId: chief.id, fields: { chiefOfStaff: false } },
-      ] };
-    const before = structuredClone(store.bots);
-    const save = vi.spyOn(store as unknown as { saveBots(bots: BotRecord[]): void }, "saveBots")
-      .mockImplementationOnce(() => { throw new Error("disk full"); });
-    expect(() => store.applyTeamSetup(request)).toThrow("disk full");
-    expect(store.bots).toEqual(before); save.mockRestore();
-    const result = store.applyTeamSetup(request);
-    expect(result.bots.map(bot => bot.chiefOfStaff)).toEqual([true, false]);
-    const reloaded = new Store(selection);
-    expect(reloaded.bot(chief.id)?.chiefOfStaff).toBe(false);
-    expect(reloaded.bot(successor.id)?.chiefOfStaff).toBe(true);
-    expect(reloaded.bot(successor.id)?.tasks).toEqual(successor.tasks);
-    expect(reloaded.applyTeamSetup(request)).toEqual(result);
-  });
-
   it("reviewed deletion saves its receipt with removal before deleting any bot files", () => {
-    const store = new Store(selection); const chief = store.createBot(); const bot = store.createBot();
-    const request: TeamSetupRequest = { version: 1, requestId: "delete-reload", botId: chief.id, threadId: chief.threadId,
+    const store = new Store(selection); const requester = store.createBot(); const bot = store.createBot();
+    const request: TeamSetupRequest = { version: 1, requestId: "delete-reload", botId: requester.id, threadId: requester.threadId,
       reason: "Requested", createdAt: 1, requesterRevision: "fixture", operations: [],
       deletion: { botId: bot.id, name: bot.name, expectedRevision: "fixture" } };
     const save = vi.spyOn(store as unknown as { saveBots(bots: BotRecord[]): void }, "saveBots")
       .mockImplementationOnce(() => { throw new Error("disk full"); });
     expect(() => store.deleteBot(bot.id, request)).toThrow("disk full");
-    expect(store.bot(bot.id)).toBe(bot); expect(store.bot(chief.id)?.lastTeamSetupReceipt).toBeUndefined();
+    expect(store.bot(bot.id)).toBe(bot); expect(store.bot(requester.id)?.lastTeamSetupReceipt).toBeUndefined();
     expect(existsSync(soulFile(bot.id))).toBe(true); expect(store.messagesFor(bot.threadId)).toHaveLength(1);
     save.mockRestore(); expect(store.deleteBot(bot.id, request)).toBe(true);
     const reloaded = new Store(selection);
     expect(reloaded.bot(bot.id)).toBeNull();
-    expect(reloaded.bot(chief.id)?.lastTeamSetupReceipt).toMatchObject({ requestId: request.requestId, result: { state: "applied" } });
+    expect(reloaded.bot(requester.id)?.lastTeamSetupReceipt).toMatchObject({ requestId: request.requestId, result: { state: "applied" } });
   });
 
   it("setSoul still returns the updated record when the mirror write fails", () => {

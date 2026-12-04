@@ -106,7 +106,7 @@ export function createTeamBackup(store: Store, routines: Routine[], name: string
       color: bot.color,
       mascotExpression: bot.mascotExpression ?? undefined, mascotBody: bot.mascotBody ?? undefined,
       mascotFaceColor: bot.mascotFaceColor ?? undefined,
-      chiefOfStaff: Boolean(bot.chiefOfStaff), hidden: Boolean(bot.hidden), playbooks: bot.playbooks ?? [],
+      hidden: Boolean(bot.hidden), playbooks: bot.playbooks ?? [],
       // Grants travel so the team's shape survives, but the import still lands every bot grant-less.
       ...(bot.connectorTools ? { connectorTools: structuredClone(bot.connectorTools) } : {}),
       ...(bot.toolScope !== undefined ? { toolScope: structuredClone(bot.toolScope) } : {}),
@@ -121,7 +121,7 @@ export function createTeamBackup(store: Store, routines: Routine[], name: string
       name: routine.name, prompt: routine.prompt, target: routine.target, botId: routine.botId,
       groupId: routine.groupId, runOn: routine.runOn, schedule: routine.schedule,
       durationMinutes: routine.durationMinutes, timeoutMinutes: routine.timeoutMinutes,
-      ...(routine.checks ? { checks: routine.checks } : {}), ...(routine.access ? { access: routine.access } : {}), ...(routine.deliver ? { deliver: routine.deliver } : {}),
+      ...(routine.checks ? { checks: routine.checks } : {}), ...(routine.access ? { access: routine.access } : {}),
     })),
   });
   if (Buffer.byteLength(JSON.stringify(document)) > MAX_TEAM_BACKUP_BYTES) {
@@ -142,8 +142,6 @@ export function importTeamBackup(store: Store, routines: RoutineManager, input: 
   const groupIds = new Map<string, string>();
   const takenNames = new Set(store.bots.map((bot) => bot.name.trim().toLowerCase()));
   const takenGroups = new Set(store.groups.map((group) => group.name.trim().toLowerCase()));
-  // An imported Chief takes the role only where there is none: one Chief for all the bots.
-  let chiefFree = !store.bots.some((bot) => bot.chiefOfStaff && !bot.hidden);
   const restore = (task: BackupTask, threadId: string) => {
     const ids = new Map(task.messages.map((message) => [message.id, newId()]));
     const messages: Message[] = task.messages.map((message) => ({
@@ -174,9 +172,8 @@ export function importTeamBackup(store: Store, routines: RoutineManager, input: 
       bots.push(bot);
       botIds.set(source.key, bot.id);
       store.patchBot(bot.id, { composio: false, computer: "off", browser: false, autoApprove: false,
-        connectorTools: {}, toolScope: source.toolScope, hidden: source.hidden, chiefOfStaff: Boolean(source.chiefOfStaff) && chiefFree, playbooks: source.playbooks,
+        connectorTools: {}, toolScope: source.toolScope, hidden: source.hidden, playbooks: source.playbooks,
         ...(source.helperModel === false ? { helperModel: false } : {}) });
-      if (source.chiefOfStaff) chiefFree = false;
       if (source.memory) restoreMemory(bot.id, source.memory);
     }
     for (const source of backup.bots) {

@@ -148,16 +148,16 @@ describe("the team library as a Chief of Staff reads it", () => {
     return response({}, 404);
   }) as unknown as typeof fetch;
 
-  it("lists every ready-made team with its summary and roles, marks the team's own lead, and keeps a team whose file is missing", async () => {
+  it("lists every ready-made team with its summary and roles, and keeps a team whose file is missing", async () => {
     const teams = await libraryTeamRoles(fetcher);
     expect(teams.slice(0, 4)).toEqual([
       { name: "Engineering Team", summary: "Plan and ship software.", roles: [{ name: "Ada", title: "Tech Lead", does: "Coordinates the work" }] },
       { name: "Signal Desk", summary: "Find and explain the signal.", roles: [
-        { name: "Package Scout", title: "Researcher", does: "Find evidence.", lead: true },
+        { name: "Package Scout", title: "Researcher", does: "Find evidence." },
         { name: "Package Editor", title: "Editor", does: "Explain the result." },
       ] },
       { name: "Sales Desk", summary: "Sell the team plan.", roles: [
-        { name: "Morgan", title: "Sales lead", does: "Owns the pipeline and the final answer.", lead: true },
+        { name: "Morgan", title: "Sales lead", does: "Owns the pipeline and the final answer." },
         { name: "Scout", title: "Prospect researcher", does: "Finds and qualifies prospects." },
         { name: "Quill", title: "Outreach writer", does: "Drafts outreach for approval." },
       ] },

@@ -23,7 +23,7 @@ export function ModelSection({ bot }: { bot: Bot }) {
               <div className="mt-0.5 text-base text-ink-secondary">
                 {draft ? t("model.section.starting") : t("model.section.threads")}
               </div>
-              <ProposalStatus bot={bot} kind="chief" />
+              <ProposalStatus bot={bot} kind="teammate" />
             </div>
           }
         />
@@ -40,7 +40,7 @@ export function ModelSection({ bot }: { bot: Bot }) {
             <div className="mt-0.5 text-base text-ink-secondary">
               {modelVariants ? (draft ? t("model.section.startingReasoning") : t("model.section.threads")) : t(bot.modelSelection.effort ? "model.section.effortHelp" : "model.section.effortHelpDefault")}
             </div>
-            <ProposalStatus bot={bot} kind="chief" />
+            <ProposalStatus bot={bot} kind="teammate" />
           </div>
         }
       />

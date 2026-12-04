@@ -36,7 +36,6 @@ export type BotPatch = Partial<
     | "memoryEnabled"
     | "xResearch"
     | "voice"
-    | "chiefOfStaff"
     | "approvePeerComms"
     | "composio"
     | "browser"
@@ -77,7 +76,6 @@ export function useBotSettingsDerived(bot: Bot) {
   const browserFeature = builtInBrowserEnabled(state.config);
   const browserAllowed = bot.browser !== false;
   const browserEnabled = browserFeature && browserAllowed;
-  const currentChief = state.bots.find((candidate) => candidate.chiefOfStaff);
   const botRoutines = state.routines.filter((routine) => routine.botId === bot.id);
   const activeBotRoutines = botRoutines.filter((routine) => routine.enabled).length;
 
@@ -97,7 +95,6 @@ export function useBotSettingsDerived(bot: Bot) {
     browserFeature,
     browserAllowed,
     browserEnabled,
-    currentChief,
     botRoutines,
     activeBotRoutines,
     activeState,

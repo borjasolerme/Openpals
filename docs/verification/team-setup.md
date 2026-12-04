@@ -1,4 +1,4 @@
-# Reviewed Chief team setup
+# Reviewed team setup
 
 Use an isolated fixture, never the live app or workspace. The deterministic
 integration recipe starts its own temporary server and installs only the
@@ -21,7 +21,7 @@ real-world task quality are not proven by fake engines.
 
 ## Sample requests
 
-With Clive elected Chief of Staff, ask:
+Ask Clive (any bot):
 
 > Add Mira for research, Patch for engineering, and Quill for growth.
 > Give each a concise specialist role and standing instructions. Use suitable
@@ -44,7 +44,7 @@ current permission level cancels the entire proposal; setup never silently
 downgrades or elevates execution permissions. New specialists use Ask and
 start with connected apps disabled. Existing peer allowlists remain in force.
 
-Leadership setup accepts `fields.chiefOfStaff` for new or existing bots. There is one Chief: a plan that promotes another bot must include the current Chief's demotion ("There can be only one Chief. Include the current Chief's demotion in this plan."). Test explicit replacement in one batch, denial, a conflicting or newly elected Chief, and peer restrictions while the card is open. A Chief changes only the bots its own peers list allows. Verify reload and a failed `bots.json` write leave roles and the receipt consistent. `list_team_setup` shows which bot is the Chief.
+Any bot can propose a team setup. It changes only the bots its own peers list allows. Test denial and peer restrictions while the card is open, and verify reload and a failed `bots.json` write leave the bots and the receipt consistent. A saved receipt from an older setup that carries `chiefOfStaff` still loads; the field is ignored.
 
 For deletion, ask separately:
 
@@ -55,7 +55,7 @@ bot. Lifecycle guards reject active work. Before removing the bot, the server
 discovers and deletes its exact managed Boat and VPS container. A provider outage, unresolved ownership, unmanaged name collision, or
 unconfirmed provider deletion keeps the bot so deletion can be retried. Bot
 conversations, memory, instructions and skills are then removed; generated
-project files remain. The Chief cannot delete itself.
+project files remain.
 
 ## Assertions and failure boundaries
 
@@ -77,7 +77,7 @@ failed writes, receipt replay, and reload preservation of legacy task settings.
 Stopping or deleting the requesting conversation does not resurrect its card.
 
 All bot changes and the result receipt use one atomic `bots.json` write before
-publishing bot mutations: if that write fails, no bot, model or Chief changes
+publishing bot mutations: if that write fails, no bot or model changes
 are applied. Bot-record removal similarly saves its receipt before deleting bot data, but
 external computers cannot join that file transaction. With several independent
 providers, one owned computer can be removed before a later provider fails; the
@@ -111,5 +111,5 @@ were removed after the run; only bounded result evidence was retained.
 
 The combined main-based integration was repeated with real Luna after the
 registry/import fixes: exactly one review created all three requested bots with
-the selected model, then the Chief continued. Evidence:
+the selected model, then the requesting bot continued. Evidence:
 `/tmp/omb-live-team-0913.MwRY2k/setup-gpt-5.6-luna-1789255036346/result.json`.

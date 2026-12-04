@@ -180,7 +180,7 @@ describe("ApprovalCard profile proposals", () => {
     expect(renderToStaticMarkup(createElement(ApprovalCard, { bot, message }))).toContain("Profile updated");
   });
 
-  it("names the actual target in the header when a Chief proposes for a peer", () => {
+  it("names the actual target in the header when a bot proposes for a teammate", () => {
     const crossCard = card();
     crossCard.profileRequest = {
       ...crossCard.profileRequest,

@@ -115,17 +115,17 @@ describe("Simple-mode sidebar layout", () => {
     expect(lines.every((header) => !("count" in header.props))).toBe(true);
   });
 
-  it("shows the Chief as an ordinary row and the pinned bots under Pinned, with no big tiles", () => {
-    fixture.state = { ...fixture.state, bots: [bot("chief", { chiefOfStaff: true, pinned: true }), bot("atlas", { pinned: true }), bot("bea"), bot("dodo", { pinned: true })] };
+  it("shows the pinned bots under Pinned and the rest as rows, with no big tiles", () => {
+    fixture.state = { ...fixture.state, bots: [bot("cleo"), bot("atlas", { pinned: true }), bot("bea"), bot("dodo", { pinned: true })] };
     const { tree } = render();
     expect(sectionOrder(tree)).toEqual([PINNED_SECTION_ID, BOTS_SECTION_ID, CHANNELS_SECTION_ID]);
-    expect(listedBots(tree)).toEqual(["chief", "bea"]);
+    expect(listedBots(tree)).toEqual(["cleo", "bea"]);
     const roster = tree.find((node) => node.type === PinnedBotRoster)!.props as Parameters<typeof PinnedBotRoster>[0];
     expect(roster.bots.map((candidate) => candidate.id)).toEqual(["atlas", "dodo"]);
   });
 
   it("fades the list's edges in both modes", () => {
-    fixture.state = { ...fixture.state, bots: [bot("chief", { chiefOfStaff: true, pinned: true }), bot("atlas", { pinned: true }), bot("bea")] };
+    fixture.state = { ...fixture.state, bots: [bot("cleo", { pinned: true }), bot("atlas", { pinned: true }), bot("bea")] };
     const simple = render();
     expect(simple.tree.find((node) => node.type === GlassScrollFrame)!.props.fade).toBe(true);
     expect(simple.root.props.className).toContain("max-md:[--scroll-fade-surface:var(--color-app)]");
@@ -135,12 +135,12 @@ describe("Simple-mode sidebar layout", () => {
     expect(advanced.root.props.className).toContain("max-md:[--scroll-fade-surface:var(--color-app)]");
   });
 
-  it("keeps Advanced's Pinned heading and rows, with the Chief as a row", () => {
+  it("keeps Advanced's Pinned heading and rows", () => {
     fixture.advanced = true;
-    fixture.state = { ...fixture.state, bots: [bot("chief", { chiefOfStaff: true }), bot("atlas", { pinned: true }), bot("bea")] };
+    fixture.state = { ...fixture.state, bots: [bot("cleo"), bot("atlas", { pinned: true }), bot("bea")] };
     const { tree } = render();
     expect(sectionOrder(tree)).toContain(PINNED_SECTION_ID);
-    expect(listedBots(tree)).toEqual(["chief", "bea"]);
+    expect(listedBots(tree)).toEqual(["cleo", "bea"]);
     const roster = tree.find((node) => node.type === PinnedBotRoster)!.props as Parameters<typeof PinnedBotRoster>[0];
     expect(roster.bots.map((candidate) => candidate.id)).toEqual(["atlas"]);
     expect(headers(tree).map((header) => header.props.name)).toContain("Pinned");
@@ -275,8 +275,8 @@ describe("Simple-mode sidebar layout", () => {
     expect(render().tree.some((node) => node.type === SimpleRailFooter)).toBe(false);
   });
 
-  it("New Bot makes a bot at once in both modes, Chief of Staff or not; Advanced keeps Templates", () => {
-    fixture.state = { ...fixture.state, bots: [bot("atlas", { chiefOfStaff: true }), bot("bea")] };
+  it("New Bot makes a bot at once in both modes; Advanced keeps Templates", () => {
+    fixture.state = { ...fixture.state, bots: [bot("atlas"), bot("bea")] };
     const openMenu = () => {
       const plus = () => render().tree.find((node) => node.type === "button" && node.props["aria-label"] === "New or share")!;
       (plus().props.onClick as () => void)();

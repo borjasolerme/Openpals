@@ -13,7 +13,7 @@ const ENGINE = "claude-3f0c2b1e-9d1a-4c55-8a51-0a3a6f1e2b7c";
 vi.mock("@/state/store", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/state/store")>();
   return { ...original, useStore: () => ({
-    state: { ...original.initialState, bots: [scout, analyst, chief], instances: [{
+    state: { ...original.initialState, bots: [scout, analyst, editor], instances: [{
       instanceId: ENGINE, driverKind: "claudeAgent", displayName: "Claude", capabilities: { agentsMcp: true },
     }] },
     dispatch: fixture.dispatch,
@@ -32,9 +32,9 @@ const scout: Bot = {
   modelSelection: { instanceId: ENGINE, model: "fake" },
 };
 const analyst: Bot = { ...scout, id: "quill-analyst", threadId: "analyst-thread", name: "Quill", title: "Analyst", color: "teal" };
-const chief: Bot = { ...scout, id: "quill-chief", threadId: "chief-thread", name: "Quill", title: "", color: "purple", chiefOfStaff: true };
+const editor: Bot = { ...scout, id: "quill-editor", threadId: "editor-thread", name: "Quill", title: "Editor", color: "purple" };
 const room: Group = {
-  id: "room", threadId: "room-thread", name: "Launch", memberIds: [scout.id, analyst.id, chief.id],
+  id: "room", threadId: "room-thread", name: "Launch", memberIds: [scout.id, analyst.id, editor.id],
   defaultResponder: { kind: "member", botId: scout.id }, bulletin: "", unread: false, createdAt: 1, setupCompletedAt: 1, messages: [],
 };
 const drafts = [`group:${room.id}:${room.threadId}`, `bot:${scout.id}:${scout.threadId}`];
@@ -78,15 +78,15 @@ function send() {
 const sent = () => fixture.dispatch.mock.calls.map(([action]) => action).filter((action) => action.type === "sendGroup" || action.type === "send");
 
 describe("a room's @ list", () => {
-  beforeEach(() => flushSync(() => root.render(createElement(Composer, { group: room, members: [scout, analyst, chief] }))));
+  beforeEach(() => flushSync(() => root.render(createElement(Composer, { group: room, members: [scout, analyst, editor] }))));
 
   it("shows each Quill by its role, and sends the picked one's id", () => {
     type(drafts[0]!, "@Qu");
-    expect(options().map((one) => one.textContent)).toEqual([expect.stringContaining("Analyst"), expect.stringContaining("Chief of Staff")]);
-    pick("Quill", "Chief of Staff");
+    expect(options().map((one) => one.textContent)).toEqual([expect.stringContaining("Analyst"), expect.stringContaining("Editor")]);
+    pick("Quill", "Editor");
     expect(input().value).toBe("@Quill ");
     send();
-    expect(sent()).toEqual([expect.objectContaining({ type: "sendGroup", groupId: room.id, text: "@Quill", mentions: [chief.id] })]);
+    expect(sent()).toEqual([expect.objectContaining({ type: "sendGroup", groupId: room.id, text: "@Quill", mentions: [editor.id] })]);
   });
 
   it("sends a typed name with no ids, and forgets a pick once its line is sent", () => {
@@ -100,12 +100,12 @@ describe("a room's @ list", () => {
 
   it("keeps the pick with words a failed send hands back", () => {
     type(drafts[0]!, "@Qu");
-    pick("Quill", "Chief of Staff");
+    pick("Quill", "Editor");
     send();
     flushSync(() => sent()[0]!.onError());
     expect(input().value).toBe("@Quill ");
     send();
-    expect(sent().map((action) => action.mentions)).toEqual([[chief.id], [chief.id]]);
+    expect(sent().map((action) => action.mentions)).toEqual([[editor.id], [editor.id]]);
   });
 });
 

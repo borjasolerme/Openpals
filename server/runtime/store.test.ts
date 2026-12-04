@@ -12,9 +12,9 @@ function assignment(id: string, patch: Partial<Assignment> = {}): Assignment {
   return {
     id, rootId: id, depth: 0,
     origin: { kind: "person", source: "chat", quote: "Ship it" },
-    requester: { kind: "person", threadId: "chief-chat" },
-    assignee: { botId: "chief", destination: { kind: "standing_thread", threadId: "chief-chat" } },
-    mode: "work", reply: "resume", brief: "Ship it", status: "queued", level: "ask", levelSource: "own",
+    requester: { kind: "person", threadId: "lead-chat" },
+    assignee: { botId: "lead", destination: { kind: "standing_thread", threadId: "lead-chat" } },
+    mode: "work", reply: "resume", brief: "Ship it", status: "queued", level: "ask",
     executions: 0, restarts: 0, createdAt: 1_000, lastActivityAt: 1_000, result: "", rework: false, version: 1,
     ...patch,
   };
@@ -103,17 +103,17 @@ describe("runtime store", () => {
 
   it("keeps the inbox per owner and marks delivery once", () => {
     const store = open();
-    store.addInbox({ id: "i1", ownerBotId: "chief", ownerThreadId: "chief-chat", assignmentId: "a", kind: "settled", createdAt: 1 });
-    store.addInbox({ id: "i2", ownerThreadId: "chief-chat", assignmentId: "b", kind: "needs_input", createdAt: 2 });
+    store.addInbox({ id: "i1", ownerBotId: "lead", ownerThreadId: "lead-chat", assignmentId: "a", kind: "settled", createdAt: 1 });
+    store.addInbox({ id: "i2", ownerThreadId: "lead-chat", assignmentId: "b", kind: "needs_input", createdAt: 2 });
     store.addInbox({ id: "i3", ownerRunId: "run-9", assignmentId: "c", kind: "settled", createdAt: 3 });
-    expect(store.inbox({ threadId: "chief-chat" }).map(i => i.id)).toEqual(["i1", "i2"]);
-    expect(store.inbox({ botId: "chief", threadId: "chief-chat" }).map(i => i.id)).toEqual(["i1"]);
+    expect(store.inbox({ threadId: "lead-chat" }).map(i => i.id)).toEqual(["i1", "i2"]);
+    expect(store.inbox({ botId: "lead", threadId: "lead-chat" }).map(i => i.id)).toEqual(["i1"]);
     expect(store.inbox({ runId: "run-9" })).toEqual([{ id: "i3", ownerRunId: "run-9", assignmentId: "c", kind: "settled", createdAt: 3 }]);
     expect(store.inbox({})).toEqual([]);
     store.markDelivered(["i1"], 10);
     store.markDelivered(["i1"], 20);
-    expect(store.inbox({ threadId: "chief-chat" }).map(i => i.deliveredAt)).toEqual([10, undefined]);
-    expect(store.inbox({ threadId: "chief-chat" }, true).map(i => i.id)).toEqual(["i2"]);
+    expect(store.inbox({ threadId: "lead-chat" }).map(i => i.deliveredAt)).toEqual([10, undefined]);
+    expect(store.inbox({ threadId: "lead-chat" }, true).map(i => i.id)).toEqual(["i2"]);
     store.markDelivered([], 30);
   });
 
@@ -127,12 +127,12 @@ describe("runtime store", () => {
     store.insert(live, { kind: "enqueued" });
     store.insert(child("live1", live, { status: "running" }), { kind: "enqueued" });
     store.insert(recent, { kind: "enqueued" });
-    store.addInbox({ id: "i-old", ownerThreadId: "chief-chat", assignmentId: "old1", kind: "settled", createdAt: 95 });
-    store.addInbox({ id: "i-live", ownerThreadId: "chief-chat", assignmentId: "live", kind: "settled", createdAt: 95 });
+    store.addInbox({ id: "i-old", ownerThreadId: "lead-chat", assignmentId: "old1", kind: "settled", createdAt: 95 });
+    store.addInbox({ id: "i-live", ownerThreadId: "lead-chat", assignmentId: "live", kind: "settled", createdAt: 95 });
     expect(store.prune(500)).toBe(2);
     expect(store.all().map(x => x.id).sort()).toEqual(["live", "live1", "recent"]);
     expect(store.events("old")).toEqual([]);
-    expect(store.inbox({ threadId: "chief-chat" }).map(i => i.id)).toEqual(["i-live"]);
+    expect(store.inbox({ threadId: "lead-chat" }).map(i => i.id)).toEqual(["i-live"]);
     expect(store.prune(500)).toBe(0);
   });
 
@@ -217,7 +217,7 @@ describe("runtime store: request marks", () => {
     store.insert(root, { kind: "enqueued", at: 1_000 });
     const parked = child("parked", root, { status: "needs_input", question: "CSV or Excel?", decide: { default: "CSV" } });
     const open2 = child("open", root, { status: "needs_input", question: "Which format?", decide: {} });
-    const relayed = child("relayed", root, { answer: "Excel", answeredBy: { kind: "bot", botId: "chief" } });
+    const relayed = child("relayed", root, { answer: "Excel", answeredBy: { kind: "bot", botId: "lead" } });
     const defaulted = child("defaulted", root, { answer: "CSV", answeredBy: { kind: "default" } });
     for (const row of [parked, open2, relayed, defaulted]) store.insert(row, { kind: "enqueued", at: 2_000 });
     for (const row of [parked, open2, relayed, defaulted]) expect(store.get(row.id)).toEqual(row);
@@ -271,5 +271,25 @@ describe("runtime store: evidence fields and the loop guard", () => {
     expect(() => store.get("bad-guard")).toThrow(/does not match the record schema/);
     store.insert(assignment("bad-outward", { evidence: { outward: "git push" as unknown as string[] } }), { kind: "enqueued", at: 4_000 });
     expect(() => store.get("bad-outward")).toThrow(/does not match the record schema/);
+  });
+
+  it("reads a row saved with a level passed down from a Chief of Staff as one at the level it was given", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "runtime-store-"));
+    try {
+      const path = join(dir, "runtime.db");
+      const store = openRuntimeStore(path);
+      const saved = child("handed", assignment("root"), { level: "auto" });
+      store.insert(saved, { kind: "enqueued" });
+      store.close();
+      const earlier = new DatabaseSync(path);
+      earlier.prepare("UPDATE assignments SET json = ? WHERE id = ?").run(JSON.stringify({
+        ...saved, levelSource: "chief", requester: { ...saved.requester, chief: true } }), saved.id);
+      earlier.close();
+      const again = openRuntimeStore(path);
+      expect(again.get(saved.id)).toEqual(saved);
+      again.close();
+    } finally {
+      await removeTempDir(dir);
+    }
   });
 });

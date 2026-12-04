@@ -179,10 +179,10 @@ export async function fetchLibraryTeam(slug: string, fetcher: Fetcher = fetch): 
   return fetchShareable(`${TEAM_LIBRARY_RAW_ROOT}/${entry.package ?? entry.manifest}`, fetcher);
 }
 
-const MAX_CHIEF_TEAMS = 30;
+const MAX_LIBRARY_TEAMS = 30;
 const MAX_ROLE_TEXT = 280;
 
-export interface LibraryRole { name: string; title: string; does?: string; lead?: true }
+export interface LibraryRole { name: string; title: string; does?: string }
 export interface LibraryTeamRoles { name: string; summary: string; roles: LibraryRole[] }
 
 const oneLine = (text: string, max: number): string => {
@@ -191,21 +191,20 @@ const oneLine = (text: string, max: number): string => {
 };
 
 function libraryRoles(team: ParsedShareableTeam): LibraryRole[] {
-  const role = (member: { name: string; title?: string; description?: string }, lead: boolean): LibraryRole => ({
+  const role = (member: { name: string; title?: string; description?: string }): LibraryRole => ({
     name: member.name, title: member.title?.trim() || "Specialist",
     ...(member.description?.trim() ? { does: oneLine(member.description, MAX_ROLE_TEXT) } : {}),
-    ...(lead ? { lead: true as const } : {}),
   });
-  if (!("package" in team)) return team.team.members.map((member) => role(member, false));
+  if (!("package" in team)) return team.team.members.map(role);
   const pkg = team.version === PACKAGE_V1_VERSION ? upgradeV1(team).package : team.package;
-  return pkg.agents.map((agent) => role(agent, agent.key === pkg.team?.leader));
+  return pkg.agents.map(role);
 }
 
-/** Each ready-made team's name, one line and roles: enough for a Chief to create the team itself, one specialist at a
+/** Each ready-made team's name, one line and roles: enough for a bot to create the team itself, one specialist at a
  * time. A team whose file cannot be read keeps its name and summary with no roles. */
 export async function libraryTeamRoles(fetcher: Fetcher = fetch): Promise<LibraryTeamRoles[]> {
   const catalog = await fetchTeamCatalog(fetcher);
-  return Promise.all(catalog.teams.slice(0, MAX_CHIEF_TEAMS).map(async (entry) => ({
+  return Promise.all(catalog.teams.slice(0, MAX_LIBRARY_TEAMS).map(async (entry) => ({
     name: entry.name,
     summary: entry.summary,
     roles: await fetchShareable(`${TEAM_LIBRARY_RAW_ROOT}/${entry.package ?? entry.manifest}`, fetcher).then(libraryRoles, () => []),

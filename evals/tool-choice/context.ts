@@ -1,8 +1,8 @@
 import { DEFER_TOOLS_ENV, claudeUpFrontBytes } from "../../server/drivers/agents-claude-defer.ts";
 import { agentsToolList } from "../../server/drivers/agents-mcp.ts";
 
-const BASE = { OMB_BOT_ID: "bot-context", OMB_CHIEF_OF_STAFF: "1", OMB_COMPUTER_SELECTION: "1" };
-/** A Chief's direct chat with nothing extra, and with every switch the catalog has. */
+const BASE = { OMB_BOT_ID: "bot-context", OMB_COMPUTER_SELECTION: "1" };
+/** A bot's direct chat with nothing extra, and with every switch the catalog has. */
 export const CONTEXT_PROFILES: Record<string, Record<string, string>> = {
   default: BASE,
   fullest: {

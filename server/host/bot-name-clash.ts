@@ -1,5 +1,5 @@
 // A bot named like the person here (shared/person-mention.ts): a bot made or renamed with the owner's own name says so once
-// in its own chat, and the Chief's create_bot hears it in its result. Nothing is refused: the person may keep the name.
+// in its own chat, and the bot whose create_bot made it hears it in its result. Nothing is refused: the person may keep the name.
 import { PERSON_TAG, personNameClash, personTagNames } from "../../shared/person-mention.ts";
 import { conversationLanguage, serverLine } from "../server-lines.ts";
 import type { Store, StoreChange } from "../store.ts";

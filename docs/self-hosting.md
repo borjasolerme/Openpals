@@ -700,12 +700,12 @@ alone.
   which resets the floor to what the room's current bots allow and is
   recorded in the admin activity log.
 - **Bots working together.** A bot reaches any teammate
-  (`coordinate_bots`, its roster and `list_bots`, @mentions, a Chief's team),
+  (`coordinate_bots`, its roster and `list_bots`, @mentions, the bots it creates),
   but only when exactly the same people can see both: otherwise one bot's
   thread could carry the other's answers to people who cannot see it. Bots nobody restricted all
   share "everyone", so nothing changes until an admin restricts one. A bot a
-  Chief creates (directly, or in a reviewed team setup) gets exactly the
-  Chief's audience, and a copy of the Chief's connected apps.
+  bot creates (directly, or in a reviewed team setup) gets exactly the
+  creating bot's audience, and a copy of its connected apps.
 - **Who sees everything.** Admin sessions and the owner on this machine see
   every bot; a session-less local service under `service` trust reads no bot
   or thread at all. A pairing-code device with no email sees only bots everyone
@@ -930,8 +930,8 @@ When a turn stops because its AI is signed out (its sign-in expired or was
 revoked), the person hears it once, in that conversation and as a
 notification: "Claude is signed out on this computer. Sign in again in Settings →
 AI to keep using it.", with a Sign in button that opens those settings. Each
-later refused turn still shows that it failed, with no second notice; its
-Chief gets one incident, not one a turn. An account out of credit, which some
+later refused turn still shows that it failed, with no second notice; the
+person gets one incident, not one a turn. An account out of credit, which some
 engines stop the same way, is no sign-out.
 
 The backups a turn its AI never started would get carry on meanwhile (the

@@ -51,7 +51,7 @@ Use only mapped, tested commands:
 - [Per-bot tool selection and local-model checks](tool-selection.md)
 - [OpenCode model variants through ACP](opencode-variants.md)
 - [Bot setup, model scope, and file continuity](bot-continuity.md)
-- [Reviewed Chief team setup and scoped deletion](team-setup.md)
+- [Reviewed team setup and scoped deletion](team-setup.md)
 - [Profile proposal and credential-card lifecycle](proposal-cards.md)
 - [Full Access without duplicate approvals](full-access.md)
 - [Gmail draft creation, send approval and revision](gmail-drafts.md)
@@ -64,7 +64,7 @@ Use only mapped, tested commands:
 - [Taking control of a bot's computer](take-control.md)
 - [Saved steps: repeating a computer task without AI](saved-steps.md)
 - [Native dictation retention and send-to-stop](dictation.md)
-- [Proactive routines and the brief](proactive-routines.md)
+- [Routine checks and read-and-draft runs](routine-checks.md)
 - [Waits: tell me when, with no AI while waiting](waits.md)
 - [Chat widgets](widgets.md)
 - [Reactions](reactions.md)
@@ -102,11 +102,6 @@ Other renderer-only behavior—Settings, sidebar drag-and-drop, and the
 built-in browser panel—is still not proven by the harness. Use
 the relevant Electron/package smoke test and state that limitation. Add a map
 entry only after the shared control surface can really drive it.
-
-The [talk shortcut recipe](talk-shortcut.md) checks hold-to-talk from any app, the
-reply box and the Quick asks chat by hand on a packaged side-by-side build; the
-control surface cannot drive a global shortcut or the microphone, so it is not
-in the map above.
 
 The [MCP sign-in fixture](mcp-sign-in.md) checks remote sign-in, callback URL
 paste-back, MCP tools and logout cancellation through the real settings panel
@@ -212,7 +207,7 @@ attachments and message-scoped download authorization using isolated fixtures.
 The [guarded external messages fixture](guarded-messages.md) checks atomic
 branch and approval preconditions, retry receipts, and refusal to queue or
 steer messages from external interfaces. It also verifies bounded request
-lineage snapshots, Chief continuations and exact-execution Stop without
+lineage snapshots, coordinator continuations and exact-execution Stop without
 interrupting a newer request.
 
 The [Live calls fixture](live-calls.md) checks the call id on spoken requests,

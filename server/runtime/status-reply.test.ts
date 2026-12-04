@@ -5,15 +5,15 @@ import type { Assignment } from "./types.ts";
 
 const root: Assignment = {
   id: "gen-1", rootId: "gen-1", depth: 0,
-  origin: { kind: "person", source: "chat", ref: "chief-chat" },
-  requester: { kind: "person", threadId: "chief-chat" },
-  assignee: { botId: "chief", destination: { kind: "standing_thread", threadId: "chief-chat" } },
-  mode: "work", reply: "resume", brief: "Tell the builder", status: "waiting", level: "ask", levelSource: "own",
+  origin: { kind: "person", source: "chat", ref: "planner-chat" },
+  requester: { kind: "person", threadId: "planner-chat" },
+  assignee: { botId: "planner", destination: { kind: "standing_thread", threadId: "planner-chat" } },
+  mode: "work", reply: "resume", brief: "Tell the builder", status: "waiting", level: "ask",
   executions: 1, restarts: 0, createdAt: 1_000, lastActivityAt: 2_000, result: "", rework: false, version: 1,
 };
 const child: Assignment = {
   ...root, id: "as-1", parentId: "gen-1", depth: 1, brief: "FYI: the mailbox moved.", status: "running",
-  requester: { kind: "bot_turn", botId: "chief", threadId: "chief-chat" },
+  requester: { kind: "bot_turn", botId: "planner", threadId: "planner-chat" },
   assignee: { botId: "builder", destination: { kind: "work_thread", threadId: "builder-work" } },
 };
 
@@ -24,7 +24,7 @@ describe("which replies are asked about", () => {
   });
 
   it("never one under a routine's run or an outside runtime, which take their turn anyway", () => {
-    expect(mayBeStatusOnly(child, { ...root, requester: { kind: "routine_run", runId: "run-1", botId: "chief", threadId: "chief-chat" } }, "Noted.", undefined)).toBe(false);
+    expect(mayBeStatusOnly(child, { ...root, requester: { kind: "routine_run", runId: "run-1", botId: "planner", threadId: "planner-chat" } }, "Noted.", undefined)).toBe(false);
     expect(mayBeStatusOnly(child, { ...root, requester: { kind: "external_runtime", runId: "run-1" }, reply: "poll" }, "Noted.", undefined)).toBe(false);
   });
 

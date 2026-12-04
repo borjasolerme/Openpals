@@ -102,7 +102,6 @@ export function botPatch(desired: DesiredBot, echo: Rec): { patch: Rec; changes:
 }
 
 const describeNew = (bot: DesiredBot) => [
-  bot.chief === true ? "Chief of Staff" : "",
   bot.model ? `${bot.model.instanceId}/${bot.model.model}` : "",
   bot.approval ? APPROVAL_LABEL[bot.approval] : "",
   bot.computer && bot.computer !== "auto" ? `computer ${bot.computer}` : "",
@@ -236,19 +235,6 @@ export async function reconcile(client: HeadlessClient, file: TeamFile, options:
         if (options.apply) await write(`/api/bots/${enc(id!)}/skills/${enc(skill.name)}`, { method: "PATCH", body: JSON.stringify({ enabled: skill.enabled }) });
       } else note("", "unchanged");
     }
-  }
-
-  for (const desired of file.bots.filter((bot) => bot.chief !== undefined)) {
-    const bot = (current.bots ?? []).find((candidate: Rec) => candidate.id === botId(desired.name));
-    if (desired.chief === false) {
-      if (!bot?.chiefOfStaff) continue;
-      note(`bot "${desired.name}": no longer Chief of Staff`, "changed");
-      if (options.apply) await write(`/api/bots/${enc(bot.id)}`, { method: "PATCH", body: JSON.stringify({ chiefOfStaff: false }) });
-      continue;
-    }
-    if (bot?.chiefOfStaff === true) continue;
-    if (!created.has(key(desired.name))) note(`bot "${desired.name}": Chief of Staff`, "changed");
-    if (options.apply) await write(`/api/bots/${enc(bot!.id)}`, { method: "PATCH", body: JSON.stringify({ chiefOfStaff: true }) });
   }
 
   const rooms: Rec[] = (current.groups ?? []).filter((group: Rec) => !group.dm);
@@ -389,7 +375,6 @@ export async function teamExportVerb(ctx: VerbContext): Promise<VerbOutcome> {
   for (const [index, bot] of bots.entries()) {
     const entry: Rec = { name: bot.name, ...(bot.title ? { title: bot.title } : {}),
       ...(bot.description ? { description: clean(bot.description, `bot "${bot.name}" description`) } : {}) };
-    if (bot.chiefOfStaff) entry.chief = true;
     if (bot.soul?.trim()) entry.soul = clean(bot.soul, `bot "${bot.name}" soul`);
     if (bot.modelSelection?.instanceId) {
       entry.model = `${bot.modelSelection.instanceId}/${bot.modelSelection.model}`;

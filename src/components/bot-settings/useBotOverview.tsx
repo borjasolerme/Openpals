@@ -35,7 +35,6 @@ export function useBotOverview(bot: Bot, want: { overview: boolean; prompt: bool
         bot.composio,
         bot.browser,
         bot.mcpServers,
-        bot.chiefOfStaff,
         bot.modelSelection,
       ]),
     [
@@ -52,7 +51,6 @@ export function useBotOverview(bot: Bot, want: { overview: boolean; prompt: bool
       bot.composio,
       bot.browser,
       bot.mcpServers,
-      bot.chiefOfStaff,
       bot.modelSelection,
     ],
   );

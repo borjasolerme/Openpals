@@ -62,17 +62,17 @@ function fakeRunner(script: Script = () => undefined): Fake {
   return fake;
 }
 
-const chief = { botId: "chief", destination: { kind: "standing_thread" as const, threadId: "chief-chat" } };
+const planner = { botId: "planner", destination: { kind: "standing_thread" as const, threadId: "planner-chat" } };
 const beginReq = (patch: Partial<BeginRequest> = {}): BeginRequest => ({
   origin: { kind: "person", source: "chat", quote: "Ship the CSV export" },
-  requester: { kind: "person", threadId: "chief-chat", chief: true },
-  assignee: chief, brief: "Ship the CSV export", level: "auto", ...patch,
+  requester: { kind: "person", threadId: "planner-chat" },
+  assignee: planner, brief: "Ship the CSV export", level: "auto", ...patch,
 });
 const toBot = (botId: string, parentId: string, brief = `Build it, ${botId}`, patch: Partial<EnqueueRequest> = {}): EnqueueRequest => ({
   parentId, origin: { kind: "person", source: "chat" },
-  requester: { kind: "bot_turn", botId: "chief", threadId: "chief-chat", chief: true },
+  requester: { kind: "bot_turn", botId: "planner", threadId: "planner-chat" },
   assignee: { botId, destination: { kind: "work_thread", threadId: `${botId}-work` } },
-  brief, levels: { own: "ask", chief: "auto" }, driverKind: "claudeAgent", ...patch,
+  brief, levels: { own: "auto" }, ...patch,
 });
 
 interface World { store: RuntimeStore; runner: Fake; clock: FakeClock; runtime: Runtime; logs: string[]; limits: Partial<Limits> }
@@ -96,8 +96,8 @@ describe("Runtime: one tree, one lane", () => {
     expect(root.status).toBe("running");
     expect(root.executions).toBe(1);
     const child = ok(w.runtime.enqueue(toBot("builder", root.id)));
-    expect(child).toMatchObject({ status: "queued", depth: 1, rootId: root.id, parentId: root.id, level: "auto", levelSource: "chief" });
-    expect(w.runtime.liveEdges()).toEqual([{ sourceBotId: "chief", targetBotId: "builder", state: "queued", threadId: "builder-work" }]);
+    expect(child).toMatchObject({ status: "queued", depth: 1, rootId: root.id, parentId: root.id, level: "auto" });
+    expect(w.runtime.liveEdges()).toEqual([{ sourceBotId: "planner", targetBotId: "builder", state: "queued", threadId: "builder-work" }]);
     w.runtime.tick();
     expect(w.runner.runs).toHaveLength(1);
     expect(w.runner.runs[0]!.input).toMatchObject({ resumed: false, restartNote: "", level: "auto", mode: "work" });
@@ -107,11 +107,11 @@ describe("Runtime: one tree, one lane", () => {
     expect(w.store.get(child.id)).toMatchObject({ status: "completed", outcome: "done", result: "builder done" });
     expect(w.runner.reports).toHaveLength(1);
     expect(w.runner.reports[0]).toMatchObject({ a: { id: child.id }, parent: { id: root.id } });
-    const inbox = w.store.inbox({ botId: "chief", threadId: "chief-chat" });
+    const inbox = w.store.inbox({ botId: "planner", threadId: "planner-chat" });
     expect(inbox).toHaveLength(1);
     expect(inbox[0]).toMatchObject({ assignmentId: child.id, kind: "settled" });
     expect(inbox[0]?.deliveredAt).toBeUndefined();
-    expect(w.runtime.outstanding({ threadId: "chief-chat" })).toEqual([]);
+    expect(w.runtime.outstanding({ threadId: "planner-chat" })).toEqual([]);
     w.runtime.end(root.id, { ok: true, text: "Handed to builder" });
     expect(w.store.get(root.id)?.status).toBe("waiting");
     w.runtime.tick();
@@ -120,13 +120,13 @@ describe("Runtime: one tree, one lane", () => {
     expect(resume.a.id).toBe(root.id);
     expect(resume.input.resumed).toBe(true);
     expect(resume.input.settled?.map(s => s.id)).toEqual([child.id]);
-    expect(w.store.inbox({ botId: "chief", threadId: "chief-chat" })[0]?.deliveredAt).toBe(w.clock.t);
+    expect(w.store.inbox({ botId: "planner", threadId: "planner-chat" })[0]?.deliveredAt).toBe(w.clock.t);
     await flush();
     const done = w.store.get(root.id)!;
-    expect(done).toMatchObject({ status: "completed", outcome: "done", result: "chief done", executions: 2 });
+    expect(done).toMatchObject({ status: "completed", outcome: "done", result: "planner done", executions: 2 });
     expect(w.runner.reports).toHaveLength(1);
     expect(done.reportedAt).toBeDefined();
-    expect(w.store.inbox({ threadId: "chief-chat" }).map(i => i.assignmentId)).toEqual([child.id]);
+    expect(w.store.inbox({ threadId: "planner-chat" }).map(i => i.assignmentId)).toEqual([child.id]);
     expect(w.store.events(root.id).map(e => e.kind)).toEqual(["enqueued", "started", "waiting", "resume_due", "admitted", "started", "settled", "reported"]);
     invariants(w);
   });
@@ -180,7 +180,7 @@ describe("Runtime: one tree, one lane", () => {
     const w = world(undefined, { depth: 2, requests: 3 });
     const root = w.runtime.begin(beginReq());
     expect(w.runtime.enqueue(toBot("builder", "nope"))).toMatchObject({ ok: false, outcome: "refused", reason: /no longer exists/ });
-    expect(w.runtime.enqueue(toBot("chief", root.id))).toMatchObject({ ok: false, outcome: "refused", reason: /ancestor/ });
+    expect(w.runtime.enqueue(toBot("planner", root.id))).toMatchObject({ ok: false, outcome: "refused", reason: /ancestor/ });
     const lead = ok(w.runtime.enqueue(toBot("lead", root.id)));
     expect(w.runtime.enqueue(toBot("builder", lead.id))).toMatchObject({ ok: false, outcome: "refused", reason: /not running/ });
     w.runtime.tick();
@@ -240,7 +240,7 @@ describe("Runtime: one tree, one lane", () => {
     w.runtime.tick(); await flush();
     expect(w.store.get(asks.id)).toMatchObject({ status: "needs_input", question: "Which bucket?" });
     expect(w.runner.parks).toEqual([{ a: expect.objectContaining({ id: asks.id }), question: "Which bucket?" }]);
-    expect(w.store.inbox({ threadId: "chief-chat" }).map(i => [i.assignmentId, i.kind])).toEqual([[stuck.id, "settled"], [asks.id, "needs_input"]]);
+    expect(w.store.inbox({ threadId: "planner-chat" }).map(i => [i.assignmentId, i.kind])).toEqual([[stuck.id, "settled"], [asks.id, "needs_input"]]);
     w.clock.advance(4_999);
     w.runtime.tick();
     expect(w.store.get(asks.id)?.status).toBe("needs_input");
@@ -319,7 +319,7 @@ describe("Runtime: one tree, one lane", () => {
     w.runtime.tick();
     expect(w.store.get(a.id)).toMatchObject({ status: "failed", outcome: "stalled" });
     expect(signal.aborted).toBe(true);
-    expect(w.store.inbox({ threadId: "chief-chat" }).map(i => i.kind)).toEqual(["stalled"]);
+    expect(w.store.inbox({ threadId: "planner-chat" }).map(i => i.kind)).toEqual(["stalled"]);
     await w.runner.release(a.id, { kind: "completed", text: "too late" });
     expect(w.store.get(a.id)?.result).not.toBe("too late");
     w.runner.script = n => n.assignee.botId === "b" ? { kind: "needs_input", question: "?" } : undefined;
@@ -523,7 +523,7 @@ describe("Runtime: one tree, one lane", () => {
     w.runner.canStartAnswer = false;
     const queued = ok(w.runtime.enqueue(toBot("queued", root.id)));
     w.runtime.tick();
-    w.runtime.stopRequester({ threadId: "chief-chat" });
+    w.runtime.stopRequester({ threadId: "planner-chat" });
     expect(w.store.get(queued.id)).toMatchObject({ status: "cancelled", outcomeDetail: "Stopped before it started" });
     expect(w.store.get(running.id)).toMatchObject({ status: "cancelled", outcome: "stopped", outcomeDetail: "Stopped with the request it was for" });
     expect(w.store.get(root.id)).toMatchObject({ status: "cancelled", outcome: "stopped" });
@@ -590,7 +590,7 @@ describe("Runtime: one tree, one lane", () => {
     expect(lead.runner.runs.map(r => r.a.id).slice(0, 3)).toEqual([middle.id, below.id, middle.id]);
 
     const routine = world(a => a.assignee.botId === "builder" ? { kind: "completed", text: "Noted.", statusOnly: true } : undefined);
-    const run = routine.runtime.begin(beginReq({ requester: { kind: "routine_run", runId: "run-1", botId: "chief", threadId: "chief-chat" }, origin: { kind: "routine", source: "routine" } }));
+    const run = routine.runtime.begin(beginReq({ requester: { kind: "routine_run", runId: "run-1", botId: "planner", threadId: "planner-chat" }, origin: { kind: "routine", source: "routine" } }));
     const asked = ok(routine.runtime.enqueue(toBot("builder", run.id)));
     routine.runtime.end(run.id, { ok: true, text: "Asked." });
     routine.runtime.tick(); await flush(); routine.runtime.tick();
@@ -623,7 +623,7 @@ describe("Runtime: one tree, one lane", () => {
     const root = w.runtime.begin(beginReq({ requester: ext, origin: { kind: "outside", source: "external_runtime" }, reply: "poll" }));
     const a = ok(w.runtime.enqueue(toBot("a", root.id, "Do A", { requester: ext, reply: "poll" })));
     const b = ok(w.runtime.enqueue(toBot("b", root.id, "Do B", { requester: ext, reply: "poll" })));
-    expect([a.origin.kind, b.level, b.levelSource]).toEqual(["outside", "ask", "own"]);
+    expect(a.origin.kind).toBe("outside");
     expect(w.runtime.outstanding({ runId: "run-1" }).map(x => x.id)).toEqual([root.id]);
     w.runtime.end(root.id, { ok: true, text: "started two" });
     w.runtime.tick(); await flush(); w.runtime.tick();
@@ -652,11 +652,11 @@ describe("Runtime: one tree, one lane", () => {
     w.runtime.tick(); await flush();
     expect(w.store.get(a.id)?.status).toBe("completed");
     expect(w.store.get(a.id)?.reportedAt).toBeUndefined();
-    expect(w.store.inbox({ threadId: "chief-chat" })).toEqual([]);
+    expect(w.store.inbox({ threadId: "planner-chat" })).toEqual([]);
     w.runtime.tick();
     expect(w.runner.reports.map(r => r.a.id)).toEqual([a.id]);
     expect(w.store.get(a.id)?.reportedAt).toBeDefined();
-    expect(w.store.inbox({ threadId: "chief-chat" })).toHaveLength(1);
+    expect(w.store.inbox({ threadId: "planner-chat" })).toHaveLength(1);
     w.runtime.tick();
     expect(w.runner.reports).toHaveLength(1);
     w.runner.script = () => { throw new Error("engine gone"); };
@@ -692,7 +692,7 @@ describe("Runtime: one tree, one lane", () => {
     await w.runner.release(root.id, { kind: "completed", text: "synth" });
     expect(w.store.get(root.id)?.status).toBe("completed");
     await w.runner.release(notice.id, { kind: "completed", text: "noted" });
-    expect(w.store.inbox({ botId: "chief", threadId: "chief-chat" }).map(i => i.assignmentId)).toEqual([one.id, two.id]);
+    expect(w.store.inbox({ botId: "planner", threadId: "planner-chat" }).map(i => i.assignmentId)).toEqual([one.id, two.id]);
     invariants(w);
   });
 });
@@ -816,15 +816,15 @@ describe("Runtime: what the host relies on for the new modes and openers", () =>
     const w = world(() => "hold");
     const ext = { kind: "external_runtime" as const, runId: "run-9" };
     const root = w.runtime.begin(beginReq({ requester: ext, origin: { kind: "outside", source: "external_runtime" }, reply: "poll" }));
-    const a = ok(w.runtime.enqueue(toBot("a", root.id, "Do A", { requester: { kind: "bot_turn", botId: "chief", threadId: "chief-chat", runId: "run-9" }, reply: "poll" })));
-    const b = ok(w.runtime.enqueue(toBot("b", root.id, "Do B", { requester: { kind: "bot_turn", botId: "chief", threadId: "chief-chat", runId: "run-9" }, reply: "poll" })));
+    const a = ok(w.runtime.enqueue(toBot("a", root.id, "Do A", { requester: { kind: "bot_turn", botId: "planner", threadId: "planner-chat", runId: "run-9" }, reply: "poll" })));
+    const b = ok(w.runtime.enqueue(toBot("b", root.id, "Do B", { requester: { kind: "bot_turn", botId: "planner", threadId: "planner-chat", runId: "run-9" }, reply: "poll" })));
     w.runner.canStartAnswer = () => w.runner.runs.length === 0;
     w.runtime.tick();
     expect(w.runner.runs.map(r => r.a.id)).toEqual([a.id]);
     await w.runner.release(a.id, { kind: "completed", text: "A done" });
     expect(w.runtime.poll({ runId: "run-9" }).items.map(i => i.assignmentId)).toEqual([a.id]);
     expect(w.runtime.poll({ runId: "run-9" }).items).toEqual([]);
-    expect(w.store.inbox({ threadId: "chief-chat" }).map(i => i.assignmentId)).toEqual([a.id]);
+    expect(w.store.inbox({ threadId: "planner-chat" }).map(i => i.assignmentId)).toEqual([a.id]);
     expect(w.runtime.outstanding({ runId: "run-9" }).map(x => x.id)).toEqual([root.id]);
     w.runtime.stopRequester({ runId: "run-9" });
     expect(w.store.get(b.id)).toMatchObject({ status: "cancelled", outcomeDetail: "Stopped before it started" });
@@ -840,7 +840,7 @@ describe("Runtime: what the host relies on for the new modes and openers", () =>
     const work = ok(w.runtime.enqueue(toBot("builder", root.id)));
     const notice = ok(w.runtime.enqueue(toBot("ops", root.id, "FYI", { mode: "notify" })));
     expect(notice).toMatchObject({ mode: "notify", reply: "none" });
-    expect(w.runtime.outstanding({ threadId: "chief-chat" }).map(x => x.id)).toEqual([work.id]);
+    expect(w.runtime.outstanding({ threadId: "planner-chat" }).map(x => x.id)).toEqual([work.id]);
     w.runtime.end(root.id, { ok: true, text: "handed out" });
     expect(w.store.get(root.id)?.status).toBe("waiting");
     w.runner.canStartAnswer = true;
@@ -854,7 +854,7 @@ describe("Runtime: what the host relies on for the new modes and openers", () =>
     expect(w.store.get(root.id)?.status).toBe("completed");
     await w.runner.release(notice.id, { kind: "completed", text: "noted" });
     expect(w.store.get(notice.id)).toMatchObject({ status: "completed", reportedAt: expect.any(Number) });
-    expect(w.store.inbox({ threadId: "chief-chat" }).map(i => i.assignmentId)).toEqual([work.id]);
+    expect(w.store.inbox({ threadId: "planner-chat" }).map(i => i.assignmentId)).toEqual([work.id]);
     expect(w.store.events(notice.id).some(e => e.kind === "woken")).toBe(false);
     invariants(w);
   });
@@ -863,7 +863,7 @@ describe("Runtime: what the host relies on for the new modes and openers", () =>
     const w = world(() => "hold");
     const ext = { kind: "external_runtime" as const, runId: "run-3" };
     const root = w.runtime.begin(beginReq({ requester: ext, origin: { kind: "outside", source: "external_runtime" }, reply: "poll" }));
-    const notice = ok(w.runtime.enqueue(toBot("ops", root.id, "FYI", { mode: "notify", requester: { kind: "bot_turn", botId: "chief", threadId: "chief-chat", runId: "run-3" } })));
+    const notice = ok(w.runtime.enqueue(toBot("ops", root.id, "FYI", { mode: "notify", requester: { kind: "bot_turn", botId: "planner", threadId: "planner-chat", runId: "run-3" } })));
     expect(notice.reply).toBe("none");
     w.runtime.end(root.id, { ok: true, text: "sent a notice" });
     expect(w.store.get(root.id)).toMatchObject({ status: "completed", outcome: "done", reportedAt: expect.any(Number) });
@@ -899,7 +899,7 @@ describe("Runtime: a root's later executions (every turn a root)", () => {
     w.runtime.end(root.id, { ok: true, text: "Connect it.", needsInput: cards });
     expect(w.store.get(root.id)).toMatchObject({ status: "needs_input", question: "Connect GitHub", cards: ["msg-1", "msg-2"], executions: 1 });
     expect(w.runner.parks).toEqual([{ a: expect.objectContaining({ id: root.id, cards: ["msg-1", "msg-2"] }), question: "Connect GitHub" }]);
-    expect(w.store.inbox({ threadId: "chief-chat" })).toEqual([]);
+    expect(w.store.inbox({ threadId: "planner-chat" })).toEqual([]);
     w.runtime.tick();
     expect(w.runner.runs).toHaveLength(0);
     expect(w.runtime.answer(root.id, "The user connected GitHub.")).toBe(true);
@@ -911,7 +911,7 @@ describe("Runtime: a root's later executions (every turn a root)", () => {
     expect(w.runner.runs[0]!.a.cards).toBeUndefined();
     expect(w.store.get(root.id)?.cards).toBeUndefined();
     await flush();
-    expect(w.store.get(root.id)).toMatchObject({ status: "completed", result: "chief done", executions: 2 });
+    expect(w.store.get(root.id)).toMatchObject({ status: "completed", result: "planner done", executions: 2 });
     expect(w.runner.reports).toEqual([]);
     expect(w.store.events(root.id).map(e => e.kind)).toEqual(["enqueued", "started", "parked", "answered", "admitted", "started", "settled", "reported"]);
     invariants(w);
@@ -1093,14 +1093,14 @@ describe("Runtime: a root's later executions (every turn a root)", () => {
     const first = world(undefined, {}, store);
     const parked = first.runtime.begin(beginReq({ id: "root-parked" }));
     first.runtime.end(parked.id, { ok: true, text: "", needsInput: cards });
-    const cut = first.runtime.begin(beginReq({ id: "root-cut", assignee: { botId: "chief", destination: { kind: "standing_thread", threadId: "other-chat" } } }));
+    const cut = first.runtime.begin(beginReq({ id: "root-cut", assignee: { botId: "planner", destination: { kind: "standing_thread", threadId: "other-chat" } } }));
     first.runtime.close();
 
     const second = world(() => "hold", {}, store);
     expect(second.runner.parks).toEqual([{ a: expect.objectContaining({ id: "root-parked", cards: ["msg-1", "msg-2"] }), question: "Connect GitHub" }]);
     expect(store.get("root-parked")).toMatchObject({ status: "needs_input", restarts: 0 });
     expect(store.get("root-cut")).toMatchObject({ status: "queued", restart: "rerun", restarts: 1, executions: 1 });
-    expect(store.inbox({ threadId: "chief-chat" })).toEqual([]);
+    expect(store.inbox({ threadId: "planner-chat" })).toEqual([]);
     second.runtime.tick();
     expect(second.runner.runs.map(r => r.a.id)).toEqual(["root-cut"]);
     expect(second.runner.runs[0]!.input).toMatchObject({ turn: "rerun", resumed: true, restartNote: expect.stringMatching(/^Openpals restarted while your previous turn here was running/) });
@@ -1124,7 +1124,7 @@ describe("Runtime: a root's later executions (every turn a root)", () => {
     const w = world();
     const old = w.runtime.begin(beginReq({ id: "old" }));
     w.runtime.end(old.id, { ok: true, text: "done" });
-    const parked = w.runtime.begin(beginReq({ id: "parked", assignee: { botId: "chief", destination: { kind: "standing_thread", threadId: "other-chat" } } }));
+    const parked = w.runtime.begin(beginReq({ id: "parked", assignee: { botId: "planner", destination: { kind: "standing_thread", threadId: "other-chat" } } }));
     w.runtime.end(parked.id, { ok: true, text: "", needsInput: cards });
     w.clock.advance(1_000);
     expect(w.runtime.prune(w.clock.t)).toBe(1);
@@ -1181,7 +1181,7 @@ describe("Runtime: a cut turn that already acted outward (contract §5)", () => 
     const second = world(undefined, {}, store, { outward: () => ["git push"] });
     expect(store.get(root.id)).toMatchObject({ status: "failed", outcome: "interrupted", restarts: 0, executions: 1, result: `${INTERRUPTED_OUTWARD} pushed (git push); not resumed, so nothing is done twice.` });
     expect(second.runner.reports).toEqual([{ a: expect.objectContaining({ id: root.id, outcome: "interrupted" }) }]);
-    expect(store.inbox({ threadId: "chief-chat" })).toEqual([]);
+    expect(store.inbox({ threadId: "planner-chat" })).toEqual([]);
     second.runtime.tick(); await flush();
     expect(second.runner.runs).toEqual([]);
     invariants(second);
@@ -1247,7 +1247,7 @@ describe("Runtime: a teammate's question reaches the requester waiting on it", (
     expect(resume).toMatchObject({ turn: "resume", resumed: true });
     expect(resume.asked?.map(a => [a.id, a.question])).toEqual([[builder.id, "Which region?"]]);
     expect(resume.settled).toBeUndefined();
-    expect(w.store.inbox({ threadId: "chief-chat" }, true)).toEqual([]);
+    expect(w.store.inbox({ threadId: "planner-chat" }, true)).toEqual([]);
     await flush();
     expect(w.store.get(root.id)?.status).toBe("waiting");
     expect(w.store.get(tester.id)?.status).toBe("running");
@@ -1338,7 +1338,7 @@ describe("Runtime: a teammate's question reaches the requester waiting on it", (
     expect(runsOf(w, root.id)).toEqual([]);
     expect(w.store.get(root.id)?.status).toBe("waiting");
     expect(w.store.get(builder.id)).toMatchObject({ status: "needs_input", cards: ["msg-1"] });
-    expect(w.store.inbox({ threadId: "chief-chat" }, true).map(i => [i.assignmentId, i.kind])).toEqual([[builder.id, "needs_input"]]);
+    expect(w.store.inbox({ threadId: "planner-chat" }, true).map(i => [i.assignmentId, i.kind])).toEqual([[builder.id, "needs_input"]]);
     invariants(w);
   });
 
@@ -1365,7 +1365,7 @@ describe("Runtime: a teammate's question reaches the requester waiting on it", (
   });
 
   it("results that settle while the requester's question turn runs reach it in one final resume", async () => {
-    const w = world((a, input) => a.assignee.botId === "chief" && input.asked ? "hold" : asks(a, input));
+    const w = world((a, input) => a.assignee.botId === "planner" && input.asked ? "hold" : asks(a, input));
     const root = w.runtime.begin(beginReq());
     const builder = ok(w.runtime.enqueue(toBot("builder", root.id)));
     const tester = ok(w.runtime.enqueue(toBot("tester", root.id)));
@@ -1389,7 +1389,7 @@ describe("Runtime: a teammate's question reaches the requester waiting on it", (
     expect(final).toMatchObject({ turn: "resume", resumed: true });
     expect(final?.settled?.map(a => a.id)).toEqual([builder.id, tester.id]);
     expect(final?.asked).toBeUndefined();
-    expect(w.store.inbox({ threadId: "chief-chat" }, true)).toEqual([]);
+    expect(w.store.inbox({ threadId: "planner-chat" }, true)).toEqual([]);
     await flush();
     expect(w.store.get(root.id)?.status).toBe("completed");
     expect(runsOf(w, root.id)).toHaveLength(2);
@@ -1398,7 +1398,7 @@ describe("Runtime: a teammate's question reaches the requester waiting on it", (
 
   it("a restart during the question turn reruns it once with the question, and no later turn carries it again", async () => {
     const store = openRuntimeStore(":memory:");
-    const first = world((a, input) => a.assignee.botId === "chief" && input.asked ? "hold" : asks(a, input), {}, store);
+    const first = world((a, input) => a.assignee.botId === "planner" && input.asked ? "hold" : asks(a, input), {}, store);
     const root = first.runtime.begin(beginReq());
     const builder = ok(first.runtime.enqueue(toBot("builder", root.id)));
     const tester = ok(first.runtime.enqueue(toBot("tester", root.id)));
@@ -1428,7 +1428,7 @@ describe("Runtime: a teammate's question reaches the requester waiting on it", (
   });
 
   it("the requester's own later turns do not carry a question its question turn already passed on", async () => {
-    const w = world((a, input) => a.assignee.botId === "chief" && input.asked ? { kind: "needs_input", question: "Which region for builder?" } : asks(a, input));
+    const w = world((a, input) => a.assignee.botId === "planner" && input.asked ? { kind: "needs_input", question: "Which region for builder?" } : asks(a, input));
     const root = w.runtime.begin(beginReq());
     const builder = ok(w.runtime.enqueue(toBot("builder", root.id)));
     ok(w.runtime.enqueue(toBot("tester", root.id)));
@@ -1486,17 +1486,17 @@ describe("Runtime: at Full access a question is its requester's to answer, and o
   });
 
   it("takes the requester's own answer, given while its turn carries the question, over the default", async () => {
-    const w = world((a, input) => a.assignee.botId === "chief" && input.asked?.length ? "hold" : decides(a, input));
+    const w = world((a, input) => a.assignee.botId === "planner" && input.asked?.length ? "hold" : decides(a, input));
     const root = w.runtime.begin(beginReq());
     const builder = ok(w.runtime.enqueue(full("builder", root.id)));
     w.runtime.end(root.id, { ok: true, text: "Handed out" });
     w.runtime.tick(); await flush();
     w.runtime.tick();
-    expect(w.runtime.answer(builder.id, "Excel", { kind: "bot", botId: "chief" })).toBe(true);
+    expect(w.runtime.answer(builder.id, "Excel", { kind: "bot", botId: "planner" })).toBe(true);
     await w.runner.release(root.id, { kind: "completed", text: "Told the builder: Excel" });
-    expect(w.store.get(builder.id)).toMatchObject({ status: "queued", answer: "Excel", answeredBy: { kind: "bot", botId: "chief" } });
+    expect(w.store.get(builder.id)).toMatchObject({ status: "queued", answer: "Excel", answeredBy: { kind: "bot", botId: "planner" } });
     w.runtime.tick(); await flush();
-    expect(runsOf(w, builder.id).at(-1)?.input.envelope).toContain('@chief answered: "Excel".');
+    expect(runsOf(w, builder.id).at(-1)?.input.envelope).toContain('@planner answered: "Excel".');
     w.runtime.tick(); await flush();
     expect(w.store.get(root.id)?.status).toBe("completed");
     invariants(w);
@@ -1523,7 +1523,7 @@ describe("Runtime: at Full access a question is its requester's to answer, and o
 
   it("goes on with the default when the requester's carrying turn is cut by a restart after handing out more work", async () => {
     const store = openRuntimeStore(":memory:");
-    const first = world((a, input) => a.assignee.botId === "chief" && input.asked?.length ? "hold" : a.assignee.botId === "tester" ? "hold" : decides(a, input), {}, store);
+    const first = world((a, input) => a.assignee.botId === "planner" && input.asked?.length ? "hold" : a.assignee.botId === "tester" ? "hold" : decides(a, input), {}, store);
     const root = first.runtime.begin(beginReq());
     const builder = ok(first.runtime.enqueue(full("builder", root.id)));
     first.runtime.end(root.id, { ok: true, text: "Handed out" });

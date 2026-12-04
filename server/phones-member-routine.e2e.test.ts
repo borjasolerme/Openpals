@@ -1,4 +1,4 @@
-// A client-scope device (the front desk's iPad) may write, edit and run routines on the Chief, but no
+// A client-scope device (the front desk's iPad) may write, edit and run routines on the owner's bot, but no
 // such routine reaches the owner's phone: its run mounts no device server, a device call made in that run is refused
 // before any job is queued, so the phone never hears of it, and the desk editing the owner's own routine takes the phone
 // away from that routine until the owner rewrites it. Where sign-in lets several people in, the desktop offers no phone.
@@ -21,7 +21,7 @@ const SCHEDULE = () => ({ type: "interval", everyMinutes: 60, anchorAt: Date.now
 let fixture: VerificationServer;
 let child: ChildProcess;
 let url: string;
-let chief: { id: string; threadId: string };
+let lead: { id: string; threadId: string };
 let pairing: { token: string; session: { id: string } };
 let desk: { token: string; session: { id: string } };
 /** While this file exists every hanging fake turn ends normally (FAKE_CLAUDE_RELEASE). */
@@ -84,15 +84,15 @@ const run = async (routineId: string, prompt: string, token?: string) => {
 };
 const routine = async (name: string, token?: string) => {
   const prompt = `${name}: tell me where the boss is today.`;
-  const created = await api("POST", "/api/routines", { name, prompt, botId: chief.id, schedule: SCHEDULE() }, token);
+  const created = await api("POST", "/api/routines", { name, prompt, botId: lead.id, schedule: SCHEDULE() }, token);
   expect(created.status).toBe(201);
   return { id: created.body.routine.id as string, prompt };
 };
-/** Ends every hanging turn and waits for the Chief to be idle; the turns after it hang again. */
+/** Ends every hanging turn and waits for the bot to be idle; the turns after it hang again. */
 const settle = async () => {
   writeFileSync(release, "");
   try {
-    await expect.poll(async () => (await api("GET", "/api/bots")).body.bots.find((bot: { id: string }) => bot.id === chief.id).busy, { timeout: 20_000 }).toBe(false);
+    await expect.poll(async () => (await api("GET", "/api/bots")).body.bots.find((bot: { id: string }) => bot.id === lead.id).busy, { timeout: 20_000 }).toBe(false);
   } finally {
     rmSync(release, { force: true });
   }
@@ -126,8 +126,8 @@ beforeAll(async () => {
   release = join(fixture.info.dataDir, "release-hanging-turns");
   await waitForExit(fixture.child, { signal: "SIGTERM" });
   await start();
-  const found = (await api("GET", "/api/bots")).body.bots.find((bot: { chiefOfStaff?: boolean }) => bot.chiefOfStaff);
-  chief = { id: found.id, threadId: found.mainThreadId ?? found.threadId };
+  const created = (await api("POST", "/api/bots", { name: "Lead" })).body.bot;
+  lead = { id: created.id, threadId: created.mainThreadId ?? created.threadId };
   // The owner's own phone, paired with the owner's scopes, with its calendar allowed; the desk has the client scope only.
   pairing = await pair(PHONE_NAME, ["admin", "client"]);
   const registered = await phone("PUT", "/api/phones/self", { installId: "install-0001", name: PHONE_NAME, platform: "ios", appVersion: "1.6.0", timeZone: "Asia/Kolkata", capabilities: { calendar: "full" } });
@@ -145,7 +145,7 @@ it("a routine a client session wrote never reaches the owner's phone, whoever ru
   // The desk's own start: no device server, and a device call made in the run is refused before anything is queued.
   const started = await run(theirs.id, theirs.prompt, desk.token);
   expect(started.servers).not.toContain(PHONE_MCP_SERVER);
-  const token = await mint(chief.id, started.threadId);
+  const token = await mint(lead.id, started.threadId);
   expect((await rpc(token, "tools/list")).body.result.tools).toEqual([]);
   const refused = (await rpc(token, "tools/call", { name: "PHONE_LIST_EVENTS", arguments: RANGE })).body.result;
   expect(refused).toMatchObject({ isError: true, content: [{ text: NOT_OWNER_TEXT }] });
@@ -164,7 +164,7 @@ it("the desk editing the owner's routine takes the phone away from it until the 
   expect((await api("PATCH", `/api/routines/${mine.id}`, { name: "Owner look (desk)" }, desk.token)).status).toBe(200);
   const edited = await run(mine.id, mine.prompt);
   expect(edited.servers).not.toContain(PHONE_MCP_SERVER);
-  const refused = (await rpc(await mint(chief.id, edited.threadId), "tools/call", { name: "PHONE_LIST_EVENTS", arguments: RANGE })).body.result;
+  const refused = (await rpc(await mint(lead.id, edited.threadId), "tools/call", { name: "PHONE_LIST_EVENTS", arguments: RANGE })).body.result;
   expect(refused).toMatchObject({ isError: true, content: [{ text: NOT_OWNER_TEXT }] });
   await noJobReachesThePhone();
   await settle();
@@ -178,12 +178,12 @@ it("the desk editing the owner's routine takes the phone away from it until the 
 }, 120_000);
 
 it("where sign-in lets several people in, the desktop offers no phone, even to the owner's own turn", async () => {
-  // A turn of the owner's own at this machine, in a conversation of their own (the Chief's main chat now holds the
+  // A turn of the owner's own at this machine, in a conversation of their own (the bot's main chat now holds the
   // desk's routine reports), has the phone until then.
-  const threadId = (await api("POST", `/api/bots/${chief.id}/tasks`, { title: "My morning" })).body.task.threadId as string;
+  const threadId = (await api("POST", `/api/bots/${lead.id}/tasks`, { title: "My morning" })).body.task.threadId as string;
   await settle();
   const ask = (text: string) => launched(text, async () => {
-    expect((await api("POST", `/api/bots/${chief.id}/messages`, { threadId, text })).status).toBe(202);
+    expect((await api("POST", `/api/bots/${lead.id}/messages`, { threadId, text })).status).toBe(202);
   });
   expect(await ask("What is on my calendar this morning?")).toContain(PHONE_MCP_SERVER);
   await settle();

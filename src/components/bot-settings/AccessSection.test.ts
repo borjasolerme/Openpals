@@ -83,7 +83,6 @@ function makeDerived(overrides: Partial<ReturnType<typeof useBotSettingsDerived>
     browserSelectable: false,
     browserDisabledReason: "The built-in browser needs the Openpals desktop app",
     sectionName: "General",
-    currentChief: undefined,
     botRoutines: [],
     activeBotRoutines: 0,
     localSelectable: false,

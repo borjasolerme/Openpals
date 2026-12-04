@@ -279,7 +279,7 @@ export function createLimitTakeover(deps: LimitTakeoverDeps) {
         : failoverLine(refusedName(from, facts.scope), label(to, from), facts.resetsAt);
       return [{ name: `recovery: ${line}`, ok: true }, ...(told && facts.scope === "signed-out" ? [{ name: `notice: ${told}`, ok: true, setup: true }] : [])];
     },
-    /** True once per bot for each stretch of this limit or sign-out: the one incident its Chief is told about, not one per
+    /** True once per bot for each stretch of this limit or sign-out: the one incident the person is told about, not one per
      * refused turn. */
     firstIncident(botId: string, from: ModelSelection, scope: TakeoverScope = "engine", resetsAt?: number): boolean {
       return notices.first(incidentKey(botId), limitedKey(from, scope), scope === "signed-out" ? now() + SIGNED_OUT_STRETCH_MS : resetsAt);

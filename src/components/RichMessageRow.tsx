@@ -18,7 +18,7 @@ export function RichMessageRow({ botId, botName, threadId, message }: { botId: s
   return (
     <MessageBoundary fallbackText={message.text ?? ""}>
       {message.setupSuggestion
-        ? <HelperKeySuggestion threadId={threadId} message={message} />
+        ? <HelperKeySuggestion message={message} />
         : message.kind === "goal.run"
           ? <GoalRunRow botId={botId} threadId={threadId} message={message} />
           : message.kind === "app"

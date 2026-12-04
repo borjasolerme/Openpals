@@ -53,7 +53,7 @@ export async function callCardTool(name: string, args: Json, context: ToolCallCo
         : String(body.error ?? `HTTP ${status}`);
       return { text: why, isError: true };
     }
-    return { text: `Escalated: ${String(body.message ?? "the Chief of Staff (or the person) was told.")}` };
+    return { text: `Escalated: ${String(body.message ?? "the person was told.")}` };
   }
   if (name === "create_options_card") {
     if (context.botId !== WATCHER_OPTIONS_CARD_BOT_ID) {

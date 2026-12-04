@@ -40,53 +40,41 @@ const flag = (on: boolean) => (on ? "1" : "0");
  * a profile added there cannot go without a bridged twin here. */
 function profiles(): Record<string, Record<string, string>> {
   const all: Record<string, Record<string, string>> = {};
-  for (const chief of [true, false]) {
-    for (const skills of [false, true]) {
-      for (const voice of [false, true]) {
-        const name = [skills && "skills", voice && "voice", !chief && "non-chief"]
-          .filter(Boolean).join("+") || "default";
-        all[name] = {
-          OMB_SKILL_AUTHORING_ENABLED: flag(skills),
-          OMB_VOICE_NOTES: flag(voice),
-          OMB_CHIEF_OF_STAFF: flag(chief),
-          OMB_COMPUTER_SELECTION: "1",
-        };
-      }
+  for (const skills of [false, true]) {
+    for (const voice of [false, true]) {
+      const name = [skills && "skills", voice && "voice"].filter(Boolean).join("+") || "default";
+      all[name] = {
+        OMB_SKILL_AUTHORING_ENABLED: flag(skills),
+        OMB_VOICE_NOTES: flag(voice),
+        OMB_COMPUTER_SELECTION: "1",
+      };
     }
   }
   all["skills+voice+escalations"] = { ...all["skills+voice"]!, OMB_ESCALATIONS: "1" };
   all["skills+voice+escalations+x"] = { ...all["skills+voice+escalations"]!, OMB_X_RESEARCH: "1", OMB_RESEARCH: "1" };
-  all["default+legacy-switches"] = { ...all.default!, OMB_ROOM_TURN: "1", OMB_OWN_THREAD_CREATION: "1", OMB_EXTERNAL_RUNTIME: "1", OMB_ACTIVE_WAITS: "0" };
+  all["default+legacy-switches"] = { ...all.default!, OMB_ROOM_TURN: "1", OMB_OWN_THREAD_CREATION: "1", OMB_EXTERNAL_RUNTIME: "1", OMB_ACTIVE_WAITS: "0", OMB_CHIEF_OF_STAFF: "1" };
   all["default+no-computer-pick"] = { ...all.default!, OMB_COMPUTER_SELECTION: "0" };
-  for (const name of ["default", "non-chief"]) all[`${name}+room`] = { ...all[name]!, OMB_COMPUTER_SELECTION: "0", OMB_ROOM: "1" };
+  all["default+room"] = { ...all.default!, OMB_COMPUTER_SELECTION: "0", OMB_ROOM: "1" };
   return all;
 }
 
 const PROFILES = profiles();
-/** Refused by the server to every bot that is not a Chief of Staff. */
-const CHIEF_ONLY_TOOLS = ["create_bot", "list_team_setup", "propose_team_setup", "propose_bot_deletion", "manage_room", "retry_thread"];
 /** The profile that mounts the most: its bridged list is checked in whole. */
 const FULL = "skills+voice+escalations+x";
 
 /** Bytes of each bridged list when its budget was last set. A list may not
  * exceed this by more than 2%, and may not undercut it by more than 2%
- * either: lock a saving in by lowering the number. A Chief's list is longer
- * than another bot's only by the Chief-only names in find_tool's description. */
+ * either: lock a saving in by lowering the number. */
 const BUDGET_BASELINE: Record<string, number> = {
-  "default": 15824,
-  "voice": 16605,
-  "skills": 15851,
-  "skills+voice": 16632,
-  "non-chief": 15707,
-  "voice+non-chief": 16488,
-  "skills+non-chief": 15734,
-  "skills+voice+non-chief": 16515,
-  "skills+voice+escalations": 16596,
-  "skills+voice+escalations+x": 16657,
-  "default+legacy-switches": 15824,
-  "default+no-computer-pick": 14618,
-  "default+room": 14557,
-  "non-chief+room": 14440,
+  "default": 15715,
+  "voice": 16496,
+  "skills": 15742,
+  "skills+voice": 16523,
+  "skills+voice+escalations": 16541,
+  "skills+voice+escalations+x": 16602,
+  "default+legacy-switches": 15715,
+  "default+no-computer-pick": 14538,
+  "default+room": 14477,
 };
 
 type RpcAnswer = { id: number; result?: { tools?: unknown[]; content?: Array<{ text: string }>; isError?: boolean }; error?: { code: number; message: string } };
@@ -177,11 +165,11 @@ const namedHidden = (wire: string) => {
 };
 
 /** A bridged conversation that needs no harness: a search, a call that is not
- * the shape of one, and a name outside a non-Chief's profile. */
+ * the shape of one, and a name outside the profile (escalations are off). */
 const BRIDGE_REQUESTS = [
   { method: "tools/call", params: { name: FIND_TOOL, arguments: { query: "schedule a recurring task every morning" } } },
   { method: "tools/call", params: { name: USE_TOOL, arguments: { arguments: { thread_id: 7 } } } },
-  { method: "tools/call", params: { name: USE_TOOL, arguments: { name: "create_bot", arguments: {} } } },
+  { method: "tools/call", params: { name: USE_TOOL, arguments: { name: "raise_escalation", arguments: {} } } },
 ];
 
 let wires: Record<string, string> = {};
@@ -242,13 +230,9 @@ describe("agents proxy tools/list golden with the tool bridge on", () => {
       const twinNames = toolsOf(unbridgedWire(name)).map((tool) => tool.name);
       expect(namedHidden(wire), name).toEqual(twinNames.filter((tool) => !listed.has(tool)));
     }
-    // So a bot that is not a Chief is not told the Chief-only tools exist.
-    const nonChief = Object.keys(PROFILES).filter((name) => PROFILES[name]!.OMB_CHIEF_OF_STAFF === "0");
-    expect(nonChief).toHaveLength(5);
-    for (const name of nonChief) {
-      for (const tool of CHIEF_ONLY_TOOLS) expect(wires[name], `${name}: ${tool}`).not.toContain(tool);
-      const chiefTwin = name.startsWith("non-chief") ? name.replace("non-chief", "default") : name.replace("+non-chief", "");
-      expect(namedHidden(wires[chiefTwin]!), name).toEqual(expect.arrayContaining(CHIEF_ONLY_TOOLS));
+    // So a bot whose escalations are off is not told raise_escalation exists.
+    for (const name of Object.keys(PROFILES).filter((one) => PROFILES[one]!.OMB_ESCALATIONS !== "1")) {
+      expect(wires[name], name).not.toContain("raise_escalation");
     }
   });
 
@@ -323,14 +307,13 @@ describe("agents proxy with the tool bridge on, from the packaged bundle", () =>
     expect(source).not.toMatch(/import\(\s*["']\.{1,2}\//);
     expect(await bridgedWireForEveryProfile(bundled)).toEqual(wires);
 
-    const env = { ...PROFILES["non-chief"]!, ...BRIDGE_ON };
+    const env = { ...PROFILES.default!, ...BRIDGE_ON };
     const fromSource = await proxyAnswers(PROXY_SOURCE, env, BRIDGE_REQUESTS);
     const [found, shapeless, outside] = await proxyAnswers(bundled, env, BRIDGE_REQUESTS);
     expect((JSON.parse(found!.result!.content![0]!.text) as { matches: Tool[] }).matches[0]!.name).toBe("trigger");
     expect(shapeless!.result!.isError).toBe(true);
     expect(shapeless!.result!.content![0]!.text).toContain('use_tool needs { "name": ');
-    // a bot that is not a Chief: create_bot is not one of its tools
-    expect(outside!.result).toEqual({ content: [{ type: "text", text: "Unknown tool: create_bot" }], isError: true });
+    expect(outside!.result).toEqual({ content: [{ type: "text", text: "Unknown tool: raise_escalation" }], isError: true });
     expect([found, shapeless, outside]).toEqual(fromSource);
     // the argument checker a first draft bundled is gone: no schema compiler rides in the proxy
     expect(source).not.toMatch(/ajv/i);
@@ -351,7 +334,7 @@ describe("agents proxy tools/list wire size with the tool bridge on", () => {
       }),
       "",
       "the two bridge tools (whole definition | input schema alone); find_tool's description grows with the names it lists:",
-      ...[FULL, "non-chief"].flatMap((name) => own(name).map((tool) =>
+      ...[FULL, "default"].flatMap((name) => own(name).map((tool) =>
         `  ${String(bytes(JSON.stringify(tool))).padStart(6)} ${String(bytes(JSON.stringify(tool.inputSchema))).padStart(6)}  ${tool.name}  (${name})`)),
     ];
     console.log(lines.join("\n"));

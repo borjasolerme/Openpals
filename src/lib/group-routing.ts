@@ -92,7 +92,7 @@ export function roomRespondersForComposer<T extends { id: string; name: string; 
 }
 
 export function goalCoordinatorForComposer<
-  T extends { id: string; name: string; hidden?: boolean; chiefOfStaff?: boolean },
+  T extends { id: string; name: string; hidden?: boolean },
 >(
   text: string,
   members: T[],
@@ -114,5 +114,5 @@ export function goalCoordinatorForComposer<
     const configured = available.find((member) => member.id === lead);
     if (configured) return configured;
   }
-  return available.find((member) => member.chiefOfStaff) ?? available[0] ?? null;
+  return available[0] ?? null;
 }

@@ -24,7 +24,7 @@ bot's box also shows it its own `SOUL.md`, read-only.
 Every bot and conversation starts at **Full access**, the default T3 Code uses
 too: each engine runs in its own most permissive mode, and a real question or
 a missing credential still reaches you. That covers a bot made in New bot,
-through the API or by onboarding, each new thread, a Chief's new teammates,
+through the API or by onboarding, each new thread, a bot's new teammates,
 and bots imported from a team backup, a shared team file or the organization
 library. A level a person picks stays until someone changes it. On a hosted
 company workspace the default stays Ask, because Full access there comes only
@@ -35,7 +35,7 @@ from the operator's dedicated policy.
 | **Ask for approval** | Requests approval for commands and file changes, the way the provider's supervised mode does. |
 | **Auto-accept edits** | Approves file edits automatically; other actions can still require approval. Offered where the provider has such a mode (Claude, Grok, Antigravity). |
 | **Approve for me** | Uses the provider's automatic review on Codex, Claude, Cursor, and Grok to approve routine actions and ask about others. Providers without an equivalent fall back to asking. |
-| **Full access** | Enables the provider's permissive mode for commands, edits, and selected-computer actions, including potentially destructive or sensitive work. Residual native permission prompts are answered for you. OMB profile changes, routine actions, team setup, bot deletion, and enabled skill authoring apply without a second approval. Peer-review prompts are skipped within the bot's authorized scope. Sends through connected apps (email, messages, posts, payments) follow the bot's Sending on your behalf setting: Ask every time requires consent, and Send without asking, or no setting at all, sends with no daily limit. Apps outside the bot's connected-app scope are still refused. Work handed on with `coordinate_bots` uses the receiving bot's setting, never the sender's — except from a Chief of Staff, whose level flows down (below). Actual questions and missing credentials still need your input. |
+| **Full access** | Enables the provider's permissive mode for commands, edits, and selected-computer actions, including potentially destructive or sensitive work. Residual native permission prompts are answered for you. OMB profile changes, routine actions, team setup, bot deletion, and enabled skill authoring apply without a second approval. Peer-review prompts are skipped within the bot's authorized scope. Sends through connected apps (email, messages, posts, payments) follow the bot's Sending on your behalf setting: Ask every time requires consent, and Send without asking, or no setting at all, sends with no daily limit. Apps outside the bot's connected-app scope are still refused. Work handed on with `coordinate_bots` uses the receiving bot's setting, never the sender's (below). Actual questions and missing credentials still need your input. |
 | **Custom (`config.toml`)** | Codex only. Openpals reads and reapplies the effective approval and sandbox settings from your Codex configuration. |
 
 Full access applies the moment you pick it: no confirmation dialog, no second
@@ -101,36 +101,13 @@ A turn a webhook, a routine, or another bot started runs in the bot's level
 like any other turn. The decision log records that nobody was at the keyboard
 when such a turn asked.
 
-### A Chief of Staff's level covers the work it delegates
+### Work handed on keeps the recipient's level
 
-Teammates start at Full access like every bot, but a person may have set one
-lower, and switching each thread a Chief opens back up by hand was where a
-team's owner spent their day. So **a Chief of Staff's level flows down**. Work
-it hands out with `coordinate_bots` — into the work thread the Chief's
-conversation has with a teammate, a fresh thread with `thread: "new"`, or a
-thread it opened earlier, named by its id —
-starts at the level of the Chief conversation it came from: Auto-accept edits,
-Approve for me, or Full access. The teammate's thread is switched to that
-level, keeps it, and opens with a line saying so ("Approve for me — delegated
-by Clive, a Chief of Staff on Approve for me"); you can still change it in
-that thread. Work a Chief hands out inside a room runs at the Chief's level
-for that turn. It flows down every hop, not just the first: when Ada, working
-for Clive, hands part of it to Bea, Bea's work runs at Clive's level too
-("Approve for me — delegated by Ada, from Clive, a Chief of Staff on Approve
-for me"), in threads and rooms alike. Each hand-off looks up its chain to the
-nearest Chief conversation (`server/host/delegated-level.ts`). The level is
-computed once when the assignment is written and recorded on it
-(docs/runtime-contract.md §3); the turn runs with exactly that level.
-
-It only ever raises: a teammate already on a higher level keeps it, a teammate
-on Custom keeps its own configuration, and a Chief handing work out from an
-Ask conversation passes nothing on. Every engine runs Full access, so only
-Auto-accept edits can be capped: a teammate on an engine without it (Codex,
-whose Ask already writes the workspace) stays on its own level. The teammate's
-own default and its other conversations do not change, and an ordinary bot's
-hand-off, with no Chief up its chain, still uses the recipient's setting. A consultation (`consult: true`)
-answers from what the teammate knows and acts on nothing, so no level travels
-with it. Questions and missing credentials still reach you.
+Work a bot hands out with `coordinate_bots`, in a thread or a room, runs at the
+receiving bot's own level for that conversation, never the sender's. No bot's
+level flows down to another. A consultation (`consult: true`) answers from
+what the teammate knows and acts on nothing. Questions and missing credentials
+still reach you.
 
 ## Answering a request
 
@@ -204,7 +181,7 @@ A new Antigravity bot starts on Auto, the default. Old Antigravity
 `auto` / `autoApprove` settings still behave as Ask and are displayed as Ask;
 they never become unrestricted access on upgrade. Switching back to Ask
 restores prompts on the next turn. Questions and missing-credential forms
-still require an answer. A Chief or
+still require an answer. A
 teammate can hand work to this bot with `coordinate_bots` without downgrading
 its explicit Auto (full access) grant. It does not enable Auto on any other bot.
 

@@ -1,5 +1,5 @@
 import "./adopt-openpals-env.mjs";
-import { app, BrowserWindow, Tray, clipboard, desktopCapturer, dialog, globalShortcut, ipcMain, Menu, nativeImage, Notification, powerMonitor, powerSaveBlocker, safeStorage, screen, session, shell, systemPreferences, utilityProcess, nativeTheme } from "electron";
+import { app, BrowserWindow, Tray, clipboard, desktopCapturer, dialog, ipcMain, Menu, nativeImage, Notification, powerMonitor, powerSaveBlocker, safeStorage, screen, session, shell, systemPreferences, utilityProcess, nativeTheme } from "electron";
 import { offerMoveToApplications } from "./move-to-applications.mjs";
 import { createLentBrowser } from "./lent-browser.mjs";
 import { createRequire } from "node:module";
@@ -11,8 +11,8 @@ import { fileURLToPath } from "node:url";
 import { buildErrorPage, desktopViewerErrorPage } from "./error-pages.mjs";
 import { startCua, stopCua, registerCuaIpc, setCuaStateListener, grantLocalComputer, requestComputerUse } from "./cua.mjs";
 import { createAndroidDeviceController } from "./android-device.mjs";
-import { finishSpeech, speechBusy, startSpeech, stopSpeech } from "./speech.mjs";
-import { installTalk, isTalkPanel } from "./talk-main.mjs";
+import { finishSpeech, startSpeech, stopSpeech } from "./speech.mjs";
+import { registerSpeechIpc } from "./speech-ipc.mjs";
 import { openBlankTerminal } from "./terminal-launch.mjs";
 import { disableWaylandColorManager, linuxDisablesGpu, SOFTWARE_RENDERING_ARG } from "./linux-gpu.mjs";
 import { pasteMenuItem } from "./paste-menu-item.mjs";
@@ -84,7 +84,7 @@ const { createDisplayMediaGuard, invokeDisplayMediaCallback, selectCaptureSource
 const { STAGE_PREFIX: APPIMAGE_CUA_STAGE_PREFIX } = require("./cua-linux-bundle.cjs");
 const { desktopViewerUrl, sameDesktopViewerOrigin } = require("./desktop-viewer.cjs");
 const { createTrustedApprovalModeCoordinator } = require("./approval-trusted-mode.cjs");
-const { DESKTOP_MUTATION_HEADER, desktopServerHeaders } = require("./desktop-server-auth.cjs");
+const { desktopServerHeaders } = require("./desktop-server-auth.cjs");
 const { MIN_BOUNDS, normalizeUnreadCount, resolveWindowState } = require("./window-state.cjs");
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -96,9 +96,6 @@ const MENU_BAR_ICON = path.join(__dirname, "resources/trayTemplate.png");
 let desktopViewerWindow = null;
 let desktopViewerOwner = null;
 let desktopViewerContextId = null;
-function appWindows() {
-  return BrowserWindow.getAllWindows().filter((win) => !isTalkPanel(win));
-}
 let pendingPackageInstallUrl = packageUrlFromCommandLine(process.argv);
 let pendingChatLink = chatLinkFromCommandLine(process.argv);
 let mainWindow = null;
@@ -156,7 +153,7 @@ let openWindowForLink = null;
 /** macOS open-url does not fire activate, so a link that finds no window opens one. */
 function revealForLink() {
   if (desktopTray?.show()) return;
-  const appWindow = !startupScreen && mainWindow && !mainWindow.isDestroyed() ? [mainWindow] : appWindows();
+  const appWindow = !startupScreen && mainWindow && !mainWindow.isDestroyed() ? [mainWindow] : BrowserWindow.getAllWindows();
   if (activateExistingWindow(appWindow)) return;
   openWindowForLink?.();
 }
@@ -216,7 +213,7 @@ const serverSupervisor = createServerSupervisor({
     slog(`server ready pid=${proc.pid} port=${SERVER_PORT}`);
     reportOwnListeners(proc);
     routineWake.start();
-    for (const win of appWindows()) {
+    for (const win of BrowserWindow.getAllWindows()) {
       if (!serverUnavailableWindows.has(win) || activeServer(placeState)) continue;
       void win.loadURL(`http://127.0.0.1:${SERVER_PORT}`).then(() => {
         serverUnavailableWindows.delete(win);
@@ -1388,7 +1385,7 @@ ipcMain.handle("desktop:open-logs", localOnly("desktop:open-logs", () => openLog
 ipcMain.handle("desktop:skin", (event, skin) => {
   if (!isKnownSkin(skin)) return false;
   try {
-    talk.skin(skin); const { color } = skinChrome(skin);
+    const { color } = skinChrome(skin);
     const win = BrowserWindow.fromWebContents(event.sender) ?? mainWindow;
     if (win && !win.isDestroyed()) {
       try { win.setBackgroundColor(color); } catch {}
@@ -1459,8 +1456,8 @@ ipcMain.handle("desktop:relaunch", localOnly("desktop:relaunch", (event) => {
   return true;
 }));
 
-const talk = installTalk({ ipcMain, localOnly, BrowserWindow, appleSpeech: nativeActions.appleSpeech,
-  speech: { start: startSpeech, stop: stopSpeech, finish: finishSpeech, busy: speechBusy }, packaged: app.isPackaged, devUrl: DEV_URL, nativeImage, iconPath: APP_ICON, openLink: queueChatLink, reveal: revealForLink, log: slog });
+registerSpeechIpc({ ipcMain, localOnly, BrowserWindow, appleSpeech: nativeActions.appleSpeech,
+  speech: { start: startSpeech, stop: stopSpeech, finish: finishSpeech } });
 
 ipcMain.handle("companion:state", localOnly("companion:state", () => desktopCompanionState()));
 ipcMain.handle("companion:start", localOnly("companion:start", () => startDesktopCompanion()));
@@ -1512,7 +1509,6 @@ const workspaceOnly = (handler) => (event, ...args) => {
   return handler(event, ...args);
 };
 const localWorkspaceOnly = (channel, handler) => localOnly(channel, workspaceOnly(handler));
-const localServerRequest = (route, init = {}) => (serverProc && serverReady ? fetch(`http://127.0.0.1:${SERVER_PORT}${route}`, { ...init, redirect: "error", credentials: "omit", headers: { ...init.headers, [DESKTOP_MUTATION_HEADER]: desktopMutationToken } }) : Promise.reject(new Error("not running")));
 /** Every path that shows the window: the one there is, or a new one. */
 function showHome() {
   if (!mainWindow || mainWindow.isDestroyed()) createWindow();
@@ -1650,7 +1646,7 @@ async function broadcastDesktopCapabilities() {
     desktopCapabilities({ remote, platform: process.platform, env: process.env, packaged: app.isPackaged, localConnection, frame: windowFrameNow() });
   const local = build(false);
   let redacted = null;
-  for (const window of appWindows()) {
+  for (const window of BrowserWindow.getAllWindows()) {
     if (window.isDestroyed()) continue;
     let isLocal = false;
     try {
@@ -1819,10 +1815,9 @@ app.whenReady().then(async () => {
   registerDesktopPrefs({ ipcMain, prefs: desktopPrefs,
     frame: { made: () => windowFrameMade, restarts: process.platform === "win32", changed: () => void broadcastDesktopCapabilities() },
     languageChanged: (language, sender) => {
-      for (const win of appWindows()) if (!win.isDestroyed() && win.webContents !== sender) win.webContents.send("desktop-language:changed", language);
+      for (const win of BrowserWindow.getAllWindows()) if (!win.isDestroyed() && win.webContents !== sender) win.webContents.send("desktop-language:changed", language);
     },
     page: event => senderIsLocal(event) ? "local" : workspaceSenderAllowed(event, mainWindow?.webContents, placeState, rendererOrigin()) ? "server" : null });
-  talk.start({ globalShortcut, screen, prefs: desktopPrefs, starting: () => !serverReady, localRequest: localServerRequest, dataDir: desktopDataDir });
   // Before the window, so the harness has the CUA descriptor on first render.
   cuaReady =
     process.platform === "darwin" || process.platform === "linux" || process.platform === "win32"
@@ -1855,13 +1850,13 @@ app.whenReady().then(async () => {
   powerMonitor.on("resume", () => updateSchedule.poke());
   app.on("activate", () => {
     if (desktopTray?.show()) return;
-    if (appWindows().length === 0) openWindowForLink();
+    if (BrowserWindow.getAllWindows().length === 0) openWindowForLink();
   });
 }).finally(() => allWindowsClosedQuit.settleStartup());
 
 const allWindowsClosedQuit = createAllWindowsClosedQuit({
   app,
-  allWindows: () => appWindows(),
+  allWindows: () => BrowserWindow.getAllWindows(),
 });
 
 // The embedded CUA daemon's async cleanup cannot run after the host exits, so the first quit waits for it (capped).
@@ -1880,7 +1875,6 @@ process.once("SIGINT", requestSignalQuit);
 process.once("SIGTERM", requestSignalQuit);
 
 app.on("before-quit", (e) => {
-  talk.close();
   desktopShutdownStarted = true;
   startupScreen?.dispose();
   if (cuaCleanedUp) return;

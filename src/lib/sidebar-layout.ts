@@ -24,7 +24,6 @@ const GOAL_RUN_PREVIEW_LABEL = {
 
 export type SidebarBot = {
   id: string;
-  chiefOfStaff?: boolean;
   pinned?: boolean;
   hidden?: boolean;
 };
@@ -80,19 +79,9 @@ export function sidebarSectionCollapsed(
   return sidebarLayoutInteractive(density, query) && collapsedIds.includes(id);
 }
 
-export function partitionSidebarBots<T extends SidebarBot>(
-  bots: T[],
-  options?: { universalPins?: boolean },
-) {
-  const universalPins = options?.universalPins === true;
+export function partitionSidebarBots<T extends SidebarBot>(bots: T[]) {
   const visible = bots.filter((bot) => !bot.hidden);
-  // The pin flag is the server's, the same on every client. The Chief keeps its own top slot when pins are not
-  // universal (a device's layout choice).
-  const pinnedBots = visible.filter((bot) => Boolean(bot.pinned) && (universalPins || !bot.chiefOfStaff));
-  const pinnedIds = new Set(pinnedBots.map((bot) => bot.id));
-  const chief = visible.find((bot) => bot.chiefOfStaff && !pinnedIds.has(bot.id)) ?? null;
-  const rest = visible.filter((bot) => !pinnedIds.has(bot.id) && bot.id !== chief?.id);
-  return { chief, pinnedBots, bots: rest };
+  return { pinnedBots: visible.filter((bot) => Boolean(bot.pinned)), bots: visible.filter((bot) => !bot.pinned) };
 }
 
 /** Bots that are working or waiting on the person move to the top of their own list (pinned, main), keeping the

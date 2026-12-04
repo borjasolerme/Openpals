@@ -90,33 +90,32 @@ const newBot = async (name: string, settings: Record<string, unknown>) => {
   return bot;
 };
 
-it("brings no level down from a webhook's Chief, during its run and after it has ended: the teammate keeps its own", async () => {
-  const chief = await newBot("Desk chief", { chiefOfStaff: true, approvalMode: "full" });
+it("brings no level down from the sender, in a person's chat or a webhook's run, during it and after: the teammate keeps its own", async () => {
+  const lead = await newBot("Desk lead", { approvalMode: "full" });
   const mate = await newBot("Desk mate", { approvalMode: "ask" });
 
-  // A person's own conversation with the Chief hands its Full access down.
   writeFileSync(release, "");
-  expect((await api("POST", `/api/bots/${chief.id}/messages`, { text: "Warm up" })).status).toBe(202);
-  await idle(chief.id);
-  await handOn(chief.id, chief.threadId, mate.id, "brief-person");
-  expect(atFull(await turnWith("brief-person"))).toBe(true);
-  await idle(chief.id, mate.id);
+  expect((await api("POST", `/api/bots/${lead.id}/messages`, { text: "Warm up" })).status).toBe(202);
+  await idle(lead.id);
+  await handOn(lead.id, lead.threadId, mate.id, "brief-person");
+  expect(atFull(await turnWith("brief-person"))).toBe(false);
+  await idle(lead.id, mate.id);
 
-  // A webhook's run keeps the Chief's own level, but hands none of it on.
+  // A webhook's run keeps the sender's own level, but hands none of it on.
   rmSync(release, { force: true });
-  const hook = (await api("POST", "/api/webhooks", { name: "Desk hook", prompt: "Handle the event.", botId: chief.id })).body;
+  const hook = (await api("POST", "/api/webhooks", { name: "Desk hook", prompt: "Handle the event.", botId: lead.id })).body;
   const delivered = await fetch(hook.credential.url, { method: "POST", headers: { "content-type": "application/json", "idempotency-key": randomBytes(6).toString("hex") },
     body: JSON.stringify({ text: "marker-desktop" }) });
   expect(delivered.status).toBe(202);
   expect(atFull(await turnWith("marker-desktop"))).toBe(true);
   const thread = ((await api("GET", "/api/routines")).body.runs as any[]).find((run) => run.webhookId === hook.webhook.id).threadId as string;
-  await handOn(chief.id, thread, mate.id, "brief-desktop");
+  await handOn(lead.id, thread, mate.id, "brief-desktop");
   expect(atFull(await turnWith("brief-desktop"))).toBe(false);
 
   // Once the run has ended, the conversation's own record still keeps the level where it is.
   writeFileSync(release, "");
-  await idle(chief.id, mate.id);
-  await handOn(chief.id, thread, mate.id, "brief-after");
+  await idle(lead.id, mate.id);
+  await handOn(lead.id, thread, mate.id, "brief-after");
   expect(atFull(await turnWith("brief-after"))).toBe(false);
-  await idle(chief.id, mate.id);
+  await idle(lead.id, mate.id);
 }, hostTimeout(120_000));

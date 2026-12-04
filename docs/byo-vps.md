@@ -148,7 +148,7 @@ uploaded, or pasted back into chat) before the container is removed.
 
 A bot set to **Auto** is lifecycle-read-only by default. It attaches only when the container is already
 running and verified. If no local fallback exists, the turn still runs, so work that needs no screen (a
-teammate's write-up, a Chief's follow-up) is never stopped by a VPS it doesn't use, and the bot is told why the
+teammate's write-up, a coordinating bot's follow-up) is never stopped by a VPS it doesn't use, and the bot is told why the
 VPS is unavailable and what to do about it, so it says so instead of claiming screen work. A scheduled run
 fails and says why instead. Enable **Start VPS automatically** per bot to let Auto prepare or wake that bot's
 managed container; the switch is deliberately off by default.

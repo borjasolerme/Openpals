@@ -83,20 +83,20 @@ async function launch() {
     await request("initialize", { protocolVersion: "2024-11-05" });
     return (name: string, args: unknown) => request("tools/call", { name, arguments: args });
   };
-  const handOff = async (threadId: string, chief: { id: string }, pesto: { id: string }, send: () => Promise<unknown>) => {
-    const release = join(dataDir, `release-${chief.id}`);
-    play(`${threadId}:${chief.id}`, "hang", { FAKE_CLAUDE_RELEASE: release });
+  const handOff = async (threadId: string, lead: { id: string }, pesto: { id: string }, send: () => Promise<unknown>) => {
+    const release = join(dataDir, `release-${lead.id}`);
+    play(`${threadId}:${lead.id}`, "hang", { FAKE_CLAUDE_RELEASE: release });
     // every turn of Pesto's, in whichever thread the hand-off opens
     play(pesto.id, "usage-limit", weekly(Math.floor(Date.now() / 1000) + 3 * 86_400));
     await send();
-    const call = await agentTools(threadId, chief.id);
+    const call = await agentTools(threadId, lead.id);
     const handed = await call("coordinate_bots", { bot_ids: [pesto.id], message: "Draft the launch note.", request_key: "launch-note" });
     expect(JSON.stringify(handed)).not.toContain('"isError":true');
-    const before = told(threadId, chief.id);
-    play(`${threadId}:${chief.id}`, "happy");
+    const before = told(threadId, lead.id);
+    play(`${threadId}:${lead.id}`, "happy");
     writeFileSync(release, "");
-    await expect.poll(() => told(threadId, chief.id) !== before && told(threadId, chief.id).includes("Pesto"), { timeout: 30_000 }).toBe(true);
-    return told(threadId, chief.id);
+    await expect.poll(() => told(threadId, lead.id) !== before && told(threadId, lead.id).includes("Pesto"), { timeout: 30_000 }).toBe(true);
+    return told(threadId, lead.id);
   };
   const close = async () => {
     for (const proxy of proxies) proxy.kill();
@@ -105,15 +105,13 @@ async function launch() {
   return { api, control, messages, play, told, handOff, close };
 }
 
-it("reports an account's weekly limit with its reset to the person and the Chief, never as setup or an update", async () => {
-  const { api, control, messages, play, told, close } = await launch();
+it("reports an account's weekly limit with its reset to the person, never as setup or an update", async () => {
+  const { control, messages, play, close } = await launch();
   try {
-    const chief = (await control(["new-bot", "--name", "Tango"])).bot;
-    await api("PATCH", `/api/bots/${chief.id}`, { chiefOfStaff: true });
     const pesto = (await control(["new-bot", "--name", "Pesto"])).bot;
     play(pesto.id, "usage-limit", weekly(Math.floor(Date.now() / 1000) + 3 * 86_400));
 
-    await control(["send", "--bot", pesto.id, "--text", "Hey talk to @Tango"]);
+    await control(["send", "--bot", pesto.id, "--text", "Draft the launch note."]);
     await expect.poll(async () => (await messages(pesto.activeTaskId)).some((m) => m.kind === "activity" && m.tool?.ok === false), { timeout: 20_000 }).toBe(true);
     const thread = await messages(pesto.activeTaskId);
     const failed = thread.filter((m) => m.kind === "activity" && m.tool?.ok === false);
@@ -122,24 +120,17 @@ it("reports an account's weekly limit with its reset to the person and the Chief
     expect(failed[0].tool).not.toHaveProperty("setup");
     expect(failed[0].tool).not.toHaveProperty("claudeUpdate");
     expect(thread.some((m) => m.role === "bot" && m.kind === "text" && /hit your weekly limit/.test(m.text ?? ""))).toBe(false);
-
-    await expect.poll(async () => (await api("GET", "/api/bots")).bots.find((b: any) => b.id === chief.id)?.tasks?.some((t: any) => t.title === "Problems to look at"), { timeout: 20_000 }).toBe(true);
-    const incidents = (await api("GET", "/api/bots")).bots.find((b: any) => b.id === chief.id).tasks.find((t: any) => t.title === "Problems to look at");
-    await expect.poll(async () => (await messages(incidents.threadId)).find((m) => m.kind === "activity" && (m.tool?.name ?? "").includes(" hit a problem: "))?.tool.name, { timeout: 20_000 })
-      .toMatch(/^Pesto hit a problem: its run .+ failed: "This Claude account has reached its weekly limit, which resets /);
-    await expect.poll(() => told(incidents.threadId, chief.id), { timeout: 20_000 }).toMatch(LIMIT_WITH_RESET);
-    expect(told(incidents.threadId, chief.id)).not.toMatch(/stop_sequence|update_required|"quota"/);
   } finally {
     await close();
   }
 }, 120_000);
 
-it("tells a Chief whose teammate is past its weekly limit which limit it is and when it resets", async () => {
+it("tells a bot whose teammate is past its weekly limit which limit it is and when it resets", async () => {
   const { control, handOff, close } = await launch();
   try {
-    const chief = (await control(["new-bot", "--name", "Tango"])).bot;
+    const lead = (await control(["new-bot", "--name", "Tango"])).bot;
     const pesto = (await control(["new-bot", "--name", "Pesto"])).bot;
-    const resumed = await handOff(chief.activeTaskId, chief, pesto, () => control(["send", "--bot", chief.id, "--text", "Have Pesto draft the launch note."]));
+    const resumed = await handOff(lead.activeTaskId, lead, pesto, () => control(["send", "--bot", lead.id, "--text", "Have Pesto draft the launch note."]));
     expect(resumed).toMatch(LIMIT_WITH_RESET);
     expect(resumed).not.toMatch(/\bquota\b|stop_sequence|update_required/);
   } finally {
@@ -150,12 +141,12 @@ it("tells a Chief whose teammate is past its weekly limit which limit it is and 
 it("tells a room's coordinator that a teammate is past its weekly limit, with the reset", async () => {
   const { api, control, handOff, close } = await launch();
   try {
-    const chief = (await control(["new-bot", "--name", "Tango"])).bot;
+    const lead = (await control(["new-bot", "--name", "Tango"])).bot;
     const pesto = (await control(["new-bot", "--name", "Pesto"])).bot;
     const room = (await api("POST", "/api/groups", {
-      name: "Launch", memberIds: [chief.id, pesto.id], setup: { bulletin: "", defaultResponder: { kind: "member", botId: chief.id } },
+      name: "Launch", memberIds: [lead.id, pesto.id], setup: { bulletin: "", defaultResponder: { kind: "member", botId: lead.id } },
     })).group;
-    const resumed = await handOff(room.threadId, chief, pesto, () => api("POST", `/api/groups/${room.id}/messages`, { text: "Tango, have Pesto draft the launch note." }));
+    const resumed = await handOff(room.threadId, lead, pesto, () => api("POST", `/api/groups/${room.id}/messages`, { text: "Tango, have Pesto draft the launch note." }));
     expect(resumed).toMatch(LIMIT_WITH_RESET);
     expect(resumed).not.toMatch(/\bquota\b|stop_sequence|update_required/);
   } finally {

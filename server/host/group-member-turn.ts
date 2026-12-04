@@ -277,7 +277,7 @@ export function createGroupMemberTurn(deps: GroupMemberTurnDeps) {
     }
     revokeEarlierTurnCapabilities(threadId);
     noteGroupTurn(spoken, botId);
-    // The same resolver as the readiness re-check below, or a Chief's delegated level makes every such turn retry and settle busy.
+    // The same resolver as the readiness re-check below, or a level that differs between them makes every such turn retry and settle busy.
     const preparedApprovalMode = roomTurnApprovalMode(bot, threadId, orchestration);
     const preparedSelection = { ...bot.modelSelection };
     const preparedComposio = bot.composio;

@@ -61,7 +61,7 @@ describe("team import preview", () => {
     ).toThrow("no members");
   });
 
-  it("previews the complete package setup before installation", () => {
+  it("previews the complete package setup before installation, reading an older file's Chief of Staff as an ordinary bot", () => {
     const preview = teamImportPreview({
       format: "openmaus.package",
       version: 1,
@@ -89,7 +89,6 @@ describe("team import preview", () => {
     expect(preview).toMatchObject({
       kind: "package",
       name: "Lead Desk",
-      chiefOfStaff: "Scout",
       rooms: 1,
       playbooks: 2,
       routines: 1,
@@ -99,6 +98,7 @@ describe("team import preview", () => {
         { label: "Google Sheets", optional: true },
       ],
     });
+    expect(preview, "an older file's Chief of Staff is read and left out").not.toHaveProperty("chiefOfStaff");
   });
 
   it("previews a portable Markdown playbook", () => {
@@ -128,9 +128,9 @@ Create the team.`);
     expect(preview).toMatchObject({
       kind: "package",
       name: "Lead Desk",
-      chiefOfStaff: "Scout",
       apps: [{ label: "Reddit", optional: false }],
     });
+    expect(preview).not.toHaveProperty("chiefOfStaff");
   });
 
   it("previews every part of a shared team (package v2) with the importer's own parser", () => {
@@ -140,7 +140,6 @@ Create the team.`);
       version: 2,
       name: "Sales desk",
       teamName: "Sales desk",
-      chiefOfStaff: "Morgan",
       brief: expect.stringContaining("49 per seat"),
       members: [{ name: "Morgan", title: "Sales lead" }, { name: "Scout", title: "Prospect researcher" }, { name: "Quill", title: "Outreach writer" }],
       rooms: 1,

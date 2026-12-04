@@ -146,7 +146,7 @@ describe("quota switch", () => {
         validate: () => undefined, busy: () => teammateSays === undefined, run: async () => teammateSays!,
         report: () => {}, changed: () => {}, park: () => parked(),
         names: (node, parent) => ({ requester: parent?.botId ?? "Omkar", assignee: node.botId, person: "Omkar" }),
-        levelOf: () => ({ level: "ask" }), chiefOf: () => false,
+        levelOf: () => ({ level: "ask" }),
       },
     });
     deps = {

@@ -6,7 +6,6 @@ import type { LocaleKey } from "@/locales";
 import { productName } from "../lib/brand";
 import { OpenAtLoginRow } from "./OpenAtLoginRow";
 import { AppUpdateRow } from "./AppUpdateRow";
-import { TalkShortcutRow } from "./TalkShortcutRow";
 import { AttachmentStorageSettings } from "./AttachmentStorageSettings";
 import { DiagnosticsRow } from "./DiagnosticsRow";
 import { EnginesSettings } from "./EnginesSettings";
@@ -75,7 +74,6 @@ export function SimpleGeneralPage({ has, peopleOpen, onLooks }: { has: Has; peop
           <SettingsRows>
             <AppUpdateRow />
             <OpenAtLoginRow simple />
-            <TalkShortcutRow />
             <AttachmentStorageSettings />
           </SettingsRows>
         </SettingsGroup>

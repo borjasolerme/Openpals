@@ -11,7 +11,7 @@ import {
   spotlightsQuiet,
   hintSeenPatch,
   LOCAL_VIEWER,
-  MET_CHIEF_HINT,
+  QUIET_FIRST_CHAT_HINT,
   resumeBeat,
   welcomeAi,
   welcomeDue,
@@ -157,12 +157,12 @@ describe("persistence patches", () => {
 
   it("marks a first run as done with this welcome, keeping every hint already seen", () => {
     const now = new Date("2026-10-27T12:00:00.000Z");
-    expect(firstRunPatch(undefined, now)).toEqual({ onboarding: { completedAt: now.toISOString(), version: WELCOME_VERSION, hintsSeen: [MET_CHIEF_HINT] } });
-    expect(firstRunPatch({ ...EMPTY_ONBOARDING, hintsSeen: ["computer"] }, now).onboarding.hintsSeen).toEqual(["computer", MET_CHIEF_HINT]);
-    expect(firstRunPatch({ ...EMPTY_ONBOARDING, hintsSeen: [MET_CHIEF_HINT] }, now).onboarding, "already met").toEqual({ completedAt: now.toISOString(), version: WELCOME_VERSION });
+    expect(firstRunPatch(undefined, now)).toEqual({ onboarding: { completedAt: now.toISOString(), version: WELCOME_VERSION, hintsSeen: [QUIET_FIRST_CHAT_HINT] } });
+    expect(firstRunPatch({ ...EMPTY_ONBOARDING, hintsSeen: ["computer"] }, now).onboarding.hintsSeen).toEqual(["computer", QUIET_FIRST_CHAT_HINT]);
+    expect(firstRunPatch({ ...EMPTY_ONBOARDING, hintsSeen: [QUIET_FIRST_CHAT_HINT] }, now).onboarding, "already met").toEqual({ completedAt: now.toISOString(), version: WELCOME_VERSION });
     expect(completionPatch(now).onboarding, "a replay says nothing about a first chat").not.toHaveProperty("hintsSeen");
     expect(firstRunPatch({ ...EMPTY_ONBOARDING, hintsSeen: ["offer"] }, now, ["offer", "other", "other"]).onboarding.hintsSeen, "offers the welcome made")
-      .toEqual(["offer", MET_CHIEF_HINT, "other"]);
+      .toEqual(["offer", QUIET_FIRST_CHAT_HINT, "other"]);
   });
 });
 

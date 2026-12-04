@@ -58,6 +58,7 @@ const teamFileSchema = z.object({
   bots: z.array(z.object({
     name: oneLine("a name", BOT_PROFILE_LIMITS.name).pipe(z.string().trim().min(1, "must not be empty")),
     was: z.string().trim().min(1).max(BOT_PROFILE_LIMITS.name).optional(),
+    /** Older team files name a Chief of Staff: read and ignored. */
     chief: z.boolean().optional(),
     ...botFields,
   }).strict()).min(1, "list at least one bot"),
@@ -78,8 +79,6 @@ export interface DesiredBot {
   was?: string;
   title?: string;
   description?: string;
-  /** true: the Chief of Staff; false: not; absent: left as it is. */
-  chief?: boolean;
   soul?: string;
   model?: { instanceId: string; model: string };
   effort?: string;
@@ -210,15 +209,13 @@ export function checkTeamFile(input: TeamFileInput, file: string, dir: string): 
     return {
       name: bot.name, ...(bot.was ? { was: bot.was } : {}),
       ...(bot.title !== undefined ? { title: bot.title } : {}), ...(description !== undefined ? { description } : {}),
-      ...(bot.chief !== undefined ? { chief: bot.chief } : {}), ...(soul !== undefined ? { soul } : {}),
+      ...(soul !== undefined ? { soul } : {}),
       ...(bot.model ? { model: { instanceId: bot.model.slice(0, slash), model: bot.model.slice(slash + 1) } } : {}),
       ...(bot.effort ? { effort: bot.effort } : {}), ...(bot.approval ? { approval: bot.approval } : {}),
       ...(bot.computer ? { computer: bot.computer } : {}), ...(cwd ? { cwd } : {}), ...(browser ? { browser } : {}),
       ...(tools !== undefined ? { tools } : {}), skills,
     };
   });
-  const chiefs = bots.filter((candidate) => candidate.chief === true);
-  if (chiefs.length > 1) throw usageError(`two chiefs: ${chiefs[0]!.name} and ${chiefs[1]!.name} (there is one Chief of Staff)`);
   const roomSeen = new Set<string>();
   const rooms: DesiredRoom[] = (input.rooms ?? []).map((room) => {
     const where = `room "${room.name}"`;

@@ -1,7 +1,4 @@
-import { Crown } from "lucide-react";
-import { t } from "@/lib/i18n";
 import type { Bot } from "@/state/store";
-import { Badge } from "./ui/Badge";
 
 export function SidebarBotRole({ role }: { role: string }) {
   return (
@@ -13,22 +10,12 @@ export function SidebarBotRole({ role }: { role: string }) {
   );
 }
 
-export function ChatHeadRole({ bot }: { bot: Pick<Bot, "title" | "chiefOfStaff"> }) {
+export function ChatHeadRole({ bot }: { bot: Pick<Bot, "title"> }) {
   const role = bot.title.trim();
-  const repeatsChiefBadge = bot.chiefOfStaff && role.toLocaleLowerCase() === t("chat.chiefOfStaff").toLocaleLowerCase();
-  if (!role || repeatsChiefBadge) return null;
+  if (!role) return null;
   return (
     <span data-chathead-role className="flex min-w-0 max-w-fit grow basis-0">
       <span title={role} className="max-w-[16rem] truncate text-base text-ink-secondary">{role}</span>
     </span>
-  );
-}
-
-export function chiefOfStaffBadge(bot: Bot) {
-  if (!bot.chiefOfStaff) return null;
-  return (
-    <Badge tone="accent" title={t("chat.chiefOfStaff")} className="@max-4xl/chathead:px-1.5" icon={<Crown size={11} aria-hidden="true" />}>
-      <span className="@max-4xl/chathead:sr-only">{t("chat.chiefOfStaff")}</span>
-    </Badge>
   );
 }

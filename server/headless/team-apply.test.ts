@@ -80,7 +80,7 @@ function workspace(seed: { bots?: Rec[]; groups?: Rec[]; config?: Rec } = {}) {
 }
 
 const lead: DesiredBot = {
-  name: "Room Lead", chief: true, title: "Launch rehearsal lead", soul: "Lead the rehearsal.\n",
+  name: "Room Lead", title: "Launch rehearsal lead", soul: "Lead the rehearsal.\n",
   model: { instanceId: "claude", model: "claude-sonnet-5" }, approval: "full", computer: "off", cwd: "/work/room", tools: { deny: [] },
   skills: [{ name: "launch-report", description: "Write it.", text: "---\nname: launch-report\ndescription: Write it.\n---\nBody\n", enabled: true, file: "skills/launch-report/SKILL.md" }],
 };
@@ -98,7 +98,7 @@ describe("team apply", () => {
     const { client, writes, state } = workspace();
     const plan = await reconcile(client, file(), options({ apply: false }));
     expect(plan.lines).toEqual([
-      'bot "Room Lead": create (Chief of Staff · claude/claude-sonnet-5 · Full access · computer off)',
+      'bot "Room Lead": create (claude/claude-sonnet-5 · Full access · computer off)',
       'bot "Priya": create (Full access · computer browser)',
       'room "Rehearsal": create (2 members)',
     ]);
@@ -109,12 +109,12 @@ describe("team apply", () => {
     expect(applied.lines).toEqual(plan.lines);
     expect(writes).toEqual([
       "POST /api/bots", "PATCH /api/bots/bot-1", "POST /api/bots", "PATCH /api/bots/bot-2",
-      "POST /api/bots/bot-1/skill-template", "PATCH /api/bots/bot-1", "tool create_channel",
+      "POST /api/bots/bot-1/skill-template", "tool create_channel",
     ]);
     expect(state.bots.find((bot) => bot.name === "Priya")).toMatchObject({ computer: "browser",
       browserProfile: "guest", toolScope: { deny: ["mcp:mail:*"] } });
     expect(approvalModeFor(state.bots.find((bot) => bot.name === "Priya")!)).toBe("full");
-    expect(state.bots.find((bot) => bot.name === "Room Lead")).toMatchObject({ chiefOfStaff: true, soul: "Lead the rehearsal.", cwd: "/work/room" });
+    expect(state.bots.find((bot) => bot.name === "Room Lead")).toMatchObject({ soul: "Lead the rehearsal.", cwd: "/work/room" });
 
     writes.length = 0;
     const second = await reconcile(client, file(), options());

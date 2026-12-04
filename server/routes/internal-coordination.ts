@@ -1,7 +1,7 @@
 import type { AppConfig } from "../config.ts";
 import type { ApprovalBus } from "../peer-approval.ts";
 import type { EscalationKind } from "../escalations.ts";
-import type { EscalationOutcome } from "../host/chief-notices.ts";
+import type { EscalationOutcome } from "../host/teammate-notices.ts";
 import type { HandoffOpener, RoomAddress } from "../coordinator.ts";
 import type { InternalCapability } from "../internal-capability.ts";
 import type { PhoneSecretSubmissionRegistry } from "../phone-secret.ts";
@@ -11,11 +11,9 @@ import type { SelectableInstance } from "../default-model-selection.ts";
 import type { Store } from "../store.ts";
 import type { TeamSetupRequestService } from "../team-setup-requests.ts";
 import type { ThreadStarters } from "../thread-starters.ts";
-import type { createDelegatedLevel } from "../host/delegated-level.ts";
 import type { createOutsideLineage } from "../host/outside-lineage.ts";
 import type { createQuestionRouting } from "../host/question-routing.ts";
 import type { createRoomJobs } from "../host/room-jobs.ts";
-import type { createTeammatePrompts } from "../host/teammate-prompts.ts";
 import type { createTraceRecorder } from "../usage-trace/recorder.ts";
 import { BOT_PROFILE_LIMITS } from "../../shared/bot-profile.ts";
 import type { BotRecord, GroupRecord, Message } from "../store.ts";
@@ -27,7 +25,6 @@ import { RAISED_GATE } from "../escalations.ts";
 import { type RoomPostAttempt, decideRoomPost, emptyRoomPostBudget } from "../room-post-budget.ts";
 import { appendDecision } from "../decision-log.ts";
 import { canManage, canReach, reachablePeers, resolveTeammate } from "../peer-roster.ts";
-import { chiefLevel } from "../chief-level.ts";
 import { coordinateTooLong } from "../too-long.ts";
 import { createInternalEscalateRoutes } from "./internal-escalate.ts";
 import { deciderReady } from "../decider/index.ts";
@@ -66,7 +63,6 @@ export interface InternalCoordinationRouteDeps {
   coordinator: Coordinator;
   createChannel(value: unknown): GroupRecord;
   defaultSelection(saved?: ModelSelection | null, instances?: readonly SelectableInstance[] | undefined): Promise<ModelSelection>;
-  delegatedLevel: Pick<ReturnType<typeof createDelegatedLevel>, "apply">;
   handoffOpener(capability: Pick<InternalCapability, "threadId" | "botId" | "externalRuntime">, threadId: string): HandoffOpener | undefined;
   internalCapabilityIsActive(capability: InternalCapability): boolean;
   isUnattended(botId?: string | null | undefined, threadId?: string | undefined): boolean;
@@ -76,11 +72,11 @@ export interface InternalCoordinationRouteDeps {
   parentThreadModel(botId: string, parentThreadId: string): { modelSelection?: ModelSelection | undefined; approvalMode?: "ask" | undefined; };
   peerReviewRequired(bot: BotRecord, threadId: string): boolean;
   phoneSecretSubmissions: PhoneSecretSubmissionRegistry;
-  questionRouting: Pick<ReturnType<typeof createQuestionRouting>, "answerForPerson" | "relay">;
+  questionRouting: Pick<ReturnType<typeof createQuestionRouting>, "relay">;
   queuedStatus(node: HandoffView, showTitle?: ((threadId: string) => boolean) | undefined): string;
   refusedHandoffs: { settled(threadId: string, from: RosterMember, named: readonly string[], status: number): void; take(threadId: string): string | null; };
   reportEscalation(input: { kind: EscalationKind; bot: BotRecord; threadId: string; gate: string; reason: string; alreadyNotified: boolean; }): EscalationOutcome;
-  retryThread(input: { chief: BotRecord; bot: BotRecord; threadId: string; unattended: boolean; note?: string | undefined; automatic?: true | undefined; }): Promise<void>;
+  retryThread(input: { by?: BotRecord | undefined; bot: BotRecord; threadId: string; unattended: boolean; note?: string | undefined; }): Promise<void>;
   roomHandoffProblem(node: Pick<HandoffView, "threadId" | "botId" | "groupId"> & Partial<Pick<HandoffView, "kind">>, parent?: Pick<HandoffView, "threadId" | "botId" | "groupId"> | undefined): string | undefined;
   roomHandoffTarget(node: RoomAddress): RoomAddress;
   roomJobs: Pick<ReturnType<typeof createRoomJobs>, "useLanes" | "openLane" | "describeRoomJobs">;
@@ -89,10 +85,8 @@ export interface InternalCoordinationRouteDeps {
   startOrQueueOpenedThread(botId: string, threadId: string, text: string, unattended: boolean, origin: { kind: "user"; request: string; } | { kind: "outside"; }): Promise<{ state: "running"; } | { state: "queued"; position: number; } | { state: "failed"; error: string; }>;
   store: Store;
   teamSetupRequests: TeamSetupRequestService;
-  teammatePrompts: Pick<ReturnType<typeof createTeammatePrompts>, "actsForPerson">;
   threadLanguage(threadId: string): string | undefined;
   threadPersonKey(threadId: string): string | undefined;
-  threadReadableFrom(): (other: string) => boolean;
   threadStarters: ThreadStarters;
   turnAttachmentKey(threadId: string, turnId?: string | undefined): string;
   turnAttachmentsByTurn: Map<string, ({ kind: "image"; path: string; mime: string; name?: string | undefined; fromTool?: true | undefined; source?: string | undefined; } | { kind: "file"; path: string; mime: string; name: string; source?: string | undefined; } | { kind: "audio"; path: string; mime: string; durationMs?: number | undefined; text?: string | undefined; })[]>;
@@ -105,11 +99,11 @@ export interface InternalCoordinationRouteDeps {
 export function createInternalCoordinationRoutes(deps: InternalCoordinationRouteDeps): InternalRouteHandler {
   const {
     EXTERNAL_RUNTIME_GENERATION, MAX_THREADS_OPENED_PER_TURN, MAX_WORKSPACE_BOTS, approvalBus, approvalModeForTurn, botNameClash,
-    cfg, checkedModelSelection, connectorThread, coordinator, createChannel, defaultSelection, delegatedLevel, handoffOpener,
+    cfg, checkedModelSelection, connectorThread, coordinator, createChannel, defaultSelection, handoffOpener,
     internalCapabilityIsActive, isUnattended, lastHumanRoomMessageAt, liveTurnByThread, outsideLineage, parentThreadModel,
     peerReviewRequired, phoneSecretSubmissions, questionRouting, queuedStatus, refusedHandoffs, reportEscalation, retryThread,
     roomHandoffProblem, roomHandoffTarget, roomJobs, roomPostBudgets, roomPostEligibility, startOrQueueOpenedThread, store,
-    teamSetupRequests, teammatePrompts, threadLanguage, threadPersonKey, threadReadableFrom, threadStarters, turnAttachmentKey,
+    teamSetupRequests, threadLanguage, threadPersonKey, threadStarters, turnAttachmentKey,
     turnAttachmentsByTurn, turnOrigin, updateChannel, usageTrace, validateModelProposal,
   } = deps;
   return async ({ req, res, url, path, method, auth, json, readBody }, { internalCapability, internalSender, readInternalBody, requireActiveInternalCapability, delegatedThisTurn }) => {
@@ -179,7 +173,6 @@ export function createInternalCoordinationRoutes(deps: InternalCoordinationRoute
       const inRoom = targets.filter(target => target.groupId).length, lanes = inRoom > 0 && roomJobs.useLanes(destination!, roomThreadId!, inRoom, mode);
       const receipts: PeerDeliveryReceipt[] = [];
       const refused: string[] = [];
-      const answeredForPerson = new Set<PeerDeliveryReceipt>();
       for (const target of targets) {
         let createdThread: string | undefined;
         const room = target.groupId ? destination : undefined;
@@ -188,9 +181,6 @@ export function createInternalCoordinationRoutes(deps: InternalCoordinationRoute
           const recipient = store.bot(target.botId);
           if (!recipient) throw new Error("The recipient no longer exists");
           const opener = threadPersonKey(address.threadId);
-          // A Chief answers, for the person, the question a teammate it manages waits on in a thread the Chief did not open.
-          const forPerson = EXTERNAL || room || fresh || call.answers || mode !== "work" || call.thread === "standing" || !teammatePrompts.actsForPerson(internalSender, internalCapability.threadId) || !canManage(internalSender, recipient) || !threadReadableFrom()(call.thread) ? undefined : await questionRouting.answerForPerson({ sender: internalSender, senderThreadId: address.threadId, target: recipient, threadId: call.thread, message: call.message });
-          if (forPerson) { if (forPerson.outcome === "failed") refused.push(forPerson.detail); else answeredForPerson.add(forPerson); receipts.push(forPerson); continue; }
           const continued = room || fresh ? undefined : workThreadFor(store, { botId: target.botId, botName: recipient.name, fromBotId: internalSender.id, fromThreadId: address.threadId, thread: call.thread, notice: mode === "notify",
             answering: coordinator.answersTo(internalCapability.roomHandoffId ?? generation), also: () => true });
           const relayed = EXTERNAL || (!call.answers && (room || fresh || mode === "consult")) ? undefined : await questionRouting.relay({ sender: internalSender, senderThreadId: address.threadId,
@@ -200,7 +190,6 @@ export function createInternalCoordinationRoutes(deps: InternalCoordinationRoute
           const lane = room && lanes ? roomJobs.openLane(room, target.threadId, target.botId, internalSender, call.message) : undefined;
           const via = lane ? "lane" : room ? "room" : "direct";
           if (lane?.created) createdThread = lane.threadId;
-          if (lane) delegatedLevel.apply(internalSender, internalCapability.threadId, internalCapability.roomHandoffId ?? generation, recipient, lane.threadId);
           if (!room) {
             const opened = { botId: internalSender.id, name: internalSender.name, threadId: address.threadId, at: Date.now() };
             const task = continued ?? (fresh
@@ -209,7 +198,6 @@ export function createInternalCoordinationRoutes(deps: InternalCoordinationRoute
             if (!task) throw new Error("The recipient no longer exists");
             target.threadId = task.threadId;
             if (!continued) createdThread = task.threadId;
-            delegatedLevel.apply(internalSender, internalCapability.threadId, internalCapability.roomHandoffId ?? generation, recipient, target.threadId);
           }
           const routed = lane ? { botId: target.botId, threadId: lane.threadId } : target;
           outsideLineage.carry(address.threadId, routed.threadId);
@@ -260,14 +248,11 @@ export function createInternalCoordinationRoutes(deps: InternalCoordinationRoute
         }
       }
       const sent = refused.length < receipts.length;
-      const answeredOnly = answeredForPerson.size > 0 && receipts.every((receipt) => receipt.outcome === "failed" || answeredForPerson.has(receipt));
       const lead = destination && sent ? roomJobs.describeRoomJobs(destination, roomThreadId!, receipts,
         { senderId: internalSender.id, returns, lanes, awaited: reply !== "none" }) : "";
       if (EXTERNAL) coordinator.endTurn(generation, { ok: sent, text: sent ? "" : refused.join("; ") });
       const message = reply === "none"
         ? "Sent one way. Nothing comes back and nothing resumes you; continue your turn."
-        : answeredOnly
-          ? "Answered for the person. Nothing from this call comes back or resumes you; continue your turn and tell the person what you answered."
         : reply === "poll"
           ? "Handed to the coordinator. Read each result with assignment_status (id: a receipt's requestId, or rootId for the whole call), long-polling with wait_ms."
           : "End your turn after sending all work. These actual teammates will reply and resume you automatically. Do not poll or wait.";
@@ -364,7 +349,7 @@ export function createInternalCoordinationRoutes(deps: InternalCoordinationRoute
       const body = await readInternalBody();
       const from = internalSender;
       const fromThreadId = internalCapability.threadId;
-      if (!chiefLevel(from) || from.hidden) return json(res, 403, { error: "only a Chief of Staff can retry a teammate's thread" });
+      if (from.hidden) return json(res, 403, { error: "a hidden bot cannot retry a teammate's thread" });
       // `toBotId`/`toThreadId`: the guard above reads bare botId/threadId as the caller's own identity.
       const botId = typeof body.toBotId === "string" ? body.toBotId : "";
       const threadId = typeof body.toThreadId === "string" ? body.toThreadId : "";
@@ -372,14 +357,14 @@ export function createInternalCoordinationRoutes(deps: InternalCoordinationRoute
       const target = store.bot(botId);
       if (!target || target.id === from.id) return json(res, 404, { error: "no such teammate" });
       if (!canManage(from, target)) {
-        return json(res, 403, { error: "that bot is not on this Chief's team — call list_bots for the ones you can reach" });
+        return json(res, 403, { error: "that bot is not on your team — call list_bots for the ones you can reach" });
       }
       if (store.groupByThread(threadId)) return json(res, 400, { error: "that is a room thread — use coordinate_bots in the room instead" });
       const task = store.taskByThread(target.id, threadId);
       if (!task) return json(res, 404, { error: "no such thread on that bot" });
       requireActiveInternalCapability();
       try {
-        await retryThread({ chief: from, bot: target, threadId, note, unattended: isUnattended(from.id, fromThreadId) });
+        await retryThread({ by: from, bot: target, threadId, note, unattended: isUnattended(from.id, fromThreadId) });
       } catch (error) {
         return json(res, 409, { error: error instanceof Error ? error.message : String(error) });
       }
@@ -590,14 +575,14 @@ export function createInternalCoordinationRoutes(deps: InternalCoordinationRoute
     }
     if (method === "POST" && path === "/api/internal/create-bot") {
       const body = await readInternalBody();
-      const chief = internalSender;
+      const creator = internalSender;
       const fromThreadId = internalCapability.threadId;
-      const owner = connectorThread(chief.id, fromThreadId);
+      const owner = connectorThread(creator.id, fromThreadId);
       if (!owner) {
         return json(res, 403, { error: "source conversation does not belong to sender" });
       }
-      if (!chiefLevel(chief)) {
-        return json(res, 403, { error: "only the Chief of Staff can create operator bots" });
+      if (creator.hidden) {
+        return json(res, 403, { error: "a hidden bot cannot create bots" });
       }
       if (internalCapability.createdBots >= MAX_CREATED_BOTS_PER_TURN) {
         return json(res, 429, { error: `You can create at most ${MAX_CREATED_BOTS_PER_TURN} bots in one turn. Use the team you have before adding more.` });
@@ -634,8 +619,8 @@ export function createInternalCoordinationRoutes(deps: InternalCoordinationRoute
         cwd = checkedCwd.cwd ?? undefined;
       }
       // Discovery can yield; check current authority and capacity again before writing.
-      if (store.bot(chief.id) !== chief || chief.hidden || !chiefLevel(chief) || !connectorThread(chief.id, fromThreadId)) {
-        return json(res, 403, { error: "only an active Chief of Staff can create operator bots" });
+      if (store.bot(creator.id) !== creator || creator.hidden || !connectorThread(creator.id, fromThreadId)) {
+        return json(res, 403, { error: "only an active bot can create bots" });
       }
       if (internalCapability.createdBots >= MAX_CREATED_BOTS_PER_TURN) {
         return json(res, 429, { error: `You can create at most ${MAX_CREATED_BOTS_PER_TURN} bots in one turn. Use the team you have before adding more.` });
@@ -651,10 +636,10 @@ export function createInternalCoordinationRoutes(deps: InternalCoordinationRoute
       }
       const summary = instructions.split("\n").find((line) => line.trim())?.trim() ?? "";
       const setup = {
-        botId: chief.id,
+        botId: creator.id,
         threadId: fromThreadId,
         canCommit: () => internalCapabilityIsActive(internalCapability),
-        ...(owner.group ? { from: { botId: chief.id, name: chief.name, color: chief.color } } : {}),
+        ...(owner.group ? { from: { botId: creator.id, name: creator.name, color: creator.color } } : {}),
         plan: {
           reason: `Add @${name} (${role}) to the team.`,
           operations: [{
@@ -674,7 +659,7 @@ export function createInternalCoordinationRoutes(deps: InternalCoordinationRoute
       const proposed = await teamSetupRequests.submit(setup);
       if (proposed.state === "applied" || proposed.state === "pending") {
         internalCapability.createdBots += 1;
-        appendDecision(DATA_DIR, { threadId: fromThreadId, requestId: proposed.requestId, botId: chief.id,
+        appendDecision(DATA_DIR, { threadId: fromThreadId, requestId: proposed.requestId, botId: creator.id,
           tool: "create_bot", summary: proposed.detail, decision: proposed.state === "applied" ? "auto-approved" : "card-shown",
           source: "appliedBy" in proposed ? proposed.appliedBy : "profile" });
       }
@@ -693,18 +678,18 @@ export function createInternalCoordinationRoutes(deps: InternalCoordinationRoute
     }
     if (method === "POST" && (path === "/api/internal/create-room" || path === "/api/internal/manage-room")) {
       const body = await readInternalBody();
-      const chief = store.bot(internalCapability.botId)!;
-      if (chief.hidden || !chiefLevel(chief) || !connectorThread(chief.id, internalCapability.threadId)) {
-        return json(res, 403, { error: "only an active Chief of Staff can manage rooms" });
+      const manager = store.bot(internalCapability.botId)!;
+      if (manager.hidden || !connectorThread(manager.id, internalCapability.threadId)) {
+        return json(res, 403, { error: "only an active bot can manage rooms" });
       }
       if (!body || typeof body !== "object" || Array.isArray(body)) {
         return json(res, 400, { error: "room request must be a JSON object" });
       }
-      if (peerReviewRequired(chief, internalCapability.threadId)) {
+      if (peerReviewRequired(manager, internalCapability.threadId)) {
         return json(res, 403, { error: "peer approval is required; ask the user to make this room change" });
       }
-      const allowedIds = new Set([chief.id, ...reachablePeers(store.bots, chief).map((bot) => bot.id)]);
-      const allowedRoster = (ids: string[]) => ids.includes(chief.id) && ids.every((id) => allowedIds.has(id));
+      const allowedIds = new Set([manager.id, ...reachablePeers(store.bots, manager).map((bot) => bot.id)]);
+      const allowedRoster = (ids: string[]) => ids.includes(manager.id) && ids.every((id) => allowedIds.has(id));
       if (path === "/api/internal/create-room") {
         if ((internalCapability.createdRooms ?? 0) >= 4) {
           return json(res, 429, { error: "you can create at most 4 rooms in one turn" });
@@ -715,7 +700,7 @@ export function createInternalCoordinationRoutes(deps: InternalCoordinationRoute
           bulletin: z.string().max(12_000).optional(),
         }).strict().safeParse(body);
         if (!parsed.success) return json(res, 400, { error: "provide a room name, memberIds, and optional bulletin (at most 12000 characters)" });
-        const memberIds = [...new Set([chief.id, ...parsed.data.memberIds])];
+        const memberIds = [...new Set([manager.id, ...parsed.data.memberIds])];
         if (!allowedRoster(memberIds)) {
           return json(res, 403, { error: "include yourself and only active bots you can reach (list_bots)" });
         }
@@ -723,7 +708,7 @@ export function createInternalCoordinationRoutes(deps: InternalCoordinationRoute
           name: redactSecretsInText(parsed.data.name), memberIds,
           setup: {
             bulletin: redactSecretsInText(parsed.data.bulletin ?? ""),
-            defaultResponder: deciderReady(cfg, "roomRouting") ? { kind: "auto", fallbackBotId: chief.id } : { kind: "member", botId: chief.id },
+            defaultResponder: deciderReady(cfg, "roomRouting") ? { kind: "auto", fallbackBotId: manager.id } : { kind: "member", botId: manager.id },
           },
         });
         internalCapability.createdRooms = (internalCapability.createdRooms ?? 0) + 1;
@@ -758,7 +743,7 @@ export function createInternalCoordinationRoutes(deps: InternalCoordinationRoute
         }
         const next = action === "add_members" ? [...new Set([...room.memberIds, ...memberIds])]
           : action === "remove_members" ? room.memberIds.filter((id) => !memberIds.includes(id)) : memberIds;
-        if (!allowedRoster(next)) return json(res, 403, { error: "keep yourself in the room; only the user can remove its managing Chief" });
+        if (!allowedRoster(next)) return json(res, 403, { error: "keep yourself in the room; only the user can remove you from it" });
         patch.memberIds = next;
       }
       const updated = updateChannel(room.id, patch);

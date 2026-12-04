@@ -1,5 +1,5 @@
 // A real server with the fake engine left hanging, so a turn stays live: a phone pairs as a session and registers its
-// apps, the Chief's turn mounts the device tools, a tool call becomes a phone job the phone polls, leases and answers,
+// apps, the bot's turn mounts the device tools, a tool call becomes a phone job the phone polls, leases and answers,
 // and the phone hears of the job over SSE. A bot whose phone apps are switched off sees no phone tools, a read-and-draft
 // run gets no phone at all, a turn hears whether the person wrote from the phone or the computer, and a send goes to the
 // phone with no card of OpenMausBot's own.
@@ -24,7 +24,7 @@ const CALENDAR_TOOLS = ["PHONE_LIST_EVENTS", "PHONE_GET_EVENT", "PHONE_FIND_FREE
 let fixture: VerificationServer;
 let child: ChildProcess;
 let url: string;
-let chief: { id: string; threadId: string };
+let lead: { id: string; threadId: string };
 let pairing: { token: string; session: { id: string } };
 let events: SseRecorder | undefined;
 /** While this file exists every hanging fake turn ends normally (FAKE_CLAUDE_RELEASE). */
@@ -76,12 +76,12 @@ const launched = async (marker: string, start: () => Promise<void>) => {
     return dump as Launch & { mcpConfig: NonNullable<Launch["mcpConfig"]> };
   }, { timeout: 15_000 });
 };
-/** Ends every hanging turn and waits for the Chief to be idle, since a busy bot queues a new conversation's message;
+/** Ends every hanging turn and waits for the bot to be idle, since a busy bot queues a new conversation's message;
  * the turns after it hang again. */
 const settle = async () => {
   writeFileSync(release, "");
   try {
-    await expect.poll(async () => (await api("GET", "/api/bots")).body.bots.find((bot: { id: string }) => bot.id === chief.id).busy, { timeout: 20_000 }).toBe(false);
+    await expect.poll(async () => (await api("GET", "/api/bots")).body.bots.find((bot: { id: string }) => bot.id === lead.id).busy, { timeout: 20_000 }).toBe(false);
   } finally {
     rmSync(release, { force: true });
   }
@@ -107,8 +107,8 @@ beforeAll(async () => {
     if (Date.now() > deadline) throw new Error("isolated phone server did not start");
     await new Promise(resolve => setTimeout(resolve, 20));
   }
-  const found = (await api("GET", "/api/bots")).body.bots.find((bot: { chiefOfStaff?: boolean }) => bot.chiefOfStaff);
-  chief = { id: found.id, threadId: found.mainThreadId ?? found.threadId };
+  const created = (await api("POST", "/api/bots", { name: "Lead" })).body.bot;
+  lead = { id: created.id, threadId: created.mainThreadId ?? created.threadId };
   // The owner's own phone: paired from the desktop with the owner's scopes, so it also hears the owner-only job nudge.
   pairing = await pair(PHONE_NAME, ["admin", "client"]);
 }, 60_000);
@@ -127,8 +127,8 @@ it("a registered phone's tools reach the bot and a job round-trips", async () =>
   // The per-bot grants picker lists the phone's tools once a phone is registered.
   expect((await api("GET", "/api/connectors/tools")).body.services.phone.map((tool: { name: string }) => tool.name)).toContain("PHONE_LIST_EVENTS");
 
-  // The Chief may use every app by default: its turn mounts the device server and its prompt names the phone.
-  const launch = await turn(chief, "What is on my calendar today?");
+  // A bot may use every app by default: its turn mounts the device server and its prompt names the phone.
+  const launch = await turn(lead, "What is on my calendar today?");
   const device = launch.mcpConfig.mcpServers[PHONE_MCP_SERVER];
   expect(device?.env.OMB_HARNESS_URL).toBe(`http://127.0.0.1:${new URL(url).port}`);
   expect(launch.systemPrompt).toContain(`${PHONE_NAME} is an iPhone; this bot may use: Calendar.`);
@@ -192,7 +192,7 @@ it("any bot left on the default hears where the person is talking from: the pair
 it("a confined run has no device integration", async () => {
   const schedule = { type: "interval", everyMinutes: 60, anchorAt: Date.now() + 60 * 60_000 };
   const routine = async (name: string, access?: "read-and-draft") => {
-    const created = await api("POST", "/api/routines", { name, prompt: `${name}: look at my calendar.`, botId: chief.id, schedule, ...(access ? { access } : {}) });
+    const created = await api("POST", "/api/routines", { name, prompt: `${name}: look at my calendar.`, botId: lead.id, schedule, ...(access ? { access } : {}) });
     expect(created.status).toBe(201);
     return created.body.routine.id as string;
   };
@@ -214,7 +214,7 @@ it("a confined run has no device integration", async () => {
   expect(look.systemPrompt).not.toContain(PHONE_PLACE_PROMPT.computer);
   const confined = await run(await routine("Calendar watch", "read-and-draft"), "Calendar watch");
   expect(Object.keys(confined.launch.mcpConfig.mcpServers)).not.toContain(PHONE_MCP_SERVER);
-  const refused = await rpc(await mint(chief.id, confined.threadId), "tools/list");
+  const refused = await rpc(await mint(lead.id, confined.threadId), "tools/list");
   expect(refused).toEqual({ status: 403, body: { error: READ_AND_DRAFT_REFUSAL } });
 }, 60_000);
 
@@ -223,21 +223,21 @@ it("only the owner's own sessions hold a phone or lend their turn to one", async
   const desk = await pair("Front desk iPad", ["client"]);
   expect(await api("PUT", "/api/phones/self", registration("install-0002", "Front desk iPad"), desk.token)).toMatchObject({ status: 403 });
   // A conversation the owner opened and wrote in from their paired phone is the owner's: its lines carry that session.
-  const mine = (await api("POST", `/api/bots/${chief.id}/tasks`, { title: "From my phone" }, pairing.token)).body.task;
+  const mine = (await api("POST", `/api/bots/${lead.id}/tasks`, { title: "From my phone" }, pairing.token)).body.task;
   await settle();
-  const launch = await turn({ id: chief.id, threadId: mine.threadId }, "Am I free at four?", pairing.token);
+  const launch = await turn({ id: lead.id, threadId: mine.threadId }, "Am I free at four?", pairing.token);
   expect(launch.mcpConfig.mcpServers).toHaveProperty(PHONE_MCP_SERVER);
   // One opened and written from the front desk is not.
-  const theirs = (await api("POST", `/api/bots/${chief.id}/tasks`, { title: "From the desk" }, desk.token)).body.task;
+  const theirs = (await api("POST", `/api/bots/${lead.id}/tasks`, { title: "From the desk" }, desk.token)).body.task;
   await settle();
-  const other = await turn({ id: chief.id, threadId: theirs.threadId }, "Is the boss free at four?", desk.token);
+  const other = await turn({ id: lead.id, threadId: theirs.threadId }, "Is the boss free at four?", desk.token);
   expect(other.mcpConfig.mcpServers[PHONE_MCP_SERVER]).toBeUndefined();
 }, 60_000);
 
 it("a conversation a routine reported into keeps the phone", async () => {
-  const reports = (await api("POST", `/api/bots/${chief.id}/tasks`, { title: "Morning reports" })).body.task;
+  const reports = (await api("POST", `/api/bots/${lead.id}/tasks`, { title: "Morning reports" })).body.task;
   const created = await api("POST", "/api/routines", {
-    name: "Morning look", prompt: "Morning look: check my calendar.", botId: chief.id,
+    name: "Morning look", prompt: "Morning look: check my calendar.", botId: lead.id,
     schedule: { type: "interval", everyMinutes: 60, anchorAt: Date.now() + 60 * 60_000 }, resultsThreadId: reports.threadId,
   });
   expect(created.status).toBe(201);
@@ -251,13 +251,13 @@ it("a conversation a routine reported into keeps the phone", async () => {
   } finally {
     rmSync(release, { force: true });
   }
-  const launch = await turn({ id: chief.id, threadId: reports.threadId }, "Anything after that on my calendar?");
+  const launch = await turn({ id: lead.id, threadId: reports.threadId }, "Anything after that on my calendar?");
   expect(launch.mcpConfig.mcpServers).toHaveProperty(PHONE_MCP_SERVER);
 }, 60_000);
 
-/** A webhook on the Chief, and one delivery of it: an outside event's run. */
+/** A webhook on the bot, and one delivery of it: an outside event's run. */
 const hook = async (name: string) => {
-  const created = await api("POST", "/api/webhooks", { name, prompt: `${name}: read the lead.`, botId: chief.id });
+  const created = await api("POST", "/api/webhooks", { name, prompt: `${name}: read the lead.`, botId: lead.id });
   expect(created.status).toBe(201);
   const deliver = async (key: string) => {
     const response = await fetch(created.body.credential.url, { method: "POST", headers: { "content-type": "application/json", "idempotency-key": key }, body: JSON.stringify({ lead: "Ada" }) });
@@ -267,11 +267,11 @@ const hook = async (name: string) => {
   return { id: created.body.webhook.id as string, deliver };
 };
 const runOf = async (id: string) => (await api("GET", "/api/routines")).body.runs.find((one: { id: string }) => one.id === id);
-/** Opens a thread on the Chief itself from a live turn, as start_thread does, and returns the opened thread's launch. */
+/** Opens a thread on the bot itself from a live turn, as start_thread does, and returns the opened thread's launch. */
 const opened = (agentsToken: string, fromThreadId: string, message: string) => launched(message, async () => {
   const response = await fetch(url + "/api/internal/threads", {
     method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${agentsToken}` },
-    body: JSON.stringify({ fromBotId: chief.id, fromThreadId, title: message.slice(0, 40), message, depth: 0 }),
+    body: JSON.stringify({ fromBotId: lead.id, fromThreadId, title: message.slice(0, 40), message, depth: 0 }),
   });
   expect(response.status).toBe(201);
   expect((await response.json() as { state?: string }).state).toBe("running");
@@ -280,8 +280,8 @@ const opened = (agentsToken: string, fromThreadId: string, message: string) => l
 it("a thread a webhook's run opens has no phone; one the owner's turn opens does", async () => {
   await settle();
   // The owner's own turn hands its user origin to the thread it opens.
-  const ours = (await api("POST", `/api/bots/${chief.id}/tasks`, { title: "Planning" })).body.task;
-  const planning = await turn({ id: chief.id, threadId: ours.threadId }, "Plan my afternoon around my calendar.");
+  const ours = (await api("POST", `/api/bots/${lead.id}/tasks`, { title: "Planning" })).body.task;
+  const planning = await turn({ id: lead.id, threadId: ours.threadId }, "Plan my afternoon around my calendar.");
   expect(planning.mcpConfig.mcpServers).toHaveProperty(PHONE_MCP_SERVER);
   const fromOwner = await opened(planning.mcpConfig.mcpServers.agents!.env.OMB_COMMS_TOKEN!, ours.threadId, "Check my calendar for the afternoon.");
   expect(fromOwner.mcpConfig.mcpServers).toHaveProperty(PHONE_MCP_SERVER);
@@ -299,10 +299,10 @@ it("a conversation an outside event's run reported into loses the phone", async 
   await settle();
   // An outside event's run reports into the bot's main chat (the one the person asked in last): here a
   // new conversation of the owner's, which has the phone until then.
-  const main = (await api("POST", `/api/bots/${chief.id}/tasks`, { title: "Leads" })).body.task.threadId as string;
-  const before = await turn({ id: chief.id, threadId: main }, "Anything new today?");
+  const main = (await api("POST", `/api/bots/${lead.id}/tasks`, { title: "Leads" })).body.task.threadId as string;
+  const before = await turn({ id: lead.id, threadId: main }, "Anything new today?");
   expect(before.mcpConfig.mcpServers).toHaveProperty(PHONE_MCP_SERVER);
-  expect((await api("GET", "/api/bots")).body.bots.find((bot: { id: string }) => bot.id === chief.id).mainThreadId).toBe(main);
+  expect((await api("GET", "/api/bots")).body.bots.find((bot: { id: string }) => bot.id === lead.id).mainThreadId).toBe(main);
   await settle();
   const digest = await hook("Lead digest");
   writeFileSync(release, "");
@@ -317,7 +317,7 @@ it("a conversation an outside event's run reported into loses the phone", async 
   expect((await api("GET", `/api/threads/${main}/messages?limit=200`)).body.messages
     .some((line: { automation?: { routineId?: string; trigger?: string } }) => line.automation?.routineId === digest.id && line.automation.trigger === "webhook")).toBe(true);
   await settle();
-  const after = await turn({ id: chief.id, threadId: main }, "What did that lead want?");
+  const after = await turn({ id: lead.id, threadId: main }, "What did that lead want?");
   expect(after.mcpConfig.mcpServers[PHONE_MCP_SERVER]).toBeUndefined();
 }, 90_000);
 

@@ -1,4 +1,4 @@
-import type { EscalationOutcome } from "../host/chief-notices.ts";
+import type { EscalationOutcome } from "../host/teammate-notices.ts";
 import { PASS, type RouteContext, type RouteHandler } from "./table.ts";
 
 const WAIT = "Say plainly that you stopped at this gate and why, then end your turn and wait; do not retry the gated work until the person lifts the gate.";
@@ -26,7 +26,7 @@ export function createInternalEscalateRoutes(deps: {
     }
     return json(res, 200, {
       escalated: true,
-      message: outcome === "chief" ? `your Chief of Staff was told in its Team escalations thread. ${WAIT}` : `the person was told directly. ${WAIT}`,
+      message: `the person was told directly. ${WAIT}`,
     });
   };
 }

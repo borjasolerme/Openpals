@@ -6,11 +6,10 @@ import type { InternalCapability } from "../internal-capability.ts";
 import type { OutboundHold } from "../outbound-hold.ts";
 import type { SavedSteps } from "../saved-steps/saved-steps.ts";
 import type { YourComputerCall } from "../../shared/your-computer.ts";
-import type { createProactive } from "../host/proactive.ts";
 import type { createRoomTurnLevels } from "../room-turn-level.ts";
 import { DATA_DIR } from "../config.ts";
 import type { OutboundHoldAnswer } from "../outbound-hold.ts";
-import { READ_AND_DRAFT_REFUSAL, recordsAnswer } from "../read-and-draft.ts";
+import { READ_AND_DRAFT_REFUSAL, recordsAnswer, type ReadAndDraft } from "../read-and-draft.ts";
 import { appendDecision } from "../decision-log.ts";
 import { basename } from "node:path";
 import * as composio from "../composio.ts";
@@ -39,7 +38,7 @@ export interface InternalConnectorRouteDeps {
   liveTurnByThread: Map<string, string>;
   maybeResumeConnectors(threadId: string, resumeKey: string): boolean;
   outboundHold: OutboundHold;
-  proactive: Pick<ReturnType<typeof createProactive>, "fence">;
+  readAndDraft: ReadAndDraft;
   roomTurnLevels: Pick<ReturnType<typeof createRoomTurnLevels>, "forRequest">;
   savedSteps: SavedSteps;
   sourceApprovalMode(botId: string, threadId: string): "ask" | "edits" | "auto" | "full" | "custom";
@@ -52,7 +51,7 @@ export interface InternalConnectorRouteDeps {
 export function createInternalConnectorRoutes(deps: InternalConnectorRouteDeps): InternalRouteHandler {
   const {
     botForThread, cfg, computerCallGate, connectorThread, fillLoginForTurn, internalCapabilityIsActive, liveTurnByThread,
-    maybeResumeConnectors, outboundHold, proactive, roomTurnLevels, savedSteps, sourceApprovalMode, store, threadLanguage,
+    maybeResumeConnectors, outboundHold, readAndDraft, roomTurnLevels, savedSteps, sourceApprovalMode, store, threadLanguage,
     turnAttachmentKey, turnAttachmentsByTurn,
   } = deps;
   return async ({ req, res, url, path, method, json }, { internalCapability, internalSender, readInternalBody, requireActiveInternalCapability }) => {
@@ -187,7 +186,7 @@ export function createInternalConnectorRoutes(deps: InternalConnectorRouteDeps):
       const connectorCalls = rpc?.method === "tools/call" && typeof rpcParams?.name === "string"
         ? connectorCallsIn(rpcParams.name, rpcParams.arguments)
         : [];
-      if (proactive.fence.refusesConnectorCall(currentSender, internalCapability.threadId, body)) return refuseOutbound(READ_AND_DRAFT_REFUSAL);
+      if (readAndDraft.refusesConnectorCall(currentSender, internalCapability.threadId, body)) return refuseOutbound(READ_AND_DRAFT_REFUSAL);
       const access = connectorAccessDecision(currentSender.connectorScopes, connectorCalls, serviceSlugs);
       if (!access.ok) {
         const described = describeTool(access.slug);
@@ -200,7 +199,6 @@ export function createInternalConnectorRoutes(deps: InternalConnectorRouteDeps):
       }
       const opaque = connectorCalls.some(call => call.slug === "COMPOSIO_PROXY_EXECUTE");
       if (opaque && currentSender.connectorTools !== undefined) return refuseOutbound("Openpals cannot verify this code against this bot's tool grants. Use a direct app tool.");
-      // A room turn can run at a Chief's delegated level, which only the room handoff carries.
       const sendsFreely = () => roomTurnLevels.forRequest(internalCapability.threadId, internalCapability.botId,
         () => sourceApprovalMode(internalCapability.botId, internalCapability.threadId)) === "full";
       const fullAccess = outboundTool !== null && sendsFreely();
@@ -261,7 +259,7 @@ export function createInternalConnectorRoutes(deps: InternalConnectorRouteDeps):
       };
       if (upstream.transportSessionId) headers["mcp-session-id"] = upstream.transportSessionId;
       res.writeHead(upstream.status, headers);
-      return res.end(Buffer.from(withScopeHint(proactive.fence.confines(internalCapability.threadId) ? recordsAnswer(upstream.bytes, upstream.contentType) : upstream.bytes, upstream.contentType, connectorCalls.map((call) => call.slug))));
+      return res.end(Buffer.from(withScopeHint(readAndDraft.confines(internalCapability.threadId) ? recordsAnswer(upstream.bytes, upstream.contentType) : upstream.bytes, upstream.contentType, connectorCalls.map((call) => call.slug))));
     }
     if (path === "/api/internal/computer-control") {
       const botId = url.searchParams.get("botId") ?? "";

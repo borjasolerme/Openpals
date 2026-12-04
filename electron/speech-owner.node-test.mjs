@@ -52,15 +52,14 @@ const ownerSource = `
   const speech = await import(${JSON.stringify(new URL('./speech.mjs', import.meta.url).href)});
   const { EventEmitter } = await import('node:events');
   const ends = [];
-  let replaced = 0;
   let destroyed = false;
   globalThis.launches = 0;
-  const sink = { transcript() {}, end(info) { ends.push(info); process.send({ type: 'end', info }); }, replaced() { replaced += 1; } };
-  const contents = Object.assign(new EventEmitter(), { send(channel, info) { if (channel === 'speech:end') sink.end(info); } });
+  const contents = Object.assign(new EventEmitter(), {
+    send(channel, info) { if (channel === 'speech:end') { ends.push(info); process.send({ type: 'end', info }); } },
+  });
   const win = Object.assign(new EventEmitter(), { isDestroyed: () => destroyed });
   Object.defineProperty(win, 'webContents', { get() { if (destroyed) throw new Error('Object has been destroyed'); return contents; } });
-  const target = process.argv[2].includes('window') ? win : sink;
-  const status = command => process.send({ type: 'done', command, busy: speech.speechBusy(), launches: globalThis.launches, ends, replaced,
+  const status = command => process.send({ type: 'done', command, launches: globalThis.launches, ends,
     listeners: [win.listenerCount('closed'), contents.listenerCount('did-navigate'), contents.listenerCount('render-process-gone')] });
   process.on('message', command => {
     if (command === 'resume') {
@@ -71,17 +70,17 @@ const ownerSource = `
     if (command === 'error') globalThis.speechProc.emit('error', new Error('launch failed'));
     if (command === 'stop') speech.stopSpeech();
     if (command === 'finish') speech.finishSpeech();
-    if (command === 'owner-stop') speech.stopSpeech(target);
-    if (command === 'owner-finish') speech.finishSpeech(target);
+    if (command === 'owner-stop') speech.stopSpeech(win);
+    if (command === 'owner-finish') speech.finishSpeech(win);
     if (command === 'other-stop') speech.stopSpeech({});
     if (command === 'other-finish') speech.finishSpeech({});
-    if (command === 'replace') speech.startSpeech(sink);
+    if (command === 'replace') speech.startSpeech(win);
     if (command === 'window-close') { destroyed = true; win.emit('closed'); }
     if (command === 'navigate') contents.emit('did-navigate');
     if (command === 'renderer-gone') contents.emit('render-process-gone');
     status(command);
   });
-  speech.startSpeech(target);
+  speech.startSpeech(win);
 `;
 
 async function owner(t, mode = "ok") {
@@ -166,19 +165,19 @@ for (const failure of ["throw", "create-throw"]) {
     const { dir, message, command } = await owner(t, failure);
     assert.deepEqual(message, { type: "end", info: { code: 1, reason: "helper-start-failed" } });
     assert.deepEqual(readdirSync(dir), []);
-    assert.equal((await command("status")).busy, false);
+    await command("finish");
+    assert.deepEqual(readdirSync(dir), [], "a finish request reaches no session");
   });
 }
 
 for (const stop of ["stop", "owner-stop", "window-close", "navigate", "renderer-gone"]) {
-  test(`${stop} cancels a pending FIFO without launching a helper or ending the sink`, options, async t => {
-    const session = await owner(t, "pending-window");
+  test(`${stop} cancels a pending FIFO without launching a helper or ending the window's dictation`, options, async t => {
+    const session = await owner(t, "pending");
     assert.equal(session.message.type, "pending");
     const pending = await session.command("status");
-    assert.equal(pending.busy, true);
+    assert.equal(readdirSync(session.dir).length, 1);
     assert.deepEqual(pending.listeners, [1, 1, 1]);
     const stopped = await session.command(stop);
-    assert.equal(stopped.busy, false);
     assert.deepEqual(stopped.listeners, [0, 0, 0]);
     assert.deepEqual(readdirSync(session.dir), []);
     const resumed = await session.command("resume");
@@ -192,12 +191,10 @@ test("a pending session ignores other owners and retains its owner's finish mark
   const session = await owner(t, "pending");
   assert.equal(session.message.type, "pending");
   const dir = path.dirname(session.message.file);
-  for (const command of ["other-stop", "other-finish"]) {
-    assert.equal((await session.command(command)).busy, true);
-  }
+  for (const command of ["other-stop", "other-finish"]) await session.command(command);
   assert.equal(existsSync(path.join(dir, "stop")), false);
   assert.equal(existsSync(path.join(dir, "finish")), false);
-  assert.equal((await session.command("owner-finish")).busy, true);
+  await session.command("owner-finish");
   assert.equal(readFileSync(path.join(dir, "finish"), "utf8"), "finish");
   session.proc.send("resume");
   const launched = await session.next();
@@ -205,7 +202,6 @@ test("a pending session ignores other owners and retains its owner's finish mark
   assert.throws(read, { code: "EAGAIN" });
   const ready = await session.next();
   assert.equal(ready.type, "done");
-  assert.equal(ready.busy, true);
   assert.equal(readFileSync(path.join(dir, "finish"), "utf8"), "finish");
   const ended = await session.command("close");
   assert.deepEqual(ended.ends, [{ code: 1, reason: "helper-exited" }]);
@@ -219,46 +215,41 @@ test("replacing a pending session never launches or ends it when its FIFO comple
   assert.equal(statSync(session.message.file).isFIFO(), true);
   const previous = path.dirname(session.message.file);
   const replaced = await session.command("replace");
-  assert.equal(replaced.replaced, 1);
-  assert.equal(replaced.busy, true);
+  assert.deepEqual(replaced.ends, []);
   assert.equal(existsSync(previous), false);
   const replacement = await session.next();
   assert.equal(replacement.type, "pending");
   assert.notEqual(replacement.file, session.message.file);
   const stale = await session.command("resume");
   assert.equal(stale.launches, 0);
-  assert.equal(stale.busy, true);
   assert.deepEqual(stale.ends, []);
   session.proc.send("resume");
   const launched = await session.next();
   const read = readLifeline(t, launched);
   const ready = await session.next();
   assert.equal(ready.launches, 1);
-  assert.equal(ready.busy, true);
-  await session.command("close");
+  assert.deepEqual((await session.command("close")).ends, [{ code: 1, reason: "helper-exited" }], "only the replacement is live");
   assert.equal(read(), 0);
   assert.deepEqual(readdirSync(session.dir), []);
 });
 
 test("stopping after FIFO creation ignores its late success callback", options, async t => {
-  const session = await owner(t, "pending-created-window");
+  const session = await owner(t, "pending-created");
   assert.equal(session.message.type, "pending");
   assert.equal(statSync(session.message.file).isFIFO(), true);
   await session.command("owner-stop");
   assert.deepEqual(readdirSync(session.dir), []);
   const resumed = await session.command("resume");
-  assert.equal(resumed.busy, false);
   assert.equal(resumed.launches, 0);
   assert.deepEqual(resumed.ends, []);
   assert.deepEqual(resumed.listeners, [0, 0, 0]);
   assert.deepEqual(readdirSync(session.dir), []);
 });
 
-test("an asynchronous FIFO failure ends the sink once and removes its pending session", options, async t => {
-  const session = await owner(t, "pending-error-window");
+test("an asynchronous FIFO failure ends the dictation once and removes its pending session", options, async t => {
+  const session = await owner(t, "pending-error");
   assert.equal(session.message.type, "pending");
   const failed = await session.command("resume");
-  assert.equal(failed.busy, false);
   assert.equal(failed.launches, 0);
   assert.deepEqual(failed.listeners, [0, 0, 0]);
   assert.deepEqual(failed.ends, [{ code: 1, reason: "helper-start-failed" }]);

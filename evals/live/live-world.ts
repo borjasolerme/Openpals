@@ -31,7 +31,6 @@ export class LiveWorld extends BaseWorld {
     for (const bot of scenario.bots) await this.createBot(bot.key, bot.name);
     for (const bot of scenario.bots) {
       const patch: Record<string, unknown> = {};
-      if (bot.chiefOfStaff !== undefined) patch.chiefOfStaff = bot.chiefOfStaff;
       if (bot.acknowledgePeerScope !== undefined) patch.acknowledgePeerScope = bot.acknowledgePeerScope;
       if (Object.keys(patch).length > 0) {
         const response = await this.api.patch("/api/bots/" + this.botId(bot.key), patch);

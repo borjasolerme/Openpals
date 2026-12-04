@@ -66,7 +66,7 @@ function Shell({ viewer }: { viewer: WelcomeViewer | null }) {
     dispatch(phonePairingSettingsAction());
   }, [dispatch]);
   useExternalChatLinks(state, dispatch);
-  usePresence(state, dispatch);
+  usePresence(state);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const sidebarHidden = useSidebarHidden();
   usePageLanguage(effectiveLanguage(useLanguageChoice(), state.config?.language));

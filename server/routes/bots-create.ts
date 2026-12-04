@@ -151,7 +151,7 @@ export function createBotCreateRoutes(deps: BotCreateRouteDeps): RouteHandler {
         ...(created?.ok ? { visibility: created.visibility } : {}) }, kept.id ? { ...kept, seedMessages: false } : {});
       const createdRoutines: Array<{ id: string; enabled: boolean }> = [];
       try {
-        const { chiefOfStaff: _chief, toolScope: _toolScope, ...ordinary } = settings;
+        const { toolScope: _toolScope, ...ordinary } = settings;
         store.patchBot(bot.id, {
           // Store creation completed the workspace defaults (effort included): the rest of the template must not undo them.
           ...ordinary, name: bot.name, modelSelection: bot.modelSelection,
@@ -197,13 +197,6 @@ export function createBotCreateRoutes(deps: BotCreateRouteDeps): RouteHandler {
       }
       // Creation is complete: activation errors must not invite a duplicate retry or delete a bot whose routine may have run.
       const warnings: string[] = [];
-      if (settings.chiefOfStaff) {
-        try {
-          store.setChiefOfStaff(bot.id);
-        } catch {
-          warnings.push("Bot created; review its Chief of Staff setting before delegating work.");
-        }
-      }
       for (const routine of createdRoutines) if (routine.enabled) {
         try { routines!.update(routine.id, { enabled: true }); }
         catch { warnings.push(`Bot created; routine ${routine.id} could not be activated.`); }

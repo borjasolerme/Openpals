@@ -28,7 +28,7 @@ export interface AppEventRoutinesDeps {
   enqueue(input: {
     webhookId: string; webhookName: string; prompt: string; botId: string; runOn: Routine["runOn"]; deliveryId: string; receivedAt: number;
     eventSource: "app"; resultsThreadId?: string;
-    definition: Partial<Pick<RoutineRun, "durationMinutes" | "timeoutMinutes" | "access" | "deliver">>;
+    definition: Partial<Pick<RoutineRun, "durationMinutes" | "timeoutMinutes" | "access">>;
   }): { id: string };
   pendingRuns(routineId: string): number;
   /** Turns a runaway routine off. */
@@ -291,7 +291,6 @@ export function createAppEventRoutines(deps: AppEventRoutinesDeps) {
         durationMinutes: routine.durationMinutes,
         ...(routine.timeoutMinutes === undefined ? {} : { timeoutMinutes: routine.timeoutMinutes }),
         ...(routine.access ? { access: routine.access } : {}),
-        ...(routine.deliver ? { deliver: routine.deliver } : {}),
       },
     });
     seenHere.add(event.eventId);

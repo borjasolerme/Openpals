@@ -57,19 +57,19 @@ export function completionPatch(now: Date = new Date()): { onboarding: { complet
   return { onboarding: { completedAt: now.toISOString(), version: WELCOME_VERSION } };
 }
 
-/** Kept by an install whose first run ended by meeting its Chief of Staff: its first conversation stays quiet (no
- * corner notices until a reply, no spotlights). */
-export const MET_CHIEF_HINT = "met-chief-v1";
+/** Kept by an install whose first run ended in a first conversation: that conversation stays quiet (no corner notices
+ * until a reply, no spotlights). The stored id predates the name and stays as saved data. */
+export const QUIET_FIRST_CHAT_HINT = "met-chief-v1";
 
-/** The first run's record: done, and marked as the one that met the Chief (MET_CHIEF_HINT), with `seen`: the notices
- * whose offer the welcome made itself. */
+/** The first run's record: done, and marked to keep its first conversation quiet (QUIET_FIRST_CHAT_HINT), with `seen`:
+ * the notices whose offer the welcome made itself. */
 export function firstRunPatch(
   record: OnboardingStatus | undefined,
   now: Date = new Date(),
   seen: readonly string[] = [],
 ): { onboarding: { completedAt: string; version: number; hintsSeen?: string[] } } {
   const have = record?.hintsSeen ?? [];
-  const added = [MET_CHIEF_HINT, ...seen].filter((id, at, all) => !have.includes(id) && all.indexOf(id) === at);
+  const added = [QUIET_FIRST_CHAT_HINT, ...seen].filter((id, at, all) => !have.includes(id) && all.indexOf(id) === at);
   return { onboarding: { ...completionPatch(now).onboarding, ...(added.length ? { hintsSeen: [...have, ...added] } : {}) } };
 }
 

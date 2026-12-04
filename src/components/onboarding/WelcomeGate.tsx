@@ -60,7 +60,7 @@ export function WelcomeGate({ viewer }: { viewer: WelcomeViewer | null }) {
   });
   // Closed or finished in this session, it waits for the next launch, or for Settings to open it again.
   if (!state.welcomeOpen && (dismissed || !due)) return null;
-  const fallback = state.bots.find((b) => !b.hidden && b.chiefOfStaff) ?? state.bots.find((b) => !b.hidden) ?? null;
+  const fallback = state.bots.find((b) => !b.hidden) ?? null;
   const replay = state.welcomeOpen && !due;
   const close = () => {
     setDismissed(true);
@@ -73,7 +73,7 @@ export function WelcomeGate({ viewer }: { viewer: WelcomeViewer | null }) {
       onClose={close}
       onDone={(botId) => {
         close();
-        // A first run ends in the chat with the bot it chose, else its Chief; the app tour starts only from Settings.
+        // A first run ends in the chat with the bot it chose, else its first bot; the app tour starts only from Settings.
         const target = botId ?? (replay ? null : fallback?.id);
         if (target) dispatch({ type: "select", id: target });
       }}

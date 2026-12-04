@@ -50,7 +50,7 @@ describe("openmausbot headless: team apply → run --wait job → export", () =>
   let marcus: any;
   let teamFile: string;
 
-  it("rehearses a launch with a Chief and two teammates and exports what they made", async () => {
+  it("rehearses a launch with a lead and two teammates and exports what they made", async () => {
     for (const folder of ["room", "priya", "marcus"]) mkdirSync(join(dir, "work", folder), { recursive: true });
     mkdirSync(join(dir, "skills", "launch-report"), { recursive: true });
     writeFileSync(join(dir, "skills", "launch-report", "SKILL.md"), "---\nname: launch-report\ndescription: How to write the launch report.\n---\nList what each visitor tried and the fixes that matter.\n");
@@ -96,7 +96,7 @@ rooms:
 
     const applied = await cli(["team", "apply", teamFile]);
     expect(applied.code, applied.stderr).toBe(0);
-    expect(applied.stdout).toContain('bot "Room Lead": create (Chief of Staff');
+    expect(applied.stdout).toContain('bot "Room Lead": create (claude/');
     expect(applied.stdout).toContain('room "Debrief": create (3 members)');
     expect(applied.stdout).toContain("Applied: 4 created, 0 changed, 0 deleted.");
     const again = await cli(["team", "apply", teamFile, "--json"]);
@@ -108,12 +108,13 @@ rooms:
     const bots = await botsNow();
     const byName = (name: string) => bots.find((bot) => bot.name === name);
     [lead, priya, marcus] = ["Room Lead", "Priya", "Marcus"].map(byName);
-    expect(lead).toMatchObject({ chiefOfStaff: true, modelSelection: { instanceId: "claude", model } });
+    expect(lead).toMatchObject({ modelSelection: { instanceId: "claude", model } });
+    expect(lead).not.toHaveProperty("chiefOfStaff");
     const room = json(await cli(["channels", "--json"])).channels.find((channel: any) => channel.name === "Debrief");
     expect(room).toMatchObject({ bulletin: "Talk over what each visitor saw.", defaultResponder: { kind: "member", botId: lead.id } });
     expect(new Set(room.memberIds)).toEqual(new Set([lead.id, priya.id, marcus.id]));
 
-    // Scripted: the Chief hands the site to both visitors and writes the report once both reported; each saves a screenshot.
+    // Scripted: the lead hands the site to both visitors and writes the report once both reported; each saves a screenshot.
     writeFileSync(join(session.info.dataDir, "room-plan.json"), JSON.stringify({
       [lead.id]: { turns: [
         { steps: [{ arguments: { bot_ids: [priya.id, marcus.id], message: "Visit https://example.com as yourself and report what stopped you." } }], reply: "Briefed both visitors." },

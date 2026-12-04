@@ -82,23 +82,18 @@ describe("who gets the welcome flow", () => {
     expect(tree?.props).toMatchObject({ hosted: false, replay: false });
   });
 
-  it("lands in the chat with the bot the person chose on the Chief screen", () => {
+  it("lands in the chat with the bot the person chose", () => {
     vi.stubGlobal("window", LOCAL_PAGE);
-    store.state = { ...store.state, bots: [{ id: "maus", chiefOfStaff: true }, { id: "research" }] };
+    store.state = { ...store.state, bots: [{ id: "maus" }, { id: "research" }] };
     gate(LOCAL_VIEWER).tree!.props.onDone!("research");
     expect(store.dispatch).toHaveBeenCalledWith({ type: "select", id: "research" });
     expect(store.dispatch).toHaveBeenCalledWith({ type: "toggleWelcome", open: false });
   });
 
-  it("with no choice made, lands with the Chief of Staff wherever it sits in the list, else the first bot", () => {
+  it("with no choice made, lands with the first bot shown in the list", () => {
     vi.stubGlobal("window", LOCAL_PAGE);
     const finish = () => gate(LOCAL_VIEWER).tree!.props.onDone!(null);
-    store.state = { ...store.state, bots: [{ id: "old", hidden: true, chiefOfStaff: true }, { id: "helper" }, { id: "chief", chiefOfStaff: true }] };
-    finish();
-    expect(store.dispatch).toHaveBeenCalledWith({ type: "select", id: "chief" });
-    fixture.values = [];
-    store.dispatch.mockReset();
-    store.state = { ...store.state, bots: [{ id: "old", hidden: true }, { id: "helper" }] };
+    store.state = { ...store.state, bots: [{ id: "old", hidden: true }, { id: "helper" }, { id: "later" }] };
     finish();
     expect(store.dispatch).toHaveBeenCalledWith({ type: "select", id: "helper" });
     fixture.values = [];

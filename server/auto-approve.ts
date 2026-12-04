@@ -3,7 +3,7 @@
 // exact saved commands and remembered MCP read tools, Approve for me's web search, and a bot's plain reads of its own files
 // at every level (own-file-reads.ts). A bot's question always reaches a human.
 
-import { supportsApprovalMode, type ApprovalMode } from "../shared/approval-mode.ts";
+import type { ApprovalMode } from "../shared/approval-mode.ts";
 import { failedTurnTool, type FailedTurnTool } from "../shared/failed-turn.ts";
 import { isOutboundTool } from "../shared/outbound.ts";
 import type { ProviderAdapter, RequestOutcome } from "./contracts.ts";
@@ -26,37 +26,11 @@ export async function deliverFullAccessApproval(
   }
 }
 
-/** Full access is the person's grant to this receiving bot: never inherited from a sender (delegatedApprovalMode aside), and
+/** Full access is the person's grant to this receiving bot: never inherited from a sender, and
  * peer-started Custom turns run as Auto. */
 export function approvalModeForOrigin(mode: ApprovalMode, origin: { peerInitiated: boolean }): ApprovalMode {
   if (mode === "custom" && origin.peerInitiated) return "auto";
   return mode;
-}
-
-/** Custom is a provider config of its own and is never compared. */
-const LEVEL_RANK: Partial<Record<ApprovalMode, number>> = { ask: 0, edits: 1, auto: 2, full: 3 };
-
-/** A Chief of Staff's level flows down: only a Chief's, only from the conversation it delegates from, only upward, and capped
- * at what the teammate's engine implements. A bot never raises itself this way; null keeps the teammate's own. */
-export function delegatedApprovalMode(input: {
-  senderIsChief: boolean;
-  senderMode: ApprovalMode;
-  sameBot: boolean;
-  recipientMode: ApprovalMode;
-  recipientDriverKind: string | undefined;
-}): ApprovalMode | null {
-  if (!input.senderIsChief || input.sameBot) return null;
-  // A Chief's Custom reads as Approve for me for a teammate, like any peer-started Custom turn.
-  const sender = LEVEL_RANK[approvalModeForOrigin(input.senderMode, { peerInitiated: true })] ?? 0;
-  const own = LEVEL_RANK[input.recipientMode];
-  if (own === undefined) return null;
-  for (const mode of ["full", "auto", "edits"] as const) {
-    const rank = LEVEL_RANK[mode]!;
-    if (rank > sender) continue;
-    if (rank <= own) return null;
-    if (supportsApprovalMode(input.recipientDriverKind, mode)) return mode;
-  }
-  return null;
 }
 
 // Tools that ask a person: a malformed AskUserQuestion falls back to the permission path, and approving it runs the tool with

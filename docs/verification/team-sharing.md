@@ -12,7 +12,7 @@ pnpm exec vitest run server/team-share.e2e.test.ts --silent=false
 
 This launches and cleans its own fake-engine fixture through
 `launchVerificationServer` (no live URL, no user data). Through the public API
-it builds a team with a Chief, a standing instruction containing a
+it builds a team with a lead bot, a standing instruction containing a
 password-shaped string, a skill, a remote MCP server with
 a header value and a local command server, starter notes, a group chat and a
 bot routine plus a group chat goal. It then checks:
@@ -27,8 +27,7 @@ bot routine plus a group chat goal. It then checks:
 - importing the file: skills off, routines paused, no publisher stamp, the
   slot created as `crm-2` (switched off, empty header
   value) and bound only to the new bot, notes, picture and group chat default
-  responder restored, and the lead's copy a regular bot, since the workspace
-  already has a Chief;
+  responder restored, and the lead's copy a regular bot;
 - a library-only package adds its preset to New bot and no bot
   ([presets.md](presets.md) covers presets), and a version 3 file is refused
   with the "update the app" sentence, creating nothing.

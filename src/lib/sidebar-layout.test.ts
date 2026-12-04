@@ -30,13 +30,11 @@ describe("the sidebar's lists", () => {
   it("is one flat list of bots: a section stored on an older bot changes nothing", () => {
     const writer = { id: "writer", section: "Work", pinned: true };
     const parts = partitionSidebarBots([
-      { id: "chief", chiefOfStaff: true },
       writer,
       { id: "plain" },
       { id: "filed", section: "Work" },
       { id: "hidden", hidden: true, pinned: true },
     ]);
-    expect(parts.chief?.id).toBe("chief");
     expect(parts.pinnedBots).toEqual([writer]);
     expect(parts.bots.map((candidate) => candidate.id)).toEqual(["plain", "filed"]);
   });
@@ -59,32 +57,6 @@ describe("the sidebar's lists", () => {
     const parts = partitionSidebarGroups([dm, { id: "project", section: "Work" }, { id: "general" }]);
     expect(parts.botChats).toEqual([dm]);
     expect(parts.rooms.map((room) => room.id)).toEqual(["project", "general"]);
-  });
-
-  it("keeps the Chief's own top slot; another Chief is listed with the bots", () => {
-    const bots = [
-      { id: "main-chief", chiefOfStaff: true },
-      { id: "other-chief", chiefOfStaff: true },
-      { id: "member" },
-    ];
-    const parts = partitionSidebarBots(bots);
-    expect(parts.chief?.id).toBe("main-chief");
-    expect(parts.bots.map((bot) => bot.id)).toEqual(["other-chief", "member"]);
-  });
-
-  it("lifts pinned bots, the Chief too, when pins are universal; otherwise a pinned Chief keeps its top slot", () => {
-    const bots = [
-      { id: "chief", chiefOfStaff: true, pinned: true },
-      { id: "plain-pinned", pinned: true },
-      { id: "stay" },
-    ];
-    const local = partitionSidebarBots(bots);
-    expect(local.pinnedBots.map((bot) => bot.id)).toEqual(["plain-pinned"]);
-    expect(local.chief?.id).toBe("chief");
-    const universal = partitionSidebarBots(bots, { universalPins: true });
-    expect(universal.pinnedBots.map((bot) => bot.id)).toEqual(["chief", "plain-pinned"]);
-    expect(universal.chief).toBeNull();
-    expect(universal.bots.map((bot) => bot.id)).toEqual(["stay"]);
   });
 
   it("forces filtered and icon-only views open and non-reorderable", () => {

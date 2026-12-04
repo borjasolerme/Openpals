@@ -1,4 +1,3 @@
-import { chiefTidies } from "../chief-of-staff.ts";
 import type { Coordinator, HandoffView } from "../coordinator.ts";
 import { reachablePeers } from "../peer-roster.ts";
 import type { BotRecord, Store, TaskRecord } from "../store.ts";
@@ -13,7 +12,6 @@ interface ThreadRow {
   unread: boolean; openedAt: number; delegationId?: string; own: boolean;
   /** Why a queued handoff hasn't started (host/queued-reason.ts). */
   waiting?: string;
-  openedBy?: string;
 }
 
 /** Only dispatch inside the internal capability gate: `from` and `fromThreadId` come from the caller's capability. */
@@ -64,15 +62,12 @@ export function createInternalThreadRoutes(deps: {
       for (const peer of reachablePeers(store.bots, from)) {
         for (const task of store.tasks(peer.id)) {
           const opener = task.openedBy;
-          if (!opener || !deps.shown(task.threadId)) continue;
-          const mine = opener.botId === from.id;
-          if (!mine && !chiefTidies(from, task, store.bot(opener.botId), peer)) continue;
+          if (opener?.botId !== from.id || !deps.shown(task.threadId)) continue;
           const state = stateOf(peer, task);
           rows.push({
             threadId: task.threadId, botId: peer.id, botName: peer.name, title: task.title,
             state, unread: task.unread === true, openedAt: opener.at,
             delegationId: opener.delegationId, own: false, ...queued(peer, task, state),
-            ...(mine ? {} : { openedBy: opener.name }),
           });
         }
       }
@@ -89,8 +84,8 @@ export function createInternalThreadRoutes(deps: {
     const owner = [from, ...reachablePeers(store.bots, from)].find((bot) => store.taskByThread(bot.id, threadId));
     const task = owner ? store.taskByThread(owner.id, threadId) : undefined;
     if (!owner || !task || !deps.shown(threadId)) return json(res, 404, { error: "no such thread — call list_threads for the ones you can see" });
-    if (owner.id !== from.id && task.openedBy?.botId !== from.id && !chiefTidies(from, task, task.openedBy ? store.bot(task.openedBy.botId) : undefined, owner)) {
-      return json(res, 403, { error: "that thread is not yours to close — only the bot that opened it, its own bot, or (for a thread a bot opened) a Chief of Staff can" });
+    if (owner.id !== from.id && task.openedBy?.botId !== from.id) {
+      return json(res, 403, { error: "that thread is not yours to close — only the bot that opened it or its own bot can" });
     }
     if (threadId === fromThreadId) return json(res, 400, { error: "you cannot close the thread you are speaking in — finish your turn instead" });
     if (coordinator.awaitingAnswer(threadId)) {

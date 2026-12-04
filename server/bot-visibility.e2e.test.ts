@@ -548,8 +548,8 @@ posixOnly("per-bot visibility on a shared workspace", () => {
     await api("DELETE", `/api/calendar-calls/${solo.body.call.id}`, undefined, BOSS);
   }, 90_000);
 
-  it("gives a bot a restricted Chief creates the Chief's own audience", async () => {
-    expect((await api("PATCH", `/api/bots/${ids.board}`, { chiefOfStaff: true, approvalMode: "ask" }, BOSS)).status).toBe(200);
+  it("gives a bot a restricted bot creates its creator's own audience", async () => {
+    expect((await api("PATCH", `/api/bots/${ids.board}`, { approvalMode: "ask" }, BOSS)).status).toBe(200);
     const bob = openStream(BOB);
     try {
       expect(await bob.ready()).toBeTruthy();
@@ -578,7 +578,7 @@ posixOnly("per-bot visibility on a shared workspace", () => {
       await api("DELETE", `/api/bots/${made.id}`, undefined, BOSS);
     } finally {
       bob.close();
-      await api("PATCH", `/api/bots/${ids.board}`, { chiefOfStaff: false, approvalMode: "full" }, BOSS);
+      await api("PATCH", `/api/bots/${ids.board}`, { approvalMode: "full" }, BOSS);
     }
   }, 60_000);
 

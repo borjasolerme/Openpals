@@ -270,7 +270,7 @@ describe("control-omb isolated verification loop", () => {
     expect(existsSync(session.info.logPath)).toBe(true);
   }, 30_000);
 
-  it("allows a slow starter creation and Chief promotion within the fixture launch deadline", async () => {
+  it("allows a slow starter creation within the fixture launch deadline, and the starter is an ordinary bot", async () => {
     const fetch = globalThis.fetch;
     const delayed: string[] = [];
     const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
@@ -284,10 +284,11 @@ describe("control-omb isolated verification loop", () => {
     let session: Awaited<ReturnType<typeof launchVerificationServer>> | undefined;
     try {
       session = await launchVerificationServer();
-      expect(delayed).toEqual(["/api/bots", expect.stringMatching(/^\/api\/bots\/[^/]+$/)]);
+      expect(delayed).toEqual(["/api/bots"]);
       const response = await fetch(`${session.info.url}/api/bots`);
-      const body = await response.json() as { bots: Array<{ name: string; chiefOfStaff?: boolean }> };
-      expect(body.bots).toMatchObject([{ name: "Fixture Starter", chiefOfStaff: true }]);
+      const body = await response.json() as { bots: Array<{ name: string }> };
+      expect(body.bots).toMatchObject([{ name: "Fixture Starter" }]);
+      expect(body.bots[0]).not.toHaveProperty("chiefOfStaff");
     } finally {
       spy.mockRestore();
       await session?.close();

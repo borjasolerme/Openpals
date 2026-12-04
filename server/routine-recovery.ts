@@ -2,7 +2,7 @@
 // second start could only repeat or undo it (a stall the turn watchdog stopped, a stop someone pressed or typed, a
 // refusal, a spent cap); a busy target is waited for, a usage limit with a known reset is waited out, and what only the
 // owner can fix fails at once and is told to them once per bot and cause, until one of that bot's runs completes.
-// A teammate's failed thread takes the same verdict (host/chief-notices.ts).
+// A failed thread a person started takes the same verdict (host/teammate-notices.ts).
 import type { RuntimeEvent } from "../shared/runtime-events.ts";
 import type { RoutineRetryCause } from "../shared/routines.ts";
 import { engineFailureKind } from "./drivers/engine-errors.ts";
@@ -78,8 +78,8 @@ const FIRST_START: Record<RoutineRetryCause, string> = {
   provider: "failed on a temporary AI error", usage_limit: "was refused by the AI's usage limit", failed: "failed",
 };
 
-/** Any failure gets one automatic retry, except a stall the turn watchdog stopped (its Chief hears instead), a
- * stop someone pressed or typed, a refusal, and a spent cap. Routine runs and teammate threads both judge by this. */
+/** Any failure gets one automatic retry, except a stall the turn watchdog stopped (the person hears instead), a
+ * stop someone pressed or typed, a refusal, and a spent cap. Routine runs and other threads both judge by this. */
 export function classifyRoutineFailure(failure: string, facts: RoutineFailureFacts = {}): RoutineFailureClass {
   if (facts.cause === "busy") return { kind: "busy" };
   if (facts.cause === "stalled" || facts.cause === "cap") return { kind: "final" };
@@ -110,7 +110,7 @@ export function dispatchRefusal(error: unknown): RoutineFailureFacts {
   return typeof code === "string" || (typeof status === "number" && status >= 400 && status < 500) ? { cause: "refused" } : {};
 }
 
-/** Whether OpenMausBot runs a failed teammate thread once more by itself before its Chief hears of it. */
+/** Whether Openpals runs a failed thread once more by itself before the person hears of it. */
 export function retriesTeammateThread(failure: string, facts: RoutineFailureFacts = {}): boolean {
   return classifyRoutineFailure(failure, facts).kind === "retry";
 }

@@ -41,10 +41,9 @@ export function replySpeaker(message: Message, userName: PersonName = "User"): s
 }
 
 /** A widget press (`widgetPress`), an app's ui/message (`appMessage`) and a 👍 or 👎 (`reactedWith`) are known only
- * from the route that checked them, never read back from the message text; `records` is the server's own record of what
- * the pressed card is about, found by the id the press carries. */
+ * from the route that checked them, never read back from the message text. */
 export type ReplyTarget = Message & {
-  widgetPress?: { label: string; action: WidgetAction; records?: string };
+  widgetPress?: { label: string; action: WidgetAction };
   appMessage?: { title: string; origin: string };
   reactedWith?: string;
 };
@@ -100,7 +99,6 @@ function promptWithWidget(text: string, target: ReplyTarget): string {
     `action: ${inFence(press.action.type)}`,
     ...(press.action.payload === undefined ? [] : [`payload: ${inFence(JSON.stringify(press.action.payload))}`]),
     WIDGET_CLOSE,
-    ...(press.records ? ["What the pressed card is about, from your own records:", press.records] : []),
     "Current message:",
     text,
   ].join("\n");
