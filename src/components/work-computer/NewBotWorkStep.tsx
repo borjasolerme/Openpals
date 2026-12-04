@@ -46,9 +46,9 @@ export function NewBotWorkStep() {
   const busy = saving || state.botCreationPending;
   return (
     <Dialog open={Boolean(pending)} onClose={close} initialFocusRef={createRef} busy={busy}>
-      {(panelRef) => (
+      {(panelRef, dismiss) => (
         <DialogPanel ref={panelRef} aria-labelledby="new-bot-work-title" data-new-bot-work-step
-          className="flex max-h-[90dvh] max-w-md flex-col overflow-hidden p-0">
+          className="flex max-h-[90dvh] max-w-md flex-col overflow-hidden p-0 [--sheet-pad-end:0px]">
           <div className="shrink-0 px-5 pt-5">
             <h2 id="new-bot-work-title" className="text-xl font-semibold text-ink">{t("workComputer.title")}</h2>
             <p className="mt-1 text-base text-ink-secondary">{t("workComputer.subtitle")}</p>
@@ -63,7 +63,7 @@ export function NewBotWorkStep() {
             {error ? <p role="alert" className="mb-2 text-sm text-danger">{error}</p> : null}
             <p className="text-sm text-ink-secondary">{t("workComputer.later")}</p>
             <DialogFooter className="mt-3">
-              <Button onClick={close}>{t("common.cancel")}</Button>
+              <Button onClick={dismiss}>{t("common.cancel")}</Button>
               <Button ref={createRef} variant="primary" className="gap-1.5" disabled={busy} onClick={() => void create()}>
                 {busy && <Loader2 size={14} className="animate-spin" />}{t("workComputer.create")}
               </Button>

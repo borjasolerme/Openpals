@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { ArrowRight, X } from "lucide-react";
 import { productName } from "@/lib/brand";
 import { cn } from "@/lib/cn";
@@ -17,6 +17,7 @@ import { ConnectStep, type PlaceKind } from "./ConnectStep";
 import { HostedWelcomeArt } from "./HostedWelcome";
 import { localDesktopPage } from "./WelcomeGate";
 import { Button } from "../ui/Button";
+import { useSheetClose } from "../ui/Dialog";
 import { IconButton } from "../ui/IconButton";
 
 type Config = ReturnType<typeof useStore>["state"]["config"];
@@ -64,9 +65,9 @@ function frameStyle(): CSSProperties | undefined {
 }
 
 /** The app dimmed behind the first run's window. */
-function Frame({ embedded, children }: { embedded: boolean; children?: ReactNode }) {
+function Frame({ embedded, children, ...props }: { embedded: boolean } & ComponentProps<"div">) {
   return (
-    <div className={cn("welcome-frame", embedded && "welcome-frame-embedded")} style={frameStyle()}>
+    <div className={cn("welcome-frame sheet-frame", embedded && "welcome-frame-embedded")} style={frameStyle()} {...props}>
       <div aria-hidden="true" className="ui-scrim absolute inset-0" />
       {children}
     </div>
@@ -143,6 +144,7 @@ function Steps({ onDone, onClose, replay = false, initialBeat, embedded = false,
   const [placeError, setPlaceError] = useState<string | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
+  const { close, frameProps } = useSheetClose(onClose);
   const finishing = useRef(false);
   const record = useRef(state.config?.onboarding);
   record.current = state.config?.onboarding;
@@ -214,7 +216,7 @@ function Steps({ onDone, onClose, replay = false, initialBeat, embedded = false,
     if (event.defaultPrevented || target?.closest('[role="dialog"]') !== root.current) return;
     if (event.key === "Escape") {
       event.preventDefault();
-      onClose();
+      close();
     } else if (event.key === "Enter" && !event.nativeEvent.isComposing && !target?.closest(OWNS_ENTER)) {
       event.preventDefault();
       root.current?.querySelector<HTMLButtonElement>("[data-primary]:not([disabled])")?.click();
@@ -228,7 +230,7 @@ function Steps({ onDone, onClose, replay = false, initialBeat, embedded = false,
   const primary = beat === "welcome" ? t("onboarding.welcome.start") : leavingServer ? t("botsHome.leaveServer")
     : last ? t("onboarding.bring.openApp") : t("onboarding.continue");
   return (
-    <Frame embedded={embedded}>
+    <Frame embedded={embedded} {...frameProps}>
       <div
         ref={root}
         role="dialog"
@@ -237,12 +239,12 @@ function Steps({ onDone, onClose, replay = false, initialBeat, embedded = false,
         tabIndex={-1}
         onKeyDown={onKeyDown}
         data-welcome={beat}
-        className={cn("welcome-screen ui-modal animate-pop-in relative flex max-h-full w-full max-w-150 flex-col overflow-hidden rounded-4xl outline-none",
+        className={cn("welcome-screen ui-modal sheet animate-pop-in relative flex max-h-full w-full max-w-150 flex-col overflow-hidden rounded-4xl outline-none [--sheet-pad-end:0px]",
           beats.length > 1 && "min-h-[min(560px,100%)]")}
       >
         <div className="flex shrink-0 items-center justify-between gap-3 pl-4 pr-3 pt-3 sm:pl-6">
           <span className="text-base font-semibold text-ink">{productName()}</span>
-          <IconButton data-welcome-close="" onClick={onClose} label={t("onboarding.later")} className="rounded-full" icon={<X size={16} aria-hidden="true" />} />
+          <IconButton data-welcome-close="" onClick={close} label={t("onboarding.later")} className="rounded-full" icon={<X size={16} aria-hidden="true" />} />
         </div>
         {beats.length > 1 && <Stepper beats={beats} beat={beat} reached={reached} onGo={go} />}
         <div ref={body} className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-5 [scrollbar-width:thin] sm:px-6">

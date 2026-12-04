@@ -131,6 +131,12 @@ describe("the first run's window", () => {
     expect(button("Back"), "nothing before the first step").toBeUndefined();
   });
 
+  it("is the shared bottom sheet on a phone", async () => {
+    await show();
+    expect(dialog().classList.contains("sheet")).toBe(true);
+    expect(dialog().parentElement!.classList.contains("sheet-frame")).toBe(true);
+  });
+
   it("signs in, creates a bot, skips the apps and lands in its chat", async () => {
     await show();
     expect(f.checks, "the AI answered one tiny test message").toEqual(["/api/instances/claude/check"]);

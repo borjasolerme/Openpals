@@ -183,7 +183,7 @@ export function ArchivedBotsPanel({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px] sm:p-6"
+      className="sheet-frame fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px] sm:p-6"
       onMouseDown={(event) => event.target === event.currentTarget && !locked && onClose()}
     >
       <div
@@ -192,7 +192,7 @@ export function ArchivedBotsPanel({
         aria-modal="true"
         aria-labelledby="archived-bots-title"
         tabIndex={-1}
-        className="animate-pop-in flex max-h-[min(680px,calc(100dvh-2rem))] w-full max-w-190 flex-col overflow-hidden rounded-2xl border border-hairline/50 bg-panel shadow-lg shadow-black/50 outline-none"
+        className="sheet animate-pop-in flex max-h-[min(680px,calc(100dvh-2rem))] w-full max-w-190 flex-col overflow-hidden rounded-2xl border border-hairline/50 bg-panel shadow-lg shadow-black/50 outline-none [--sheet-pad-end:0px]"
       >
         <header className="flex items-start justify-between gap-4 px-6 pb-4 pt-6 sm:px-8 sm:pt-7">
           <div>

@@ -55,7 +55,7 @@ function mount(element: ReturnType<typeof createElement>) {
   document.body.append(container);
   root = createRoot(container);
   flushSync(() => root!.render(element));
-  return container;
+  return document.body;
 }
 const button = (container: HTMLElement, label: string) => {
   const found = [...container.querySelectorAll("button")].find((candidate) => candidate.textContent?.trim() === label);
@@ -135,6 +135,17 @@ describe("When something happens in an app", () => {
     choose(field<HTMLInputElement>(container, "Repo"), "api");
     flushSync(() => button(container, "Save").click());
     await vi.waitFor(() => expect(fixture.api).toHaveBeenCalledWith("/api/routines/r-event", expect.objectContaining({ method: "PATCH" })));
+  });
+
+  it("is a bottom sheet on a phone that Cancel and Escape close", () => {
+    const onClose = vi.fn();
+    const container = mount(createElement(AppEventEditor, { bots: [bot], onClose }));
+    const editor = container.querySelector("[data-app-event-editor]")!;
+    expect(editor.classList.contains("sheet")).toBe(true);
+    expect(editor.closest(".sheet-frame")).not.toBeNull();
+    flushSync(() => button(container, "Cancel").click());
+    flushSync(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })));
+    expect(onClose).toHaveBeenCalledTimes(2);
   });
 
   it("is listed with its icon, app and event, and kept off the calendar grid", () => {

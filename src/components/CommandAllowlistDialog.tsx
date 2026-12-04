@@ -108,7 +108,7 @@ export function CommandAllowlistDialog({ botId, botName, threadId, onClose }: {
     <div
       data-thread-overlay
       style={overlayStyle}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+      className="sheet-frame fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
       onMouseDown={(event) => { event.stopPropagation(); if (event.target === event.currentTarget) onClose(); }}
       onKeyDown={(event) => {
         if (event.key !== "Tab") return;
@@ -133,7 +133,7 @@ export function CommandAllowlistDialog({ botId, botName, threadId, onClose }: {
         aria-describedby={scopeId}
         aria-busy={loading || Boolean(saving) || undefined}
         tabIndex={-1}
-        className="flex max-h-[85dvh] w-full max-w-130 flex-col overflow-hidden rounded-2xl border border-hairline/50 bg-panel shadow-lg"
+        className="sheet flex max-h-[85dvh] w-full max-w-130 flex-col overflow-hidden rounded-2xl border border-hairline/50 bg-panel shadow-lg [--sheet-pad-end:0px]"
       >
         <div className="flex shrink-0 items-start justify-between gap-4 px-5 pt-5">
           <div className="min-w-0">

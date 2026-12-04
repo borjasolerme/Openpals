@@ -182,7 +182,7 @@ export function GrokMoveDialog({ onClose, inline = false }: { onClose: () => voi
           if (preview) setPreview(null);
           else onClose();
         }}
-        className={inline ? "mt-3 flex flex-col rounded-lg border border-hairline/40 text-left outline-none" : "ui-modal animate-pop-in flex max-h-[min(720px,calc(100dvh-32px))] w-140 max-w-full flex-col overflow-hidden text-left outline-none"}>
+        className={inline ? "mt-3 flex flex-col rounded-lg border border-hairline/40 text-left outline-none" : "ui-modal sheet animate-pop-in flex max-h-[min(720px,calc(100dvh-32px))] w-140 max-w-full flex-col overflow-hidden text-left outline-none [--sheet-pad-end:0px]"}>
         {(!inline || preview) && <><div className="flex h-13 shrink-0 items-center justify-between pl-4 pr-3">
           <h2 id="grok-move-title" className="text-lg font-semibold text-ink">
             {preview ? t("grokMove.previewTitle") : t("settings.import.grokTitle")}
@@ -241,7 +241,7 @@ export function GrokMoveDialog({ onClose, inline = false }: { onClose: () => voi
   );
   if (inline) return panel;
   return (
-    <div className="ui-scrim fixed inset-0 z-[60] flex items-center justify-center p-4" onMouseDown={(event) => { if (event.target === event.currentTarget && !importing) onClose(); }}>
+    <div className="ui-scrim sheet-frame fixed inset-0 z-[60] flex items-center justify-center p-4" onMouseDown={(event) => { if (event.target === event.currentTarget && !importing) onClose(); }}>
       {panel}
     </div>
   );

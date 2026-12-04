@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { ArrowLeft, Plus, PlugZap, Zap } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { ArrowLeft, CalendarDays, List, Plus, PlugZap, Zap } from "lucide-react";
 
 import { useDesktopCapabilities, windowFramed } from "@/components/DesktopCapabilities";
 import { automationsFrom, automationSentence, automationStatus, orderAutomations, runLine, statusLine, type Automation } from "@/lib/automations";
@@ -65,24 +65,29 @@ export function TriggersPage({ onBack, onOpenRoom }: { onBack: () => void; onOpe
   return (
     <main className="flex h-full min-w-0 flex-1 flex-col bg-app animate-workspace-in">
       <header className={cn("shrink-0 border-b border-hairline/35 bg-app py-3 pr-4", macInset && !windowFramed(capabilities) && view === "calendar" ? "pl-21.5" : view === "list" ? "pl-12 md:pl-4 max-md:pl-14" : "pl-4")} style={windowDragStyle}>
-        <div className="flex flex-wrap items-center gap-2">
-          <IconButton ref={backButtonRef} onClick={onBack} label="Back" icon={<ArrowLeft size={16} className="rtl:-scale-x-100" />} style={windowNoDragStyle} className={cn(view === "list" && "max-md:hidden")} />
-          <h1 data-tour="automations-page" className="mr-1 text-xl font-semibold text-ink">{t("automations.title")}</h1>
-          <div className="ml-auto flex items-center gap-3" style={windowNoDragStyle}>
-            {showFilter && view === "list" && (
-              <Select size="sm" aria-label={t("automations.allBots")} value={botFilter} onChange={(event) => setBotFilter(event.target.value)} className="max-w-45">
+        <div data-automations-header className="flex flex-wrap items-center gap-2 sm:gap-3">
+          <IconButton ref={backButtonRef} onClick={onBack} label={t("automations.back")} icon={<ArrowLeft size={16} className="rtl:-scale-x-100" />} style={windowNoDragStyle} className={cn(view === "list" && "max-md:hidden")} />
+          <h1 data-tour="automations-page" className="min-w-0 flex-1 truncate text-xl font-semibold text-ink">{t("automations.title")}</h1>
+          {showFilter && view === "list" && (
+            <div className="max-w-45 max-sm:order-last max-sm:max-w-none max-sm:basis-full" style={windowNoDragStyle}>
+              <Select size="sm" aria-label={t("automations.allBots")} value={botFilter} onChange={(event) => setBotFilter(event.target.value)} className="w-full">
                 <option value="all">{t("automations.allBots")}</option>
                 {visibleBots.map((bot) => <option key={bot.id} value={bot.id}>{bot.name}</option>)}
               </Select>
-            )}
+            </div>
+          )}
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3" style={windowNoDragStyle}>
             <SegmentedControl
               kind="tabs"
               label={t("automations.view")}
-              options={[{ value: "list", label: t("automations.list") }, { value: "calendar", label: t("automations.calendar") }]}
+              options={[
+                { value: "list", label: phoneIconLabel(<List size={15} aria-hidden="true" />, t("automations.list")) },
+                { value: "calendar", label: phoneIconLabel(<CalendarDays size={15} aria-hidden="true" />, t("automations.calendar")) },
+              ]}
               value={view}
               onChange={(option) => dispatch({ type: "showRoutines", view: option, botId: botFilter === "all" ? undefined : botFilter })}
             />
-            <Button variant="primary" onClick={() => setNewText("")}><Plus size={14} aria-hidden="true" />{t("automations.new")}</Button>
+            <Button variant="primary" onClick={() => setNewText("")} className="max-sm:px-2"><Plus size={14} aria-hidden="true" /><span className="max-sm:sr-only">{t("automations.new")}</span></Button>
           </div>
         </div>
       </header>
@@ -151,6 +156,11 @@ export function TriggersPage({ onBack, onOpenRoom }: { onBack: () => void; onOpe
       )}
     </main>
   );
+}
+
+/** Its icon alone on a phone, where the header holds the title and two controls; screen readers read the words. */
+function phoneIconLabel(icon: ReactNode, text: string) {
+  return <><span className="sm:hidden">{icon}</span><span className="max-sm:sr-only">{text}</span></>;
 }
 
 /** While a Mac sleeps no schedule runs: the shell can hold it awake the hour before one is due, plugged in only. */

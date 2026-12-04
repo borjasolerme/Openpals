@@ -220,9 +220,9 @@ export function SkillReviewDialog({
       role="dialog"
       aria-modal="true"
       aria-labelledby="skill-review-title"
-      className="fixed inset-0 z-[90] flex items-center justify-center bg-black/45 p-6"
+      className="sheet-frame fixed inset-0 z-[90] flex items-center justify-center bg-black/45 p-6"
     >
-      <div className="flex max-h-[min(760px,90vh)] w-full max-w-2xl flex-col rounded-2xl bg-card p-5 shadow-lg">
+      <div className="sheet flex max-h-[min(760px,90vh)] w-full max-w-2xl flex-col rounded-2xl bg-card p-5 shadow-lg">
         <div id="skill-review-title" className="text-xl font-semibold text-ink">
           Review {skill.name} before enabling
         </div>
@@ -532,9 +532,9 @@ export function SkillsSection({ bot }: { bot: Bot }) {
           role="dialog"
           aria-modal="true"
           aria-labelledby="skill-view-title"
-          className="fixed inset-0 z-[90] flex items-center justify-center bg-black/45 p-6"
+          className="sheet-frame fixed inset-0 z-[90] flex items-center justify-center bg-black/45 p-6"
         >
-          <div className="flex max-h-[min(760px,90vh)] w-full max-w-2xl flex-col rounded-2xl bg-card p-5 shadow-lg">
+          <div className="sheet flex max-h-[min(760px,90vh)] w-full max-w-2xl flex-col rounded-2xl bg-card p-5 shadow-lg">
             <div className="flex items-center justify-between gap-3">
               <div id="skill-view-title" className="text-xl font-semibold text-ink">{viewing.name}</div>
               <button

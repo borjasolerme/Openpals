@@ -191,7 +191,28 @@ const PAIRS = [
   ["--color-frame", "--color-app", 1.05],
 ];
 
+// Under prefers-contrast: more every skin takes the overrides of that block's
+// `:root, [data-skin]` rule, and is measured again as "<id> (more contrast)":
+// quiet text then clears AAA (7:1) and lines clear the 3:1 asked of UI parts.
+const MORE_CONTRAST = " (more contrast)";
+const MORE_CONTRAST_PAIRS = [
+  ...SURFACES.map((s) => ["--color-ink-secondary", s, 7]),
+  ...SURFACES.map((s) => ["--color-ink-tertiary", s, 7]),
+  ...["--color-app", "--color-panel", "--color-card", "--color-menu"].map((s) => ["--color-hairline", s, 3]),
+  ["--color-edge", "--color-app", 3],
+  ["--color-edge", "--color-panel", 3],
+];
+
+function moreContrastOverrides(source) {
+  const start = source.indexOf("@media (prefers-contrast: more) {");
+  const body = start < 0 ? null : /:root,\s*\[data-skin\]\s*\{([^}]*)\}/.exec(source.slice(start))?.[1];
+  if (!body) throw new Error("styles.css has no @media (prefers-contrast: more) { :root, [data-skin] { … } } block");
+  return declarations(body);
+}
+
 const skins = parseSkins(css);
+const moreContrast = moreContrastOverrides(css);
+for (const [id, tokens] of new Map(skins)) skins.set(`${id}${MORE_CONTRAST}`, { ...tokens, ...moreContrast });
 // Midnight faithfully keeps two upstream contrast gaps. They may improve, but
 // must not get worse; every other below-target pair is a regression.
 const BASELINE_FLOORS = new Map([
@@ -206,7 +227,7 @@ for (const [id, tokens] of skins) {
   const missing = [];
   const unmeasurable = [];
   let measured = 0;
-  for (const [fg, bg, min] of PAIRS) {
+  for (const [fg, bg, min] of id.endsWith(MORE_CONTRAST) ? [...PAIRS, ...MORE_CONTRAST_PAIRS] : PAIRS) {
     // A pair we cannot measure is reported, never skipped.
     if (!tokens[fg] || !tokens[bg]) {
       missing.push(!tokens[fg] ? fg : bg);
@@ -233,12 +254,12 @@ for (const [id, tokens] of skins) {
     continue;
   }
   for (const { fg, bg, ratio } of problems) {
-    const floor = BASELINE_FLOORS.get(`${id.replace(/ \(phone\)$/, "")}|${fg}|${bg}`);
+    const floor = BASELINE_FLOORS.get(`${id.replace(/ \(phone\)| \(more contrast\)/g, "")}|${fg}|${bg}`);
     if (floor === undefined || ratio < floor - BASELINE_DRIFT) skinFailed = true;
   }
   console.log(`${skinFailed ? "✗" : "~"} ${id}${skinFailed ? "" : " (known upstream gaps)"}`);
   for (const { fg, bg, ratio, min } of problems) {
-    const floor = BASELINE_FLOORS.get(`${id.replace(/ \(phone\)$/, "")}|${fg}|${bg}`);
+    const floor = BASELINE_FLOORS.get(`${id.replace(/ \(phone\)| \(more contrast\)/g, "")}|${fg}|${bg}`);
     const baseline = floor === undefined ? "" : `; baseline ${floor.toFixed(2)}:1`;
     console.log(`    ${fg} on ${bg}: ${ratio.toFixed(2)}:1 (needs ${min}:1${baseline})`);
   }

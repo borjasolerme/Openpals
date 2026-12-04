@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { PlugZap, X } from "lucide-react";
 
-import { useModalDialog } from "@/hooks/use-modal-dialog";
 import { appName, configFromForm, eventName, loadAppTriggers, missingField, type AppEventField, type AppEventSchedule, type AppEventTriggerType } from "@/lib/app-events";
 import { preloadConnectedApps } from "@/lib/connected-apps";
 import { hasActiveConnection, type ConnectorStatus } from "@/lib/connector-status";
@@ -11,6 +10,7 @@ import { api, useStore, type Bot } from "@/state/store";
 import { Select } from "../Select";
 import { loadAppCards } from "../bot-settings/useBotApps";
 import { Button } from "../ui/Button";
+import { Dialog, DialogPanel } from "../ui/Dialog";
 import { Input, TextArea } from "../ui/Input";
 
 type Events = { state: "loading" } | { state: "ready"; triggers: AppEventTriggerType[] } | { state: "failed"; error: string };
@@ -41,8 +41,6 @@ export function AppEventEditor({ routine, bots, initialBotId, onClose }: {
   const [name, setName] = useState(routine?.name ?? "");
   const [error, setError] = useState("");
   const [working, setWorking] = useState(false);
-  const dialogRef = useRef<HTMLDivElement>(null);
-  useModalDialog(dialogRef, onClose);
 
   useEffect(() => {
     let live = true;
@@ -118,87 +116,88 @@ export function AppEventEditor({ routine, bots, initialBotId, onClose }: {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-5 pt-[8vh] backdrop-blur-sm" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={t(routine ? "automations.event.editTitle" : "automations.event.title")} tabIndex={-1} data-app-event-editor
-        className="w-full max-w-140 rounded-2xl border border-hairline/60 bg-panel p-5 shadow-lg">
-        <div className="flex items-start justify-between gap-3">
-          <h2 className="flex items-center gap-2 text-xl font-semibold text-ink"><PlugZap size={18} className="text-accent" aria-hidden="true" />{t(routine ? "automations.event.editTitle" : "automations.event.title")}</h2>
-          <button type="button" onClick={onClose} aria-label={t("automations.event.cancel")} className="rounded-full p-1.5 text-ink-secondary hover:bg-raised hover:text-ink"><X size={16} /></button>
-        </div>
+    <Dialog open onClose={onClose}>
+      {(panelRef, close) => (
+        <DialogPanel ref={panelRef} aria-label={t(routine ? "automations.event.editTitle" : "automations.event.title")} data-app-event-editor className="max-w-140">
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="flex items-center gap-2 text-xl font-semibold text-ink"><PlugZap size={18} className="text-accent" aria-hidden="true" />{t(routine ? "automations.event.editTitle" : "automations.event.title")}</h2>
+            <button type="button" onClick={close} aria-label={t("automations.event.cancel")} className="rounded-full p-1.5 text-ink-secondary hover:bg-raised hover:text-ink"><X size={16} /></button>
+          </div>
 
-        <div className="mt-4 space-y-4">
-          {services === null ? <p className={HINT}>{t("automations.event.loadingApps")}</p> : connected.length === 0 ? (
-            <div className="rounded-xl border border-hairline/45 bg-inset/50 p-3.5">
-              <p className="text-base text-ink">{t("automations.event.noApps")}</p>
-              <Button className="mt-2.5" onClick={() => { onClose(); dispatch({ type: "togglePlugins", open: true, surface: "apps" }); }}>{t("automations.event.openApps")}</Button>
-            </div>
-          ) : (
-            <>
-              <label className={LABEL}>{t("automations.event.app")}
-                <Select aria-label={t("automations.event.app")} value={toolkit} onChange={(event) => { setToolkit(event.target.value); setSlug(""); setValues({}); setAccountId(""); }} className="mt-1.5 w-full">
-                  <option value="" disabled>{t("automations.event.chooseApp")}</option>
-                  {connected.map((key) => <option key={key} value={key}>{appName(key, names.get(key))}</option>)}
-                </Select>
-              </label>
-              {toolkit && (
-                <div className={LABEL}>{t("automations.event.event")}
-                  {events?.state === "failed" ? <p role="alert" className="mt-1 text-sm text-danger">{t("automations.event.eventsFailed", { error: events.error })}</p>
-                    : events?.state !== "ready" ? <p className={HINT}>{t("automations.event.loadingEvents")}</p>
-                      : triggers.length === 0 ? <p className={HINT}>{t("automations.event.noEvents")}</p> : (
-                        <Select aria-label={t("automations.event.event")} value={slug} onChange={(event) => { setSlug(event.target.value); setValues({}); }} className="mt-1.5 w-full">
-                          <option value="" disabled>{t("automations.event.chooseEvent")}</option>
-                          {triggers.map((candidate) => <option key={candidate.slug} value={candidate.slug}>{candidate.name}</option>)}
-                        </Select>
-                      )}
-                  {trigger?.description && <p className={HINT}>{trigger.description}</p>}
-                </div>
-              )}
-              {accounts.length > 1 && (
-                <label className={LABEL}>{t("automations.event.account")}
-                  <Select aria-label={t("automations.event.account")} value={accountId} onChange={(event) => setAccountId(event.target.value)} className="mt-1.5 w-full">
-                    <option value="">{t("automations.event.anyAccount")}</option>
-                    {accounts.map((account) => <option key={account.id} value={account.id}>{account.alias || account.id}</option>)}
+          <div className="mt-4 space-y-4">
+            {services === null ? <p className={HINT}>{t("automations.event.loadingApps")}</p> : connected.length === 0 ? (
+              <div className="rounded-xl border border-hairline/45 bg-inset/50 p-3.5">
+                <p className="text-base text-ink">{t("automations.event.noApps")}</p>
+                <Button className="mt-2.5" onClick={() => { onClose(); dispatch({ type: "togglePlugins", open: true, surface: "apps" }); }}>{t("automations.event.openApps")}</Button>
+              </div>
+            ) : (
+              <>
+                <label className={LABEL}>{t("automations.event.app")}
+                  <Select aria-label={t("automations.event.app")} value={toolkit} onChange={(event) => { setToolkit(event.target.value); setSlug(""); setValues({}); setAccountId(""); }} className="mt-1.5 w-full">
+                    <option value="" disabled>{t("automations.event.chooseApp")}</option>
+                    {connected.map((key) => <option key={key} value={key}>{appName(key, names.get(key))}</option>)}
                   </Select>
                 </label>
-              )}
-              {slug && (
-                <fieldset className="space-y-2.5" data-app-event-filters>
-                  {fields.length > 0 && <legend className={LABEL}>{t("automations.event.filters")}</legend>}
-                  {fields.map((field) => (
-                    <div key={field.key}>
-                      <span className="text-sm text-ink-secondary">{field.title}{field.required ? " *" : ""}</span>
-                      {fieldInput(field)}
-                      {field.description && <p className="mt-0.5 text-xs text-ink-tertiary">{field.description}</p>}
-                    </div>
-                  ))}
-                  <div>
-                    <span className="text-sm text-ink-secondary">{t("automations.event.match")}</span>
-                    <Input aria-label={t("automations.event.match")} value={match} maxLength={200} placeholder={t("automations.event.matchPlaceholder")} onChange={(event) => setMatch(event.target.value)} className="w-full" />
+                {toolkit && (
+                  <div className={LABEL}>{t("automations.event.event")}
+                    {events?.state === "failed" ? <p role="alert" className="mt-1 text-sm text-danger">{t("automations.event.eventsFailed", { error: events.error })}</p>
+                      : events?.state !== "ready" ? <p className={HINT}>{t("automations.event.loadingEvents")}</p>
+                        : triggers.length === 0 ? <p className={HINT}>{t("automations.event.noEvents")}</p> : (
+                          <Select aria-label={t("automations.event.event")} value={slug} onChange={(event) => { setSlug(event.target.value); setValues({}); }} className="mt-1.5 w-full">
+                            <option value="" disabled>{t("automations.event.chooseEvent")}</option>
+                            {triggers.map((candidate) => <option key={candidate.slug} value={candidate.slug}>{candidate.name}</option>)}
+                          </Select>
+                        )}
+                    {trigger?.description && <p className={HINT}>{trigger.description}</p>}
                   </div>
-                </fieldset>
-              )}
-              <label className={LABEL}>{t("automations.event.bot")}
-                <Select aria-label={t("automations.event.bot")} value={botId} onChange={(event) => setBotId(event.target.value)} className="mt-1.5 w-full">
-                  {bots.map((bot) => <option key={bot.id} value={bot.id}>{bot.name}</option>)}
-                </Select>
-              </label>
-              <label className={LABEL}>{t("automations.event.instructions")}
-                <TextArea aria-label={t("automations.event.instructions")} value={prompt} rows={3} placeholder={t("automations.event.instructionsPlaceholder")} onChange={(event) => setPrompt(event.target.value)} className="mt-1.5 w-full" />
-              </label>
-              <label className={LABEL}>{t("automations.event.name")}
-                <Input aria-label={t("automations.event.name")} value={name} maxLength={80} placeholder={slug ? `${app}: ${trigger?.name ?? slug}` : ""} onChange={(event) => setName(event.target.value)} className="mt-1.5 w-full" />
-              </label>
-              <p className={HINT}>{t("automations.event.help")}</p>
-            </>
-          )}
-          {error && <p role="alert" className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">{error}</p>}
-        </div>
+                )}
+                {accounts.length > 1 && (
+                  <label className={LABEL}>{t("automations.event.account")}
+                    <Select aria-label={t("automations.event.account")} value={accountId} onChange={(event) => setAccountId(event.target.value)} className="mt-1.5 w-full">
+                      <option value="">{t("automations.event.anyAccount")}</option>
+                      {accounts.map((account) => <option key={account.id} value={account.id}>{account.alias || account.id}</option>)}
+                    </Select>
+                  </label>
+                )}
+                {slug && (
+                  <fieldset className="space-y-2.5" data-app-event-filters>
+                    {fields.length > 0 && <legend className={LABEL}>{t("automations.event.filters")}</legend>}
+                    {fields.map((field) => (
+                      <div key={field.key}>
+                        <span className="text-sm text-ink-secondary">{field.title}{field.required ? " *" : ""}</span>
+                        {fieldInput(field)}
+                        {field.description && <p className="mt-0.5 text-xs text-ink-tertiary">{field.description}</p>}
+                      </div>
+                    ))}
+                    <div>
+                      <span className="text-sm text-ink-secondary">{t("automations.event.match")}</span>
+                      <Input aria-label={t("automations.event.match")} value={match} maxLength={200} placeholder={t("automations.event.matchPlaceholder")} onChange={(event) => setMatch(event.target.value)} className="w-full" />
+                    </div>
+                  </fieldset>
+                )}
+                <label className={LABEL}>{t("automations.event.bot")}
+                  <Select aria-label={t("automations.event.bot")} value={botId} onChange={(event) => setBotId(event.target.value)} className="mt-1.5 w-full">
+                    {bots.map((bot) => <option key={bot.id} value={bot.id}>{bot.name}</option>)}
+                  </Select>
+                </label>
+                <label className={LABEL}>{t("automations.event.instructions")}
+                  <TextArea aria-label={t("automations.event.instructions")} value={prompt} rows={3} placeholder={t("automations.event.instructionsPlaceholder")} onChange={(event) => setPrompt(event.target.value)} className="mt-1.5 w-full" />
+                </label>
+                <label className={LABEL}>{t("automations.event.name")}
+                  <Input aria-label={t("automations.event.name")} value={name} maxLength={80} placeholder={slug ? `${app}: ${trigger?.name ?? slug}` : ""} onChange={(event) => setName(event.target.value)} className="mt-1.5 w-full" />
+                </label>
+                <p className={HINT}>{t("automations.event.help")}</p>
+              </>
+            )}
+            {error && <p role="alert" className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">{error}</p>}
+          </div>
 
-        <div className="mt-5 flex items-center justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>{t("automations.event.cancel")}</Button>
-          <Button variant="primary" disabled={working || !toolkit || !slug || !botId || !prompt.trim()} onClick={() => void save()}>{t("automations.event.save")}</Button>
-        </div>
-      </div>
-    </div>
+          <div className="mt-5 flex items-center justify-end gap-2">
+            <Button variant="ghost" onClick={close}>{t("automations.event.cancel")}</Button>
+            <Button variant="primary" disabled={working || !toolkit || !slug || !botId || !prompt.trim()} onClick={() => void save()}>{t("automations.event.save")}</Button>
+          </div>
+        </DialogPanel>
+      )}
+    </Dialog>
   );
 }

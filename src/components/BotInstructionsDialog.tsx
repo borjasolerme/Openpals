@@ -53,7 +53,7 @@ export function BotInstructionsDialog({ bot, onClose, inline = false }: { bot: B
 
   const content = (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px] sm:p-6"
+      className="sheet-frame fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px] sm:p-6"
       onMouseDown={(event) => event.target === event.currentTarget && close()}
     >
       <div
@@ -62,7 +62,7 @@ export function BotInstructionsDialog({ bot, onClose, inline = false }: { bot: B
         aria-modal="true"
         aria-labelledby="bot-instructions-title"
         tabIndex={-1}
-        className="animate-pop-in flex max-h-[min(760px,calc(100dvh-2rem))] w-full max-w-190 flex-col overflow-hidden rounded-2xl border border-hairline/50 bg-panel shadow-lg shadow-black/50 outline-none"
+        className="sheet animate-pop-in flex max-h-[min(760px,calc(100dvh-2rem))] w-full max-w-190 flex-col overflow-hidden rounded-2xl border border-hairline/50 bg-panel shadow-lg shadow-black/50 outline-none [--sheet-pad-end:0px]"
       >
         <header className="flex items-start justify-between gap-4 border-b border-hairline/40 px-6 pb-4 pt-6 sm:px-8 sm:pt-7">
           <div className="flex min-w-0 items-center gap-3">
