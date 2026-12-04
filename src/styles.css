@@ -313,6 +313,10 @@
   --chat-prose-max: 44rem;
   /* .chat-column: fills a narrow pane, then stops at this width and centers, so wider windows only grow the gutters. */
   --chat-column-max: 60rem;
+  /* A bot's bubble shares the person's cap except on a phone, where it takes the whole column. */
+  --chat-bot-bubble-pct: var(--chat-bubble-pct);
+  /* Room kept beside a Simple bubble for its hover actions. */
+  --chat-bubble-gutter: 82px;
   /* Menus; a phone rounds them like its sheets. */
   --radius-menu: 14px;
 }
@@ -329,6 +333,19 @@
   --chat-card-pct: 96%;
   --chat-prose-max: 100%;
   --chat-column-max: 100%;
+}
+/* A phone has no width to spare: a bot's words run the column's full width (the actions wrap under them), the
+   person's own bubble takes up to 88%, and cards, tables and code fill the column and scroll inside themselves. */
+@media (width < 40rem) {
+  :root,
+  :root[data-chat-width] {
+    --chat-bubble-max: 100%;
+    --chat-bubble-pct: 88%;
+    --chat-bot-bubble-pct: 100%;
+    --chat-card-pct: 100%;
+    --chat-prose-max: 100%;
+    --chat-bubble-gutter: 0px;
+  }
 }
 
 :root {
@@ -1728,8 +1745,14 @@ body {
 }
 .chat-column-dock {
   margin-inline: auto;
-  max-width: calc(var(--chat-column-max) + 2.5rem);
+  max-width: calc(var(--chat-column-max) + 2 * var(--chat-gutter));
 }
+/* The transcript's and the composer's side margin: 20px, and 12px on a phone, where every pixel goes to the words. */
+:root { --chat-gutter: 1.25rem; }
+@media (width < 40rem) {
+  :root { --chat-gutter: 0.75rem; }
+}
+.chat-gutter { padding-inline: var(--chat-gutter); }
 @media (prefers-reduced-transparency: reduce) {
   .glass-bar::before {
     background: var(--glass-tint, var(--color-panel));
@@ -2064,6 +2087,8 @@ body {
   .animate-rise, .animate-spot-in { animation: none; }
   .animate-ripple, .animate-bolt { animation: none; }
   .step-open, .check-in, .progress-fill { animation: none; transition: none; }
+  .animate-panel-in, .animate-sheet-in, .animate-workspace-in, .animate-fade-in,
+  .animate-step-glow, .animate-link-flow, .ui-scrim { animation: none; }
   /* The drawer still moves, it just arrives instantly. */
   aside { transition: none; }
 }

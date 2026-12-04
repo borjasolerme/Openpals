@@ -85,6 +85,12 @@ describe("the room header in Simple mode", () => {
     expect(markup).not.toContain(BULLETIN);
   });
 
+  it("starts the room's name clear of the phone's back button, in both modes", () => {
+    expect(view(room())).toMatch(/@container\/roomhead[^"]*max-md:pl-14/);
+    fixture.advanced = true;
+    expect(view(room())).toMatch(/@container\/roomhead[^"]*max-md:pl-14/);
+  });
+
   it("draws no +N while every member has a face", () => {
     const head = header(view(room({ memberIds: ["bot-0", "bot-1", "bot-2"] })));
     expect(head.match(/title="(?:Desk Manager|Vendor Bench|Job Board Sourcer)"/g)).toHaveLength(3);

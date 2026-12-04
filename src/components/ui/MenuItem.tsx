@@ -21,7 +21,7 @@ export interface MenuItemProps extends Omit<ComponentProps<"button">, "children"
   chevron?: boolean;
 }
 
-/** One row of a menu: a 28px control (40px on touch) with an icon, a label and whatever ends it. */
+/** One row of a menu: a 28px control (44px on touch) with an icon, a label and whatever ends it. */
 export function MenuItem({
   label, icon, subtitle, note, value, trailing, active = false, tone = "default", wrap = false, chevron = false,
   className, type = "button", role = "menuitem", ...props
@@ -32,7 +32,7 @@ export function MenuItem({
       type={type}
       role={role}
       className={cn(
-        "flex min-h-control w-full items-center gap-2 rounded-md px-2 py-1 text-start text-base touch:min-h-10",
+        "flex min-h-control w-full items-center gap-2 rounded-md px-2 py-1 text-start text-base touch:min-h-touch",
         "focus-visible:bg-menu-hover focus-visible:outline-none disabled:opacity-60",
         active ? "bg-menu-active" : "enabled:hover:bg-menu-hover",
         danger ? "text-danger" : "text-ink",

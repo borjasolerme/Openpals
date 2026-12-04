@@ -27,7 +27,7 @@ import { botTextShowsSpeaker, laterTextOwns, runShowsSpeaker } from "@/lib/room-
 import { defaultResponderName, groupResponseHint, jevRoomRoutingOn } from "@/lib/group-routing";
 import { ChatMarkdown } from "./ChatMarkdown";
 import { FailedTurnRow, MessageBoundary } from "./ChatView";
-import { SIMPLE_BOT_BUBBLE, SIMPLE_BUBBLE_MAX, SIMPLE_BUBBLE_TEXT, SIMPLE_USER_BUBBLE } from "./chat-bubble";
+import { BOT_BUBBLE_MAX, BUBBLE_MAX, MESSAGE_LINE, SIMPLE_BOT_BUBBLE, SIMPLE_BOT_BUBBLE_MAX, SIMPLE_BUBBLE_MAX, SIMPLE_BUBBLE_TEXT, SIMPLE_USER_BUBBLE } from "./chat-bubble";
 import { ReplyBlocks } from "./ReplyBlocks";
 import { useAdvancedMode } from "@/lib/interface-mode";
 import { CopyButton, MESSAGE_ROW, MessageActions, messageActionClass, ReplyAction } from "./MessageActions";
@@ -192,7 +192,7 @@ function RoomTextMessage({
   );
   return (
     <div {...{ [MESSAGE_ROW]: "" }} className={cn("group flex w-full flex-col", user ? "items-end" : "items-start")}>
-      <div className={cn("flex w-full items-end gap-1.5", user ? "justify-end" : "justify-start")}>
+      <div className={cn(MESSAGE_LINE, "items-end", user ? "justify-end" : "justify-start")}>
         {user && (
           <MessageActions side="user" menu={userMessageMenu({ messageId: m.id, pin })}>
             <ReplyAction onReply={() => onReply(m)} />
@@ -203,15 +203,15 @@ function RoomTextMessage({
           data-chat-bubble={simple ? "simple" : ""}
           className={cn(
             tabled ? "w-full" : "w-fit",
-            simple ? cn(!tabled && SIMPLE_BUBBLE_MAX, SIMPLE_BUBBLE_TEXT) : "max-w-[min(var(--chat-bubble-max),var(--chat-bubble-pct))] rounded-2xl text-lg leading-relaxed",
+            simple ? cn(!tabled && (user ? SIMPLE_BUBBLE_MAX : SIMPLE_BOT_BUBBLE_MAX), SIMPLE_BUBBLE_TEXT) : cn(user ? BUBBLE_MAX : BOT_BUBBLE_MAX, "rounded-2xl text-lg leading-relaxed"),
             !user && emerging && !streamedReply(m.id) && "turn-answer",
             tabled || (!user && !m.text?.trim() && !m.replyToId && m.attachments?.length)
               ? "text-ink"
               : !simple && !user && isFormattedReply(m.text ?? "")
                 ? cn(formattedReplyWidth(m.text ?? ""), "px-1 text-ink")
                 : user
-                  ? cn("chat-text whitespace-pre-wrap [overflow-wrap:anywhere] text-ink", simple ? SIMPLE_USER_BUBBLE : "bg-bubble-user px-4 py-2.5")
-                  : simple ? SIMPLE_BOT_BUBBLE : "bg-card px-4 py-2.5 text-ink",
+                  ? cn("chat-text whitespace-pre-wrap [overflow-wrap:anywhere] text-ink", simple ? SIMPLE_USER_BUBBLE : "bg-bubble-user px-4 py-2.5 max-sm:px-3.5")
+                  : simple ? SIMPLE_BOT_BUBBLE : "bg-card px-4 py-2.5 text-ink max-sm:px-3.5",
           )}
           title={new Date(m.at).toLocaleString()}
         >
@@ -1004,7 +1004,7 @@ export function GroupView({ group }: { group: Group }) {
       {!setupPending && <RoomContextWarnings group={group} members={members} />}
 
       {!setupPending && !group.dm && state.config && group.defaultResponder.kind === "auto" && !jevRoomRoutingOn(state.config) && (
-        <div className="w-full px-5">
+        <div className="chat-gutter w-full">
           <p data-testid="room-jev-off" className="mb-1 px-2 text-sm text-ink-secondary">
             {t("room.responder.jevOffHint", { name: defaultResponderName(group, members) ?? t("room.responder.leadFallback") })}{" "}
             <button
@@ -1023,7 +1023,7 @@ export function GroupView({ group }: { group: Group }) {
       {!setupPending && !simpleHeader && <RoomBulletin group={group} />}
 
       {!setupPending && folderOpen && !group.dm && (
-        <div className="w-full px-5">
+        <div className="chat-gutter w-full">
           <div className="mb-1">
             <RoomWorkingFolder group={group} />
           </div>
@@ -1036,7 +1036,7 @@ export function GroupView({ group }: { group: Group }) {
         if (!pinned || !text) return null;
         const sender = pinned.role === "user" ? t("chat.you") : (pinned.from?.name ?? t("room.aBot"));
         return (
-          <div className="w-full px-5">
+          <div className="chat-gutter w-full">
             <div className="mb-2 flex items-center gap-2 rounded-lg border border-accent/25 bg-accent/7 px-3 py-1.5">
               <Pin size={12} className="shrink-0 text-accent" />
               <button
@@ -1063,7 +1063,7 @@ export function GroupView({ group }: { group: Group }) {
 
       <div
         ref={scrollRef}
-        className="glass-scroller h-full overflow-x-hidden overflow-y-auto px-5 [overflow-anchor:none]"
+        className="glass-scroller chat-gutter h-full overflow-x-hidden overflow-y-auto [overflow-anchor:none]"
         {...scrollHandlers}
       >
         {setupPending ? (

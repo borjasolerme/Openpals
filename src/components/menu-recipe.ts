@@ -9,7 +9,7 @@ export const MENU_ROW =
 
 /** Simple mode's rows pair a model name with a second line, so they grow with it instead of clipping at 30px. */
 export const SIMPLE_MENU_ROW =
-  "group flex min-h-7.5 w-full min-w-0 shrink-0 items-center gap-2 rounded-md px-2 py-1 text-left text-base text-ink hover:bg-fill focus:bg-fill active:bg-fill disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent touch:min-h-10";
+  "group flex min-h-7.5 w-full min-w-0 shrink-0 items-center gap-2 rounded-md px-2 py-1 text-left text-base text-ink hover:bg-fill focus:bg-fill active:bg-fill disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent touch:min-h-touch";
 
 export const SIMPLE_MENU_META = "min-w-0 max-w-full truncate text-sm text-ink-tertiary";
 
