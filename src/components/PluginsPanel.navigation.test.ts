@@ -481,7 +481,7 @@ describe("Apps pop-up", () => {
     expect(html).toContain("Connect an app or your own MCP server once. Then choose which bots may use it.");
     expect(html).toContain("glass-surface");
     expect(html).toContain("@container");
-    expect(html).toContain("grid grid-cols-1 items-start gap-x-6 gap-y-1 @xl:grid-cols-2");
+    expect(html).toContain("grid grid-cols-1 items-start gap-x-2 gap-y-0.5 @xl:grid-cols-2");
     for (const slug of ["gmail", "slack", "notion"]) expect(html).toContain(`data-app-tile="${slug}"`);
     expect(html.indexOf('data-app-tile="slack"')).toBeLessThan(html.indexOf('data-app-tile="gmail"'));
     expect(html).toContain("MCP inventory");
