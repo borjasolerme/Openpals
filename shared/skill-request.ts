@@ -3,7 +3,7 @@
  * SKILL.md reaches the bot's enabled skill index until the user confirms; during
  * an update the approved version stays live.
  */
-export type SkillRequestAction = "create" | "update";
+export type SkillRequestAction = "create" | "update" | "rename" | "delete";
 
 /** Kept on the receipt so Undo reverts the library write and the assignments together. */
 export interface SkillShareRecord {
@@ -22,7 +22,10 @@ export interface SkillRequestCardData {
   threadId: string;
   stagedId: string;
   action: SkillRequestAction;
+  /** The skill's name once the change applies: a rename's new name. */
   name: string;
+  /** A rename's current name. */
+  fromName?: string;
   gist: string;
   /** Human-readable provenance retained with the installed skill. */
   source?: string;
@@ -36,9 +39,9 @@ export interface SkillRequestCardData {
   referencesSha256?: string;
   warnings: string[];
   createdAt: number;
-  /** An update that applied without a person: the SKILL.md it replaced, so
-   * Undo can put it back while the skill is unchanged since. */
-  previous?: { preview: string; source: string; references?: Array<{ path: string; content: string }> };
+  /** An update or deletion that applied without a person: the SKILL.md it
+   * replaced or removed, so Undo can put it back while nothing changed since. */
+  previous?: { preview: string; source: string; enabled?: boolean; references?: Array<{ path: string; content: string }> };
   shared?: SkillShareRecord;
   shareError?: string;
 }
@@ -55,7 +58,7 @@ export function reviewedSkillSha256(request: SkillRequestCardData): string | und
  * an unknown or corrupted card answer into approval. */
 export function skillRequestBehavior(answer: string): "allow" | "deny" {
   const normalized = answer.trim().toLowerCase();
-  return ["enable", "update", "apply", "allow", "allow once", "confirm", "yes"].includes(normalized)
+  return ["enable", "update", "rename", "delete", "apply", "allow", "allow once", "confirm", "yes"].includes(normalized)
     ? "allow"
     : "deny";
 }

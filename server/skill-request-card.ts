@@ -1,21 +1,37 @@
 import { createHash } from "node:crypto";
 
 import { redactSecretsInText } from "./redact.ts";
+import { serverLine } from "./server-lines.ts";
 import { listSkills, readSkillFile, readSkillReferences } from "./skills.ts";
-import type { SkillRequestCardData } from "../shared/skill-request.ts";
+import type { SkillRequestAction, SkillRequestCardData } from "../shared/skill-request.ts";
 
 type SkillFile = { path: string; content: string };
 
 export function skillCardCopy(staged: {
-  action: "create" | "update";
+  action: SkillRequestAction;
   name: string;
+  fromName?: string;
   gist: string;
   warnings: string[];
   files?: Array<{ path: string }>;
-}): { title: string; subtitle: string; tool: string } {
+}, language?: string): { title: string; subtitle: string; tool: string } {
   const warnings = staged.warnings.length ? `\n\nWarnings:\n- ${staged.warnings.join("\n- ")}` : "";
   const references = (staged.files ?? []).filter((file) => file.path !== "SKILL.md").length;
   const referenceNote = references ? ` It keeps ${references} reference file${references === 1 ? "" : "s"} the bot reads when needed.` : "";
+  if (staged.action === "rename") {
+    return {
+      title: serverLine(language, "server.skills.card.renameTitle", { from: staged.fromName ?? "", to: staged.name }),
+      subtitle: `${staged.gist || staged.name}\n\n${serverLine(language, "server.skills.card.renameNote")}`,
+      tool: "stage_skill",
+    };
+  }
+  if (staged.action === "delete") {
+    return {
+      title: serverLine(language, "server.skills.card.deleteTitle", { name: staged.name }),
+      subtitle: `${staged.gist || staged.name}\n\n${serverLine(language, "server.skills.card.deleteNote")}`,
+      tool: "stage_skill",
+    };
+  }
   return {
     title: staged.action === "create"
       ? `Enable skill "${staged.name}"?`
@@ -25,14 +41,27 @@ export function skillCardCopy(staged: {
   };
 }
 
-/** The installed version an update replaces, for Undo; undefined when it cannot be restored exactly. */
-export function previousSkillVersion(botId: string, staged: { action: "create" | "update"; name: string }): SkillRequestCardData["previous"] {
-  if (staged.action !== "update") return undefined;
+export function skillCardAnswer(action: SkillRequestAction): { option: string; done: string } {
+  switch (action) {
+    case "create": return { option: "Enable", done: "enabled" };
+    case "update": return { option: "Update", done: "updated" };
+    case "rename": return { option: "Rename", done: "renamed" };
+    case "delete": return { option: "Delete", done: "deleted" };
+  }
+}
+
+/** The installed version an update replaces or a deletion removes, for Undo; undefined when it cannot be restored exactly. */
+export function previousSkillVersion(botId: string, staged: { action: SkillRequestAction; name: string }): SkillRequestCardData["previous"] {
+  if (staged.action !== "update" && staged.action !== "delete") return undefined;
   const preview = readSkillFile(botId, staged.name);
   const references = readSkillReferences(botId, staged.name);
-  const source = listSkills(botId).find((skill) => skill.name === staged.name)?.source;
-  if (preview === null || references === null || !source) return undefined;
-  return { preview, source, ...(references.length ? { references } : {}) };
+  const listing = listSkills(botId).find((skill) => skill.name === staged.name);
+  if (preview === null || references === null || !listing?.source) return undefined;
+  return {
+    preview, source: listing.source,
+    ...(staged.action === "delete" ? { enabled: listing.enabled } : {}),
+    ...(references.length ? { references } : {}),
+  };
 }
 
 export function skillRequestReferences(staged: { files: SkillFile[]; referencesSha256?: string }): Pick<SkillRequestCardData, "references" | "referencesSha256"> {

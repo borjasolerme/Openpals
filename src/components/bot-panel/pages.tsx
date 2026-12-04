@@ -17,7 +17,8 @@ import { ServiceIcon } from "../ServiceIcon";
 import { RoutineEditor } from "../RoutinesPage";
 import { useWorkingFolder } from "../bot-settings/AccessSection";
 import { useBotEditor } from "../bot-settings/BotEditorContext";
-import { SkillReviewDialog, useManagedSkills, type ManagedSkill } from "../bot-settings/SkillsSection";
+import { SkillMenu, SkillReviewDialog, SkillViewDialog, useManagedSkills, type ManagedSkill } from "../bot-settings/SkillsSection";
+import { readSkillText, useSkillActions } from "../bot-settings/skill-actions";
 import { useBotApps, type BotApp } from "../bot-settings/useBotApps";
 import type { useBotSettingsDerived } from "../bot-settings/useBotSettingsDerived";
 import { RoutineList } from "../routines/RoutineList";
@@ -245,6 +246,8 @@ export function SkillsPage({ bot }: PageContext) {
   const [source, setSource] = useState("");
   const [importing, setImporting] = useState(false);
   const [imported, setImported] = useState<string[]>([]);
+  const [viewing, setViewing] = useState<{ name: string; text: string } | null>(null);
+  const actions = useSkillActions(bot, { onError: skills.setError, onShared: () => skills.refresh() });
   const libraryOn = skillsLibraryEnabled(state.config);
 
   const remove = async (skill: ManagedSkill) => {
@@ -259,6 +262,15 @@ export function SkillsPage({ bot }: PageContext) {
       skills.setError(errorText(cause, t("botPanel.skills.removeFailed")));
     } finally {
       skills.setWorking("");
+    }
+  };
+  const view = async (skill: ManagedSkill) => {
+    skills.setError("");
+    try {
+      const { text } = await readSkillText(api, bot, skill);
+      setViewing({ name: skill.name, text: text ?? "" });
+    } catch (cause) {
+      skills.setError(errorText(cause, t("skills.actions.failed")));
     }
   };
   const importSkill = async () => {
@@ -300,14 +312,22 @@ export function SkillsPage({ bot }: PageContext) {
             data-panel-row={`skill:${skill.name}`}
             title={skill.name}
             hint={skill.description || skill.source}
+            clampHint
             label={t("botSettings.simple.skillToggle", { name: skill.name })}
             color={bot.color}
             checked={skill.enabled}
             disabled={Boolean(skills.working)}
             onChange={() => void skills.toggle(skill)}
-            extra={skill.origin === "imported" || skill.origin === "native" ? undefined : <TrashButton data-panel-action={`remove-skill:${skill.name}`} label={t("botPanel.skills.remove", { name: skill.name })} disabled={Boolean(skills.working)} onClick={() => void remove(skill)} />}
+            extra={(
+              <SkillMenu
+                data-panel-action={`skill-menu:${skill.name}`}
+                label={t("skills.actions.menu", { name: skill.name })}
+                items={actions.items(skill, { view: () => void view(skill), remove: () => void remove(skill), disabled: Boolean(skills.working) })}
+              />
+            )}
           />
         ))}
+        {actions.note && <NoteRow>{actions.note}</NoteRow>}
         {skills.error && !skills.reviewing && <NoteRow tone="warn">{skills.error}</NoteRow>}
       </Card>
       <Card>
@@ -328,12 +348,14 @@ export function SkillsPage({ bot }: PageContext) {
         <SkillReviewDialog
           skill={skills.reviewing.skill}
           text={skills.reviewing.text}
+          changed={Boolean(skills.reviewing.changedSha256)}
           error={skills.error}
           working={skills.working === skills.reviewing.skill.name}
           onCancel={() => skills.setReviewing(null)}
           onEnable={() => void skills.enableReviewed()}
         />
       )}
+      {viewing && <SkillViewDialog name={viewing.name} text={viewing.text} onClose={() => setViewing(null)} />}
     </>
   );
 }

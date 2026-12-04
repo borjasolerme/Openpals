@@ -246,16 +246,17 @@ import {
   journalTurnWrite,
   type MemoryJournalEntry,
 } from "./memory-journal.ts";
-import { applyStagedSkillWrite, applySkillWriteWithReceipt, getStagedSkillWrite, installSkill, listSkills, listStagedSkillWrites, readSkillFile, rejectStagedSkillWrite, stageSkillWrite, undoSkillWrite } from "./skills.ts";
+import { applyStagedSkillWrite, applySkillWriteWithReceipt, getStagedSkillWrite, installSkill, listSkills, listStagedSkillWrites, readSkillFile, rejectStagedSkillWrite, stageSkillWrite } from "./skills.ts";
+import { undoSkillWrite } from "./skill-undo.ts";
 import { ensureTaskWorkspaceWithSkills } from "./skill-task-links.ts";
-import { previousSkillVersion, skillCardCopy, skillRequestReferences } from "./skill-request-card.ts";
+import { previousSkillVersion, skillCardAnswer, skillCardCopy, skillRequestReferences } from "./skill-request-card.ts";
 import { skillReferencesSha256 } from "./skill-storage.ts";
 import { createSkillsLibraryHost } from "./host/skills-library.ts";
 import { skillExport } from "./skill-export.ts";
 import { newBotApproval, newBotDefaultsSchema } from "./new-bot-defaults.ts";
 import { expandLearnTurnText, learnSource } from "./skill-learn.ts";
 import { connectedAppsForSetup, expandSetupTurnText, setupModeActive, setupSystemPrompt, type SetupConnectedApps } from "./setup-mode.ts"; import { setupPresser, setupTurnText, takeSetupRequest } from "./setup-request.ts"; import { setupSuggestionsFor } from "./setup-suggestions.ts"; import { createSetupRequestRoutes } from "./routes/setup-request.ts";
-import type { SkillRequestCardData } from "../shared/skill-request.ts";
+import type { SkillRequestAction, SkillRequestCardData } from "../shared/skill-request.ts";
 import { checkSoulDrift } from "./bot-folder.ts";
 import {
   botPersona,
@@ -8240,7 +8241,8 @@ function undoSkillCard(botId: string, threadId: string, messageId: string): Undo
     stagedId: request.stagedId,
     name: request.name,
     action: request.action,
-    ...(request.previous ? { previous: { skillMd: request.previous.preview, source: request.previous.source, references: request.previous.references ?? [] } } : {}),
+    ...(request.fromName ? { fromName: request.fromName } : {}),
+    ...(request.previous ? { previous: { skillMd: request.previous.preview, source: request.previous.source, enabled: request.previous.enabled, references: request.previous.references ?? [] } } : {}),
   });
   if ("stale" in undone) return { claimed: true, state: "invalid", error: UNDO_STALE, status: 409, stale: true };
   if ("error" in undone) return { claimed: true, state: "invalid", error: undone.error, status: 409 };
@@ -9051,8 +9053,9 @@ function appendSkillRequestCard(args: {
   previous?: SkillRequestCardData["previous"];
   staged: {
     id: string;
-    action: "create" | "update";
+    action: SkillRequestAction;
     name: string;
+    fromName?: string;
     gist: string;
     source: string;
     files: Array<{ path: string; content: string }>;
@@ -9062,7 +9065,8 @@ function appendSkillRequestCard(args: {
   };
 } & Pick<SkillRequestCardData, "shared">): { requestId: string; summary: string } {
   const requestId = randomUUID();
-  const copy = skillCardCopy(args.staged);
+  const copy = skillCardCopy(args.staged, threadLanguage(args.threadId));
+  const answer = skillCardAnswer(args.staged.action);
   const payload: SkillRequestCardData = {
     version: 1,
     requestId,
@@ -9071,6 +9075,7 @@ function appendSkillRequestCard(args: {
     stagedId: args.staged.id,
     action: args.staged.action,
     name: args.staged.name,
+    ...(args.staged.fromName ? { fromName: args.staged.fromName } : {}),
     gist: args.staged.gist,
     source: args.staged.source,
     preview: args.staged.files.find((file) => file.path === "SKILL.md")?.content ?? "",
@@ -9089,8 +9094,8 @@ function appendSkillRequestCard(args: {
     card: {
       title: copy.title,
       subtitle: copy.subtitle,
-      options: args.applied ? [] : [args.staged.action === "create" ? "Enable" : "Update", "Deny"],
-      ...(args.applied ? { answered: "allow", autoApplied: true, title: `Skill "${args.staged.name}" ${args.staged.action === "create" ? "enabled" : "updated"}` } : {}),
+      options: args.applied ? [] : [answer.option, "Deny"],
+      ...(args.applied ? { answered: "allow", autoApplied: true, title: `Skill "${args.staged.name}" ${answer.done}` } : {}),
       requestId,
       tool: copy.tool,
       skillRequest: payload,

@@ -140,3 +140,14 @@ export function scanSkillText(raw: string): string[] {
   }
   return warnings;
 }
+
+/** The same SKILL.md with its frontmatter `name:` line set to `name`; null when there is no such line. */
+export function withSkillName(raw: string, name: string): string | null {
+  const match = raw.match(/^(﻿?---\r?\n)([\s\S]*?)(\r?\n---(?:\r?\n|$)[\s\S]*)$/);
+  if (!match) return null;
+  const lines = match[2]!.split(/(\r?\n)/);
+  const at = lines.findIndex((line) => /^name:/i.test(line));
+  if (at < 0) return null;
+  lines[at] = `name: ${yamlFrontmatterValue(name)}`;
+  return match[1]! + lines.join("") + match[3]!;
+}

@@ -368,10 +368,13 @@ function GroupCall({ group, members }: { group: Group; members: Bot[] }) {
       };
       spokenIds.current.add(approval.message.id);
       const name = member?.name ?? approval.message.from?.name ?? "A group member";
-      const skillPrompt = approval.message.card?.skillRequest?.action === "update"
+      const skillAction = approval.message.card?.skillRequest?.action;
+      const skillPrompt = skillAction === "update"
         ? `${name} wants to update a learned skill. Open the group thread to review the complete skill before replacing the current version. You can say no to deny it.`
-        : `${name} wants to enable a new learned skill. Open the group thread to review the complete skill before enabling it. You can say no to deny it.`;
-      enqueueSpeech(isSkillApproval(approval) ? skillPrompt : spokenApprovalPrompt(approval, name), member, true);
+        : skillAction === "create"
+          ? `${name} wants to enable a new learned skill. Open the group thread to review the complete skill before enabling it. You can say no to deny it.`
+          : undefined;
+      enqueueSpeech(isSkillApproval(approval) && skillPrompt ? skillPrompt : spokenApprovalPrompt(approval, name), member, true);
     }
 
     if (question?.card?.requestId && askedQuestion.current?.requestId !== question.card.requestId) {

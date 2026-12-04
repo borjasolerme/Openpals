@@ -35,8 +35,8 @@ import {
   skillsSystemPrompt,
   stageSkillWrite,
   syncSkillLinks,
-  undoSkillWrite,
 } from "./skills.ts";
+import { undoSkillWrite } from "./skill-undo.ts";
 import { parseSkillSource } from "./skill-fetch.ts";
 import { ensureTaskWorkspaceWithSkills, syncTaskSkillLinks } from "./skill-task-links.ts";
 import { buildSystemPrompt } from "./system-prompt.ts";

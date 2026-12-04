@@ -775,7 +775,7 @@ export async function callTool(called: string, input: Json, context: ToolCallCon
     const skills = Array.isArray(r.skills) ? r.skills : [];
     const staged = Array.isArray(r.staged) ? r.staged : [];
     if (!skills.length && !staged.length) {
-      return { text: "This bot has no imported skills and nothing staged. Use skill_manage action=\"create\" for a user-requested skill, then follow its applied or pending result." };
+      return { text: "This bot has no skills and nothing staged. Use skill_manage action=\"create\" for a user-requested skill, then follow its applied or pending result." };
     }
     const live = skills.length
       ? skills.map((skill) => {
@@ -789,14 +789,38 @@ export async function callTool(called: string, input: Json, context: ToolCallCon
       ? staged.map((entry) => {
         const row = entry as Json;
         // A pending proposal is unreviewed too.
-        return `- ${row.action} ${row.name}`;
+        return row.action === "rename" && typeof row.fromName === "string" ? `- rename ${row.fromName} to ${row.name}` : `- ${row.action} ${row.name}`;
       }).join("\n")
       : "(none)";
     return { text: `Imported skills:\n${live}\n\nStaged (waiting for the user's decision):\n${pending}` };
   }
   if (name === "skill_manage") {
-    if (args.action !== "create" && args.action !== "update") {
-      return { text: 'skill_manage action must be "create" or "update".', isError: true };
+    const action = args.action;
+    if (action !== "create" && action !== "update" && action !== "rename" && action !== "delete") {
+      return { text: 'skill_manage action must be "create", "update", "rename" or "delete".', isError: true };
+    }
+    const skillName = typeof args.skill_name === "string" ? args.skill_name.trim() : "";
+    if (action !== "create" && !skillName) {
+      return { text: `skill_manage needs skill_name for ${action === "update" ? "an update" : `a ${action}`}. Copy the exact name from skills_list.`, isError: true };
+    }
+    if (action === "rename" || action === "delete") {
+      const newName = typeof args.new_name === "string" ? args.new_name.trim() : "";
+      if (action === "rename" && !newName) return { text: "skill_manage needs new_name for a rename.", isError: true };
+      const r = await api("/api/internal/skills/stage", {
+        method: "POST",
+        body: JSON.stringify({
+          fromBotId: BOT_ID, fromThreadId: THREAD_ID, action, skill_name: skillName,
+          ...(action === "rename" ? { new_name: newName } : {}),
+          gist: typeof args.gist === "string" ? args.gist : undefined,
+        }),
+      });
+      const subject = action === "rename" ? `renaming skill “${skillName}” to “${newName}”` : `deleting skill “${skillName}”`;
+      const completed = completedProposalResult(r, subject);
+      if (completed) return completed;
+      const status = action === "rename"
+        ? `The skill keeps the name “${skillName}” until the user approves the rename.`
+        : `The skill stays until the user approves deleting it.`;
+      return { text: `A confirmation card is now visible to the user for ${subject}.\n\n${status} End this turn and wait for the decision.` };
     }
     const skillMd = typeof args.skill_md === "string" ? args.skill_md : "";
     if (!skillMd.trim()) {
@@ -806,15 +830,11 @@ export async function callTool(called: string, input: Json, context: ToolCallCon
     if (!source) {
       return { text: 'skill_manage needs source: the URL, folder, or "conversation" used to author the skill.', isError: true };
     }
-    const skillName = typeof args.skill_name === "string" ? args.skill_name.trim() : "";
-    if (args.action === "update" && !skillName) {
-      return { text: "skill_manage needs skill_name for an update. Copy the exact name from skills_list.", isError: true };
-    }
     const r = await api("/api/internal/skills/stage", {
       method: "POST",
       body: JSON.stringify({
         fromBotId: BOT_ID, fromThreadId: THREAD_ID,
-        action: args.action,
+        action,
         skill_name: skillName || undefined,
         skill_md: skillMd,
         ...(Array.isArray(args.references) ? { references: args.references } : {}),
@@ -825,12 +845,12 @@ export async function callTool(called: string, input: Json, context: ToolCallCon
     });
     const nameLabel = typeof r.name === "string" ? r.name : "the skill";
     const warningText = Array.isArray(r.warnings) && r.warnings.length ? `\n\nScan warnings:\n- ${r.warnings.join("\n- ")}` : "";
-    const completed = completedProposalResult(r, args.action === "update" ? `the update to skill “${nameLabel}”` : `the new skill “${nameLabel}”`);
+    const completed = completedProposalResult(r, action === "update" ? `the update to skill “${nameLabel}”` : `the new skill “${nameLabel}”`);
     if (completed) return { ...completed, text: completed.text + warningText };
-    const status = args.action === "update"
+    const status = action === "update"
       ? "The current version remains unchanged until the user reviews and applies the update."
       : "The skill is staged and inactive until the user reviews and enables it.";
-    const proposal = args.action === "update" ? `updating skill “${nameLabel}”` : `new skill “${nameLabel}”`;
+    const proposal = action === "update" ? `updating skill “${nameLabel}”` : `new skill “${nameLabel}”`;
     return {
       text: `A confirmation card is now visible to the user for ${proposal}.${warningText}\n\n${status} End this turn and wait for the decision.`,
     };
