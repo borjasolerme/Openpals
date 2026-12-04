@@ -1,12 +1,12 @@
 ---
-title: Routines and webhooks
-description: Run agents on a schedule, collect their reports in one thread, or trigger work from an external event.
+title: Routines, webhooks and app events
+description: Run agents on a schedule, collect their reports in one thread, or start work from a webhook or an event in a connected app.
 icon: CalendarClock
 ---
 
 ## Routines
 
-A routine runs once, at a repeating interval, or on selected weekdays. Each run starts a fresh execution using the selected bot's model, permissions, tools, and computer configuration.
+A routine runs once, at a repeating interval, on selected weekdays, or on a monthly, yearly or custom cron rule in a time zone you choose (see [Routine schedules](https://github.com/borjasolerme/Openpals/blob/main/docs/routine-schedules.md)). Each run starts a fresh execution using the selected bot's model, permissions, tools, and computer configuration.
 
 <ProductScreenshot name="docs-automations" alt="An empty Openpals automations calendar ready for its first schedule" caption="Review work across a day, three-day, or week view and filter by bot." />
 
@@ -59,6 +59,12 @@ Bearer authentication is preferred because it keeps the secret out of URLs and m
 ### A bot that sets up its own webhook
 
 When a bot creates a webhook automation from chat, it gets the private address in the result, and it can ask for it again later, so it can paste the address into the other app's setup itself instead of asking you to use **Copy address**. Only the bot the automation belongs to gets it, or a Chief of Staff that can reach that bot (bots with a different audience on a shared workspace cannot), and only in a conversation you drive: never in a run that a webhook started. The address stays in that tool result; chat transcripts, step details and logs show it masked, and the Automations page keeps the secret hidden until you press **Show**. **Copy address** copies the same address the bot has, so copying never breaks a setup; **Replace address** makes a new one and the old one stops working.
+
+## App events
+
+An automation can also start when something happens in a connected app, such as a new pull request on GitHub, a Slack message, or a new email. In **Automations**, choose **When something happens in a connected app**, then pick the app, the event, and the bot. **Only when** sets the event's own options, such as a repository or a channel, and **It mentions** runs only for events whose details contain that text. Each event starts one run, with the event's details.
+
+Events arrive through Composio's realtime channel, so no public address is needed, but Openpals must be running to hear them. App events need a Composio project key in **Settings → API keys**. One automation starts at most 6 runs a minute and holds at most 3 unfinished ones; events beyond that are skipped, and an automation that skips 30 events within an hour pauses itself until you narrow it and turn it back on.
 
 ## Reaching a local webhook
 
