@@ -181,6 +181,8 @@ function RoomTextMessage({
   const replyGroup = useMemo(() => !user && !isLiveReply(m) && botText.trim() ? replyAttachmentGroup(botText, m.attachments) : null, [user, m, botText]);
   const blocks = useMemo(() => simple && !user && !viewRaw && botText.trim() ? splitReplyBlocks(botText) : null, [simple, user, viewRaw, botText]);
   const tabled = Boolean(blocks?.some((block) => block.kind === "table"));
+  const unframed = user && !m.replyToId && Boolean(attachments && (attachments.images.length || attachments.files.length));
+  const userBubbleClass = cn("chat-text whitespace-pre-wrap [overflow-wrap:anywhere] text-ink", simple ? SIMPLE_USER_BUBBLE : "bg-bubble-user px-4 py-2.5 max-sm:px-3.5");
   const botActions = !user && (
     <MessageActions side="bot" forceOpen={viewRaw || speaking} menu={botMenu}>
       <ReplyAction onReply={() => onReply(m)} />
@@ -205,12 +207,14 @@ function RoomTextMessage({
             tabled ? "w-full" : "w-fit",
             simple ? cn(!tabled && (user ? SIMPLE_BUBBLE_MAX : SIMPLE_BOT_BUBBLE_MAX), SIMPLE_BUBBLE_TEXT) : cn(user ? BUBBLE_MAX : BOT_BUBBLE_MAX, "rounded-2xl text-lg leading-relaxed"),
             !user && emerging && !streamedReply(m.id) && "turn-answer",
-            tabled || (!user && !m.text?.trim() && !m.replyToId && m.attachments?.length)
+            unframed
+              ? "flex flex-col items-end text-right text-ink"
+              : tabled || (!user && !m.text?.trim() && !m.replyToId && m.attachments?.length)
               ? "text-ink"
               : !simple && !user && isFormattedReply(m.text ?? "")
                 ? cn(formattedReplyWidth(m.text ?? ""), "px-1 text-ink")
                 : user
-                  ? cn("chat-text whitespace-pre-wrap [overflow-wrap:anywhere] text-ink", simple ? SIMPLE_USER_BUBBLE : "bg-bubble-user px-4 py-2.5 max-sm:px-3.5")
+                  ? userBubbleClass
                   : simple ? SIMPLE_BOT_BUBBLE : "bg-card px-4 py-2.5 text-ink max-sm:px-3.5",
           )}
           title={new Date(m.at).toLocaleString()}
@@ -233,15 +237,18 @@ function RoomTextMessage({
           {user ? (
             <>
               {attachments && <AttachmentGallery images={attachments.images} files={attachments.files} message={{ threadId: group.threadId, messageId: m.id }} eager={eager} align="end" className={!attachments.display ? "mb-0" : undefined} />}
-              <div
-                className={cn(collapsible && "max-h-40 overflow-hidden [mask-image:linear-gradient(to_bottom,black_60%,transparent)]")}
+              {(!unframed || display) && <div
+                className={cn(
+                  unframed && cn("w-fit text-start", userBubbleClass, !simple && "rounded-2xl"),
+                  collapsible && "max-h-40 overflow-hidden [mask-image:linear-gradient(to_bottom,black_60%,transparent)]",
+                )}
                 data-citation-source={m.id}
                 data-citation-owner-type="group"
                 data-citation-owner={group.id}
                 data-citation-thread={group.threadId}
               >
                 <MentionText text={display} peers={peers} everyone={!group.dm} />
-              </div>
+              </div>}
               {cited && <SentCitations
                 citations={cited.citations}
                 onNavigate={async (citation: CitationAttachment) => {
