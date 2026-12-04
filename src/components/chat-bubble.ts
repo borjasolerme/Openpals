@@ -19,14 +19,25 @@ export const SIMPLE_BOT_BUBBLE = `${SIMPLE_BUBBLE_SHAPE} bg-card text-ink`;
 /** Simple mode's own bubble; the bot's colour, when on, comes from its inline style. */
 export const SIMPLE_USER_BUBBLE = `${SIMPLE_BUBBLE_SHAPE} bg-bubble-user font-normal`;
 
-/** At most 560 wide, 80% of the column, and always 82px short of it, so a reply never meets the far edge. */
-export const SIMPLE_BUBBLE_MAX = "max-w-[min(var(--chat-bubble-max),var(--chat-bubble-pct),calc(100%-82px))]";
+/** The person's own bubble: at most 560 wide, 80% of the column and --chat-bubble-gutter short of it, so it never meets
+ * the far edge. On a phone (styles.css) it may take 88% of the column. */
+export const SIMPLE_BUBBLE_MAX = "max-w-[min(var(--chat-bubble-max),var(--chat-bubble-pct),calc(100%-var(--chat-bubble-gutter)))]";
+
+/** A bot's bubble: the same cap on a wide pane; on a phone it runs the column's full width. */
+export const SIMPLE_BOT_BUBBLE_MAX = "max-w-[min(var(--chat-bubble-max),var(--chat-bot-bubble-pct),calc(100%-var(--chat-bubble-gutter)))]";
+
+/** The classic transcript's caps, for the person's bubble and a bot's. */
+export const BUBBLE_MAX = "max-w-[min(var(--chat-bubble-max),var(--chat-bubble-pct))]";
+export const BOT_BUBBLE_MAX = "max-w-[min(var(--chat-bubble-max),var(--chat-bot-bubble-pct))]";
+
+/** A message row: its bubble and its actions. On a phone the actions wrap under a bubble that fills the row. */
+export const MESSAGE_LINE = "relative flex w-full gap-1.5 max-sm:flex-wrap";
 
 /** A plain-text bot bubble drawn outside the transcript's own Bubble: a widget's text fallback or a row that failed. */
 export function plainBotBubble(simple: boolean): string {
   return simple
-    ? cn("chat-text w-fit whitespace-pre-wrap", SIMPLE_BUBBLE_MAX, SIMPLE_BOT_BUBBLE)
-    : "chat-text w-fit max-w-[min(var(--chat-bubble-max),var(--chat-bubble-pct))] rounded-2xl bg-card px-4 py-2.5 text-lg leading-relaxed whitespace-pre-wrap text-ink";
+    ? cn("chat-text w-fit whitespace-pre-wrap", SIMPLE_BOT_BUBBLE_MAX, SIMPLE_BOT_BUBBLE)
+    : cn("chat-text w-fit rounded-2xl bg-card px-4 py-2.5 text-lg leading-relaxed whitespace-pre-wrap text-ink max-sm:px-3.5", BOT_BUBBLE_MAX);
 }
 
 /** Simple mode's transcript spaces rows 16px apart (ChatView's data-simple-rows); a row in the same group pulls up 12px, to 4px. */

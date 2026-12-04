@@ -35,6 +35,7 @@ import { HOSTED_MCP_APPS, hostedConnections, hostedMcpApp, hostedServerName, typ
 import { POSTIZ_SERVER } from "../../shared/postiz";
 import { CHAT_TOOL_LIMIT, chatToolBudgetFit } from "../../shared/tool-budget";
 import { openBotSettings } from "./bot-panel/panel-link";
+import { EmptyState } from "./ui/EmptyState";
 
 export interface ProbeResult {
   ok: boolean;
@@ -570,11 +571,7 @@ export function McpServersPanel({ embedded = false, hostedCards, hideHosted = fa
         {servers === null ? (
           <div className="flex items-center justify-center gap-2 py-24 text-base text-ink-secondary"><Loader2 size={14} className="animate-spin" /><span>{t("mcp.loading")}</span></div>
         ) : visibleServers?.length === 0 && !editing ? (
-          <div className="mt-5 flex min-h-32 flex-col items-center justify-center rounded-2xl border border-dashed border-hairline/60 text-center">
-            <div className="flex size-11 items-center justify-center rounded-xl bg-raised text-ink-secondary"><ServerCog size={21} /></div>
-            <div className="mt-3 text-lg font-medium text-ink">{t("mcp.empty.title")}</div>
-            <div className="mt-1 max-w-sm text-base text-ink-secondary">{t("mcp.empty.desc")}</div>
-          </div>
+          <EmptyState kind="inset" className="mt-5" icon={<ServerCog />} title={t("mcp.empty.title")} description={t("mcp.empty.desc")} />
         ) : (
           <div className="mt-5 space-y-3">
             {visibleServers?.map((server) => {

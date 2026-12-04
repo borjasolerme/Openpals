@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
 import type { ReplyBlock } from "@/lib/formatted-reply";
-import { joinedCorners, SIMPLE_BOT_BUBBLE, SIMPLE_BUBBLE_MAX, type BubbleJoin } from "./chat-bubble";
+import { joinedCorners, MESSAGE_LINE, SIMPLE_BOT_BUBBLE, SIMPLE_BOT_BUBBLE_MAX, type BubbleJoin } from "./chat-bubble";
 
 /** Simple mode's reply with tables: the prose in bubbles and each table in its own card at the message's full width, so
  * every column shows. The first and last prose bubbles take the row's join corners; a table breaks the join. The hover
@@ -28,12 +28,12 @@ export function ReplyBlocks({ blocks, join, citation, tray, render }: {
         const body = block.kind === "table"
           ? <div key={index} data-reply-table className="my-2 w-full max-w-[var(--chat-card-pct)] first:mt-0 last:mb-0">{render(block.text)}</div>
           : (
-            <div key={index} data-chat-bubble="simple" className={cn("w-fit", SIMPLE_BUBBLE_MAX, SIMPLE_BOT_BUBBLE,
+            <div key={index} data-chat-bubble="simple" className={cn("w-fit", SIMPLE_BOT_BUBBLE_MAX, SIMPLE_BOT_BUBBLE,
               joinedCorners("start", { above: index === 0 && Boolean(join?.above), below: index === last && Boolean(join?.below) }))}>
               {render(block.text)}
             </div>
           );
-        return index === 0 && tray ? <div key={index} className="flex w-full items-center gap-1.5">{body}{tray}</div> : body;
+        return index === 0 && tray ? <div key={index} className={cn(MESSAGE_LINE, "items-center")}>{body}{tray}</div> : body;
       })}
     </div>
   );

@@ -172,7 +172,7 @@ export function MessageActions({
       className={cn(
         "relative flex items-center gap-0.5 self-end pb-0.5 transition-opacity duration-fast",
         mirrored && "flex-row-reverse",
-        shown ? "opacity-100" : "pointer-events-none opacity-0",
+        shown ? "opacity-100" : "pointer-events-none opacity-0 max-sm:absolute max-sm:start-0 max-sm:top-0",
         className,
       )}
       data-testid="message-actions"

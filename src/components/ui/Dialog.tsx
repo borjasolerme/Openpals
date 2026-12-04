@@ -63,7 +63,7 @@ export function Dialog({ open, onClose, initialFocusRef, returnFocusRef, busy = 
 
   if (!open) return null;
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-6 max-sm:items-end max-sm:p-0">
       <div aria-hidden="true" className="ui-scrim absolute inset-0" onMouseDown={() => close.current()} />
       {children(panelRef)}
     </div>,
@@ -71,10 +71,13 @@ export function Dialog({ open, onClose, initialFocusRef, returnFocusRef, busy = 
   );
 }
 
-/** The dialog's surface: the menu tone on a hairline, 420px wide unless told otherwise. */
+/** The dialog's surface: the menu tone on a hairline, 420px wide unless told otherwise. On a phone it is a sheet that
+ * rises from the bottom edge, clear of the home indicator. */
 export function DialogPanel({ className, role = "dialog", ...props }: ComponentProps<"div">) {
-  return <div role={role} tabIndex={-1} aria-modal="true" className={cn("ui-modal relative w-full max-w-105 p-5 shadow-lg outline-none", className)} {...props} />;
+  return <div role={role} tabIndex={-1} aria-modal="true" className={cn("ui-modal relative w-full max-w-105 p-5 shadow-lg outline-none", DIALOG_SHEET, className)} {...props} />;
 }
+
+const DIALOG_SHEET = "max-sm:max-w-none max-sm:animate-sheet-in max-sm:rounded-b-none max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom))]";
 
 /** The dialog's actions, at its end: the way out first, the confirming action last. */
 export function DialogFooter({ className, ...props }: ComponentProps<"div">) {

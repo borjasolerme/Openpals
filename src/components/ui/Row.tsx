@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 
 export function rowClass(selected = false, className?: string): string {
   return cn(
-    "flex min-h-control w-full min-w-0 shrink-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-start text-base text-ink touch:min-h-10",
+    "flex min-h-control w-full min-w-0 shrink-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-start text-base text-ink touch:min-h-touch",
     "transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
     selected ? "bg-fill" : "hover:bg-fill",
     className,

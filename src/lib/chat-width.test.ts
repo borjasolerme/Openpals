@@ -60,11 +60,13 @@ describe("chat width", () => {
 
   it("centers the transcript and the composer in one column, in a chat and in a room", () => {
     expect(css).toMatch(/\.chat-column \{[^}]*margin-inline: auto;[^}]*max-width: var\(--chat-column-max\);/);
-    expect(css).toMatch(/\.chat-column-dock \{[^}]*margin-inline: auto;[^}]*max-width: calc\(var\(--chat-column-max\) \+ 2\.5rem\);/);
+    expect(css).toMatch(/\.chat-column-dock \{[^}]*margin-inline: auto;[^}]*max-width: calc\(var\(--chat-column-max\) \+ 2 \* var\(--chat-gutter\)\);/);
+    expect(css).toMatch(/:root \{ --chat-gutter: 1\.25rem; \}\n@media \(width < 40rem\) \{\n  :root \{ --chat-gutter: 0\.75rem; \}/);
     for (const f of ["ChatView", "GroupView"]) {
       const source = readFileSync(join(root, "components", `${f}.tsx`), "utf8");
       expect(source, f).toMatch(/className="glass-scroller-content chat-column /);
       expect(source, f).toMatch(/ref=\{composerDockRef\} className="[^"]* chat-column-dock"/);
+      expect(source, f).toMatch(/className="glass-scroller chat-gutter /);
     }
   });
 
