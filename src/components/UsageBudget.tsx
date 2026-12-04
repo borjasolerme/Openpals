@@ -7,6 +7,7 @@ import { formatUsd } from "@/lib/usage";
 import { Card } from "./ui/Card";
 import { Button } from "./ui/Button";
 import { IconButton } from "./ui/IconButton";
+import { Input } from "./ui/Input";
 
 export interface BudgetState {
   month: string;
@@ -82,11 +83,11 @@ export function BudgetCard({ budget }: { budget: BudgetState | null }) {
       <form className="flex flex-wrap items-end gap-3" onSubmit={(event) => { event.preventDefault(); void save(); }}>
         <label className="flex flex-col gap-1 text-sm text-ink-secondary">
           {t("usage.budget.monthly")}
-          <input value={monthly} onChange={(e) => setMonthly(e.target.value)} inputMode="decimal" placeholder="0" aria-label={t("usage.budget.monthly")} disabled={saving} className="w-32 rounded-lg border border-hairline/40 bg-inset px-3 py-2 text-base tabular-nums text-ink focus:outline-none disabled:opacity-50" />
+          <Input size="lg" value={monthly} onChange={(e) => setMonthly(e.target.value)} inputMode="decimal" placeholder="0" aria-label={t("usage.budget.monthly")} disabled={saving} className="w-32 tabular-nums" />
         </label>
         <label className="flex flex-col gap-1 text-sm text-ink-secondary">
           {t("usage.budget.warnAt")}
-          <input value={warnAt} onChange={(e) => setWarnAt(e.target.value)} inputMode="numeric" aria-label={t("usage.budget.warnAt")} disabled={saving} className="w-20 rounded-lg border border-hairline/40 bg-inset px-3 py-2 text-base tabular-nums text-ink focus:outline-none disabled:opacity-50" />
+          <Input size="lg" value={warnAt} onChange={(e) => setWarnAt(e.target.value)} inputMode="numeric" aria-label={t("usage.budget.warnAt")} disabled={saving} className="w-20 tabular-nums" />
         </label>
         <Button type="submit" size="lg" disabled={saving}>
           {saving && <Loader2 size={13} className="animate-spin" />}{t("common.save")}
@@ -153,13 +154,13 @@ export function PricesCard() {
     }
   };
 
-  const cell = "w-full rounded-lg border border-hairline/40 bg-inset px-2 py-1.5 text-base tabular-nums text-ink focus:outline-none disabled:opacity-50";
+  const cell = "tabular-nums";
   return (
     <Card title={t("usage.prices.title")} subtitle={t("usage.prices.subtitle")}>
       <div className="mb-3 flex items-center gap-2 text-sm text-ink-secondary">
         <label className="flex items-center gap-2">
           {t("usage.prices.currency")}
-          <input value={currency} onChange={(e) => setCurrency(e.target.value)} maxLength={3} aria-label={t("usage.prices.currency")} disabled={saving} className="w-16 rounded-lg border border-hairline/40 bg-inset px-2 py-1.5 text-base uppercase text-ink focus:outline-none disabled:opacity-50" />
+          <Input value={currency} onChange={(e) => setCurrency(e.target.value)} maxLength={3} aria-label={t("usage.prices.currency")} disabled={saving} className="w-16 uppercase" />
         </label>
       </div>
       <div className="grid grid-cols-[1fr_5rem_5rem_5rem_auto] items-center gap-x-2 gap-y-1.5 text-sm font-medium uppercase tracking-wide text-ink-secondary">
@@ -170,10 +171,10 @@ export function PricesCard() {
         <span />
         {rows.map((row, index) => (
           <div key={index} className="contents">
-            <input value={row.key} onChange={(e) => update(index, { key: e.target.value })} placeholder={t("usage.prices.modelPlaceholder")} aria-label={t("usage.prices.colModel")} disabled={saving} className={cn(cell, "font-mono normal-case tracking-normal")} />
-            <input value={row.input} onChange={(e) => update(index, { input: e.target.value })} inputMode="decimal" aria-label={t("usage.prices.colInput")} disabled={saving} className={cell} />
-            <input value={row.output} onChange={(e) => update(index, { output: e.target.value })} inputMode="decimal" aria-label={t("usage.prices.colOutput")} disabled={saving} className={cell} />
-            <input value={row.cached} onChange={(e) => update(index, { cached: e.target.value })} inputMode="decimal" placeholder="—" aria-label={t("usage.prices.colCached")} disabled={saving} className={cell} />
+            <Input value={row.key} onChange={(e) => update(index, { key: e.target.value })} placeholder={t("usage.prices.modelPlaceholder")} aria-label={t("usage.prices.colModel")} disabled={saving} className={cn(cell, "font-mono normal-case tracking-normal")} />
+            <Input value={row.input} onChange={(e) => update(index, { input: e.target.value })} inputMode="decimal" aria-label={t("usage.prices.colInput")} disabled={saving} className={cell} />
+            <Input value={row.output} onChange={(e) => update(index, { output: e.target.value })} inputMode="decimal" aria-label={t("usage.prices.colOutput")} disabled={saving} className={cell} />
+            <Input value={row.cached} onChange={(e) => update(index, { cached: e.target.value })} inputMode="decimal" placeholder="—" aria-label={t("usage.prices.colCached")} disabled={saving} className={cell} />
             <IconButton onClick={() => setRows((current) => current.filter((_, i) => i !== index))} label={t("usage.prices.remove")} disabled={saving} className="enabled:hover:text-danger" icon={<Trash2 size={13} />} />
           </div>
         ))}

@@ -7,6 +7,7 @@ import { t } from "@/lib/i18n";
 import { SignedInSites } from "./SignedInSites";
 import { Select } from "./Select";
 import { Button } from "./ui/Button";
+import { Input } from "./ui/Input";
 
 /** Security: the server owns session routing and erasure; this UI never handles cookies or partitions. */
 export function BrowserProfilesManager({ bot, onProfileChanged, disabled = false }: {
@@ -142,7 +143,6 @@ export function BrowserProfilesManager({ bot, onProfileChanged, disabled = false
 
   if (canManage === false) return <p className="text-sm text-ink-secondary">{t("settings.profiles.ownerOnly")}</p>;
 
-  const inputClass = "min-w-0 flex-1 rounded-md border border-hairline/40 bg-inset px-2.5 py-2 text-base text-ink outline-none focus:border-accent disabled:opacity-50";
   const selected = currentBot?.browserProfile ?? "";
   const selectedProfile = profiles.find((profile) => profile.id === selected);
   const usersOf = (profileId: string) => bots.filter((candidate) => candidate.browserProfile === profileId).map((candidate) => candidate.name);
@@ -179,7 +179,7 @@ export function BrowserProfilesManager({ bot, onProfileChanged, disabled = false
         <div className="mt-3 flex flex-col gap-3">
           <form className="flex flex-wrap gap-2" onSubmit={(event) => { event.preventDefault(); void create(); }}>
             <label htmlFor={`${fieldId}-new`} className="sr-only">{t("settings.profiles.newName")}</label>
-            <input id={`${fieldId}-new`} value={name} onChange={(event) => setName(event.target.value)} maxLength={40} required disabled={locked || profiles.length >= 20} placeholder={t("settings.profiles.newName")} className={inputClass} />
+            <Input size="lg" id={`${fieldId}-new`} value={name} onChange={(event) => setName(event.target.value)} maxLength={40} required disabled={locked || profiles.length >= 20} placeholder={t("settings.profiles.newName")} className="flex-1" />
             <Button type="submit" size="lg" disabled={locked || !name.trim() || profiles.length >= 20} className="shrink-0"><Plus size={13} />{t("settings.profiles.create")}</Button>
           </form>
           {profiles.length >= 20 && <p className="text-xs text-ink-secondary">{t("settings.profiles.limit")}</p>}
@@ -196,7 +196,7 @@ export function BrowserProfilesManager({ bot, onProfileChanged, disabled = false
                     <Globe size={14} className="shrink-0 text-ink-secondary" />
                     {renaming?.id === profile.id ? (
                       <form className="flex min-w-0 flex-1 flex-wrap gap-2" onSubmit={(event) => { event.preventDefault(); void rename(); }}>
-                        <input autoFocus value={renaming.name} onChange={(event) => setRenaming({ id: profile.id, name: event.target.value })} maxLength={40} required disabled={locked} className={inputClass} aria-label={t("settings.profiles.nameAria")} />
+                        <Input size="lg" autoFocus value={renaming.name} onChange={(event) => setRenaming({ id: profile.id, name: event.target.value })} maxLength={40} required disabled={locked} className="flex-1" aria-label={t("settings.profiles.nameAria")} />
                         <Button type="submit" size="lg" disabled={locked || !renaming.name.trim()} className="shrink-0">{t("common.save")}</Button>
                         <Button size="lg" disabled={busy} onClick={() => setRenaming(null)} className="shrink-0">{t("common.cancel")}</Button>
                       </form>

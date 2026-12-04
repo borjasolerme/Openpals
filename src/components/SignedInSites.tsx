@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { LogOut } from "lucide-react";
 import { api } from "@/state/store";
 import { t } from "@/lib/i18n";
+import { Button } from "./ui/Button";
 
 interface SignedInSite { site: string; cookies: number; storage: number }
 interface SignedInSitesAnswer { running: boolean; sites: SignedInSite[] }
@@ -38,7 +39,6 @@ export function SignedInSites({ target, sharedBy, disabled = false, bare = false
   }, [bare, key]);
 
   const locked = disabled || busy;
-  const buttonClass = "flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-sm text-ink-secondary hover:bg-control hover:text-ink disabled:opacity-50";
   const list = (
       <div className={bare ? "flex min-w-0 flex-col gap-2" : "mt-2 flex flex-col gap-2"} aria-busy={busy}>
         {sharedBy.length > 1 && <p className="text-xs leading-relaxed text-ink-secondary">{t("settings.sites.shared", { names: sharedBy.join(", ") })}</p>}
@@ -49,17 +49,17 @@ export function SignedInSites({ target, sharedBy, disabled = false, bare = false
             {sites.map((entry) => (
               <li key={entry.site} className="flex min-w-0 items-center gap-2 py-1.5">
                 <span className="min-w-0 flex-1 truncate text-base text-ink" title={entry.site}>{entry.site}</span>
-                <button type="button" disabled={locked} onClick={() => void signOut(entry.site)} aria-label={t("settings.sites.signOutOf", { site: entry.site })} className={buttonClass}>
+                <Button variant="ghost" size="sm" disabled={locked} onClick={() => void signOut(entry.site)} aria-label={t("settings.sites.signOutOf", { site: entry.site })} className="shrink-0">
                   <LogOut size={13} />{t("settings.sites.signOut")}
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
         )}
         {!!sites?.length && (
-          <button type="button" disabled={locked} onClick={() => void signOut()} className={`${buttonClass} self-start`}>
+          <Button variant="ghost" size="sm" disabled={locked} onClick={() => void signOut()} className="self-start">
             <LogOut size={13} />{t("settings.sites.signOutAll")}
-          </button>
+          </Button>
         )}
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       </div>

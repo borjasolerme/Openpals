@@ -5,8 +5,8 @@ import { setWebPanels, useWebPanels } from "@/lib/web-panel-preferences";
 import { MAX_WEB_PANELS, MAX_WEB_PANEL_NAME, newWebPanelId, validateWebPanel } from "@/lib/web-panels";
 
 import { Card } from "./ui/Card";
+import { Input } from "./ui/Input";
 
-const field = "min-w-0 rounded-lg border bg-inset px-3 py-2 text-lg text-ink focus:outline-none";
 
 /** Settings → General: pages pinned to the sidebar (Advanced mode). */
 export function PinnedPanelsSettings() {
@@ -51,7 +51,8 @@ export function PinnedPanelsSettings() {
           </ul>
         )}
         <div className="flex flex-col gap-2 sm:flex-row">
-          <input
+          <Input
+            size="lg"
             aria-label={t("webPanels.settings.name")}
             placeholder={t("webPanels.settings.name")}
             value={name}
@@ -59,9 +60,10 @@ export function PinnedPanelsSettings() {
             disabled={full}
             aria-invalid={error === "name"}
             onChange={(event) => { setName(event.target.value); setError(""); }}
-            className={`${field} sm:w-40 ${error === "name" ? "border-danger/60" : "border-hairline/40 focus:border-focus"}`}
+            className="sm:w-40"
           />
-          <input
+          <Input
+            size="lg"
             aria-label={t("webPanels.settings.url")}
             placeholder="https://"
             type="url"
@@ -71,7 +73,7 @@ export function PinnedPanelsSettings() {
             aria-invalid={error === "url" || error === "self"}
             onChange={(event) => { setUrl(event.target.value); setError(""); }}
             onKeyDown={(event) => { if (event.key === "Enter") add(); }}
-            className={`${field} flex-1 ${error === "url" || error === "self" ? "border-danger/60" : "border-hairline/40 focus:border-focus"}`}
+            className="flex-1"
           />
           <button type="button" className="ui-button" disabled={full} onClick={add}>
             {t("webPanels.settings.add")}

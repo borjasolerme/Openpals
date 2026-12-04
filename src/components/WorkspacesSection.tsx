@@ -7,6 +7,7 @@ import { formatUsd, hasFiniteCost } from "@/lib/usage";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Card } from "./ui/Card";
 import { Button } from "./ui/Button";
+import { Input } from "./ui/Input";
 
 export interface FleetWorkspaceView {
   slug: string;
@@ -102,40 +103,39 @@ function NewWorkspaceForm({ domain, onCreated, disabled }: { domain: string; onC
     }
   };
 
-  const field = "w-full rounded-lg border border-hairline/40 bg-inset px-3 py-2 text-base text-ink placeholder:text-ink-secondary focus:outline-none disabled:opacity-50";
   return (
     <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); void create(); }}>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="flex flex-col gap-1 text-sm text-ink-secondary">
           {t("workspaces.name")}
           <div className="flex items-center gap-1">
-            <input value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="acme" pattern="[a-z][a-z0-9-]{1,30}" required disabled={disabled || saving} aria-label={t("workspaces.name")} className={field} />
+            <Input size="lg" value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="acme" pattern="[a-z][a-z0-9-]{1,30}" required disabled={disabled || saving} aria-label={t("workspaces.name")} />
             <span className="whitespace-nowrap text-sm text-ink-secondary">.{domain}</span>
           </div>
         </label>
         <label className="flex flex-col gap-1 text-sm text-ink-secondary">
           {t("workspaces.adminEmail")}
-          <input value={admin} onChange={(e) => setAdmin(e.target.value)} type="email" required disabled={disabled || saving} aria-label={t("workspaces.adminEmail")} className={field} />
+          <Input size="lg" value={admin} onChange={(e) => setAdmin(e.target.value)} type="email" required disabled={disabled || saving} aria-label={t("workspaces.adminEmail")} />
         </label>
         <label className="flex flex-col gap-1 text-sm text-ink-secondary">
           {t("workspaces.members")}
-          <input value={members} onChange={(e) => setMembers(e.target.value)} placeholder="bob@acme.test, @acme.test" disabled={disabled || saving} aria-label={t("workspaces.members")} className={field} />
+          <Input size="lg" value={members} onChange={(e) => setMembers(e.target.value)} placeholder="bob@acme.test, @acme.test" disabled={disabled || saving} aria-label={t("workspaces.members")} />
         </label>
         <label className="flex flex-col gap-1 text-sm text-ink-secondary">
           {t("workspaces.cap")}
-          <input value={cap} onChange={(e) => setCap(e.target.value)} inputMode="decimal" placeholder="50" disabled={disabled || saving} aria-label={t("workspaces.cap")} className={field} />
+          <Input size="lg" value={cap} onChange={(e) => setCap(e.target.value)} inputMode="decimal" placeholder="50" disabled={disabled || saving} aria-label={t("workspaces.cap")} />
         </label>
         <label className="flex flex-col gap-1 text-sm text-ink-secondary sm:col-span-2">
           {t("workspaces.anthropicKey")}
-          <input value={anthropicKey} onChange={(e) => setAnthropicKey(e.target.value)} type="password" autoComplete="off" placeholder="sk-ant-…" disabled={disabled || saving} aria-label={t("workspaces.anthropicKey")} className={field} />
+          <Input size="lg" value={anthropicKey} onChange={(e) => setAnthropicKey(e.target.value)} type="password" autoComplete="off" placeholder="sk-ant-…" disabled={disabled || saving} aria-label={t("workspaces.anthropicKey")} />
         </label>
       </div>
       <p className="text-sm leading-relaxed text-ink-secondary">{t("workspaces.createHint")}</p>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <div className="flex justify-end">
-        <button type="submit" disabled={disabled || saving} className="ui-button ui-button-primary">
+        <Button type="submit" variant="primary" disabled={disabled || saving}>
           {saving ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}{saving ? t("workspaces.creating") : t("workspaces.create")}
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -164,7 +164,7 @@ function UsersForm({ slug, onDone }: { slug: string; onDone: (log: string[]) => 
     <div className="mt-2 rounded-lg border border-hairline/40 p-3">
       <div className="mb-2 text-base font-medium text-ink">{t("workspaces.usersTitle", { slug })}</div>
       <div className="flex flex-wrap items-center gap-2">
-        <input value={email} onChange={(e) => setEmail(e.target.value)} type="text" placeholder="person@example.com or @example.com" aria-label={t("workspaces.email")} disabled={busy !== null} className="min-w-[16rem] flex-1 rounded-lg border border-hairline/40 bg-inset px-3 py-2 text-base text-ink placeholder:text-ink-secondary focus:outline-none disabled:opacity-50" />
+        <Input size="lg" value={email} onChange={(e) => setEmail(e.target.value)} type="text" placeholder="person@example.com or @example.com" aria-label={t("workspaces.email")} disabled={busy !== null} className="w-auto min-w-[16rem] flex-1" />
         <label className="flex items-center gap-1.5 text-sm text-ink-secondary"><input type="checkbox" checked={chatOnly} onChange={(e) => setChatOnly(e.target.checked)} disabled={busy !== null} />{t("workspaces.chatOnly")}</label>
         <Button disabled={busy !== null || !email.trim()} onClick={() => void run("add")}>{busy === "add" ? t("workspaces.working") : t("workspaces.addUser")}</Button>
         <button type="button" disabled={busy !== null || !email.trim()} onClick={() => void run("remove")} className="rounded-lg px-3 py-1.5 text-sm text-danger hover:underline disabled:opacity-50">{busy === "remove" ? t("workspaces.working") : t("workspaces.removeUser")}</button>

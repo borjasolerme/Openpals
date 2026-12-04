@@ -13,6 +13,7 @@ import { WEBHOOK_DEFAULT_MAX_PENDING_RUNS, WEBHOOK_MAX_PENDING_RUNS_LIMIT, webho
 import { api, useStore, type Bot } from "@/state/store";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
+import { Input, TextArea } from "@/components/ui/Input";
 
 /** A name when the person gives none: the instructions' first words, or the bot's. */
 export function suggestedName(prompt: string, bot?: Bot) {
@@ -20,7 +21,6 @@ export function suggestedName(prompt: string, bot?: Bot) {
   return first || `${bot?.name ?? "Bot"} automation`;
 }
 
-const FIELD = "w-full rounded-xl border border-hairline/60 bg-panel px-3.5 py-2.5 text-base text-ink outline-none placeholder:text-ink-tertiary focus:border-accent/70";
 
 export function WebhookEditor({ webhook, bots, initialBotId, onClose, onCredential }: { webhook?: WebhookTrigger; bots: Bot[]; initialBotId?: string; onClose: () => void; onCredential: (credential: WebhookCredential, webhookId: string) => void }) {
   const { state, dispatch } = useStore();
@@ -79,12 +79,12 @@ export function WebhookEditor({ webhook, bots, initialBotId, onClose, onCredenti
           </div>
           <label className="block">
             <span className="mb-2 block text-base font-medium text-ink">{t("automations.editor.app.what")}</span>
-            <textarea autoFocus value={prompt} onChange={(event) => setPrompt(event.target.value)} rows={3} placeholder={t("automations.editor.app.whatPlaceholder")} className={cn(FIELD, "resize-y py-3 leading-relaxed")} />
+            <TextArea autoFocus value={prompt} onChange={(event) => setPrompt(event.target.value)} rows={3} placeholder={t("automations.editor.app.whatPlaceholder")} className="leading-relaxed" />
           </label>
           <details className="rounded-xl border border-hairline/45 bg-inset/45 px-4 py-3">
             <summary className="cursor-pointer text-base font-medium text-ink">{t("automations.more")}</summary>
             <div className="mt-4 space-y-4">
-              <label className="block"><span className="mb-1.5 block text-sm font-medium text-ink-secondary">{t("automations.editor.app.name")}</span><input value={name} onChange={(event) => setName(event.target.value)} placeholder={suggestedName(prompt, bots.find((bot) => bot.id === botId))} className={FIELD} /></label>
+              <label className="block"><span className="mb-1.5 block text-sm font-medium text-ink-secondary">{t("automations.editor.app.name")}</span><Input size="lg" value={name} onChange={(event) => setName(event.target.value)} placeholder={suggestedName(prompt, bots.find((bot) => bot.id === botId))} /></label>
               <div>
                 <div className="mb-2 text-sm font-medium text-ink-secondary">{t("automations.editor.app.runOn")}</div>
                 <div className="grid grid-cols-2 gap-2">
@@ -92,8 +92,8 @@ export function WebhookEditor({ webhook, bots, initialBotId, onClose, onCredenti
                   <button type="button" disabled={!cloudReady && runOn !== "cloud"} onClick={() => setRunOn("cloud")} className={cn("flex items-center gap-2 rounded-xl border p-3 text-left text-base font-medium text-ink disabled:cursor-not-allowed disabled:opacity-45", runOn === "cloud" ? "border-accent/70 bg-accent/10" : "border-hairline/50 bg-fill-subtle hover:bg-fill")}><Cloud size={14} />{t("automations.editor.app.cloud")}</button>
                 </div>
               </div>
-              <label className="block"><span className="mb-1.5 block text-sm font-medium text-ink-secondary">{t("automations.editor.app.events")}</span><input value={eventTypes} onChange={(event) => setEventTypes(event.target.value)} placeholder="push, workflow_run" className={FIELD} /><span className="mt-1.5 block text-xs text-ink-secondary">{t("automations.editor.app.eventsHelp")}</span></label>
-              <label className="block"><span className="mb-1.5 block text-sm font-medium text-ink-secondary">{t("automations.editor.app.limit")}</span><input type="number" inputMode="numeric" min={1} max={WEBHOOK_MAX_PENDING_RUNS_LIMIT} step={1} value={maxPendingRuns} onChange={(event) => setMaxPendingRuns(event.target.value)} placeholder={String(WEBHOOK_DEFAULT_MAX_PENDING_RUNS)} className={FIELD} /><span className="mt-1.5 block text-xs text-ink-secondary">{t("automations.editor.app.limitHelp", { count: WEBHOOK_DEFAULT_MAX_PENDING_RUNS })}</span></label>
+              <label className="block"><span className="mb-1.5 block text-sm font-medium text-ink-secondary">{t("automations.editor.app.events")}</span><Input size="lg" value={eventTypes} onChange={(event) => setEventTypes(event.target.value)} placeholder="push, workflow_run" /><span className="mt-1.5 block text-xs text-ink-secondary">{t("automations.editor.app.eventsHelp")}</span></label>
+              <label className="block"><span className="mb-1.5 block text-sm font-medium text-ink-secondary">{t("automations.editor.app.limit")}</span><Input size="lg" type="number" inputMode="numeric" min={1} max={WEBHOOK_MAX_PENDING_RUNS_LIMIT} step={1} value={maxPendingRuns} onChange={(event) => setMaxPendingRuns(event.target.value)} placeholder={String(WEBHOOK_DEFAULT_MAX_PENDING_RUNS)} /><span className="mt-1.5 block text-xs text-ink-secondary">{t("automations.editor.app.limitHelp", { count: WEBHOOK_DEFAULT_MAX_PENDING_RUNS })}</span></label>
             </div>
           </details>
           {error && <div className="rounded-xl border border-danger/30 bg-danger/10 px-3.5 py-3 text-sm text-danger">{error}</div>}

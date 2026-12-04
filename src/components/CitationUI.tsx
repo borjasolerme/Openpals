@@ -13,6 +13,7 @@ import { captureCitationSelection, citationShortcutHint, citationTabShortcut, is
 import { isMacPlatform } from "@/lib/keyboard-shortcuts";
 import { sendsMessage, useSendKey } from "@/lib/send-key";
 import { Button } from "./ui/Button";
+import { TextArea } from "./ui/Input";
 
 type Point = { left: number; top: number };
 
@@ -77,7 +78,7 @@ function CitationEditor({
         <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-secondary">Quoted message</div>
         <pre dir="auto" className="whitespace-pre-wrap break-words font-sans text-sm leading-relaxed">{citation.quote}</pre>
       </div>
-      <textarea
+      <TextArea
         ref={inputRef}
         dir="auto"
         value={comment}
@@ -92,7 +93,7 @@ function CitationEditor({
             if (!tooLong) onSave(withCitationComment(citation, comment));
           }
         }}
-        className="w-full resize-none rounded-lg border border-hairline/40 bg-inset px-3 py-2 text-base outline-none focus:border-accent"
+        className="resize-none"
       />
       {tooLong && <p role="status" className="mt-1 text-xs text-danger">Comments can contain up to {CITATION_MAX_COMMENT_LENGTH.toLocaleString()} characters.</p>}
       <div className="mt-2 flex justify-end gap-2">

@@ -17,9 +17,9 @@ import {
 } from "@/lib/highlevel-sign-in";
 import { forgetHighLevelStatus, rememberHighLevelStatus } from "@/lib/highlevel-status";
 import { SidebarPopoverMenu } from "./SidebarPopoverMenu";
+import { Button } from "./ui/Button";
+import { Input } from "./ui/Input";
 
-const pill = "inline-flex h-7 min-w-16 shrink-0 items-center justify-center gap-2 rounded-full bg-control/80 px-3 text-base font-medium leading-5 text-ink transition-colors hover:bg-raised-hover disabled:opacity-40";
-const field = "h-8 w-full min-w-0 rounded-lg bg-inset px-2.5 text-base text-ink placeholder:text-ink-secondary focus:outline-none focus:ring-1 focus:ring-accent/50";
 
 export function HighLevelIcon() {
   return (
@@ -206,7 +206,7 @@ export function HighLevelCard({ refreshKey = 0, onConnection }: {
       triggerClassName="shrink-0"
       items={[{ key: "disconnect", label: t("connectors.disconnect"), disabled: busy !== null, onSelect: () => void disconnect() }]}
       renderTrigger={() => (
-        <span className="inline-flex size-7 items-center justify-center rounded-full bg-control/80 text-ink hover:bg-raised-hover">
+        <span className="inline-flex size-7 items-center justify-center rounded-full bg-fill text-ink hover:bg-fill-strong">
           {busy === "disconnect" ? <Loader2 size={14} className="animate-spin" /> : <MoreHorizontal size={15} aria-hidden="true" />}
         </span>
       )}
@@ -214,7 +214,7 @@ export function HighLevelCard({ refreshKey = 0, onConnection }: {
   );
 
   return (
-    <div data-app-tile="highlevel" data-highlevel-state={state ?? "loading"} className="flex min-w-0 flex-col rounded-xl px-2 py-2 transition-colors hover:bg-raised/40">
+    <div data-app-tile="highlevel" data-highlevel-state={state ?? "loading"} className="flex min-w-0 flex-col rounded-xl px-2 py-2 transition-colors hover:bg-fill">
       <div className="flex items-center gap-3">
         <HighLevelIcon />
         <div className="min-w-0 flex-1">
@@ -225,24 +225,23 @@ export function HighLevelCard({ refreshKey = 0, onConnection }: {
           <p className="truncate text-base text-ink-secondary" title={description}>{description}</p>
         </div>
         {connecting ? (
-          <button type="button" onClick={cancel} className={pill}>{t("mcp.auth.cancel")}</button>
+          <Button onClick={cancel} className="min-w-16 shrink-0">{t("mcp.auth.cancel")}</Button>
         ) : status === null ? (
           loadFailed
-            ? <button type="button" onClick={() => void load()} className={pill}>{t("connectors.action.retry")}</button>
-            : <button type="button" disabled className={pill} aria-label={t("common.checking")}><Loader2 size={14} className="animate-spin" /></button>
+            ? <Button onClick={() => void load()} className="min-w-16 shrink-0">{t("connectors.action.retry")}</Button>
+            : <Button disabled className="min-w-16 shrink-0" aria-label={t("common.checking")}><Loader2 size={14} className="animate-spin" /></Button>
         ) : connected ? (
           menu
         ) : tokenOnly ? null : (
           <div className="flex shrink-0 items-center gap-1.5">
-            <button
-              type="button"
+            <Button
               aria-label={t(needsSignIn ? "highlevel.reconnect" : "highlevel.connect")}
               disabled={busy !== null}
               onClick={() => void connect()}
-              className={pill}
+              className="min-w-16 shrink-0"
             >
               {t(needsSignIn ? "connectors.action.reconnect" : "connectors.action.connect")}
-            </button>
+            </Button>
             {menu}
           </div>
         )}
@@ -267,7 +266,8 @@ export function HighLevelCard({ refreshKey = 0, onConnection }: {
               className="mt-2 flex flex-col gap-2"
               onSubmit={(event) => { event.preventDefault(); void connectWithToken(); }}
             >
-              <input
+              <Input
+                size="lg"
                 type="password"
                 autoComplete="off"
                 spellCheck={false}
@@ -275,9 +275,9 @@ export function HighLevelCard({ refreshKey = 0, onConnection }: {
                 placeholder={t("highlevel.tokenField")}
                 value={token}
                 onChange={(event) => setToken(event.target.value)}
-                className={field}
               />
-              <input
+              <Input
+                size="lg"
                 type="text"
                 autoComplete="off"
                 spellCheck={false}
@@ -285,13 +285,12 @@ export function HighLevelCard({ refreshKey = 0, onConnection }: {
                 placeholder={t("highlevel.locationField")}
                 value={locationId}
                 onChange={(event) => setLocationId(event.target.value)}
-                className={field}
               />
               <p className="text-sm leading-relaxed text-ink-secondary">{t("highlevel.tokenHelp")}</p>
               <div className="flex items-center gap-2">
-                <button type="submit" disabled={busy !== null} className={pill}>
+                <Button type="submit" disabled={busy !== null} className="min-w-16 shrink-0">
                   {busy === "token" ? <Loader2 size={14} className="animate-spin" /> : t("connectors.action.connect")}
-                </button>
+                </Button>
                 {!tokenOnly && (
                   <button type="button" onClick={() => { setTokenMode(false); setError(null); }} className="text-sm text-ink-secondary underline underline-offset-2 hover:text-ink">
                     {t("highlevel.useSignIn")}

@@ -4,6 +4,8 @@ import { Check, Loader2, Sparkles } from "lucide-react";
 import { api, useStore, type ConfigStatus } from "@/state/store";
 import { normalizeImageGenerationUrl, type AvatarImageProvider } from "../../shared/image-generation";
 import { Select } from "./Select";
+import { Button } from "./ui/Button";
+import { Input, TextArea } from "./ui/Input";
 import { t } from "@/lib/i18n";
 import { productName } from "@/lib/brand";
 
@@ -13,8 +15,6 @@ const PROVIDERS = {
   custom: { label: "Custom", keyLabel: "Custom image API key", credential: "customImageApiKey" },
 } as const;
 
-const INPUT_CLASS = "w-full min-w-0 rounded-lg border border-hairline/40 bg-inset px-3 py-2 text-base text-ink placeholder:text-ink-secondary focus:outline-none disabled:opacity-50";
-const BUTTON_CLASS = "flex items-center justify-center gap-1.5 rounded-lg bg-control px-3 py-2 text-base text-ink hover:bg-raised-hover disabled:opacity-50";
 
 export function AvatarImageGenerator({
   botLabel,
@@ -154,25 +154,27 @@ export function AvatarImageGenerator({
         <>
           <label className="block text-sm text-ink-secondary">
             {t("botIdentity.ai.baseUrl")}
-            <input
+            <Input
+              size="lg"
               type="url"
               value={customUrl}
               disabled={busy}
               onChange={(event) => setUrlDraft(event.target.value)}
               placeholder="http://127.0.0.1:4000/v1"
               autoComplete="off"
-              className={`${INPUT_CLASS} mt-1`}
+              className="mt-1"
             />
           </label>
           <label className="block text-sm text-ink-secondary">
             {t("botIdentity.ai.imageModel")}
-            <input
+            <Input
+              size="lg"
               value={customModel}
               disabled={busy}
               onChange={(event) => setModelDraft(event.target.value)}
               placeholder="Model ID from your image provider"
               autoComplete="off"
-              className={`${INPUT_CLASS} mt-1`}
+              className="mt-1"
             />
           </label>
           <p className="text-xs leading-relaxed text-ink-secondary">
@@ -182,7 +184,8 @@ export function AvatarImageGenerator({
       )}
       <label className="block text-sm text-ink-secondary">
         {t(provider === "openai" ? "botIdentity.ai.openaiKey" : provider === "xai" ? "botIdentity.ai.xaiKey" : "botIdentity.ai.customKey")}{provider === "custom" ? ` (${t("botIdentity.ai.optional")})` : ""}
-        <input
+        <Input
+          size="lg"
           type="password"
           value={imageKey}
           disabled={busy}
@@ -195,7 +198,7 @@ export function AvatarImageGenerator({
           }}
           placeholder={keyConfigured ? t("botIdentity.ai.savedKey") : provider === "custom" ? t("botIdentity.ai.keyless") : t("botIdentity.ai.pasteKey")}
           autoComplete="off"
-          className={`${INPUT_CLASS} mt-1`}
+          className="mt-1"
         />
       </label>
       {provider === "xai" && (
@@ -210,15 +213,14 @@ export function AvatarImageGenerator({
             {t("botIdentity.ai.removeKey")}
           </button>
         )}
-        <button
-          type="button"
+        <Button
+          size="lg"
           onClick={() => void saveConnection()}
           disabled={busy || (provider === "custom" ? !customUrl.trim() || !customModel.trim() || (!unsaved && configured) : !imageKey.trim())}
-          className={BUTTON_CLASS}
         >
           {saving ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}
           {provider === "custom" ? t("botIdentity.ai.saveConnection") : t("botIdentity.ai.saveKey")}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -248,19 +250,20 @@ export function AvatarImageGenerator({
         </details>
       ) : <div className="mt-3">{connectionForm}</div>}
 
-      <textarea
+      <TextArea
+        rows={2}
         value={direction}
         disabled={busy}
         onChange={(event) => setDirection(event.target.value.slice(0, 400))}
         maxLength={400}
         placeholder={t("botIdentity.ai.directionPlaceholder", { name: botLabel })}
         aria-label={t("botIdentity.ai.directionLabel")}
-        className={`${INPUT_CLASS} mt-3 min-h-18 resize-none`}
+        className="mt-3 min-h-18 resize-none"
       />
       <div className="mt-2 flex items-center justify-between gap-3">
         <span className="text-xs tabular-nums text-ink-secondary">{direction.length}/400</span>
-        <button
-          type="button"
+        <Button
+          variant="primary"
           onClick={() => {
             if (!busy && configured && !unsaved) {
               setError(null);
@@ -268,11 +271,10 @@ export function AvatarImageGenerator({
             }
           }}
           disabled={busy || !configured || unsaved}
-          className="flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-base font-medium text-white hover:brightness-110 disabled:opacity-50"
         >
           {generating ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
           {generating ? t("botIdentity.ai.generating") : t("botIdentity.ai.generate")}
-        </button>
+        </Button>
       </div>
       {unsaved && <p role="status" className="mt-2 text-xs text-ink-secondary">{t("botIdentity.ai.saveBeforeGenerate")}</p>}
       {error && <div role="alert" className="mt-3 text-sm text-danger">{error}</div>}

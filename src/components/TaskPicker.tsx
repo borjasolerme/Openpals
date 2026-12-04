@@ -6,6 +6,7 @@ import { MENU_ITEM_SEPARATOR, MENU_SHEET } from "./menu-recipe";
 import { roomThreadsWorkingElsewhere } from "@/lib/room-threads";
 import { useMenuMotion } from "./MenuMotion";
 import { Button } from "./ui/Button";
+import { Input } from "./ui/Input";
 import { t } from "@/lib/i18n";
 import { localizedTaskTitle } from "@/lib/task-title";
 import { COMPACT_BUBBLE } from "@/lib/compact-chip";
@@ -268,7 +269,8 @@ function ConversationTaskPicker({
                 >
                   <Check size={14} className={cn("shrink-0", active ? "text-accent" : "opacity-0")} />
                   {renaming === task.threadId ? (
-                    <input
+                    <Input
+                      size="sm"
                       autoFocus
                       value={draft}
                       maxLength={80}
@@ -291,7 +293,7 @@ function ConversationTaskPicker({
                           commitRename(task.threadId, false);
                         }
                       }}
-                      className="min-w-0 flex-1 rounded bg-inset px-1.5 py-0.5 text-base text-ink focus:outline-none"
+                      className="flex-1 px-1.5 text-base"
                     />
                   ) : (
                     <button

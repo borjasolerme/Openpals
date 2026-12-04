@@ -35,10 +35,9 @@ import { api, useStore, type Bot, type ConfigStatus } from "@/state/store";
 import { Switch } from "../SettingsPrimitives";
 import { useDesktopCapabilities } from "../DesktopCapabilities";
 import { inputCls } from "./field";
+import { Button } from "../ui/Button";
 import { IconButton } from "../ui/IconButton";
 
-const buttonCls = "rounded-lg bg-control px-3 py-1.5 text-base text-ink hover:bg-raised-hover disabled:opacity-50";
-const quietButtonCls = "rounded-md px-2 py-1 text-base text-ink-secondary hover:bg-control hover:text-ink disabled:opacity-50";
 
 interface Editing {
   path: string;
@@ -283,13 +282,13 @@ export function MemorySection({ bot, active = true, onToggle }: { bot: Bot; acti
             <span className="min-w-0 flex-1 truncate font-mono text-sm text-ink-secondary" title={overview.workspacePath}>
               {shortPath(overview.workspacePath, home)}
             </span>
-            <button type="button" className={buttonCls} onClick={() => void openLocation("obsidian")}>
+            <Button onClick={() => void openLocation("obsidian")}>
               {t("memory.openObsidian")}
-            </button>
-            <button type="button" className={cn(buttonCls, "inline-flex items-center gap-1.5")} onClick={() => void openLocation("folder")}>
+            </Button>
+            <Button onClick={() => void openLocation("folder")}>
               <FolderOpen size={14} />
               {t("memory.showFileManager")}
-            </button>
+            </Button>
           </div>
         )}
       </div>
@@ -310,9 +309,9 @@ export function MemorySection({ bot, active = true, onToggle }: { bot: Bot; acti
           <div className="flex items-center justify-between gap-2">
             <span className="truncate font-mono text-base text-ink">{editing.path}</span>
             {editing.path !== MEMORY_INDEX && (
-              <button type="button" className={quietButtonCls} onClick={() => void open(MEMORY_INDEX)}>
+              <Button variant="ghost" onClick={() => void open(MEMORY_INDEX)}>
                 {t("memory.backToIndex")}
-              </button>
+              </Button>
             )}
           </div>
           {conflict && (
@@ -339,13 +338,13 @@ export function MemorySection({ bot, active = true, onToggle }: { bot: Bot; acti
             <p className="mt-2 text-sm text-ink-secondary">{t("memory.logsReadOnly")}</p>
           ) : (
             <div className="mt-2 flex items-center gap-3">
-              <button type="button" onClick={() => void save(editing.hash)} disabled={saving || !editing.dirty} className={buttonCls}>
+              <Button onClick={() => void save(editing.hash)} disabled={saving || !editing.dirty}>
                 {saving ? t("memory.saving") : t("memory.save")}
-              </button>
+              </Button>
               {editing.dirty && (
-                <button type="button" className={quietButtonCls} disabled={saving} onClick={() => void open(editing.path)}>
+                <Button variant="ghost" disabled={saving} onClick={() => void open(editing.path)}>
                   {t("memory.discard")}
-                </button>
+                </Button>
               )}
             </div>
           )}
@@ -355,9 +354,9 @@ export function MemorySection({ bot, active = true, onToggle }: { bot: Bot; acti
               <pre className="max-h-40 overflow-auto whitespace-pre-wrap rounded-lg border border-hairline/40 bg-inset p-3 font-mono text-sm leading-relaxed text-ink">
                 {savedDraft}
               </pre>
-              <button type="button" className={cn(quietButtonCls, "mt-1")} onClick={() => setSavedDraft(null)}>
+              <Button variant="ghost" className="mt-1" onClick={() => setSavedDraft(null)}>
                 {t("memory.dismissDraft")}
-              </button>
+              </Button>
             </div>
           )}
         </div>
@@ -384,9 +383,9 @@ export function MemorySection({ bot, active = true, onToggle }: { bot: Bot; acti
                 if (e.key === "Enter") void createTopic();
               }}
             />
-            <button type="button" className={buttonCls} disabled={!newTopic.trim()} onClick={() => void createTopic()}>
+            <Button disabled={!newTopic.trim()} onClick={() => void createTopic()}>
               {t("memory.newTopic")}
-            </button>
+            </Button>
           </div>
           {overview.logs.length > 0 && (
             <div className="mt-4">
@@ -473,9 +472,9 @@ export function MemoryUpkeepCard({
       )}
       {enabled && (
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <button type="button" className={buttonCls} disabled={tidying} onClick={onTidy}>
+          <Button disabled={tidying} onClick={onTidy}>
             {tidying ? t("memory.upkeep.tidying") : t("memory.upkeep.tidyNow")}
-          </button>
+          </Button>
           <span className="text-base text-ink-secondary">
             {status?.lastTidy ? t("memory.upkeep.lastTidy", { time: localizedRelativeTime(status.lastTidy.at, activeLocale()), summary: localizedTidySummary(status.lastTidy).toLowerCase() }) : t("memory.upkeep.notTidied")}
             {status?.lastCapture && noticedCount(status.lastCapture) ? ` ${t(noticedCount(status.lastCapture) === 1 ? "memory.upkeep.lastNoticed.one" : "memory.upkeep.lastNoticed.many", { count: noticedCount(status.lastCapture), time: localizedRelativeTime(status.lastCapture.at, activeLocale()) })}` : ""}
@@ -544,12 +543,12 @@ export function ConflictNotice({
         {t("memory.conflict.help", { name: botName })}
       </div>
       <div className="mt-2 flex gap-2">
-        <button type="button" className={buttonCls} disabled={busy} onClick={onReload}>
+        <Button disabled={busy} onClick={onReload}>
           {t("memory.reload")}
-        </button>
-        <button type="button" className={buttonCls} disabled={busy} onClick={onOverwrite}>
+        </Button>
+        <Button disabled={busy} onClick={onOverwrite}>
           {t("memory.overwrite")}
-        </button>
+        </Button>
       </div>
     </div>
   );

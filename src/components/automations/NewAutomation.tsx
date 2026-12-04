@@ -9,6 +9,7 @@ import { Select } from "../Select";
 import { Button } from "../ui/Button";
 import { Dialog, DialogPanel } from "../ui/Dialog";
 import { IconButton } from "../ui/IconButton";
+import { TextArea } from "../ui/Input";
 
 export type SetUpKind = "schedule" | "webhook" | "event";
 
@@ -73,9 +74,9 @@ export function NewAutomation({ initialText = "", onClose, onSetUpYourself }: {
             </>
           ) : (
             <>
-              <textarea ref={requestRef} value={text} onChange={(event) => setText(event.target.value)} rows={3} aria-label={t("automations.newBox.title")} placeholder={t("automations.newBox.placeholder")}
+              <TextArea ref={requestRef} value={text} onChange={(event) => setText(event.target.value)} rows={3} aria-label={t("automations.newBox.title")} placeholder={t("automations.newBox.placeholder")}
                 onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !imeComposing(event.nativeEvent)) { event.preventDefault(); send(); } }}
-                className="mt-4 w-full resize-none rounded-xl border border-hairline/60 bg-inset px-3.5 py-3 text-lg leading-relaxed text-ink outline-none placeholder:text-ink-tertiary focus:border-accent/70" />
+                className="mt-4 resize-none" />
               {bots.length === 0 && <p className="mt-2 text-base text-warning">{t("automations.newBox.noBots")}</p>}
               {bots.length > 1 && (
                 <label className="mt-3 flex items-center gap-2 text-base text-ink-secondary">

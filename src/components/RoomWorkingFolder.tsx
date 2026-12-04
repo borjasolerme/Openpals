@@ -7,6 +7,7 @@ import { shortPath } from "@/lib/short-path";
 import { useDesktopCapabilities } from "./DesktopCapabilities";
 import { Button } from "./ui/Button";
 import { IconButton } from "./ui/IconButton";
+import { Input } from "./ui/Input";
 
 /**
  * PATCHed directly, not via patchGroup: the server validates the path, and a rejected folder must not stick in local
@@ -77,8 +78,9 @@ export function RoomWorkingFolder({ group, heading = true }: { group: Group; hea
             void save((draft ?? group.cwd ?? "").trim() || null);
           }}
         >
-          <input
-            className="w-full rounded-lg border border-hairline/40 bg-inset px-3 py-2.5 font-mono text-base text-ink placeholder:text-ink-secondary focus:outline-none"
+          <Input
+            size="lg"
+            className="font-mono"
             aria-label={t("room.folder.title")}
             placeholder={t("room.folder.placeholder")}
             value={draft ?? group.cwd ?? ""}

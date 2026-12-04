@@ -8,6 +8,7 @@ import type { PreviewStreamControl } from "@/lib/browser-stream-client";
 import type { BrowserTakeStatus } from "@/lib/browser-control";
 import { t } from "@/lib/i18n";
 import { IconButton } from "../ui/IconButton";
+import { fieldClass } from "../ui/Input";
 
 export interface BrowserTab {
   tabId: string;
@@ -146,7 +147,7 @@ export const ChromeRow = forwardRef<HTMLInputElement, {
           }}
           placeholder={connected ? "Search or enter address" : "Connecting…"}
           spellCheck={false}
-          className="mx-1 min-w-0 flex-1 rounded-lg bg-transparent px-2 py-1.5 text-center text-sm outline-none placeholder:text-ink-secondary focus:bg-inset focus:text-left"
+          className={fieldClass("sm", "mx-1 flex-1 rounded-full text-center focus:text-left")}
         />
         {props.menu}
         <div aria-hidden="true" data-loading={nav.loading} className={`pointer-events-none absolute bottom-0 left-0 h-0.5 bg-accent transition-[width,opacity] duration-500 ${nav.loading ? "w-2/3 opacity-100" : "w-full opacity-0"}`} />

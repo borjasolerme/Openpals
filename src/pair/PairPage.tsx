@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { productName } from "../lib/brand";
 import { disconnectServer, placeAvailable } from "../lib/place";
 import { Button } from "../components/ui/Button";
+import { Input } from "../components/ui/Input";
 
 import {
   defaultDeviceLabel,
@@ -15,8 +16,6 @@ import {
 } from "../lib/session";
 import { pairedDestination } from "../lib/phone-pairing";
 
-const input = "mt-1 w-full rounded-md border border-hairline/40 bg-inset px-3 py-2 text-lg text-ink outline-none focus:border-accent-border";
-const button = "mt-5 w-full rounded-md bg-accent px-4 py-2 text-lg font-medium text-accent-ink disabled:opacity-50";
 const fieldLabel = "mt-4 block text-sm font-medium text-ink-secondary";
 
 /** Only the desktop app pairs from a link at once; a browser asks, so a sent link cannot sign it in unseen. */
@@ -117,7 +116,8 @@ export function PairPage({ initialCode, reason }: { initialCode: string | null; 
             <label className={fieldLabel} htmlFor="pair-code">
               Pairing code
             </label>
-            <input
+            <Input
+              size="lg"
               id="pair-code"
               value={code}
               onChange={(e) => {
@@ -128,16 +128,16 @@ export function PairPage({ initialCode, reason }: { initialCode: string | null; 
               autoComplete="one-time-code"
               autoCapitalize="characters"
               spellCheck={false}
-              className={`${input} font-mono text-lg tracking-widest`}
+              className="mt-1 font-mono tracking-widest"
             />
             <label className={fieldLabel} htmlFor="pair-label">
               This device
             </label>
-            <input id="pair-label" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={80} className={input} />
+            <Input size="lg" id="pair-label" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={80} className="mt-1" />
             {error ? <p className="mt-3 text-base text-danger">{error}</p> : null}
-            <button type="submit" disabled={busy || code.replace(/[^a-z0-9]/gi, "").length < 12} className={button}>
+            <Button variant="primary" size="lg" type="submit" disabled={busy || code.replace(/[^a-z0-9]/gi, "").length < 12} className="mt-5 w-full">
               {busy ? "Connecting…" : "Connect"}
-            </button>
+            </Button>
           </form>
         )}
       </div>

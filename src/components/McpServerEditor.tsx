@@ -10,6 +10,7 @@ import { McpSecretRows } from "./McpSecretRows";
 import { Select } from "./Select";
 import { Button } from "./ui/Button";
 import { Chip } from "./ui/Chip";
+import { Input, TextArea } from "./ui/Input";
 import { draftBody, draftFor, draftFromPaste, emptyDraft, isRemoteMcpListing, type McpDraft, type McpServerListing } from "./mcp-draft";
 
 export interface McpServerSubmission {
@@ -17,7 +18,6 @@ export interface McpServerSubmission {
   body: Record<string, unknown>;
 }
 
-const FIELD = "mt-1.5 w-full rounded-lg border border-hairline/60 bg-raised px-3 py-2.5 text-base text-ink outline-none focus:border-accent";
 const LABEL = "text-sm font-medium text-ink-secondary";
 
 function where(draft: McpDraft): string {
@@ -82,9 +82,9 @@ export function McpServerEditor({ server, fixKeys = false, taken, busy, onCancel
       {adding && (
         <label className="mt-3 block">
           <span className="text-base text-ink">{t("mcp.paste.prompt")}</span>
-          <textarea autoFocus aria-label={t("mcp.paste.label")} value={text} onChange={(event) => paste(event.target.value)} spellCheck={false} rows={3}
+          <TextArea autoFocus aria-label={t("mcp.paste.label")} value={text} onChange={(event) => paste(event.target.value)} spellCheck={false} rows={3}
             placeholder="https://mcp.example.com/mcp"
-            className="mt-2 w-full resize-y rounded-lg border border-hairline/60 bg-raised px-3 py-2.5 font-mono text-sm leading-relaxed text-ink outline-none focus:border-accent" />
+            className="mt-2 font-mono" />
         </label>
       )}
       {pasteError && <p role="alert" className="mt-2 text-sm leading-relaxed text-danger">{t(pasteError)}</p>}
@@ -101,7 +101,7 @@ export function McpServerEditor({ server, fixKeys = false, taken, busy, onCancel
               {each.urlGap && (
                 <label className="block">
                   <span className={LABEL}>{t("mcp.field.url")}</span>
-                  <input value={each.url} spellCheck={false} onChange={(event) => setDrafts((current) => current.map((other, at) => at === index ? { ...other, url: event.target.value } : other))} className={FIELD} />
+                  <Input size="lg" value={each.url} spellCheck={false} onChange={(event) => setDrafts((current) => current.map((other, at) => at === index ? { ...other, url: event.target.value } : other))} className="mt-1.5" />
                   <span className="mt-1 block text-xs text-warning">{t("mcp.paste.urlMissing")}</span>
                 </label>
               )}
@@ -131,14 +131,14 @@ export function McpServerEditor({ server, fixKeys = false, taken, busy, onCancel
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <label className="block">
               <span className={LABEL}>{t("mcp.field.name")}</span>
-              <input disabled={!adding} value={draft.name} maxLength={32} placeholder="github" className={cn(FIELD, "disabled:opacity-60")}
+              <Input size="lg" disabled={!adding} value={draft.name} maxLength={32} placeholder="github" className="mt-1.5"
                 onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value.toLowerCase() }))} />
             </label>
             {draft.transport === "remote" ? (
               <>
                 <label className="block">
                   <span className={LABEL}>{t("mcp.field.url")}</span>
-                  <input autoFocus={!adding} value={draft.url} spellCheck={false} placeholder="https://mcp.example.com/mcp" className={FIELD}
+                  <Input size="lg" autoFocus={!adding} value={draft.url} spellCheck={false} placeholder="https://mcp.example.com/mcp" className="mt-1.5"
                     onChange={(event) => setDraft((current) => ({ ...current, url: event.target.value }))} />
                   {draft.urlGap && <span className="mt-1 block text-xs text-warning">{t("mcp.paste.urlMissing")}</span>}
                 </label>
@@ -160,7 +160,7 @@ export function McpServerEditor({ server, fixKeys = false, taken, busy, onCancel
                   <div className="mt-2 grid gap-4 sm:grid-cols-2">
                     <label className="block">
                       <span className={LABEL}>{t("mcp.oauth.clientId")}</span>
-                      <input value={draft.oauthClientId} spellCheck={false} autoComplete="off" className={cn(FIELD, "font-mono text-sm")}
+                      <Input size="lg" value={draft.oauthClientId} spellCheck={false} autoComplete="off" className="mt-1.5 font-mono"
                         onChange={(event) => setDraft((current) => ({ ...current, oauthClientId: event.target.value }))} />
                     </label>
                     <label className="block">
@@ -172,13 +172,13 @@ export function McpServerEditor({ server, fixKeys = false, taken, busy, onCancel
                           </button>
                         )}
                       </span>
-                      <input type="password" value={draft.oauthClientSecret} autoComplete="new-password" className={cn(FIELD, "font-mono text-sm")}
+                      <Input size="lg" type="password" value={draft.oauthClientSecret} autoComplete="new-password" className="mt-1.5 font-mono"
                         placeholder={secretKept ? t("mcp.oauth.secretSaved") : t("mcp.oauth.secretOptional")}
                         onChange={(event) => setDraft((current) => ({ ...current, oauthClientSecret: event.target.value }))} />
                     </label>
                     <label className="block sm:col-span-2">
                       <span className={LABEL}>{t("mcp.oauth.scopes")}</span>
-                      <input value={draft.oauthScopes} placeholder="offline_access api://my-app/mcp.read" spellCheck={false} className={cn(FIELD, "font-mono text-sm")}
+                      <Input size="lg" value={draft.oauthScopes} placeholder="offline_access api://my-app/mcp.read" spellCheck={false} className="mt-1.5 font-mono"
                         onChange={(event) => setDraft((current) => ({ ...current, oauthScopes: event.target.value }))} />
                     </label>
                   </div>
@@ -188,12 +188,12 @@ export function McpServerEditor({ server, fixKeys = false, taken, busy, onCancel
               <>
                 <label className="block">
                   <span className={LABEL}>{t("mcp.field.command")}</span>
-                  <input autoFocus={!adding} value={draft.command} placeholder="npx" className={FIELD}
+                  <Input size="lg" autoFocus={!adding} value={draft.command} placeholder="npx" className="mt-1.5"
                     onChange={(event) => setDraft((current) => ({ ...current, command: event.target.value }))} />
                 </label>
                 <label className="block sm:col-span-2">
                   <span className={LABEL}>{t("mcp.field.args")}</span>
-                  <textarea value={draft.args} placeholder={"-y\n@modelcontextprotocol/server-github"} rows={4} className={cn(FIELD, "resize-y font-mono text-sm")}
+                  <TextArea value={draft.args} placeholder={"-y\n@modelcontextprotocol/server-github"} rows={4} className="mt-1.5 font-mono"
                     onChange={(event) => setDraft((current) => ({ ...current, args: event.target.value }))} />
                 </label>
                 <div className="sm:col-span-2">

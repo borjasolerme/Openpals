@@ -4,6 +4,7 @@ import { SettingsModal } from "../components/SettingsModal";
 import { BotSettingsDialog } from "../components/BotSettingsDialog";
 import { DefaultBotSettings } from "../components/NewBotDialog";
 import { Button } from "../components/ui/Button";
+import { Input } from "../components/ui/Input";
 import { StoreProvider, api, useStore, type Bot } from "../state/store";
 import { applySkin } from "../lib/skins";
 import { setLocale } from "../lib/i18n";
@@ -61,7 +62,7 @@ function Fixture() {
     <h1 className="text-2xl font-semibold">Isolated bot settings verification</h1>
     <p className="my-3">Alt+1–9 switches bots; Alt+D toggles delayed reads, including while settings is open. All data is disposable.</p>
     <label><input type="checkbox" checked={delayReads} onChange={toggleDelay} /> Delay profile reads</label>
-    <label className="ml-3">Read delay (ms) <input type="number" defaultValue={1500} min={0} className="w-24 bg-control" onChange={(event) => { readDelayMs = Number(event.target.value); }} /></label>
+    <label className="ml-3">Read delay (ms) <Input size="sm" type="number" defaultValue={1500} min={0} className="w-24" onChange={(event) => { readDelayMs = Number(event.target.value); }} /></label>
     <div className="my-4 flex flex-wrap gap-3">
       {state.bots.map((candidate, index) => <Button key={candidate.id} size="lg" onClick={() => dispatch({ type: "select", id: candidate.id })}>
         {index + 1}: {candidate.name}

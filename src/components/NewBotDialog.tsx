@@ -30,6 +30,7 @@ import { SharePresetDialog } from "./SharePresetDialog";
 import { SettingRow } from "./SettingsPrimitives";
 import { Button } from "./ui/Button";
 import { IconButton } from "./ui/IconButton";
+import { Input } from "./ui/Input";
 import { Select } from "./Select";
 
 const SECTIONS = ["Identity", "Soul", "Skills", "Memory", "Routines", "Access", "Model", "Permissions", "Voice & alerts"] as const;
@@ -166,13 +167,13 @@ export function NewBotDialog({ defaultsMode = false, onClose, onCreated, readyBo
               </Select>
             </label>
             {audience === "people" && (
-              <input
+              <Input
                 value={people}
                 disabled={saving}
                 onChange={(event) => setPeople(event.target.value)}
                 placeholder={t("botSettings.visibility.peoplePlaceholder")}
                 aria-label={t("botSettings.visibility.peopleLabel")}
-                className="min-w-[16rem] flex-1 rounded-lg border border-hairline/40 bg-inset px-3 py-1.5 text-base text-ink placeholder:text-ink-secondary focus:outline-none"
+                className="min-w-[16rem] flex-1"
               />
             )}
           </div>

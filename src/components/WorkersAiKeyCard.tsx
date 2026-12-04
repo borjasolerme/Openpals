@@ -8,10 +8,10 @@ import { t } from "@/lib/i18n";
 import { api, useStore, type ConfigStatus } from "@/state/store";
 import { Button } from "./ui/Button";
 import { Card } from "./ui/Card";
+import { Input } from "./ui/Input";
 
 const TOKEN_URL = "https://dash.cloudflare.com/profile/api-tokens";
 const ACCOUNT_ID = /^[0-9a-f]{32}$/i;
-const FIELD = "w-full rounded-lg border border-hairline/40 bg-inset px-3 py-2 text-base text-ink placeholder:text-ink-secondary focus:outline-none";
 
 type TestResult = { ok: true; latencyMs: number; extraction?: { ok: boolean } } | { ok: false; reason: string; status?: number; extraction?: { ok: boolean } };
 
@@ -89,7 +89,8 @@ export function WorkersAiKeyCard({ failureText }: { failureText: (result: { reas
         </div>
       )}
       <div className="flex flex-col gap-2">
-        <input
+        <Input
+          size="lg"
           type="text"
           data-testid="workers-ai-account"
           value={account ?? savedAccount}
@@ -99,10 +100,10 @@ export function WorkersAiKeyCard({ failureText }: { failureText: (result: { reas
           aria-label={t("decider.workersAi.accountId")}
           autoComplete="off"
           spellCheck={false}
-          className={FIELD}
         />
         <div className="flex gap-2">
-          <input
+          <Input
+            size="lg"
             type="password"
             data-testid="workers-ai-token"
             value={token}
@@ -113,7 +114,6 @@ export function WorkersAiKeyCard({ failureText }: { failureText: (result: { reas
             aria-label={t("decider.workersAi.token")}
             autoComplete="off"
             spellCheck={false}
-            className={FIELD}
           />
           <Button
             size="lg"

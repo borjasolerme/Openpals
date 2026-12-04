@@ -7,9 +7,9 @@ import { applyWorkspaceClientState, collectWorkspaceClientState, WORKSPACE_RESTO
 import { desktopShowsOtherServer } from "@/lib/other-server";
 import { Card } from "./ui/Card";
 import { Button } from "./ui/Button";
+import { Input } from "./ui/Input";
 
 type BackupStatus = { busy: boolean; pendingRestore?: boolean; restarts?: boolean; lastRestoreId?: string };
-const inputClass = "w-full rounded-lg border border-hairline/50 bg-inset px-3 py-2 text-lg text-ink disabled:opacity-50";
 const validPassword = (value: string) => value.length >= 12 && value.length <= 1024;
 
 /** A renderer reload cannot apply a restore; the owning server must restart. A server that restarts itself (My Cloud)
@@ -187,8 +187,8 @@ export function WorkspaceBackupSettings() {
             {(!status || status.busy) && <div role="status" className="flex items-center gap-3 px-4 text-base text-ink-secondary"><span>{status?.busy ? t("backup.serverBusy") : t("backup.checkStatus")}</span><button type="button" onClick={() => void refresh()} className="cursor-pointer underline">{t("connectors.action.retry")}</button></div>}
             <Card title={t("backup.export")} subtitle={t("backup.passwordHint")}>
                 <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); void exportBackup(); }}>
-                <label className="text-base text-ink">{t("backup.exportPassword")}<input type="password" autoComplete="new-password" minLength={12} maxLength={1024} required disabled={disabled} value={exportPassword} onChange={(event) => setExportPassword(event.target.value)} className={`${inputClass} mt-1`} /></label>
-                <label className="text-base text-ink">{t("backup.confirmPassword")}<input type="password" autoComplete="new-password" minLength={12} maxLength={1024} required disabled={disabled} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} className={`${inputClass} mt-1`} /></label>
+                <label className="text-base text-ink">{t("backup.exportPassword")}<Input size="lg" type="password" autoComplete="new-password" minLength={12} maxLength={1024} required disabled={disabled} value={exportPassword} onChange={(event) => setExportPassword(event.target.value)} className="mt-1" /></label>
+                <label className="text-base text-ink">{t("backup.confirmPassword")}<Input size="lg" type="password" autoComplete="new-password" minLength={12} maxLength={1024} required disabled={disabled} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} className="mt-1" /></label>
                 <Button variant="primary" size="lg" type="submit" disabled={disabled || !validPassword(exportPassword) || exportPassword !== confirmPassword}>{busy === "export" ? <Loader2 aria-hidden="true" size={15} className="animate-spin" /> : <Download aria-hidden="true" size={15} />}{busy === "export" ? t("backup.exporting") : t("backup.export")}</Button>
                 {download && <a href={download.url} download={download.filename} className="break-all text-base text-accent-text underline">{t("backup.downloadAgain", { filename: download.filename })}</a>}
                 </form>
@@ -196,13 +196,13 @@ export function WorkspaceBackupSettings() {
             <Card title={t("backup.import")} subtitle={t("backup.importHint")}>
                 <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); void previewBackup(); }}>
                 <label className="text-base text-ink">{t("backup.file")}<input type="file" accept=".openpals-backup,.ombbackup" disabled={disabled} onChange={(event) => { setFile(event.target.files?.[0] ?? null); setUploadedId(null); setPreview(null); setConfirmation(""); setImportPassword(""); setError(null); }} className="mt-1 block w-full min-w-0 rounded-lg border border-hairline/50 bg-inset p-2 text-base text-ink file:mr-3 file:rounded file:border-0 file:bg-control file:px-2 file:py-1 file:text-ink disabled:opacity-50" /></label>
-                {!preview && <><label className="text-base text-ink">{t("backup.importPassword")}<input type="password" autoComplete="off" maxLength={1024} required disabled={disabled || !file} value={importPassword} onChange={(event) => setImportPassword(event.target.value)} className={`${inputClass} mt-1`} /></label><Button variant="primary" size="lg" type="submit" disabled={disabled || !file || !importPassword}>{busy === "preview" ? <Loader2 aria-hidden="true" size={15} className="animate-spin" /> : <Upload aria-hidden="true" size={15} />}{busy === "preview" ? t("backup.validating") : t("backup.validate")}</Button></>}
+                {!preview && <><label className="text-base text-ink">{t("backup.importPassword")}<Input size="lg" type="password" autoComplete="off" maxLength={1024} required disabled={disabled || !file} value={importPassword} onChange={(event) => setImportPassword(event.target.value)} className="mt-1" /></label><Button variant="primary" size="lg" type="submit" disabled={disabled || !file || !importPassword}>{busy === "preview" ? <Loader2 aria-hidden="true" size={15} className="animate-spin" /> : <Upload aria-hidden="true" size={15} />}{busy === "preview" ? t("backup.validating") : t("backup.validate")}</Button></>}
                 </form>
                 {preview && <div className="mt-4 flex flex-col gap-3">
                 <WorkspaceBackupSummaryView summary={preview.summary} />
                 <p className="text-base leading-relaxed text-danger">{t("backup.replaceWarning")}</p>
                 <p className="text-base leading-relaxed text-danger">{t("backup.trustWarning")}</p>
-                <label className="text-base text-ink">{t("backup.confirmReplace")}<input value={confirmation} autoComplete="off" spellCheck={false} disabled={disabled} onChange={(event) => setConfirmation(event.target.value)} className={`${inputClass} mt-1`} /></label>
+                <label className="text-base text-ink">{t("backup.confirmReplace")}<Input size="lg" value={confirmation} autoComplete="off" spellCheck={false} disabled={disabled} onChange={(event) => setConfirmation(event.target.value)} className="mt-1" /></label>
                 <Button variant="danger" size="lg" disabled={disabled || confirmation !== "REPLACE"} onClick={() => void restoreBackup()}>{busy === "restore" ? t("backup.restoring") : t("backup.replace")}</Button>
                 </div>}
             </Card>

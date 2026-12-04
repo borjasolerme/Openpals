@@ -4,8 +4,7 @@ import { t } from "@/lib/i18n";
 import { useStore, type Message } from "@/state/store";
 import { CancelledTurnRow } from "./CancelledTurnRow";
 import { FirstReplyRescueRow } from "./FirstReplyRescueRow";
-
-const pill = "rounded-full border border-hairline/40 px-2.5 py-1 text-base text-ink hover:bg-raised";
+import { Button } from "./ui/Button";
 
 export function StatusActivityRow({ message }: { message: Message }) {
   const { dispatch } = useStore();
@@ -22,10 +21,10 @@ export function StatusActivityRow({ message }: { message: Message }) {
           <Icon size={13} aria-hidden="true" className="mt-0.5 shrink-0" />
           <span className="min-w-0 break-words">{status.text}</span>
         </span>
-        <button type="button" className={pill} title={t("chat.notice.signInHint")}
+        <Button title={t("chat.notice.signInHint")}
           onClick={() => dispatch({ type: "toggleAppSettings", open: true, section: "engines" })}>
           {t("chat.notice.signIn")}
-        </button>
+        </Button>
       </div>
     );
   }

@@ -3,12 +3,13 @@ import { Check, ExternalLink, Loader2 } from "lucide-react";
 
 import { api, useStore, type ConfigStatus } from "@/state/store";
 import { t } from "@/lib/i18n";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import { isXConnectorStatus, type XConnectorStatus } from "../../shared/x-connector";
 import { looksLikeKey, saveCredential, tregVerdict } from "./keys/key-save";
 
 const TREG_URL = "https://treg.to";
-const pill = "inline-flex h-7 min-w-16 shrink-0 items-center justify-center gap-2 rounded-full bg-control/80 px-3 text-base font-medium leading-5 text-ink transition-colors hover:bg-raised-hover disabled:opacity-40";
-const field = "h-8 w-full min-w-0 rounded-lg bg-inset px-2.5 text-base text-ink placeholder:text-ink-secondary focus:outline-none focus:ring-1 focus:ring-accent/50";
+const pill = "min-w-16 shrink-0";
 
 /** What the card's search box matches. */
 export const X_CARD_SEARCH = "x twitter treg tweets posts";
@@ -123,7 +124,7 @@ export function XCard({ refreshKey = 0, onConnection }: {
   const description = status === null ? t("apps.x.description") : own ? t("apps.x.own") : t("apps.x.addKey");
 
   return (
-    <div data-app-tile="x" data-x-state={status === null ? "loading" : own ? "own" : "none"} className="flex min-w-0 flex-col rounded-xl px-2 py-2 transition-colors hover:bg-raised/40">
+    <div data-app-tile="x" data-x-state={status === null ? "loading" : own ? "own" : "none"} className="flex min-w-0 flex-col rounded-xl px-2 py-2 transition-colors hover:bg-fill">
       <div className="flex items-center gap-3">
         <XIcon />
         <div className="min-w-0 flex-1">
@@ -135,12 +136,12 @@ export function XCard({ refreshKey = 0, onConnection }: {
         </div>
         {status === null ? (
           loadFailed
-            ? <button type="button" onClick={() => void load(true)} className={pill}>{t("connectors.action.retry")}</button>
-            : <button type="button" disabled className={pill} aria-label={t("common.checking")}><Loader2 size={14} className="animate-spin" /></button>
+            ? <Button onClick={() => void load(true)} className={pill}>{t("connectors.action.retry")}</Button>
+            : <Button disabled className={pill} aria-label={t("common.checking")}><Loader2 size={14} className="animate-spin" /></Button>
         ) : own ? (
-          <button type="button" disabled={busy !== null} onClick={() => void test()} className={pill}>
+          <Button disabled={busy !== null} onClick={() => void test()} className={pill}>
             {busy === "test" ? <Loader2 size={14} className="animate-spin" /> : t("keys.test")}
-          </button>
+          </Button>
         ) : null}
       </div>
       <div className="ps-13">
@@ -157,7 +158,8 @@ export function XCard({ refreshKey = 0, onConnection }: {
           <form data-x-key-form className="mt-2 flex flex-col gap-2" onSubmit={(event) => { event.preventDefault(); void save(); }}>
             <p className="text-sm leading-relaxed text-ink-secondary">{t("apps.x.addKeyHelp")}</p>
             <div className="flex items-center gap-2">
-              <input
+              <Input
+                size="lg"
                 type="password"
                 autoComplete="off"
                 spellCheck={false}
@@ -167,11 +169,10 @@ export function XCard({ refreshKey = 0, onConnection }: {
                 disabled={busy === "save"}
                 onChange={(event) => { setError(null); setKey(event.target.value); }}
                 onPaste={() => { saveAfterPaste.current = true; }}
-                className={field}
               />
-              <button type="submit" disabled={busy !== null || !key.trim()} className={pill}>
+              <Button type="submit" disabled={busy !== null || !key.trim()} className={pill}>
                 {busy === "save" ? <Loader2 size={14} className="animate-spin" /> : t("common.save")}
-              </button>
+              </Button>
             </div>
             <a href={TREG_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-accent-text hover:underline">
               {t("keys.treg.link")}

@@ -21,6 +21,7 @@ vi.mock("@/state/store", async (original) => ({
 }));
 const { DeviceSignIn } = await import("./DeviceSignIn");
 const { Button } = await import("./ui/Button");
+const { Input } = await import("./ui/Input");
 const { AddAccount } = await import("./EngineAccounts");
 
 type Node = ReactElement<{ children?: ReactNode; onClick?: () => Promise<void> }>;
@@ -87,7 +88,7 @@ it.each([undefined, "google-original"])("adds a named account, then hands its id
   fixture.index = 0;
   nodes(AddAccount(props)).find((node) => node.type === "button" || node.type === Button)!.props.onClick!();
   fixture.index = 0;
-  const input = nodes(AddAccount(props)).find((node) => node.type === "input") as ReactElement<{ onChange: (event: { target: { value: string } }) => void }>;
+  const input = nodes(AddAccount(props)).find((node) => node.type === Input) as ReactElement<{ onChange: (event: { target: { value: string } }) => void }>;
   input.props.onChange({ target: { value: " Work " } });
   fixture.index = 0;
   const form = nodes(AddAccount(props)).find((node) => node.type === "form") as ReactElement<{ onSubmit: (event: { preventDefault: () => void }) => void }>;

@@ -10,9 +10,9 @@ import { POSTIZ_API, postizErrorText, postizHost, postizSaveErrorText } from "@/
 import { isPostizStatus, POSTIZ_CLOUD, POSTIZ_KEY_PAGE, POSTIZ_SERVER, type PostizStatus } from "../../shared/postiz";
 import { cleanKey, looksLikeKey, saveCredential } from "./keys/key-save";
 import { SidebarPopoverMenu } from "./SidebarPopoverMenu";
+import { Button } from "./ui/Button";
+import { Input } from "./ui/Input";
 
-const pill = "inline-flex h-7 min-w-16 shrink-0 items-center justify-center gap-2 rounded-full bg-control/80 px-3 text-base font-medium leading-5 text-ink transition-colors hover:bg-raised-hover disabled:opacity-40";
-const field = "h-8 w-full min-w-0 rounded-lg bg-inset px-2.5 text-base text-ink placeholder:text-ink-secondary focus:outline-none focus:ring-1 focus:ring-accent/50";
 const link = "text-sm text-accent-text underline underline-offset-2";
 const SERVER = encodeURIComponent(POSTIZ_SERVER);
 
@@ -201,7 +201,7 @@ export function PostizCard({ refreshKey = 0, onConnection }: {
       triggerClassName="shrink-0"
       items={[{ key: "disconnect", label: t("connectors.disconnect"), disabled: busy !== null, onSelect: () => void disconnect() }]}
       renderTrigger={() => (
-        <span className="inline-flex size-7 items-center justify-center rounded-full bg-control/80 text-ink hover:bg-raised-hover">
+        <span className="inline-flex size-7 items-center justify-center rounded-full bg-fill text-ink hover:bg-fill-strong">
           {busy === "disconnect" ? <Loader2 size={14} className="animate-spin" /> : <MoreHorizontal size={15} aria-hidden="true" />}
         </span>
       )}
@@ -210,7 +210,7 @@ export function PostizCard({ refreshKey = 0, onConnection }: {
   const offerConnect = status !== null && !connected && !taken;
 
   return (
-    <div data-app-tile="postiz" data-postiz-state={status?.state ?? "loading"} className="flex min-w-0 flex-col rounded-xl px-2 py-2 transition-colors hover:bg-raised/40">
+    <div data-app-tile="postiz" data-postiz-state={status?.state ?? "loading"} className="flex min-w-0 flex-col rounded-xl px-2 py-2 transition-colors hover:bg-fill">
       <div className="flex items-center gap-3">
         <PostizIcon />
         <div className="min-w-0 flex-1">
@@ -221,17 +221,17 @@ export function PostizCard({ refreshKey = 0, onConnection }: {
           <p className="truncate text-base text-ink-secondary" title={description}>{description}</p>
         </div>
         {waiting ? (
-          <button type="button" onClick={cancel} className={pill}>{t("mcp.auth.cancel")}</button>
+          <Button onClick={cancel} className="min-w-16 shrink-0">{t("mcp.auth.cancel")}</Button>
         ) : status === null ? (
           loadFailed
-            ? <button type="button" onClick={() => void load()} className={pill}>{t("connectors.action.retry")}</button>
-            : <button type="button" disabled className={pill} aria-label={t("common.checking")}><Loader2 size={14} className="animate-spin" /></button>
+            ? <Button onClick={() => void load()} className="min-w-16 shrink-0">{t("connectors.action.retry")}</Button>
+            : <Button disabled className="min-w-16 shrink-0" aria-label={t("common.checking")}><Loader2 size={14} className="animate-spin" /></Button>
         ) : connected ? menu : offerConnect && !keyMode ? (
           <div className="flex shrink-0 items-center gap-1.5">
-            <button type="button" aria-label={t(needsSignIn || refused ? "postiz.reconnect" : "postiz.connect")} disabled={busy !== null}
-              onClick={() => refused ? (setKeyMode(true), setError(null)) : void connect()} className={pill}>
+            <Button aria-label={t(needsSignIn || refused ? "postiz.reconnect" : "postiz.connect")} disabled={busy !== null}
+              onClick={() => refused ? (setKeyMode(true), setError(null)) : void connect()} className="min-w-16 shrink-0">
               {t(needsSignIn || refused ? "connectors.action.reconnect" : "connectors.action.connect")}
-            </button>
+            </Button>
             {menu}
           </div>
         ) : null}
@@ -251,9 +251,9 @@ export function PostizCard({ refreshKey = 0, onConnection }: {
             {flow?.flowId && flow.pasteBack && (
               <form data-postiz-paste className="flex flex-col gap-1.5" onSubmit={(event) => { event.preventDefault(); void completePasted(); }}>
                 <span className="leading-relaxed text-ink">{t("mcp.auth.pasteBackHint")}</span>
-                <input type="text" value={callbackUrl} onChange={(event) => setCallbackUrl(event.target.value)} autoComplete="off" spellCheck={false}
-                  aria-label={t("mcp.auth.callbackUrl")} placeholder="http://127.0.0.1:…/mcp-oauth/callback?…" className={field} />
-                <button type="submit" disabled={!callbackUrl.trim()} className={pill}>{t("mcp.auth.complete")}</button>
+                <Input size="lg" type="text" value={callbackUrl} onChange={(event) => setCallbackUrl(event.target.value)} autoComplete="off" spellCheck={false}
+                  aria-label={t("mcp.auth.callbackUrl")} placeholder="http://127.0.0.1:…/mcp-oauth/callback?…" />
+                <Button type="submit" disabled={!callbackUrl.trim()} className="min-w-16 shrink-0">{t("mcp.auth.complete")}</Button>
               </form>
             )}
           </div>
@@ -261,15 +261,15 @@ export function PostizCard({ refreshKey = 0, onConnection }: {
         {error && <p role="alert" className="mt-1.5 text-sm text-danger">{error}</p>}
         {offerConnect && !waiting && (keyMode ? (
           <form data-postiz-key-form className="mt-2 flex flex-col gap-2" onSubmit={(event) => { event.preventDefault(); void connectWithKey(); }}>
-            <input type="password" autoComplete="off" spellCheck={false} aria-label={t("postiz.keyField")} placeholder={t("keys.postiz.placeholder")}
-              value={key} disabled={busy === "key"} onChange={(event) => { setError(null); setKey(event.target.value); }} className={field} />
-            <input type="url" autoComplete="off" spellCheck={false} aria-label={t("postiz.addressField")} placeholder={POSTIZ_CLOUD}
-              value={address} disabled={busy === "key"} onChange={(event) => { setError(null); setAddress(event.target.value); }} className={field} />
+            <Input size="lg" type="password" autoComplete="off" spellCheck={false} aria-label={t("postiz.keyField")} placeholder={t("keys.postiz.placeholder")}
+              value={key} disabled={busy === "key"} onChange={(event) => { setError(null); setKey(event.target.value); }} />
+            <Input size="lg" type="url" autoComplete="off" spellCheck={false} aria-label={t("postiz.addressField")} placeholder={POSTIZ_CLOUD}
+              value={address} disabled={busy === "key"} onChange={(event) => { setError(null); setAddress(event.target.value); }} />
             <p className="text-sm leading-relaxed text-ink-secondary">{t("postiz.keyAndAddressHelp")}</p>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              <button type="submit" disabled={busy !== null || !key.trim()} className={pill}>
+              <Button type="submit" disabled={busy !== null || !key.trim()} className="min-w-16 shrink-0">
                 {busy === "key" ? <Loader2 size={14} className="animate-spin" /> : t("connectors.action.connect")}
-              </button>
+              </Button>
               <a href={POSTIZ_KEY_PAGE} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-accent-text hover:underline">
                 {t("postiz.keyLink")}
                 <ExternalLink size={11} aria-hidden="true" />

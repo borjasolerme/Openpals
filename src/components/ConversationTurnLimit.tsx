@@ -4,6 +4,7 @@ import { t } from "@/lib/i18n";
 import { parseRoomTurnTimeoutMinutes } from "@/lib/room-turn-timeout";
 import { useStore, type Group } from "@/state/store";
 import { Select } from "./Select";
+import { Input } from "./ui/Input";
 
 export const PRESET_TURN_LIMITS = [30, 60, 120] as const;
 
@@ -46,7 +47,8 @@ export function ConversationTurnLimit({ group }: { group: Group }) {
 
   if (custom) {
     return (
-      <input
+      <Input
+        size="lg"
         autoFocus
         aria-label={t("room.turnLimit.aria")}
         aria-invalid={Boolean(error)}
@@ -77,9 +79,7 @@ export function ConversationTurnLimit({ group }: { group: Group }) {
             setError("");
           }
         }}
-        className={`h-8 w-22 rounded-full border bg-raised/60 px-3 text-base font-medium tabular-nums text-ink outline-none ${
-          error ? "border-danger/60" : "border-hairline/40 focus:border-accent"
-        }`}
+        className="w-22 rounded-full tabular-nums"
       />
     );
   }

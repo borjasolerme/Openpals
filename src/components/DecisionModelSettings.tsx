@@ -8,6 +8,7 @@ import type { LocaleKey } from "@/locales";
 import { SettingRow, Switch } from "./SettingsPrimitives";
 import { Button } from "./ui/Button";
 import { Card } from "./ui/Card";
+import { Input } from "./ui/Input";
 import { Select } from "./Select";
 import { WorkersAiKeyCard } from "./WorkersAiKeyCard";
 import { openKeySettings } from "./keys/key-focus";
@@ -281,7 +282,8 @@ export function DecisionModelSettings() {
           </p>
         )}
         <div className="flex gap-2">
-          <input
+          <Input
+            size="lg"
             type="password"
             value={value}
             onChange={(event) => { setVerdict(null); setError(null); setValue(event.target.value); }}
@@ -291,7 +293,6 @@ export function DecisionModelSettings() {
             aria-label={t(openrouter ? "decider.openrouter.key.label" : "decider.key.label")}
             autoComplete="off"
             spellCheck={false}
-            className="w-full rounded-lg border border-hairline/40 bg-inset px-3 py-2 text-base text-ink placeholder:text-ink-secondary focus:outline-none"
           />
           <Button
             size="lg"

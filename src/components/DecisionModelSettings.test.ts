@@ -5,6 +5,7 @@ import type { ConfigStatus } from "@/state/store";
 import { DecisionModelSettings, deciderFailureText } from "./DecisionModelSettings";
 import { Switch } from "./SettingsPrimitives";
 import { Button } from "./ui/Button";
+import { Input } from "./ui/Input";
 
 const fixture = vi.hoisted(() => ({
   values: [] as unknown[], index: 0, effects: [] as Array<() => unknown>,
@@ -50,7 +51,7 @@ function render() {
     save: byTestId("decider-save")[0]!,
     test: byTestId("decider-test")[0]!,
     manage: byTestId("decider-manage-keys")[0],
-    input: all.find((node) => node.type === "input")!,
+    input: all.find((node) => node.type === Input)!,
   };
 }
 const click = (node: Node) => (node.props.onClick as () => void)();

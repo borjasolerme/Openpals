@@ -7,6 +7,7 @@ import { DocumentLoading, DocumentNotice, DocumentToolbar, type DocumentViewerPr
 import { PDF_MAX_PAGES } from "@/lib/document-preview";
 import { PDF_CSS_UNITS, PDF_ZOOM_STEPS, pdfDocumentOptions, pdfZoomStep } from "@/lib/pdf-document";
 import { t } from "@/lib/i18n";
+import { Input } from "../ui/Input";
 import "./pdf-preview.css";
 
 const MAX_CANVAS_PIXELS = 4096 * 4096;
@@ -101,9 +102,9 @@ export default function PdfPreview({ bytes, name, actions, onProblem }: Document
       <button type="button" className="table-action" aria-label={t("document.previousPage")} title={t("document.previousPage")} disabled={current <= 1} onClick={() => goTo(current - 1)}><ChevronUp size={14} /></button>
       <button type="button" className="table-action" aria-label={t("document.nextPage")} title={t("document.nextPage")} disabled={current >= pages} onClick={() => goTo(current + 1)}><ChevronDown size={14} /></button>
       <form className="flex items-center gap-1.5" onSubmit={(event) => { event.preventDefault(); const page = Number(pageInput); if (Number.isFinite(page)) goTo(page); }}>
-        <input value={pageInput} inputMode="numeric" aria-label={t("document.goToPage")} onChange={(event) => setPageInput(event.target.value)}
+        <Input size="sm" value={pageInput} inputMode="numeric" aria-label={t("document.goToPage")} onChange={(event) => setPageInput(event.target.value)}
           onBlur={() => setPageInput(String(current))}
-          className="w-12 rounded-md border border-hairline bg-inset px-1.5 py-0.5 text-center tabular-nums text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent/60" />
+          className="w-12 px-1.5 text-center tabular-nums" />
         <span className="tabular-nums">{t("document.pageCount", { count: pdf.document.numPages.toLocaleString() })}</span>
       </form>
     </DocumentToolbar>

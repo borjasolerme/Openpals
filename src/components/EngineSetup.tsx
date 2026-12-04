@@ -15,6 +15,7 @@ import { keyEntry, keyForInstance, type KeyId } from "./keys/key-catalog";
 import { openKeySettings } from "./keys/key-focus";
 import { KeyRow, SavedKeyLine } from "./keys/KeyRow";
 import { Button } from "./ui/Button";
+import { Input } from "./ui/Input";
 
 export function needsSignIn(instance: InstanceInfo | undefined): boolean {
   return instance?.snapshot.state === "available" && instance.snapshot.authenticated === false;
@@ -379,12 +380,12 @@ function ManagedEngineSetup({ instance, signInOnly }: { instance: InstanceInfo; 
           <details open={redirectPasteOpen()} className="rounded-lg border border-hairline/50 bg-app px-2.5 py-2 text-sm text-ink-secondary">
             <summary className="cursor-pointer select-none">{t("engineSetup.otherComputer")}</summary>
             <p className="mt-2 leading-relaxed">{t("engineSetup.otherComputerHint")}</p>
-            <input
+            <Input
               value={callbackUrl}
               onChange={(event) => setCallbackUrl(event.target.value)}
               aria-label={t("engineSetup.otherComputerUrl")}
               placeholder="http://127.0.0.1:…/?code=…"
-              className="mt-2 w-full rounded-md border border-hairline bg-inset px-2 py-1.5 text-xs text-ink outline-none focus:border-accent"
+              className="mt-2"
             />
             <Button
               disabled={!callbackUrl.trim() || busy !== null}
