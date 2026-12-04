@@ -45,6 +45,7 @@ import { initialState } from "@/state/store";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { ArchivedBotsPanel, BotContextMenu, Sidebar } from "./Sidebar";
 import { MenuItem } from "./ui/MenuItem";
+import { Button } from "./ui/Button";
 const drawSidebar = (Sidebar as unknown as { type: (props: ComponentProps<typeof Sidebar>) => ReactNode }).type;
 
 const left = (id: string, extra: Partial<Bot> = {}): Bot => ({
@@ -66,6 +67,7 @@ function render(component: () => ReactNode) {
   fixture.effects = [];
   return nodes(component());
 }
+const isButton = (node: ReactElement<Props>) => node.type === "button" || node.type === Button;
 const label = (node: ReactElement<Props>) => typeof node.props.label === "string" ? node.props.label : Children.toArray(node.props.children).filter((child) => typeof child === "string").join("");
 const flush = async () => { for (let i = 0; i < 10; i++) await Promise.resolve(); };
 const opened = (id: string) => ({ type: "switchTask", botId: id, threadId: `${id}-main` });
@@ -109,7 +111,7 @@ describe("opening a bot from the sidebar's menus", () => {
     expect(fixture.api).toHaveBeenCalledWith("/api/bots/scout", expect.objectContaining({ body: JSON.stringify({ hidden: true }) }));
     expect(actions()).toEqual([opened("atlas")]);
     fixture.dispatch.mockReset();
-    sidebar().find((node) => node.type === "button" && label(node) === "Undo")!.props.onClick!();
+    sidebar().find((node) => isButton(node) && label(node) === "Undo")!.props.onClick!();
     await flush();
     expect(actions()).toEqual([opened("scout")]);
   });
@@ -123,7 +125,7 @@ describe("opening a bot from the sidebar's menus", () => {
     await flush();
     expect(actions()).toEqual([opened("atlas")]);
     fixture.dispatch.mockReset();
-    panel().find((node) => node.type === "button" && label(node) === "Restore all")!.props.onClick!();
+    panel().find((node) => isButton(node) && label(node) === "Restore all")!.props.onClick!();
     await flush();
     expect(actions()).toEqual([opened("scout")]);
   });

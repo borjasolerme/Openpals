@@ -15,6 +15,8 @@ import { BotAvatar } from "./Avatar";
 import { CallTargetButton, type CallButtonPlacement } from "./CallView";
 import { useAdvancedMode } from "@/lib/interface-mode";
 import { useDesktopCapabilities } from "./DesktopCapabilities";
+import { Button } from "./ui/Button";
+import { IconButton } from "./ui/IconButton";
 import { isRoutineApproval, isSkillApproval, pendingApprovals, spokenApprovalPrompt } from "./PendingApproval";
 
 const YES = /^(yes|yeah|yep|yup|sure|ok|okay|go ahead|do it|allow|approve|approved|fine|please do)\b/i;
@@ -465,13 +467,7 @@ function GroupCall({ group, members }: { group: Group; members: Bot[] }) {
 
   return (
     <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-6 bg-app/95 px-8 backdrop-blur-sm">
-      <button
-        onClick={() => endCall(group.id)}
-        aria-label="Hang up"
-        className="absolute right-5 top-5 rounded-md p-2 text-ink-secondary hover:bg-raised hover:text-ink"
-      >
-        <X size={18} />
-      </button>
+      <IconButton size="lg" onClick={() => endCall(group.id)} label="Hang up" className="absolute right-5 top-5" icon={<X size={18} />} />
 
       <div className="max-w-full overflow-x-auto px-4 py-3">
         <div className="flex min-w-max items-end justify-center gap-3">
@@ -537,31 +533,22 @@ function GroupCall({ group, members }: { group: Group; members: Bot[] }) {
       {note && (
         <div className="flex max-w-130 flex-col items-center gap-2 text-center text-base text-warning">
           <span>{note}</span>
-          <button
-            onClick={listen}
-            className="rounded-full border border-warning/40 px-3 py-1.5 text-sm hover:bg-warning/10"
-          >
+          <Button onClick={listen}>
             Try microphone again
-          </button>
+          </Button>
         </div>
       )}
       {speech.error && <div className="max-w-115 text-center text-base text-danger">{speech.error}</div>}
 
       <div className="flex items-center gap-3">
         {speaker.isSpeaking() && (
-          <button
-            onClick={interruptSpeech}
-            className="rounded-full border border-hairline/50 px-4 py-2 text-lg text-ink hover:bg-raised"
-          >
+          <Button size="lg" pill onClick={interruptSpeech}>
             Interrupt
-          </button>
+          </Button>
         )}
-        <button
-          onClick={() => endCall(group.id)}
-          className="flex items-center gap-2 rounded-full bg-danger px-5 py-2.5 text-lg font-medium text-white hover:brightness-110"
-        >
+        <Button variant="danger" size="lg" pill onClick={() => endCall(group.id)}>
           <PhoneOff size={16} /> Hang up
-        </button>
+        </Button>
       </div>
 
       <div className="text-sm text-ink-tertiary">

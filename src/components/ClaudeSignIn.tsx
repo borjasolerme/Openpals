@@ -4,6 +4,7 @@ import { api, ApiError, useStore } from "@/state/store";
 import { t } from "@/lib/i18n";
 import { openExternalLink } from "@/lib/app-links";
 import { type DeviceSignInStatus } from "./DeviceSignIn";
+import { Button, buttonClass } from "./ui/Button";
 
 const SIGN_IN_HOSTS = ["claude.com", "claude.ai", "console.anthropic.com", "platform.claude.com"];
 
@@ -134,7 +135,7 @@ export function ClaudeSignIn({ instanceId, autoStart = false, onDone }: {
           <p className="text-sm font-medium text-ink">{t("accounts.claude.step1")}</p>
           <a href={link} target="_blank" rel="noopener noreferrer" onClick={(event) => {
             if (window.ogb?.openExternal) { event.preventDefault(); void openExternalLink(link); }
-          }} className="flex w-fit items-center gap-1.5 rounded-lg bg-control px-3 py-1.5 text-sm font-medium text-ink hover:bg-raised-hover">
+          }} className={buttonClass({}, "w-fit")}>
             {t("accounts.claude.openAgain")} <ExternalLink size={12} />
           </a>
         </div>
@@ -151,18 +152,18 @@ export function ClaudeSignIn({ instanceId, autoStart = false, onDone }: {
               placeholder={t("accounts.claude.codePlaceholder")}
               className="min-w-0 flex-1 rounded-lg border border-hairline/40 bg-inset px-3 py-2 font-mono text-base text-ink outline-none focus:border-accent-border"
             />
-            <button type="submit" disabled={busy !== null || code.trim().length < 8} className="flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-base font-semibold text-white hover:brightness-110 disabled:opacity-50">
+            <Button type="submit" variant="primary" size="lg" disabled={busy !== null || code.trim().length < 8} className="shrink-0">
               {busy === "finish" && <Loader2 size={13} className="animate-spin" />}
               {busy === "finish" ? t("engineSetup.claude.finishing") : t("accounts.claude.finish")}
-            </button>
+            </Button>
           </div>
         </div>
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs leading-relaxed text-ink-secondary">{t("accounts.claude.security")}</p>
-          <button type="button" disabled={busy !== null} onClick={() => void cancel()} className="shrink-0 rounded-lg px-2.5 py-1.5 text-sm text-ink-secondary hover:bg-control hover:text-ink disabled:opacity-50">
+          <Button variant="ghost" disabled={busy !== null} onClick={() => void cancel()} className="shrink-0">
             {t("common.cancel")}
-          </button>
+          </Button>
         </div>
       </form>
     );
@@ -174,17 +175,17 @@ export function ClaudeSignIn({ instanceId, autoStart = false, onDone }: {
     <div className="mt-3 space-y-2" data-claude-sign-in>
       {outcome && <p role="status" className="text-sm text-ink-secondary">{outcome}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
+        <Button
+          variant="primary"
+          size="lg"
           disabled={busy !== null}
           onClick={() => void start()}
-          className="flex items-center justify-center gap-2 rounded-lg bg-accent px-3 py-2 text-base font-semibold text-white hover:brightness-110 disabled:opacity-50"
         >
           {busy === "start" ? <Loader2 size={14} className="animate-spin" /> : <LogIn size={14} />}
           {busy === "start" ? t("engineSetup.claude.starting") : auth || error ? t("engineSetup.device.tryAgain") : t("engineSetup.claude.start")}
-        </button>
+        </Button>
         {onDone && (auth || error) && busy === null && (
-          <button type="button" onClick={() => onDone(false)} className="rounded-lg px-2.5 py-2 text-sm text-ink-secondary hover:bg-control hover:text-ink">{t("common.cancel")}</button>
+          <Button variant="ghost" size="lg" onClick={() => onDone(false)}>{t("common.cancel")}</Button>
         )}
       </div>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}

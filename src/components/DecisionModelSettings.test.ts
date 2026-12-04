@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ConfigStatus } from "@/state/store";
 import { DecisionModelSettings, deciderFailureText } from "./DecisionModelSettings";
 import { Switch } from "./SettingsPrimitives";
+import { Button } from "./ui/Button";
 
 const fixture = vi.hoisted(() => ({
   values: [] as unknown[], index: 0, effects: [] as Array<() => unknown>,
@@ -116,7 +117,8 @@ describe("DecisionModelSettings", () => {
 
   it("every button shows a pointer cursor", () => {
     const view = render();
-    for (const node of [view.save, view.test, view.master, view.job]) expect(String(node.props.className)).toContain("cursor-pointer");
+    for (const node of [view.save, view.test]) expect(node.type).toBe(Button);
+    for (const node of [view.master, view.job]) expect(String(node.props.className)).toContain("cursor-pointer");
   });
 
   it("saves the key, shows Connected, and never renders the key back", async () => {

@@ -326,8 +326,8 @@ export function VoicePicker({
           show();
         }}
         className={cn(
-          "flex w-full items-center gap-2 rounded-lg border bg-inset py-2 pl-3 pr-2 text-start text-base text-ink disabled:cursor-default",
-          open ? "border-focus" : "border-hairline/40",
+          "ui-field flex items-center gap-2 py-2 pe-2 text-start disabled:cursor-default disabled:opacity-100",
+          open && "border-focus",
         )}
       >
         <span className="min-w-0 flex-1 truncate">

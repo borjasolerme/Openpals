@@ -18,7 +18,9 @@ import { revealPhonePairing } from "../lib/phone-pairing";
 import { PhonesList } from "./PhonesList";
 import { ConnectionDetail } from "./ConnectionDetail";
 import { Switch } from "./SettingsPrimitives";
+import { Button } from "./ui/Button";
 import { Card } from "./ui/Card";
+import { IconButton } from "./ui/IconButton";
 import { productName } from "../lib/brand";
 
 export interface CompanionPanelStatus {
@@ -211,14 +213,13 @@ export function CompanionSection({ focusRequest = 0 }: { focusRequest?: number }
                           <div className="truncate text-lg font-medium text-ink">{device.name}</div>
                           <div className="text-sm text-ink-secondary">{t("remote.devices.lastSeen", { when: relative(device.lastSeenAt) })}</div>
                         </div>
-                        <button
+                        <IconButton
                           disabled={c.busy}
                           onClick={() => void c.act((companion) => companion.revoke(device.id))}
-                          aria-label={t("remote.devices.remove", { name: device.name })}
-                          className="shrink-0 rounded p-1.5 text-ink-secondary hover:bg-control hover:text-danger disabled:opacity-40"
-                        >
-                          <Trash2 size={14} />
-                        </button>
+                          label={t("remote.devices.remove", { name: device.name })}
+                          icon={<Trash2 size={14} />}
+                          className="shrink-0 hover:text-danger"
+                        />
                       </div>
                       <div className="mt-3 flex items-center justify-between gap-3 border-t border-hairline/30 pt-3">
                         <div>
@@ -276,7 +277,7 @@ export function CompanionSection({ focusRequest = 0 }: { focusRequest?: number }
             </div>
           </div>
           {tailscaleStatus.kind === "ready" ? (
-            <button
+            <Button
               disabled={c.busy}
               onClick={() => {
                 c.useTailscale();
@@ -285,18 +286,18 @@ export function CompanionSection({ focusRequest = 0 }: { focusRequest?: number }
                   pairingFlow.current?.focus({ preventScroll: true });
                 });
               }}
-              className="mt-3 rounded-lg border border-hairline/40 px-3 py-1.5 text-sm text-ink hover:bg-control disabled:opacity-40"
+              className="mt-3"
             >
               {t("remote.pairOverTailscale")}
-            </button>
+            </Button>
           ) : (
-            <button
+            <Button
               disabled={c.busy}
               onClick={c.refreshTailscale}
-              className="mt-3 rounded-lg border border-hairline/40 px-3 py-1.5 text-sm text-ink hover:bg-control disabled:opacity-40"
+              className="mt-3"
             >
               {c.busy ? t("common.checking") : state.enabled ? t("remote.checkAgain") : t("remote.turnOnAndCheck")}
-            </button>
+            </Button>
           )}
             </div>
           </div>
@@ -339,13 +340,13 @@ export function CompanionSection({ focusRequest = 0 }: { focusRequest?: number }
                 </div>
               </div>
             </div>
-            <button
+            <Button
               disabled={c.busy}
               onClick={c.useLocal}
-              className="mt-3 rounded-lg border border-hairline/40 px-3 py-1.5 text-sm text-ink hover:bg-control disabled:opacity-40"
+              className="mt-3"
             >
               {t("remote.wifi.pair")}
-            </button>
+            </Button>
           </div>
 
           {state.enabled && !state.tailscale && (

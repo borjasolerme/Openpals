@@ -12,6 +12,7 @@ import {
 import { captureCitationSelection, citationShortcutHint, citationTabShortcut, isCitationShortcut } from "@/lib/citations-dom";
 import { isMacPlatform } from "@/lib/keyboard-shortcuts";
 import { sendsMessage, useSendKey } from "@/lib/send-key";
+import { Button } from "./ui/Button";
 
 type Point = { left: number; top: number };
 
@@ -95,8 +96,8 @@ function CitationEditor({
       />
       {tooLong && <p role="status" className="mt-1 text-xs text-danger">Comments can contain up to {CITATION_MAX_COMMENT_LENGTH.toLocaleString()} characters.</p>}
       <div className="mt-2 flex justify-end gap-2">
-        <button type="button" onClick={onCancel} className="rounded-lg px-3 py-1.5 text-sm text-ink-secondary hover:bg-raised">Cancel</button>
-        <button type="button" disabled={tooLong} onClick={() => onSave(withCitationComment(citation, comment))} className="rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-white disabled:opacity-40">Save</button>
+        <Button variant="ghost" onClick={onCancel}>Cancel</Button>
+        <Button variant="primary" disabled={tooLong} onClick={() => onSave(withCitationComment(citation, comment))}>Save</Button>
       </div>
     </div>,
     document.body,
@@ -111,6 +112,7 @@ export function CitationSelectionToolbar({
   onAdd: (citation: CitationAttachment) => void;
 }) {
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const floatRef = useRef<HTMLDivElement>(null);
   const tabShortcut = useRef(citationTabShortcut()).current;
   const isMac = useRef(isMacPlatform()).current;
   const [captured, setCaptured] = useState<{
@@ -174,7 +176,7 @@ export function CitationSelectionToolbar({
 
   useLayoutEffect(() => {
     if (!captured || editing) return;
-    const update = () => { if (buttonRef.current) place(buttonRef.current, captured.point); };
+    const update = () => { if (floatRef.current) place(floatRef.current, captured.point); };
     update();
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
@@ -197,24 +199,25 @@ export function CitationSelectionToolbar({
   const tooLong = captured.citation.quote.length > CITATION_MAX_QUOTE_LENGTH;
   const shortcut = citationShortcutHint(isMac);
   return createPortal(
-    <button
-      ref={buttonRef}
-      type="button"
-      disabled={tooLong}
-      aria-label={tooLong ? "Selection is too long to cite" : "Cite selected text"}
-      aria-keyshortcuts={tooLong ? undefined : isMac ? "Meta+L" : "Control+L"}
-      title={tooLong ? undefined : `Cite selected text (${shortcut})`}
-      onPointerDown={(event) => event.preventDefault()}
-      onClick={() => setEditing(true)}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") { event.preventDefault(); setCaptured(null); }
-      }}
-      className="fixed z-50 flex items-center gap-1.5 rounded-full border border-hairline/50 bg-panel px-3 py-1.5 text-sm font-medium text-ink shadow-base disabled:text-danger"
-      style={captured.point}
-    >
-      <Quote size={13} aria-hidden="true" /> {tooLong ? "Shorten selection" : "Cite"}
-      {!tooLong && <kbd aria-hidden="true" className="font-sans text-xs font-normal text-ink-secondary">{shortcut}</kbd>}
-    </button>,
+    <div ref={floatRef} className="fixed z-50 rounded-full border border-hairline/50 bg-panel shadow-base" style={captured.point}>
+      <Button
+        ref={buttonRef}
+        variant="ghost"
+        disabled={tooLong}
+        aria-label={tooLong ? "Selection is too long to cite" : "Cite selected text"}
+        aria-keyshortcuts={tooLong ? undefined : isMac ? "Meta+L" : "Control+L"}
+        title={tooLong ? undefined : `Cite selected text (${shortcut})`}
+        onPointerDown={(event) => event.preventDefault()}
+        onClick={() => setEditing(true)}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") { event.preventDefault(); setCaptured(null); }
+        }}
+        className="text-ink disabled:text-danger disabled:opacity-100"
+      >
+        <Quote size={13} aria-hidden="true" /> {tooLong ? "Shorten selection" : "Cite"}
+        {!tooLong && <kbd aria-hidden="true" className="font-sans text-xs font-normal text-ink-secondary">{shortcut}</kbd>}
+      </Button>
+    </div>,
     document.body,
   );
 }
@@ -278,7 +281,7 @@ export function CitationBadge({
         <span className="truncate">{citation.quote.replace(/\s+/g, " ")}</span>
       </button>
       {onRemove && (
-        <button type="button" onClick={onRemove} aria-label="Remove citation" className={cn("flex size-5 items-center justify-center rounded-full text-ink-secondary hover:bg-raised hover:text-ink", solid && "bg-app")}><X size={11} /></button>
+        <button type="button" onClick={onRemove} aria-label="Remove citation" className={cn("flex size-5 items-center justify-center rounded-full text-ink-secondary hover:bg-fill hover:text-ink", solid && "bg-app")}><X size={11} /></button>
       )}
       {open && createPortal(
         <div
@@ -301,9 +304,9 @@ export function CitationBadge({
           {citation.comment && <div className="mt-2 text-sm"><span className="font-semibold">Comment:</span> <span className="whitespace-pre-wrap">{citation.comment}</span></div>}
           {unavailable && <p role="status" className="mt-2 text-xs text-warning">Source unavailable or changed. The saved quote is still available.</p>}
           <div className="mt-3 flex justify-end gap-2">
-            {onNavigate && <button type="button" onClick={() => { void onNavigate().then((found) => { setUnavailable(!found); if (found) setOpen(false); }); }} className="rounded-lg border border-hairline/40 px-3 py-1.5 text-sm hover:bg-raised">Go to source</button>}
-            {onChange && <button type="button" onClick={() => { setOpen(false); setEditing(true); }} className="rounded-lg border border-hairline/40 px-3 py-1.5 text-sm hover:bg-raised">Edit comment</button>}
-            <button type="button" onClick={() => { setOpen(false); restoreTriggerFocus(); }} className="rounded-lg bg-accent px-3 py-1.5 text-sm text-white">Close</button>
+            {onNavigate && <Button onClick={() => { void onNavigate().then((found) => { setUnavailable(!found); if (found) setOpen(false); }); }}>Go to source</Button>}
+            {onChange && <Button onClick={() => { setOpen(false); setEditing(true); }}>Edit comment</Button>}
+            <Button variant="primary" onClick={() => { setOpen(false); restoreTriggerFocus(); }}>Close</Button>
           </div>
         </div>,
         document.body,

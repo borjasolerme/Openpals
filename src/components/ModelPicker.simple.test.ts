@@ -54,6 +54,7 @@ const { ModelPicker, ModelVariantRow, SIMPLE_POPOVER_WIDTH } = await import("./M
 const { FollowBotModelRow, ModelEngineRail, ModelRow } = await import("./ModelPickerFull");
 const { SimpleModelMenu } = await import("./SimpleModelMenu");
 const { EngineSetup } = await import("./EngineSetup");
+const { Chip } = await import("./ui/Chip");
 
 afterAll(() => vi.unstubAllGlobals());
 
@@ -467,7 +468,7 @@ describe("the model picker in Simple mode", () => {
     fixture.advanced = true;
     const forBot = bot();
     const full = open(forBot);
-    click(full.nodes.find((node) => node.type === "button" && node.props.children === "Thread + bot default"));
+    click(full.nodes.find((node) => node.type === Chip && node.props.children === "Thread + bot default"));
     fixture.advanced = false;
     pane(render(forBot))!.props.onPick(instance("claude"), "claude-sonnet-5-5");
     expect(fixture.dispatch).toHaveBeenLastCalledWith(expect.objectContaining({ updateBotDefault: false }));

@@ -6,6 +6,8 @@ import { useModalDialog } from "@/hooks/use-modal-dialog";
 import { useStore } from "@/state/store";
 import { Switch } from "./SettingsPrimitives";
 import { Card } from "./ui/Card";
+import { Button } from "./ui/Button";
+import { Chip } from "./ui/Chip";
 import type { SkillsLibrarySkillWire } from "../../shared/wire";
 import { Select } from "./Select";
 
@@ -222,30 +224,13 @@ export function SkillsSection() {
           </div>
           {tags.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setActiveTag(null)}
-                className={
-                  activeTag === null
-                    ? "rounded-full bg-control px-2.5 py-1 text-sm font-medium text-ink"
-                    : "rounded-full px-2.5 py-1 text-sm text-ink-secondary hover:bg-control/50 hover:text-ink"
-                }
-              >
+              <Chip size="sm" selected={activeTag === null} onClick={() => setActiveTag(null)}>
                 {t("skills.library.allTags")}
-              </button>
+              </Chip>
               {tags.map((tag) => (
-                <button
-                  key={tag}
-                  type="button"
-                  onClick={() => setActiveTag(activeTag === tag ? null : tag)}
-                  className={
-                    activeTag === tag
-                      ? "rounded-full bg-control px-2.5 py-1 font-mono text-sm font-medium text-ink"
-                      : "rounded-full px-2.5 py-1 font-mono text-sm text-ink-secondary hover:bg-control/50 hover:text-ink"
-                  }
-                >
+                <Chip key={tag} size="sm" selected={activeTag === tag} onClick={() => setActiveTag(activeTag === tag ? null : tag)} className="font-mono">
                   {tag}
-                </button>
+                </Chip>
               ))}
             </div>
           )}
@@ -324,14 +309,9 @@ export function SkillsSection() {
                           <option key={bot.id} value={bot.id}>{bot.name}</option>
                         ))}
                       </Select>
-                      <button
-                        type="button"
-                        disabled={!assignBot || Boolean(working || importing)}
-                        onClick={() => void assign(skill)}
-                        className="rounded-lg bg-control px-2.5 py-1 text-sm text-ink hover:bg-raised-hover disabled:opacity-50"
-                      >
+                      <Button size="sm" disabled={!assignBot || Boolean(working || importing)} onClick={() => void assign(skill)}>
                         {t("skills.library.assign")}
-                      </button>
+                      </Button>
                     </div>
                   )}
                 </div>
@@ -359,13 +339,9 @@ export function SkillsSection() {
           />
           <div className="flex items-center justify-between gap-2">
             {importMessage ? <div className="text-sm text-ink-secondary">{importMessage}</div> : <span />}
-            <button
-              type="submit"
-              disabled={importing || Boolean(working) || !importText.trim()}
-              className="shrink-0 rounded-lg bg-control px-3 py-2 text-base text-ink hover:bg-raised-hover disabled:opacity-50"
-            >
+            <Button type="submit" size="lg" disabled={importing || Boolean(working) || !importText.trim()} className="shrink-0">
               {importing ? t("skills.library.importing") : t("skills.library.importButton")}
-            </button>
+            </Button>
           </div>
         </form>
       </Card>
@@ -396,14 +372,9 @@ function SkillSourceDialog({ viewing, error, working, onClose, onEnable }: {
           <div className="sheet flex max-h-[min(760px,90vh)] w-full max-w-2xl flex-col rounded-2xl bg-card p-5 shadow-lg">
             <div className="flex items-center justify-between gap-3">
               <div id="skills-library-view-title" className="text-xl font-semibold text-ink">{viewing.review ? `Review ${viewing.skill.name} before enabling` : viewing.skill.name}</div>
-              <button
-                type="button"
-                disabled={working}
-                onClick={onClose}
-                className="rounded-md px-2 py-1 text-base text-ink-secondary hover:bg-control hover:text-ink"
-              >
+              <Button variant="ghost" disabled={working} onClick={onClose}>
                 {t("skills.library.close")}
-              </button>
+              </Button>
             </div>
             {viewing.review && <LibrarySkillMeta skill={viewing.skill} />}
             {viewing.skill.warnings.length > 0 && <div className="mt-2 text-sm text-warning">{viewing.skill.warnings.join(" · ")}</div>}
@@ -415,7 +386,7 @@ function SkillSourceDialog({ viewing, error, working, onClose, onEnable }: {
               {viewing.text}
             </pre>
             {error && <div role="alert" className="mt-2 text-sm text-danger">{error}</div>}
-            {viewing.review && <button type="button" disabled={working} onClick={onEnable} className="mt-4 self-end rounded-lg bg-accent px-4 py-2 text-base font-semibold text-white disabled:opacity-40">Enable reviewed skill</button>}
+            {viewing.review && <Button variant="primary" size="lg" disabled={working} onClick={onEnable} className="mt-4 self-end">Enable reviewed skill</Button>}
           </div>
         </div>
   );

@@ -13,6 +13,9 @@ import { AvatarImageGenerator } from "../AvatarImageGenerator";
 import { AvatarFraming, RESET_MASCOT_PATCH, useAvatarImage, type AvatarPatch } from "../avatar-editing";
 import { Segmented } from "./rows";
 import { MascotFaceColorPicker } from "../MascotFaceColorPicker";
+import { Button } from "../ui/Button";
+import { Chip, chipClass } from "../ui/Chip";
+import { IconButton } from "../ui/IconButton";
 
 export type AvatarEditorTab = "bot" | "generate" | "upload";
 
@@ -107,23 +110,20 @@ export function AvatarEditorCard({ bot, activeState, onPatch, onClose }: {
             aria-selected={tab === id}
             data-avatar-tab={id}
             onClick={() => setTab(id)}
-            className={cn(
-              "rounded-lg px-3 py-1.5 text-base",
-              tab === id ? "bg-fill font-medium text-ink" : "text-ink-secondary hover:text-ink",
-            )}
+            className={chipClass()}
           >
             {t(label)}
           </button>
         ))}
-        <button
-          type="button"
+        <Button
+          variant="ghost"
           data-avatar-reset
           disabled={busy}
           onClick={() => onPatch(RESET_MASCOT_PATCH)}
-          className="ml-auto rounded-lg px-3 py-1.5 text-base text-ink-secondary hover:text-ink disabled:opacity-50"
+          className="ml-auto"
         >
           {t("botPanel.avatar.reset")}
-        </button>
+        </Button>
       </div>
 
       <div className="p-3">
@@ -151,35 +151,32 @@ export function AvatarEditorCard({ bot, activeState, onPatch, onClose }: {
               ))}
             </div>
             <MascotFaceColorPicker bot={bot} disabled={busy} onPatch={pickMascot} />
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               data-avatar-more
               aria-expanded={moreLooks}
               onClick={() => setMoreLooks((open) => !open)}
-              className="mx-auto mt-2.5 flex items-center gap-1 rounded-full px-2.5 py-1 text-sm text-ink-secondary hover:bg-fill-subtle hover:text-ink"
+              className="mx-auto mt-2.5 flex"
             >
               {t("botPanel.avatar.more")}
               <ChevronDown size={13} aria-hidden="true" className={cn("transition-transform", moreLooks && "rotate-180")} />
-            </button>
+            </Button>
             {moreLooks && (
               <div data-avatar-more-looks>
                 <div className="flex flex-wrap items-center justify-center gap-1.5 pt-2.5" role="group" aria-label={t("botPanel.avatar.face")}>
                   <span className="mr-0.5 text-sm text-ink-tertiary">{t("botPanel.avatar.face")}</span>
                   {PICKABLE_STATES.map((expression) => (
-                    <button
+                    <Chip
                       key={expression}
-                      type="button"
+                      size="sm"
                       disabled={busy}
                       data-avatar-face={expression}
-                      aria-pressed={activeState === expression}
+                      selected={activeState === expression}
                       onClick={() => pickMascot({ mascotExpression: expression })}
-                      className={cn(
-                        "rounded-full px-2.5 py-1 text-sm disabled:opacity-50",
-                        activeState === expression ? "bg-fill-bold text-ink" : "bg-fill-subtle text-ink-secondary hover:text-ink",
-                      )}
                     >
                       {faceLabel(expression)}
-                    </button>
+                    </Chip>
                   ))}
                 </div>
               </div>
@@ -235,16 +232,15 @@ export function AvatarEditorCard({ bot, activeState, onPatch, onClose }: {
                 options={IMAGE_CROPS.map((value) => ({ value, label: t(CROP_KEY[value]), disabled: busy || !bot.avatarUrl }))}
               />
               {bot.avatarUrl && (
-                <button
-                  type="button"
+                <IconButton
+                  size="lg"
                   onClick={removeImage}
                   disabled={busy}
-                  aria-label="Remove custom avatar image"
+                  label="Remove custom avatar image"
                   title={t("botPanel.avatar.remove")}
-                  className="flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-secondary hover:bg-control hover:text-danger disabled:opacity-50"
-                >
-                  <Trash2 size={14} />
-                </button>
+                  className="shrink-0 enabled:hover:text-danger"
+                  icon={<Trash2 size={14} />}
+                />
               )}
             </div>
             {!showsImage && <p className="mt-2 text-sm text-ink-tertiary">{t("botPanel.avatar.uploadHint")}</p>}

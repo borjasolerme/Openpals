@@ -12,6 +12,7 @@ import {
   type BotAvatarCrop,
 } from "../../shared/bot-avatar";
 import { BotAvatar } from "./Avatar";
+import { Button } from "./ui/Button";
 import { useBotEditor } from "./bot-settings/BotEditorContext";
 
 export type AvatarPatch = Partial<
@@ -100,14 +101,15 @@ export function AvatarFraming({
       <div className="mt-1.5 flex items-center justify-between gap-3 text-sm text-ink-secondary">
         <span>Drag the picture to reposition it. Scroll to zoom.</span>
         {framed && (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             disabled={disabled}
             onClick={() => onPatch({ avatarZoom: AVATAR_ZOOM_MIN, avatarFocusX: AVATAR_FOCUS_CENTER, avatarFocusY: AVATAR_FOCUS_CENTER })}
-            className="shrink-0 rounded-md px-2 py-1 text-ink hover:bg-control disabled:opacity-50"
+            className="shrink-0"
           >
             Reset framing
-          </button>
+          </Button>
         )}
       </div>
     </div>

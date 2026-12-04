@@ -3,6 +3,7 @@ import { t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
 import { nextPhoneApps, phoneAppRows, phoneNames, usePhones } from "@/lib/phones";
 import type { Bot } from "@/state/store";
+import { SegmentedControl } from "../ui/SegmentedControl";
 import type { BotPatch } from "./useBotSettingsDerived";
 
 export function PhoneAppsCard({ bot, patch }: { bot: Bot; patch: (patch: BotPatch) => void }) {
@@ -18,11 +19,14 @@ export function PhoneAppsCard({ bot, patch }: { bot: Bot; patch: (patch: BotPatc
         const label = t(`botAccess.phone.cap.${cap}` as LocaleKey);
         return <div key={cap} className={cn("flex flex-wrap items-center justify-between gap-3 px-3 py-1.5", !onPhone && "opacity-50")}>
           <span className="min-w-0 text-base text-ink">{label}{!onPhone && <span className="ml-2 text-xs text-ink-secondary">{t("botAccess.phone.notOnPhone")}</span>}</span>
-          <div className="flex shrink-0 gap-0.5 rounded-md bg-card p-0.5" role="group" aria-label={label}>
-            {([[null, t("botAccess.scopes.off")], ["read", t("botAccess.scopes.read")], ["write", t("botAccess.scopes.readWrite")]] as const).map(([value, text]) =>
-              <button key={text} type="button" disabled={!onPhone} aria-pressed={grant === value} onClick={() => patch({ phoneApps: nextPhoneApps(bot, cap, value) })}
-                className={cn("rounded px-2 py-0.5 text-sm font-medium", grant === value ? "bg-raised text-ink" : "text-ink-secondary hover:text-ink")}>{text}</button>)}
-          </div>
+          <SegmentedControl
+            size="sm"
+            label={label}
+            value={grant ?? "off"}
+            options={([["off", t("botAccess.scopes.off")], ["read", t("botAccess.scopes.read")], ["write", t("botAccess.scopes.readWrite")]] as const)
+              .map(([value, text]) => ({ value, label: text, disabled: !onPhone }))}
+            onChange={(value) => patch({ phoneApps: nextPhoneApps(bot, cap, value === "off" ? null : value) })}
+          />
         </div>;
       })}
     </div>

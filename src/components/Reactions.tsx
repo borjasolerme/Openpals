@@ -5,6 +5,7 @@ import { ACTION_ICON, messageActionClass } from "@/components/MessageActions";
 import { usePopoverDismiss } from "@/hooks/use-popover-dismiss";
 import { useReactor } from "@/lib/reactor";
 import { cn } from "@/lib/cn";
+import { Chip, chipClass } from "@/components/ui/Chip";
 import { t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
 import { api, type Bot, type Message } from "@/state/store";
@@ -147,7 +148,7 @@ export function ReactAction({ threadId, message }: { threadId: string; message: 
                 close(true);
               }}
               className={cn(
-                "flex size-8 items-center justify-center rounded-full text-2xl leading-none transition-transform hover:scale-110 hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus motion-reduce:transition-none motion-reduce:hover:scale-100",
+                "flex size-8 items-center justify-center rounded-full text-2xl leading-none transition-transform hover:scale-110 hover:bg-fill focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus motion-reduce:transition-none motion-reduce:hover:scale-100",
                 mine === emoji && "bg-accent/15",
               )}
             >
@@ -182,25 +183,20 @@ function Chips({ threadId, message, bots = [], align = "start" }: ChipProps) {
     <div role="group" aria-label={t("chat.reactions")} className={cn("mt-1 flex flex-wrap gap-1", align === "end" ? "justify-end" : "justify-start")}>
       {shown.map(({ emoji, people, fresh }) => {
         const label = t("chat.reaction.chip", { reaction: labelOf(emoji), people: people.join(", ") });
-        const chip = cn(
-          "flex items-center gap-1 rounded-full border px-2 py-0.5 text-base leading-5",
-          fresh && "animate-pop-in",
-          mine === emoji ? "border-accent/50 bg-accent/15" : "border-hairline/40 bg-panel",
-        );
         const face = (
           <>
             <span aria-hidden="true">{emoji}</span>
-            {people.length > 1 && <span aria-hidden="true" className="text-sm tabular-nums text-ink-secondary">{people.length}</span>}
+            {people.length > 1 && <span aria-hidden="true" className="tabular-nums opacity-70">{people.length}</span>}
           </>
         );
         return Object.hasOwn(LABEL, emoji) ? (
-          <button key={emoji} type="button" aria-pressed={mine === emoji} aria-label={label} title={people.join(", ")}
-            onClick={() => react(emoji as Reaction)}
-            className={cn(chip, "hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus")}>
+          <Chip key={emoji} size="sm" selected={mine === emoji} aria-label={label} title={people.join(", ")}
+            onClick={() => react(emoji as Reaction)} className={cn("gap-1", fresh && "animate-pop-in")}>
             {face}
-          </button>
+          </Chip>
         ) : (
-          <span key={emoji} role="img" aria-label={label} title={people.join(", ")} className={chip}>{face}</span>
+          <span key={emoji} role="img" aria-label={label} title={people.join(", ")} data-selected={mine === emoji || undefined}
+            className={chipClass("sm", cn("gap-1", fresh && "animate-pop-in"))}>{face}</span>
         );
       })}
     </div>

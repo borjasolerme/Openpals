@@ -5,6 +5,7 @@ import { requestScreenPreview, stopScreenPreview } from "@/lib/screen-preview";
 import { t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
 import { useDesktopCapabilities } from "./DesktopCapabilities";
+import { Button } from "./ui/Button";
 
 type PreviewPhase =
   | "idle"
@@ -171,15 +172,15 @@ export function LocalScreenPreview() {
         </div>
       )}
 
-      <button
-        type="button"
+      <Button
+        size="lg"
         disabled={phase === "requesting" || (!preview.available && phase !== "streaming")}
         onClick={
           phase === "streaming"
             ? () => releaseStream("idle", phaseCopy.idle)
             : () => void start()
         }
-        className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-raised py-2 text-base text-ink hover:bg-raised-hover disabled:cursor-not-allowed disabled:opacity-50"
+        className="mt-3 w-full"
       >
         {phase === "requesting" ? (
           <Loader2 size={14} className="animate-spin" />
@@ -199,7 +200,7 @@ export function LocalScreenPreview() {
               : preview.interaction === "portal-picker"
                 ? t("computer.screen.choose")
                 : t("computer.screen.start")}
-      </button>
+      </Button>
     </section>
   );
 }

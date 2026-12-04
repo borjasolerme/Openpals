@@ -15,6 +15,7 @@ import { Switch } from "../SettingsPrimitives";
 import { ProposalStatus } from "./ProposalStatus";
 import type { useBotSettingsDerived } from "./useBotSettingsDerived";
 import { useBotEditor } from "./BotEditorContext";
+import { Chip } from "../ui/Chip";
 
 export type PermissionsPart = "chief" | "peers" | "approval" | "outbound";
 
@@ -189,28 +190,24 @@ function OutboundControl({ bot, onChange }: { bot: Bot; onChange: (policy: Outbo
       <div className="mt-0.5 text-base text-ink-secondary">
         {t("permissions.outbound.help")}
       </div>
-      <div className="mt-3 flex gap-1 rounded-lg bg-inset p-0.5">
+      <div className="mt-3 flex gap-1.5">
         {(
           [
             ["ask", t("permissions.outbound.ask"), t("permissions.outbound.askHint")],
             ["allow", t("permissions.outbound.allow"), t("permissions.outbound.allowHint")],
           ] as const
         ).map(([value, label, hint]) => (
-          <button
+          <Chip
             key={value}
             title={hint}
-            type="button"
-            aria-pressed={policy.policy === value}
+            selected={policy.policy === value}
             onClick={() => {
               if (value !== policy.policy) onChange({ policy: value });
             }}
-            className={cn(
-              "flex-1 rounded-md px-2.5 py-1.5 text-base font-medium",
-              policy.policy === value ? "bg-raised text-ink" : "text-ink-secondary hover:text-ink",
-            )}
+            className="flex-1"
           >
             {label}
-          </button>
+          </Chip>
         ))}
       </div>
     </div>

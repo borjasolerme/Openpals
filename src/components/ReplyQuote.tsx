@@ -5,6 +5,7 @@ import { peerLine } from "@/lib/peer-message";
 import { replyAuthor, replySnippet } from "@/lib/replies";
 import { t } from "@/lib/i18n";
 import type { Message } from "@/state/store";
+import { IconButton } from "./ui/IconButton";
 
 export function ReplyQuote({
   message,
@@ -41,9 +42,7 @@ export function ReplyQuote({
         <div className="flex min-w-0 flex-1 items-center gap-2">{body}</div>
       )}
       {onClear && (
-        <button type="button" onClick={onClear} aria-label={t("chat.reply.cancel")} className="inline-flex size-6 shrink-0 items-center justify-center rounded-full text-ink-tertiary hover:bg-fill hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
-          <X size={14} strokeWidth={1.5} aria-hidden="true" />
-        </button>
+        <IconButton size="sm" onClick={onClear} label={t("chat.reply.cancel")} className="shrink-0" icon={<X size={14} strokeWidth={1.5} aria-hidden="true" />} />
       )}
     </div>
   );
@@ -72,15 +71,7 @@ export function ComposerReplyStrip({
       <span className="sr-only">{who}: </span>
       <span dir="auto" className="min-w-0 flex-1 truncate">{excerpt}</span>
       {onClear && (
-        <button
-          type="button"
-          onClick={onClear}
-          aria-label={t("chat.reply.cancel")}
-          title={t("chat.reply.cancel")}
-          className="inline-flex size-6 shrink-0 items-center justify-center rounded-full text-ink-tertiary hover:bg-fill hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-        >
-          <X size={14} strokeWidth={1.5} aria-hidden="true" />
-        </button>
+        <IconButton size="sm" onClick={onClear} label={t("chat.reply.cancel")} className="shrink-0" icon={<X size={14} strokeWidth={1.5} aria-hidden="true" />} />
       )}
     </div>
   );

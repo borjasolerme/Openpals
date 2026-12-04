@@ -3,6 +3,7 @@ import type { Bot, Message } from "@/state/store";
 import { t } from "@/lib/i18n";
 import { peerLine } from "@/lib/peer-message";
 import { citationPreviewText } from "@/lib/citations";
+import { IconButton } from "./ui/IconButton";
 
 /** The chat's pinned message above the transcript: who said it, a one-line preview that jumps to it, and Unpin. */
 export function PinnedBanner({
@@ -37,14 +38,14 @@ export function PinnedBanner({
           <span className="shrink-0 text-sm font-medium text-accent">{sender}</span>
           <span dir="auto" className="truncate text-base text-ink-secondary">{text}</span>
         </button>
-        {onUnpin && <button
+        {onUnpin && <IconButton
+          size="sm"
           onClick={onUnpin}
-          aria-label={t("chat.unpinMessage")}
+          label={t("chat.unpinMessage")}
           title={t("chat.unpin")}
-          className="shrink-0 rounded p-0.5 text-ink-secondary hover:bg-raised hover:text-ink"
-        >
-          <X size={13} />
-        </button>}
+          icon={<X size={13} />}
+          className="-my-1 -me-1.5 shrink-0"
+        />}
       </div>
     </div>
   );

@@ -16,6 +16,7 @@ import { PageBody, pageSurfaceCls } from "./pages";
 import { linkTarget, usePanelLink, type PanelLink } from "./panel-link";
 import { PanelHero } from "./PanelHero";
 import { PageHeader, roundButtonCls } from "./rows";
+import { Chip } from "../ui/Chip";
 
 function initialTarget(section: BotSettingsSection | null, link: PanelLink | null): PanelTarget {
   return section ? linkTarget(section, link) : { tab: "details" };
@@ -138,20 +139,16 @@ export function BotPanel({ bot, derived, linkedSection, onClose }: {
               className="sticky top-0 z-[1] -mx-4 mt-[15px] flex justify-center gap-0.5 bg-app px-4 pb-2.5 pt-1 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-3 after:bg-linear-to-b after:from-app after:to-transparent"
             >
               {PANEL_TABS.map((id) => (
-                <button
+                <Chip
                   key={id}
-                  type="button"
                   role="tab"
                   aria-selected={tab === id}
                   data-panel-tab={id}
                   onClick={() => openTab(id)}
-                  className={cn(
-                    "h-6.5 min-w-0 shrink truncate rounded-full px-2 text-base transition-colors",
-                    tab === id ? "bg-fill text-ink" : "text-ink-secondary hover:text-ink",
-                  )}
+                  className="min-w-0 shrink truncate"
                 >
                   {t(TAB_LABEL[id])}
-                </button>
+                </Chip>
               ))}
             </div>
             <div role="tabpanel">

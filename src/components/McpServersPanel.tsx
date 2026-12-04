@@ -36,6 +36,8 @@ import { POSTIZ_SERVER } from "../../shared/postiz";
 import { CHAT_TOOL_LIMIT, chatToolBudgetFit } from "../../shared/tool-budget";
 import { openBotSettings } from "./bot-panel/panel-link";
 import { EmptyState } from "./ui/EmptyState";
+import { Button } from "./ui/Button";
+import { IconButton } from "./ui/IconButton";
 
 export interface ProbeResult {
   ok: boolean;
@@ -481,7 +483,7 @@ export function McpServersPanel({ embedded = false, hostedCards, hideHosted = fa
     const failed = error || (cardFailure?.id === app.id ? cardFailure.message : null) || (result && !result.ok ? result.error : null);
     const pending = busy !== null || signingIn !== null;
     const mine = busy === `hosted:${app.id}` || (server !== undefined && (signingIn === server.name || busy === `signout:${server.name}`));
-    return <div data-app-tile={app.id} className="flex min-w-0 flex-col rounded-xl px-2 py-2 transition-colors hover:bg-raised/40">
+    return <div data-app-tile={app.id} className="flex min-w-0 flex-col rounded-xl px-2 py-2 transition-colors hover:bg-fill">
       <div className="flex items-center gap-3">
         <HostedMcpIcon app={app} />
         <div className="min-w-0 flex-1">
@@ -491,13 +493,13 @@ export function McpServersPanel({ embedded = false, hostedCards, hideHosted = fa
           </div>
           <p className="truncate text-base text-ink-secondary" title={t(app.description)}>{t(app.description)}</p>
         </div>
-        {server && signingIn === server.name ? <button type="button" onClick={() => signInAbort.current?.abort()} className="inline-flex h-7 shrink-0 items-center rounded-full bg-control/80 px-3 text-base font-medium leading-5 text-ink">{t("mcp.auth.cancel")}</button> :
-          <button type="button" aria-label={t(connected ? "hostedMcp.disconnect" : "hostedMcp.connect", { service: app.label })}
+        {server && signingIn === server.name ? <Button onClick={() => signInAbort.current?.abort()} className="shrink-0">{t("mcp.auth.cancel")}</Button> :
+          <Button aria-label={t(connected ? "hostedMcp.disconnect" : "hostedMcp.connect", { service: app.label })}
             disabled={pending}
             onClick={() => void (servers === null ? load() : connected && server ? signOut(server, app) : connectHosted(app))}
-            className="inline-flex h-7 min-w-16 shrink-0 items-center justify-center gap-2 rounded-full bg-control/80 px-3 text-base font-medium leading-5 text-ink hover:bg-raised-hover disabled:opacity-40">
+            className="min-w-16 shrink-0">
             {pending && (mine || busy === "load") ? <Loader2 size={14} className="animate-spin" /> : servers === null ? t("connectors.action.retry") : t(connected ? "connectors.disconnect" : "connectors.action.connect")}
-          </button>}
+          </Button>}
       </div>
       <div className="ps-13">
       {failed && <p role="alert" className="mt-1.5 text-sm text-danger">{typeof failed === "string" ? failed : t(failed.key, failed.params)}</p>}
@@ -506,7 +508,7 @@ export function McpServersPanel({ embedded = false, hostedCards, hideHosted = fa
         <summary className="cursor-pointer">{t("hostedMcp.access")}</summary>
         <p className="mt-2 leading-relaxed">{t(app.notice)}</p>
         <p className="mt-2 leading-relaxed">{t("hostedMcp.accessHint")}</p>
-        <div className="mt-2 flex flex-wrap gap-2">{(store.bots ?? []).filter((bot) => !bot.hidden).map((bot) => <button key={bot.id} type="button" onClick={() => { dispatch({ type: "togglePlugins", open: false }); openBotSettings(dispatch, "access", { botId: bot.id, page: "mcp" }); }} className="rounded-lg bg-control px-2.5 py-1.5 text-ink hover:bg-raised-hover">{t("hostedMcp.botSettings", { name: bot.name })}</button>)}</div>
+        <div className="mt-2 flex flex-wrap gap-2">{(store.bots ?? []).filter((bot) => !bot.hidden).map((bot) => <Button key={bot.id} onClick={() => { dispatch({ type: "togglePlugins", open: false }); openBotSettings(dispatch, "access", { botId: bot.id, page: "mcp" }); }}>{t("hostedMcp.botSettings", { name: bot.name })}</Button>)}</div>
       </details>
       </div>
     </div>;
@@ -533,23 +535,21 @@ export function McpServersPanel({ embedded = false, hostedCards, hideHosted = fa
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
+            <IconButton
+              size="lg"
               onClick={() => void load()}
               disabled={busy !== null}
-              className="rounded-lg p-2 text-ink-secondary transition-colors hover:bg-raised hover:text-ink disabled:opacity-40"
-              aria-label={t("mcp.refreshAria")}
-            >
-              <RefreshCw size={16} className={cn(busy === "load" && "animate-spin")} />
-            </button>
-            <button
-              type="button"
+              label={t("mcp.refreshAria")}
+              icon={<RefreshCw size={16} className={cn(busy === "load" && "animate-spin")} />}
+            />
+            <Button
+              variant="primary"
+              size="lg"
               disabled={busy !== null}
               onClick={() => openEditor("new")}
-              className="flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-base font-medium text-white disabled:opacity-40"
             >
               <Plus size={14} /> {t(embedded ? "apps.mcp.add" : "mcp.addServer")}
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -603,23 +603,23 @@ export function McpServersPanel({ embedded = false, hostedCards, hideHosted = fa
                     </div>
                     <div data-mcp-row-actions className="ml-auto flex flex-wrap items-center justify-end gap-1">
                       {signingIn === server.name ? (
-                        <button type="button" onClick={() => signInAbort.current?.abort()} className="flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm text-ink-secondary hover:bg-raised hover:text-ink">
+                        <Button variant="ghost" onClick={() => signInAbort.current?.abort()}>
                           <Loader2 size={14} className="animate-spin" /> {t("mcp.auth.cancel")}
-                        </button>
+                        </Button>
                       ) : canSignIn ? (
-                        <button type="button" disabled={busy !== null || signingIn !== null} onClick={() => void signIn(server)} className="flex items-center gap-1.5 rounded-lg bg-accent px-2.5 py-2 text-sm font-medium text-white hover:brightness-110 disabled:opacity-40">
+                        <Button variant="primary" disabled={busy !== null || signingIn !== null} onClick={() => void signIn(server)}>
                           <LogIn size={14} /> {hosted ? t("hostedMcp.connect", { service: hosted.label }) : t("mcp.auth.signIn")}
-                        </button>
+                        </Button>
                       ) : auth === "signed-in" ? (
-                        <button type="button" disabled={busy !== null || signingIn !== null} onClick={() => void signOut(server)} className="flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm text-ink-secondary hover:bg-raised hover:text-ink disabled:opacity-40">
+                        <Button variant="ghost" disabled={busy !== null || signingIn !== null} onClick={() => void signOut(server)}>
                           {busy === `signout:${server.name}` ? <Loader2 size={14} className="animate-spin" /> : <LogOut size={14} />} {hosted ? t("hostedMcp.disconnect", { service: hosted.label }) : t("mcp.auth.signOut")}
-                        </button>
+                        </Button>
                       ) : null}
-                      <button type="button" disabled={busy !== null || signingIn !== null} onClick={() => void test(server)} className="flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm text-ink-secondary hover:bg-raised hover:text-ink disabled:opacity-40">
+                      <Button variant="ghost" disabled={busy !== null || signingIn !== null} onClick={() => void test(server)}>
                         {busy === `test:${server.name}` ? <Loader2 size={14} className="animate-spin" /> : <FlaskConical size={14} />} {t("mcp.test")}
-                      </button>
-                      <button type="button" disabled={busy !== null || signingIn !== null} onClick={() => openEditor(server.name)} className="rounded-lg p-2 text-ink-secondary hover:bg-raised hover:text-ink disabled:opacity-40" aria-label={t("mcp.editAria", { name: server.name })}><Pencil size={14} /></button>
-                      <button type="button" disabled={busy !== null || signingIn !== null} onClick={() => void remove(server)} className="rounded-lg p-2 text-ink-secondary hover:bg-danger/10 hover:text-danger disabled:opacity-40" aria-label={t("mcp.removeAria", { name: server.name })}><Trash2 size={14} /></button>
+                      </Button>
+                      <IconButton disabled={busy !== null || signingIn !== null} onClick={() => openEditor(server.name)} label={t("mcp.editAria", { name: server.name })} icon={<Pencil size={14} />} />
+                      <IconButton disabled={busy !== null || signingIn !== null} onClick={() => void remove(server)} className="enabled:hover:bg-danger/10 enabled:hover:text-danger" label={t("mcp.removeAria", { name: server.name })} icon={<Trash2 size={14} />} />
                       <span className="ml-1 flex items-center">
                         {busy === `toggle:${server.name}` && <Loader2 size={13} className="mr-1.5 animate-spin text-ink-secondary" />}
                         <Switch
@@ -640,7 +640,7 @@ export function McpServersPanel({ embedded = false, hostedCards, hideHosted = fa
                     <details className="mt-2">
                       <summary className="cursor-pointer font-medium text-ink">{t("hostedMcp.access")}</summary>
                       <p className="mt-2">{t("hostedMcp.accessHint")}</p>
-                      <div className="mt-2 flex flex-wrap gap-2">{(store.bots ?? []).filter((bot) => !bot.hidden).map((bot) => <button key={bot.id} type="button" onClick={() => { dispatch({ type: "togglePlugins", open: false }); openBotSettings(dispatch, "access", { botId: bot.id, page: "mcp" }); }} className="rounded-lg bg-control px-2.5 py-1.5 text-ink hover:bg-raised-hover">{t("hostedMcp.botSettings", { name: bot.name })}</button>)}</div>
+                      <div className="mt-2 flex flex-wrap gap-2">{(store.bots ?? []).filter((bot) => !bot.hidden).map((bot) => <Button key={bot.id} onClick={() => { dispatch({ type: "togglePlugins", open: false }); openBotSettings(dispatch, "access", { botId: bot.id, page: "mcp" }); }}>{t("hostedMcp.botSettings", { name: bot.name })}</Button>)}</div>
                     </details>
                   </div>}
                   <McpAppsSwitch<McpServerListing> server={server} disabled={busy !== null || signingIn !== null} onSaved={(next) => { loadGeneration.current += 1; listed(next); }} />{renderSignIn(server)}
@@ -657,11 +657,11 @@ export function McpServersPanel({ embedded = false, hostedCards, hideHosted = fa
                         <>
                           <span className="min-w-0 flex-1">{t(server.enabled ? "mcp.check.failed" : result.saved ? "mcp.check.savedOff" : "mcp.check.failedOff", { reason: failureReason(server, result) })}</span>
                           {(result.reason === "keys" && isRemoteMcpListing(server)) || result.reason === "unreachable" || result.reason === "timeout" ? (
-                            <button type="button" disabled={busy !== null || signingIn !== null}
+                            <Button disabled={busy !== null || signingIn !== null}
                               onClick={() => result.reason === "keys" ? openEditor(server.name, true) : void connect(server.name)}
-                              className="shrink-0 rounded-lg bg-card px-2.5 py-1.5 font-medium text-ink hover:bg-raised-hover disabled:opacity-40">
+                              className="shrink-0">
                               {t(result.reason === "keys" ? "mcp.check.fixKeys" : "mcp.check.tryAgain")}
-                            </button>
+                            </Button>
                           ) : null}
                         </>
                       )}

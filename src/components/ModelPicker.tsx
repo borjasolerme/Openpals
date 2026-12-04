@@ -34,6 +34,9 @@ import { COMPACT_SQUARE } from "@/lib/compact-chip";
 import { useAiSwitch } from "@/lib/ai-switch";
 import { usePickerPane } from "@/lib/model-picker-pane";
 import { Select } from "./Select";
+import { Button } from "./ui/Button";
+import { Chip } from "./ui/Chip";
+import { IconButton } from "./ui/IconButton";
 
 const COMPACT_MODEL_COUNT = 5;
 
@@ -94,25 +97,19 @@ export function EffortRow({
       {label}
       <div className="mt-2 flex flex-wrap gap-1" role="group" aria-label={t("model.effort.label")}>
         {[undefined, ...levels].map((level) => (
-          <button
+          <Chip
             key={level ?? "default"}
-            type="button"
-            aria-pressed={selection.effort === level}
+            size="sm"
+            selected={selection.effort === level}
             title={
               level === undefined
                 ? t("model.effort.noLevel")
                 : t("model.effort.ask", { level: effortLabel(level) })
             }
             onClick={() => dispatch({ type: "setModel", botId: bot.id, threadId, ...(updateBotDefault ? { updateBotDefault: true } : {}), selection: { ...selection, effort: level } })}
-            className={cn(
-              "rounded-full border px-2.5 py-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
-              selection.effort === level
-                ? "border-accent/60 bg-control text-ink"
-                : "border-hairline/40 text-ink-secondary hover:bg-control/60 hover:text-ink",
-            )}
           >
             {level === undefined ? t("model.effort.default") : effortLabel(level)}
-          </button>
+          </Chip>
         ))}
       </div>
     </div>
@@ -177,19 +174,15 @@ export function ModelVariantRow({ bot, threadId, updateBotDefault, className, la
       {options.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1" role="group" aria-label={t("model.variant.label")}>
           {options.map((option) => (
-            <button
+            <Chip
               key={option.id}
-              type="button"
-              aria-pressed={selection.variant === option.id}
+              size="sm"
+              selected={selection.variant === option.id}
               title={t("model.variant.use", { variant: variantLabel(option, instance.driverKind) })}
               onClick={() => choose(option.id)}
-              className={cn(
-                "rounded-full border px-2.5 py-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
-                selection.variant === option.id ? "border-accent/60 bg-control text-ink" : "border-hairline/40 text-ink-secondary hover:bg-control/60 hover:text-ink",
-              )}
             >
               {variantLabel(option, instance.driverKind)}
-            </button>
+            </Chip>
           ))}
         </div>
       )}
@@ -703,11 +696,9 @@ export function ModelPicker({
             <div className="shrink-0 border-b-[0.5px] border-line px-3.5 py-2">
               <div role="group" aria-label={t("model.scope.label")} className="flex gap-1">
                 {(["thread", "bot"] as const).map((value) => (
-                  <button key={value} type="button" aria-pressed={scope === value} onClick={() => setScope(value)}
-                    className={cn("h-6 rounded-full px-2.5 text-sm",
-                      scope === value ? "bg-fill font-medium text-ink" : "text-ink-secondary hover:bg-fill hover:text-ink")}>
+                  <Chip key={value} size="sm" selected={scope === value} onClick={() => setScope(value)}>
                     {value === "bot" ? t("model.scope.bot") : t("model.scope.thread")}
-                  </button>
+                  </Chip>
                 ))}
               </div>
               <p className="mt-1.5 text-sm text-ink-tertiary">
@@ -721,25 +712,23 @@ export function ModelPicker({
                 <div className="flex items-center justify-between gap-3">
                   <div className="truncate text-lg font-semibold leading-5 text-ink">{signInFamily(railInstance) ? SIGN_IN_FAMILY_LABEL[signInFamily(railInstance)!] : railInstance.displayName}</div>
                   <div className="flex shrink-0 items-center gap-1">
-                    <button
-                      type="button"
+                    <IconButton
                       data-model-refresh
                       disabled={loadingInstances || refreshingId !== null}
                       onClick={() => refreshModels(railInstance.instanceId)}
-                      aria-label={
+                      label={
                         loadingInstances || refreshingId !== null
                           ? t("model.refreshing", { name: railInstance.displayName })
                           : t("model.refresh", { name: railInstance.displayName })
                       }
                       title={t("model.refreshTitle")}
-                      className="flex size-7 items-center justify-center rounded-full text-ink-tertiary hover:bg-fill hover:text-ink disabled:cursor-wait"
-                    >
-                      {loadingInstances || refreshingId !== null ? (
+                      className="disabled:cursor-wait"
+                      icon={loadingInstances || refreshingId !== null ? (
                         <Loader2 size={14} className="animate-spin" aria-hidden="true" />
                       ) : (
                         <RefreshCw size={14} strokeWidth={MENU_STROKE} aria-hidden="true" />
                       )}
-                    </button>
+                    />
                     <span
                       className={cn(
                         "flex h-5 shrink-0 items-center rounded-full px-2 text-xs font-medium leading-4",
@@ -913,15 +902,13 @@ export function ModelPicker({
             <div className="px-3.5 py-5 text-base text-ink-secondary">{t("model.noProviders")}</div>
           )}
           <div className="flex h-9 shrink-0 items-center gap-1 border-t-[0.5px] border-line px-1.5">
-            <button type="button" onClick={openEngines}
-              className="h-7 min-w-0 flex-1 truncate rounded-md px-2 text-left text-sm text-ink-secondary hover:bg-fill hover:text-ink">
-              {t("settings.engines.title")}
-            </button>
-            <button type="button" data-model-add-api-keys onClick={openApiKeys}
-              className="flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-sm text-ink-secondary hover:bg-fill hover:text-ink">
+            <Button variant="ghost" size="sm" onClick={openEngines} className="min-w-0 flex-1 justify-start">
+              <span className="truncate">{t("settings.engines.title")}</span>
+            </Button>
+            <Button variant="ghost" size="sm" data-model-add-api-keys onClick={openApiKeys} className="shrink-0">
               <KeyRound size={14} strokeWidth={MENU_STROKE} aria-hidden="true" />
               {apiKeysLabel(pickerInstances)}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

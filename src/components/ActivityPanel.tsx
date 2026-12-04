@@ -13,6 +13,7 @@ import {
 import { listenLiveFrames } from "@/lib/live-events";
 import { useActivityFocus } from "@/lib/activity-focus";
 import { t } from "@/lib/i18n";
+import { IconButton } from "./ui/IconButton";
 
 const LIMIT = 300;
 
@@ -105,22 +106,8 @@ export function ActivityPanel({ bot }: { bot: Bot }) {
           <ListChecks size={16} className="text-ink-secondary" /> {t("activity.panel.title")}
         </span>
         <span className="flex items-center gap-1">
-          <button
-            onClick={() => void load()}
-            className="rounded-md p-1 text-ink-secondary hover:bg-raised hover:text-ink"
-            title={t("activity.panel.reload")}
-            aria-label={t("activity.panel.reload")}
-          >
-            <RefreshCw size={14} />
-          </button>
-          <button
-            onClick={() => dispatch({ type: "toggleActivity", open: false })}
-            aria-label={t("activity.panel.close")}
-            title={t("activity.panel.close")}
-            className="rounded-md p-1 text-ink-secondary hover:bg-raised hover:text-ink"
-          >
-            <X size={18} />
-          </button>
+          <IconButton onClick={() => void load()} label={t("activity.panel.reload")} icon={<RefreshCw size={14} />} />
+          <IconButton onClick={() => dispatch({ type: "toggleActivity", open: false })} label={t("activity.panel.close")} icon={<X size={18} />} />
         </span>
       </div>
 
@@ -159,7 +146,7 @@ function ActivityLine({ row, current, focused, onJump }: { row: ActivityRow; cur
       onClick={onJump}
       aria-current={focused || undefined}
       data-activity-focused={focused ? "" : undefined}
-      className={cn("flex w-full items-start gap-3 border-b border-hairline/20 px-4 py-2 text-left hover:bg-raised/60", focused && "bg-raised/60")}
+      className={cn("flex w-full items-start gap-3 border-b border-hairline/20 px-4 py-2 text-left hover:bg-fill", focused && "bg-fill-strong")}
       title={current ? row.tool : t("activity.panel.openOtherTask", { tool: row.tool })}
     >
       <span className="mt-0.5 shrink-0 tabular-nums text-xs text-ink-secondary">{formatActivityTime(row.at)}</span>

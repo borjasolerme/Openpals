@@ -8,6 +8,8 @@ import { api, openBot, useStore, type Bot } from "@/state/store";
 import { BotAvatar } from "./Avatar";
 import { archivableChief } from "./bot-archive";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { Button } from "./ui/Button";
+import { IconButton } from "./ui/IconButton";
 
 export type BotConfirmKind = "archive" | "delete";
 
@@ -80,24 +82,20 @@ export function ArchivedBotRow({
         <div className="mt-0.5 truncate text-base text-ink-secondary">{bot.title || t("sidebar.archived.botFallback")}</div>
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
-        <button
-          onClick={onRestore}
-          disabled={disabled || deleting}
-          className="flex min-w-19.5 items-center justify-center gap-2 rounded-full bg-raised h-7 px-3.5 text-base font-medium leading-4 text-ink hover:bg-raised-hover disabled:opacity-40"
-        >
+        <Button onClick={onRestore} disabled={disabled || deleting} className="min-w-19.5">
           {restoring && <Loader2 size={13} className="animate-spin" />}
           {t("sidebar.archived.restore")}
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant="ghost"
           onClick={onDelete}
           disabled={disabled || deleting}
           aria-label={t("sidebar.archived.deleteAria", { name: bot.name })}
-          className="flex items-center justify-center gap-2 rounded-full h-7 px-3.5 text-base font-medium leading-4 text-danger hover:bg-danger/10 disabled:opacity-40"
+          className="text-danger"
         >
           {deleting ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
           {t("common.delete")}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -201,34 +199,24 @@ export function ArchivedBotsPanel({
           </div>
           <div className="flex items-center gap-1">
             {bots.length > 1 && (
-              <button
-                onClick={() => void restoreAll()}
-                disabled={locked}
-                className="flex items-center gap-2 rounded-full bg-raised h-7 px-3.5 text-base font-medium leading-4 text-ink hover:bg-raised-hover disabled:opacity-40"
-              >
+              <Button onClick={() => void restoreAll()} disabled={locked}>
                 {restoringAll && <Loader2 size={13} className="animate-spin" />}
                 {t("sidebar.archived.restoreAll")}
-              </button>
+              </Button>
             )}
             {bots.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setPendingDelete("all")}
-                disabled={locked}
-                className="flex items-center gap-2 rounded-full h-7 px-3.5 text-base font-medium leading-4 text-danger hover:bg-danger/10 disabled:opacity-40"
-              >
+              <Button variant="ghost" onClick={() => setPendingDelete("all")} disabled={locked} className="text-danger">
                 <Trash2 size={13} />
                 {t("sidebar.archived.deleteAll")}
-              </button>
+              </Button>
             )}
-            <button
+            <IconButton
+              size="lg"
               onClick={onClose}
               disabled={locked}
-              className="flex size-10 items-center justify-center rounded-lg text-ink-secondary hover:bg-raised hover:text-ink disabled:opacity-40"
-              aria-label={t("sidebar.archived.close")}
-            >
-              <X size={21} />
-            </button>
+              label={t("sidebar.archived.close")}
+              icon={<X size={21} />}
+            />
           </div>
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-7 pt-3 sm:px-8">

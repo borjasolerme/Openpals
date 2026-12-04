@@ -11,6 +11,8 @@ import { boatCapableEngine } from "@/lib/remote-desktop";
 import type { RoutineRunOn } from "@/lib/routines";
 import { WEBHOOK_DEFAULT_MAX_PENDING_RUNS, WEBHOOK_MAX_PENDING_RUNS_LIMIT, webhookActivationDefaults, webhookMaxPendingRunsInput, type WebhookCredential, type WebhookTrigger, type WebhookTriggerInput } from "@/lib/webhooks";
 import { api, useStore, type Bot } from "@/state/store";
+import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
 
 /** A name when the person gives none: the instructions' first words, or the bot's. */
 export function suggestedName(prompt: string, bot?: Bot) {
@@ -64,13 +66,13 @@ export function WebhookEditor({ webhook, bots, initialBotId, onClose, onCredenti
             <div className="text-xl font-semibold text-ink">{webhook ? t("automations.editor.app.editTitle") : t("automations.editor.app.title")}</div>
             <div className="mt-1 text-sm text-ink-secondary">{t("automations.editor.app.subtitle")}</div>
           </div>
-          <button type="button" onClick={onClose} aria-label={t("automations.newBox.cancel")} className="rounded-lg p-2 text-ink-secondary hover:bg-raised hover:text-ink"><X size={18} /></button>
+          <IconButton size="lg" onClick={onClose} label={t("automations.newBox.cancel")} icon={<X size={18} />} />
         </div>
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
           <div>
             <div className="mb-2 text-base font-medium text-ink">{t("automations.editor.app.who")}</div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{bots.map((bot) => (
-              <button key={bot.id} type="button" onClick={() => setBotId(bot.id)} className={cn("flex min-w-0 items-center gap-2 rounded-xl border px-3 py-2 text-left", botId === bot.id ? "border-accent/70 bg-accent/10" : "border-hairline/50 bg-inset hover:bg-raised/60")}>
+              <button key={bot.id} type="button" onClick={() => setBotId(bot.id)} className={cn("flex min-w-0 items-center gap-2 rounded-xl border px-3 py-2 text-left", botId === bot.id ? "border-accent/70 bg-accent/10" : "border-hairline/50 bg-fill-subtle hover:bg-fill")}>
                 <BotAvatar bot={bot} state={botId === bot.id ? "happy" : "idle"} size={32} animated={false} /><span className="min-w-0 flex-1 truncate text-base font-medium text-ink">{bot.name}</span>
               </button>
             ))}</div>
@@ -86,8 +88,8 @@ export function WebhookEditor({ webhook, bots, initialBotId, onClose, onCredenti
               <div>
                 <div className="mb-2 text-sm font-medium text-ink-secondary">{t("automations.editor.app.runOn")}</div>
                 <div className="grid grid-cols-2 gap-2">
-                  <button type="button" onClick={() => setRunOn("maus")} className={cn("flex items-center gap-2 rounded-xl border p-3 text-left text-base font-medium text-ink", runOn === "maus" ? "border-accent/70 bg-accent/10" : "border-hairline/50 bg-panel hover:bg-raised/60")}><Laptop size={14} />{t("automations.editor.app.thisComputer")}</button>
-                  <button type="button" disabled={!cloudReady && runOn !== "cloud"} onClick={() => setRunOn("cloud")} className={cn("flex items-center gap-2 rounded-xl border p-3 text-left text-base font-medium text-ink disabled:cursor-not-allowed disabled:opacity-45", runOn === "cloud" ? "border-accent/70 bg-accent/10" : "border-hairline/50 bg-panel hover:bg-raised/60")}><Cloud size={14} />{t("automations.editor.app.cloud")}</button>
+                  <button type="button" onClick={() => setRunOn("maus")} className={cn("flex items-center gap-2 rounded-xl border p-3 text-left text-base font-medium text-ink", runOn === "maus" ? "border-accent/70 bg-accent/10" : "border-hairline/50 bg-fill-subtle hover:bg-fill")}><Laptop size={14} />{t("automations.editor.app.thisComputer")}</button>
+                  <button type="button" disabled={!cloudReady && runOn !== "cloud"} onClick={() => setRunOn("cloud")} className={cn("flex items-center gap-2 rounded-xl border p-3 text-left text-base font-medium text-ink disabled:cursor-not-allowed disabled:opacity-45", runOn === "cloud" ? "border-accent/70 bg-accent/10" : "border-hairline/50 bg-fill-subtle hover:bg-fill")}><Cloud size={14} />{t("automations.editor.app.cloud")}</button>
                 </div>
               </div>
               <label className="block"><span className="mb-1.5 block text-sm font-medium text-ink-secondary">{t("automations.editor.app.events")}</span><input value={eventTypes} onChange={(event) => setEventTypes(event.target.value)} placeholder="push, workflow_run" className={FIELD} /><span className="mt-1.5 block text-xs text-ink-secondary">{t("automations.editor.app.eventsHelp")}</span></label>
@@ -97,8 +99,8 @@ export function WebhookEditor({ webhook, bots, initialBotId, onClose, onCredenti
           {error && <div className="rounded-xl border border-danger/30 bg-danger/10 px-3.5 py-3 text-sm text-danger">{error}</div>}
         </div>
         <div className="flex justify-end gap-2 border-t border-hairline/40 px-5 py-4">
-          <button type="button" onClick={onClose} className="rounded-xl px-4 py-2 text-base text-ink-secondary hover:bg-raised hover:text-ink">{t("automations.newBox.cancel")}</button>
-          <button type="button" disabled={saving || !botId} onClick={() => void save()} className="flex items-center gap-2 rounded-xl bg-accent px-4 py-2 text-base font-medium text-accent-ink hover:brightness-110 disabled:opacity-40">{saving && <Loader2 size={14} className="animate-spin" />}{webhook ? t("automations.editor.app.save") : t("automations.editor.app.create")}</button>
+          <Button variant="ghost" size="lg" onClick={onClose}>{t("automations.newBox.cancel")}</Button>
+          <Button variant="primary" size="lg" disabled={saving || !botId} onClick={() => void save()}>{saving && <Loader2 size={14} className="animate-spin" />}{webhook ? t("automations.editor.app.save") : t("automations.editor.app.create")}</Button>
         </div>
       </div>
     </div>

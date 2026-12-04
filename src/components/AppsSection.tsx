@@ -1,3 +1,5 @@
+import { Button } from "./ui/Button";
+
 // One section of the Apps page (PluginsPanel.tsx): its title, a note beside it, View all, and its apps in a grid.
 export function AppsSection({ id, title, note, viewAll, after, children }: {
   id: string;
@@ -15,13 +17,9 @@ export function AppsSection({ id, title, note, viewAll, after, children }: {
           {note && <span className="ms-2 text-sm font-normal text-ink-secondary">{note}</span>}
         </h3>
         {viewAll && (
-          <button
-            type="button"
-            onClick={viewAll.onClick}
-            className="shrink-0 rounded-full px-2 py-0.5 text-sm leading-5 text-ink-secondary transition-colors hover:bg-fill hover:text-ink"
-          >
+          <Button variant="ghost" size="sm" onClick={viewAll.onClick} className="shrink-0">
             {viewAll.label}
-          </button>
+          </Button>
         )}
       </div>
       <div className="grid grid-cols-1 items-start gap-x-2 gap-y-0.5 @xl:grid-cols-2">{children}</div>

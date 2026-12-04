@@ -18,6 +18,7 @@ import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
 import { yourComputerAsk } from "@/lib/your-computer";
 import { TriggerCard } from "./TriggerCard";
 import { CardHint } from "./CardHint";
+import { Button } from "./ui/Button";
 
 interface ToolLabels {
   [tool: string]: LocaleKey;
@@ -275,33 +276,35 @@ function AppliedChangeLine({
           {undone && !cancels && <span> · {t("approval.applied.undone")}</span>}
         </span>
         {!undone && canUndo && threadId && (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={undo}
             disabled={undoing}
-            className={cn(TEXT_ACTION, "text-accent disabled:opacity-60")}
+            className="text-accent"
           >
             {cancels ? t(undoing ? "approval.applied.cancelling" : "common.cancel") : t(undoing ? "approval.applied.undoing" : "approval.applied.undo")}
-          </button>
+          </Button>
         )}
         {canShare && (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={share}
             disabled={sharing}
-            className="rounded-md px-1.5 py-0.5 font-medium text-accent hover:bg-inset disabled:opacity-60"
+            className="text-accent"
           >
             {sharing ? t("approval.applied.sharingSkill") : t("approval.applied.shareSkill")}
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
-          className={cn(TEXT_ACTION, "text-ink-tertiary hover:text-ink-secondary")}
         >
           {open ? t("approval.applied.hideDetails") : t("approval.applied.details")}
-        </button>
+        </Button>
       </div>
       {shared && !undone && skippedNames.length > 0 && (
         <div className="mt-1 text-base text-ink-tertiary">{t("approval.applied.shareSkipped", { names: skippedNames.join(", ") })}</div>
@@ -325,9 +328,6 @@ function AppliedChangeLine({
 
 export const APPROVAL_CODE_CHIP =
   "inline-flex min-w-0 max-w-full items-baseline rounded-full bg-inset px-2 pb-px pt-0.75 font-mono text-base leading-5 text-ink";
-
-const TEXT_ACTION =
-  "inline-flex h-6 items-center rounded-full px-2 hover:bg-inset focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
 
 function firstLineOf(text: string): string {
   const line = text.split("\n", 1)[0] ?? "";
@@ -389,7 +389,7 @@ function CompactApprovalRow({
               aria-expanded={open}
               title={detail}
               onClick={toggle}
-              className={cn(APPROVAL_CODE_CHIP, "text-left hover:bg-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus")}
+              className={cn(APPROVAL_CODE_CHIP, "text-left hover:bg-fill-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus")}
             >
               <span className="truncate">{detail}</span>
             </button>
@@ -398,14 +398,14 @@ function CompactApprovalRow({
         <span className="shrink-0" aria-live="polite">· {outcome ?? t("approval.status.waitingAnswer")}</span>
         {byVoice}
         {detail && !showDetailInline && (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             aria-expanded={open}
             onClick={toggle}
-            className={cn(TEXT_ACTION, "text-ink-tertiary hover:text-ink-secondary")}
           >
             {open ? t("approval.applied.hideDetails") : t("approval.applied.details")}
-          </button>
+          </Button>
         )}
       </div>
       {open && (

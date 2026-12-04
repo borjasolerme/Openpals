@@ -24,13 +24,13 @@ function rule(selector: string): Record<string, string> {
 }
 
 describe("control scale", () => {
-  it("steps buttons 24, 28 and 32px on the control tokens with a centered medium label", () => {
+  it("steps buttons 24, 28 and 32px on the control tokens with a centered regular label, primary and danger in medium", () => {
     const base = rule(".ui-button,\n  .ui-icon-button");
-    expect(base).toMatchObject({ "min-height": "var(--spacing-control)", "font-size": "var(--text-base)", "font-weight": "500", "line-height": "var(--text-base--line-height)", "align-items": "center" });
+    expect(base).toMatchObject({ "min-height": "var(--spacing-control)", "font-size": "var(--text-base)", "font-weight": "400", "line-height": "var(--text-base--line-height)", "align-items": "center" });
     expect(rule(".ui-button-sm,\n  .ui-icon-button-sm")).toMatchObject({ "min-height": "var(--spacing-control-sm)", "font-size": "var(--text-sm)" });
     expect(rule(".ui-button-lg,\n  .ui-icon-button-lg")).toMatchObject({ "min-height": "var(--spacing-control-lg)" });
-    expect(rule(".ui-button-primary")).toMatchObject({ background: "var(--color-accent)", color: "var(--color-accent-ink)" });
-    expect(rule(".ui-button-danger")).toMatchObject({ background: "var(--color-danger)", color: "var(--color-danger-ink)" });
+    expect(rule(".ui-button-primary")).toMatchObject({ background: "var(--color-accent)", color: "var(--color-accent-ink)", "font-weight": "500" });
+    expect(rule(".ui-button-danger")).toMatchObject({ background: "var(--color-danger)", color: "var(--color-danger-ink)", "font-weight": "500" });
     expect(css).toMatch(/--spacing-control-sm: 24px;\s+--spacing-control: 28px;\s+--spacing-control-lg: 32px;/);
   });
 
@@ -40,8 +40,9 @@ describe("control scale", () => {
     expect(css).toContain("--spacing-touch: 44px;");
   });
 
-  it("gives pills, fields and code one size each", () => {
-    expect(rule(".ui-pill")).toMatchObject({ "min-height": "var(--spacing-control)", "border-radius": "9999px", "font-size": "var(--text-base)", "font-weight": "500", "align-items": "center" });
+  it("gives pills, chips, fields and code one size each", () => {
+    expect(rule(".ui-chip")).toMatchObject({ "min-height": "var(--spacing-control)", "border-radius": "9999px", "font-size": "var(--text-base)", background: "var(--color-fill)" });
+    expect(rule(".ui-pill")).toMatchObject({ "min-height": "var(--spacing-control)", "border-radius": "9999px", "font-size": "var(--text-base)", "font-weight": "400", "align-items": "center" });
     expect(rule(".ui-field")).toMatchObject({ "min-height": "var(--spacing-control)", "border-radius": "var(--radius-lg)", "font-size": "var(--text-base)" });
     expect(rule(".ui-code-chip")).toMatchObject({ "box-decoration-break": "clone", "font-family": "var(--font-mono)", "font-size": "0.86em", "line-height": "1" });
   });

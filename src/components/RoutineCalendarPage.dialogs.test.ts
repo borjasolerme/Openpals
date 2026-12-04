@@ -23,6 +23,7 @@ vi.mock("./DesktopCapabilities", async (importOriginal) => ({
 
 const { t } = await import("@/lib/i18n");
 const { EventDetails, EventEditor, PausedList } = await import("./RoutineCalendarPage");
+const { IconButton } = await import("./ui/IconButton");
 
 const bot = {
   id: "runner", threadId: "execution", name: "Runner", title: "", description: "", color: "green",
@@ -69,7 +70,7 @@ describe.each([
 
   it("names its close button", () => {
     const onClose = vi.fn();
-    const close = render(() => dialog(onClose)).find((node) => node.type === "button" && node.props["aria-label"] === closeLabel);
+    const close = render(() => dialog(onClose)).find((node) => node.type === IconButton && node.props.label === closeLabel);
     expect(close).toBeDefined();
     close!.props.onClick!();
     expect(onClose).toHaveBeenCalledOnce();
@@ -115,7 +116,7 @@ describe("calendar event details drawer", () => {
 
   it("names its close button", () => {
     const onClose = vi.fn();
-    const close = render(() => drawer(onClose)).find((node) => node.type === "button" && node.props["aria-label"] === t("routines.drawer.close"));
+    const close = render(() => drawer(onClose)).find((node) => node.type === IconButton && node.props.label === t("routines.drawer.close"));
     expect(close).toBeDefined();
     close!.props.onClick!();
     expect(onClose).toHaveBeenCalledOnce();

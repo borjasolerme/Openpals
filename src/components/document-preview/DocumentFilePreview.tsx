@@ -4,6 +4,7 @@ import { Download, Eye, LoaderCircle } from "lucide-react";
 import { requestMessageFile, useLocalFileSave, type MessageAttachmentContext } from "../AttachmentPreview";
 import { SaveIconButton } from "../HtmlFilePreview";
 import { TableDialog } from "../RichTable";
+import { Button } from "../ui/Button";
 import { DocumentPreviewError, readResponseBytes, type DocumentKind, type DocumentProblem } from "@/lib/document-preview";
 import { t } from "@/lib/i18n";
 
@@ -76,11 +77,11 @@ function DocumentFileContent({ path, name, message, kind }: { path: string; name
     return <div className="flex flex-col items-center gap-3 p-8 text-center text-lg">
       <p role="alert" className="max-w-prose text-ink-secondary">{t(PROBLEM_TEXT[problem])}</p>
       <div className="flex flex-wrap justify-center gap-2">
-        {problem === "load" && <button type="button" className="rounded-lg border border-hairline px-3 py-2 hover:bg-raised" onClick={() => setAttempt(attempt + 1)}>{t("chat.retry")}</button>}
-        <button type="button" disabled={save.state === "saving"} className="inline-flex items-center gap-2 rounded-lg border border-hairline px-3 py-2 hover:bg-raised disabled:cursor-wait" onClick={() => void save.save()}>
+        {problem === "load" && <Button size="lg" onClick={() => setAttempt(attempt + 1)}>{t("chat.retry")}</Button>}
+        <Button size="lg" disabled={save.state === "saving"} className="disabled:cursor-wait" onClick={() => void save.save()}>
           {save.state === "saving" ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Download size={14} aria-hidden="true" />}
           {t(save.state === "saved" ? "attach.downloaded" : "document.download")}
-        </button>
+        </Button>
       </div>
       {saveFailed}
     </div>;

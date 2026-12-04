@@ -11,6 +11,7 @@ import { activityStepLabel } from "@/lib/live-activity";
 import type { Message } from "@/state/store";
 import { approvalCardOutcome, toolLabel } from "./ApprovalCard";
 import { ChatMarkdown } from "./ChatMarkdown";
+import { IconButton } from "./ui/IconButton";
 import { WorkingDots } from "./WorkingIndicator";
 
 type LineState = "done" | "stopped" | "open" | "neutral";
@@ -124,14 +125,7 @@ export function CallSheet({ message, transcript, botName, threadId, busy, partia
             <h2 id="call-sheet-title" className="mt-0.5 truncate text-xl font-semibold">{title}</h2>
             <p className="mt-0.5 text-base tabular-nums text-ink-secondary">{`${formatCallDuration(call.seconds)} · ${when}`}</p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("common.close")}
-            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-secondary hover:bg-raised hover:text-ink"
-          >
-            <X size={17} />
-          </button>
+          <IconButton size="lg" onClick={onClose} label={t("common.close")} icon={<X size={17} />} className="shrink-0" />
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
           {partial && <p className="mb-3 text-center text-sm text-ink-tertiary">{t("chat.callRecord.partial")}</p>}

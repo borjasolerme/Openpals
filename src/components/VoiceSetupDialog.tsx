@@ -9,6 +9,8 @@ import { BotAvatar } from "./Avatar";
 import { VoiceSettings } from "./VoiceSettings";
 import { useBotSettingsDerived } from "./bot-settings/useBotSettingsDerived";
 import { openBotSettings } from "./bot-panel/panel-link";
+import { Button } from "./ui/Button";
+import { IconButton } from "./ui/IconButton";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
@@ -121,14 +123,7 @@ export function VoiceSetupDialog({
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={close}
-            aria-label={t("call.voiceSetup.close")}
-            className="shrink-0 rounded-lg p-2 text-ink-secondary hover:bg-raised hover:text-ink"
-          >
-            <X size={20} />
-          </button>
+          <IconButton size="lg" onClick={close} label={t("call.voiceSetup.close")} className="shrink-0" icon={<X size={20} />} />
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-5 sm:px-7">
@@ -150,15 +145,10 @@ export function VoiceSetupDialog({
               <span className="min-w-0 flex-1 text-base font-medium text-ink">
                 {t("call.voiceSetup.ready", { name: callName })}
               </span>
-              <button
-                type="button"
-                data-voice-setup-start
-                onClick={onStartCall}
-                className="flex shrink-0 items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-base font-medium text-accent-ink hover:brightness-110"
-              >
+              <Button variant="primary" size="lg" data-voice-setup-start onClick={onStartCall} className="shrink-0">
                 <Phone size={14} aria-hidden="true" />
                 {t("call.voiceSetup.startCall")}
-              </button>
+              </Button>
             </div>
           )}
         </div>

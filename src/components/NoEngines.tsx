@@ -9,6 +9,7 @@ import { splitEngineRail } from "@/lib/engine-rail";
 import { t } from "@/lib/i18n";
 import { productName } from "../lib/brand";
 import { openKeySettings } from "./keys/key-focus";
+import { Button } from "./ui/Button";
 
 export function NoEngines() {
   const { state, dispatch, refreshInstances } = useStore();
@@ -60,11 +61,12 @@ export function NoEngines() {
                 {subscription.length > 0 && <EngineGroupLabel className="px-1">{t("engines.cloud")}</EngineGroupLabel>}
                 {subscription.map(card)}
                 {api.length > 0 && (
+                  <div className="rounded-xl border border-hairline/40 bg-card">
                   <button
                     type="button"
                     data-no-engines-api-keys
                     onClick={() => dispatch(openKeySettings())}
-                    className="flex items-center gap-3 rounded-xl border border-hairline/40 bg-card p-3.5 text-left hover:bg-control/40"
+                    className="flex w-full items-center gap-3 rounded-xl p-3.5 text-left hover:bg-fill"
                   >
                     <KeyRound size={16} className="shrink-0 text-ink-secondary" />
                     <span className="min-w-0 flex-1">
@@ -73,6 +75,7 @@ export function NoEngines() {
                     </span>
                     <ArrowUpRight size={14} className="shrink-0 text-ink-secondary" />
                   </button>
+                  </div>
                 )}
                 {custom.length > 0 && <EngineGroupLabel className="px-1 pt-1">{t("engines.local")}</EngineGroupLabel>}
                 {custom.map(card)}
@@ -81,14 +84,10 @@ export function NoEngines() {
           })()}
         </div>
 
-        <button
-          onClick={recheck}
-          disabled={rechecking}
-          className="mt-6 flex items-center gap-2 rounded-lg bg-raised px-3 py-2 text-base text-ink hover:bg-raised-hover disabled:opacity-60"
-        >
+        <Button size="lg" onClick={recheck} disabled={rechecking} className="mt-6">
           {rechecking ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
           {rechecking ? t("common.checking") : t("common.checkAgain")}
-        </button>
+        </Button>
       </div>
     </main>
   );

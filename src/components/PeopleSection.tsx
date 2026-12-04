@@ -9,6 +9,8 @@ import { readSessionState, type SessionState } from "../lib/session";
 import { canPairDevices } from "./ServerPairingCard";
 import { SettingRow } from "./SettingsPrimitives";
 import { Card } from "./ui/Card";
+import { Button, buttonClass } from "./ui/Button";
+import { IconButton } from "./ui/IconButton";
 
 export type Role = "admin" | "member";
 
@@ -151,7 +153,7 @@ export function PortalPeople({ peopleUrl, people }: { peopleUrl: string | null; 
             href={peopleUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex w-fit items-center gap-2 rounded-lg bg-control px-3 py-2 font-medium text-ink hover:bg-control/70"
+            className={buttonClass({ size: "lg" }, "w-fit")}
           >
             {t("people.portal.open")} <ExternalLink size={14} aria-hidden="true" />
           </a>
@@ -226,7 +228,7 @@ export function PeopleSection({ simple = false, startOpen = false }: { simple?: 
   const content = (
     <>
       <div className="flex justify-end">
-        <button type="button" onClick={() => void load()} disabled={loading || busy} aria-label={t("people.refresh")} title={t("people.refresh")} className="rounded-md p-1.5 text-ink-secondary hover:bg-control hover:text-ink disabled:opacity-50"><RefreshCw size={13} className={cn(loading && "animate-spin")} /></button>
+        <IconButton onClick={() => void load()} disabled={loading || busy} label={t("people.refresh")} icon={<RefreshCw size={13} className={cn(loading && "animate-spin")} />} />
       </div>
       {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
       <div className="mt-4">
@@ -244,9 +246,9 @@ export function PeopleSection({ simple = false, startOpen = false }: { simple?: 
     return (
       <div data-people-summary="">
         <SettingRow title={t("people.title")} subtitle={t("settings.simple.people")}>
-          <button type="button" aria-expanded={open} className="ui-button" onClick={() => setOpen(!open)}>
+          <Button aria-expanded={open} onClick={() => setOpen(!open)}>
             {open ? t("common.done") : t("settings.simple.people.manage")}
-          </button>
+          </Button>
         </SettingRow>
         {open && <div className="px-3.5 pb-3.5 pt-1">{portal ?? content}</div>}
       </div>

@@ -11,6 +11,8 @@ import type { TraceList, TraceRootSummary } from "../../shared/usage-trace";
 import { BotAvatar } from "./Avatar";
 import { PlanUsage } from "./PlanUsage";
 import { Select } from "./Select";
+import { Button, buttonClass } from "./ui/Button";
+import { chipClass } from "./ui/Chip";
 import { UsageBudgetCards, type BudgetState } from "./UsageBudget";
 import { TraceView } from "./usage/TraceView";
 import { LiveBadge, modelName, StatStrip, totalsStats } from "./usage/TraceWaterfall";
@@ -125,8 +127,7 @@ function WhereItWent({ range, version, onBudget }: { range: { from: string; to: 
                 role="tab"
                 aria-selected={other === option}
                 onClick={() => setOther(option)}
-                className={cn("rounded-md px-2 py-0.5 text-xs font-medium uppercase tracking-wider",
-                  other === option ? "bg-accent/12 text-accent" : "text-ink-secondary hover:bg-raised/60 hover:text-ink")}
+                className={chipClass("sm")}
               >{t(GROUP_LABEL_KEYS[option])}</button>
             ))}
           </div>
@@ -147,7 +148,7 @@ export function RunRow({ root, onOpen }: { root: TraceRootSummary; onOpen: () =>
   const names = root.bots.map((entry) => currentBotName(state.bots, entry.id, entry.name)).join(", ");
   return (
     <li>
-      <button type="button" onClick={onOpen} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-raised/50" data-testid="usage-run">
+      <button type="button" onClick={onOpen} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-fill" data-testid="usage-run">
         <span className="flex w-9.5 shrink-0 -space-x-1.5 sm:w-18.5">
           {root.bots.slice(0, 4).map((entry, index) => {
             const bot = state.bots.find((item) => item.id === entry.id);
@@ -217,7 +218,7 @@ export function UsageSection() {
           <Select size="sm" value={period} onChange={(event) => { setPeriod(event.target.value as UsagePeriod); setOpen(null); }} aria-label={t("usage.history.period")}>
             {USAGE_PERIODS.map((option) => <option key={option} value={option}>{t(PERIOD_LABEL_KEYS[option])}</option>)}
           </Select>
-          <a href={usageExportHref(range)} download className="flex items-center gap-1.5 rounded-lg border border-hairline/40 px-2.5 py-1 text-sm text-ink-secondary hover:bg-raised/50 hover:text-ink">
+          <a href={usageExportHref(range)} download className={buttonClass({ size: "sm" })}>
             <Download size={13} />{t("usage.history.export")}
           </a>
         </div>
@@ -225,9 +226,9 @@ export function UsageSection() {
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       {open ? (
         <TraceView id={open.id} at={open.at} actions={(
-          <button type="button" onClick={() => setOpen(null)} className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-base text-ink-secondary hover:bg-raised hover:text-ink">
+          <Button variant="ghost" onClick={() => setOpen(null)} className="shrink-0">
             <ArrowLeft size={13} />{t("trace.back")}
-          </button>
+          </Button>
         )} />
       ) : (
         <>
@@ -246,7 +247,7 @@ export function UsageSection() {
               {list?.roots.map((root) => <RunRow key={root.id} root={root} onOpen={() => setOpen({ id: root.id, at: root.startedAt })} />)}
             </ul>
             {list?.next !== undefined && (
-              <button type="button" onClick={more} className="m-2 rounded-lg px-3 py-1.5 text-base text-accent hover:bg-raised/50">{t("usage.page.more")}</button>
+              <Button variant="ghost" onClick={more} className="m-2">{t("usage.page.more")}</Button>
             )}
             {untimed && <p className="px-3 pb-3 pt-1 text-sm text-ink-tertiary">{t("usage.page.untimedNote")}</p>}
           </section>

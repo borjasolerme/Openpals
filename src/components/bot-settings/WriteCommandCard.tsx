@@ -8,6 +8,7 @@ import {
 } from "../../../shared/written-skill";
 import { useBotEditor } from "./BotEditorContext";
 import { inputCls } from "./field";
+import { Button } from "../ui/Button";
 
 const PROBLEM_KEY = {
   name: "skills.write.problem.name",
@@ -105,13 +106,9 @@ export function WriteCommandCard({ bot, taken, onSaved }: { bot: Bot; taken: rea
           <div className="min-w-0 text-sm text-ink-secondary">
             {touched && problem ? t(PROBLEM_KEY[problem]) : message}
           </div>
-          <button
-            type="submit"
-            disabled={saving || Boolean(problem)}
-            className="shrink-0 rounded-lg bg-control px-3 py-2 text-base text-ink hover:bg-raised-hover disabled:opacity-50"
-          >
+          <Button type="submit" size="lg" disabled={saving || Boolean(problem)} className="shrink-0">
             {saving ? t("skills.write.saving") : t("skills.write.save")}
-          </button>
+          </Button>
         </div>
         {error && <div role="alert" className="text-sm text-danger">{error}</div>}
       </form>

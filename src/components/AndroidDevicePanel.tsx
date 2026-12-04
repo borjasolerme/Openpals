@@ -3,6 +3,7 @@ import { ArrowLeft, Circle, Loader2, RotateCcw, ShieldCheck, Smartphone, Usb } f
 import { usePageVisible } from "@/lib/page-visible";
 import { t } from "@/lib/i18n";
 import { Select } from "./Select";
+import { Button } from "./ui/Button";
 import type { AndroidDeviceInput, AndroidDeviceStatus, AndroidUsbDevice } from "@/types/ogb";
 
 type UnitPoint = { x: number; y: number };
@@ -311,24 +312,15 @@ export function AndroidDevicePanel({ status }: { status: AndroidDeviceStatus }) 
             )}
           </div>
           <div className="grid grid-cols-3 gap-2">
-            <button
-              onClick={() => send({ type: "key", key: "back" })}
-              className="flex items-center justify-center gap-1.5 rounded-lg bg-raised py-2 text-sm text-ink hover:bg-raised-hover"
-            >
+            <Button size="lg" onClick={() => send({ type: "key", key: "back" })}>
               <ArrowLeft size={13} /> {t("computer.android.back")}
-            </button>
-            <button
-              onClick={() => send({ type: "key", key: "home" })}
-              className="flex items-center justify-center gap-1.5 rounded-lg bg-raised py-2 text-sm text-ink hover:bg-raised-hover"
-            >
+            </Button>
+            <Button size="lg" onClick={() => send({ type: "key", key: "home" })}>
               <Circle size={12} /> {t("computer.android.home")}
-            </button>
-            <button
-              onClick={() => send({ type: "key", key: "recent" })}
-              className="flex items-center justify-center gap-1.5 rounded-lg bg-raised py-2 text-sm text-ink hover:bg-raised-hover"
-            >
+            </Button>
+            <Button size="lg" onClick={() => send({ type: "key", key: "recent" })}>
               <RotateCcw size={13} /> {t("computer.android.recent")}
-            </button>
+            </Button>
           </div>
           <div className="text-center text-xs leading-relaxed text-ink-secondary">
             {t("computer.android.hint")}

@@ -45,7 +45,7 @@ export default function SheetPreview({ bytes, name, actions, onProblem }: Docume
         aria-selected={index === selected} aria-controls="sheet-panel" tabIndex={index === selected ? 0 : -1}
         onClick={() => setSelected(index)} onKeyDown={(event) => onKeyDown(event, index)}
         className={cn("shrink-0 rounded-t-lg px-3 py-1.5 text-sm whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/60",
-          index === selected ? "bg-raised font-medium text-ink" : "text-ink-secondary hover:bg-raised/60 hover:text-ink")}>
+          index === selected ? "bg-fill-strong font-medium text-ink" : "text-ink-secondary hover:bg-fill hover:text-ink")}>
         {entry.hidden ? t("document.hiddenSheet", { name: entry.name }) : entry.name}
       </button>)}
     </div>}

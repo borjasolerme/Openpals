@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { productName } from "../lib/brand";
 import { disconnectServer, placeAvailable } from "../lib/place";
+import { Button } from "../components/ui/Button";
 
 import {
   defaultDeviceLabel,
@@ -91,8 +92,8 @@ export function PairPage({ initialCode, reason }: { initialCode: string | null; 
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-app px-6 text-ink">
-      {placeAvailable() && <button type="button" onClick={() => void disconnectServer()}
-        className="absolute left-3 top-12 rounded-md px-2 py-1.5 text-base text-ink-secondary hover:bg-control hover:text-ink">Back to this computer</button>}
+      {placeAvailable() && <Button variant="ghost" onClick={() => void disconnectServer()}
+        className="absolute left-3 top-12">Back to this computer</Button>}
       <div className="w-full max-w-105">
         {opening ? (
           <p role="status" className="text-2xl font-semibold">{`Connecting to ${environment?.label ?? `this ${productName()}`}…`}</p>

@@ -6,6 +6,7 @@ import { firstSentence, soulPatchFor, utf8Bytes } from "@/lib/soul";
 import { useStore, type Bot } from "@/state/store";
 import { useBotEditor } from "./bot-settings/BotEditorContext";
 import { inputCls } from "./bot-settings/field";
+import { Button } from "./ui/Button";
 import { t } from "@/lib/i18n";
 
 type SoulRead = { soul: string; revision: string; bytes: number; limit: number; file: string; drift: boolean; fileText?: string };
@@ -89,12 +90,12 @@ export function SoulField({
           </div>
           <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap rounded bg-control p-2 text-sm">{info.fileText}</pre>
           <div className="mt-2 flex gap-2">
-            <button type="button" disabled={resolving} onClick={() => void resolve("apply-file")} className="rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-white hover:brightness-110 disabled:opacity-50">
+            <Button variant="primary" disabled={resolving} onClick={() => void resolve("apply-file")}>
               {t("botIdentity.soul.useFile")}
-            </button>
-            <button type="button" disabled={resolving} onClick={() => void resolve("discard-file")} className="rounded-lg bg-control px-3 py-1.5 text-sm text-ink hover:bg-raised-hover disabled:opacity-50">
+            </Button>
+            <Button disabled={resolving} onClick={() => void resolve("discard-file")}>
               {t("botIdentity.soul.keepSaved")}
-            </button>
+            </Button>
           </div>
         </div>
       )}

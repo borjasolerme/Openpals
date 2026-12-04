@@ -12,12 +12,14 @@ vi.mock("@/state/store", () => ({
 }));
 
 import { CommandAllowlistDialog } from "./CommandAllowlistDialog";
+import { IconButton } from "./ui/IconButton";
 
 type Node = ReactElement<{
   children?: ReactNode;
   onClick?: () => void;
   onMouseDown?: (event: { stopPropagation: () => void; target?: unknown; currentTarget?: unknown }) => void;
   "aria-label"?: string;
+  label?: string;
   style?: { WebkitAppRegion?: string };
 }>;
 
@@ -47,8 +49,8 @@ describe("CommandAllowlistDialog close button", () => {
     vi.stubGlobal("document", { body });
     const onClose = vi.fn();
     const view = render(onClose);
-    const close = view.nodes.find((node) => node.props["aria-label"] === "Close command allowlist");
-    expect(close?.type).toBe("button");
+    const close = view.nodes.find((node) => node.props.label === "Close command allowlist");
+    expect(close?.type).toBe(IconButton);
     close!.props.onClick!();
     expect(onClose).toHaveBeenCalledOnce();
     const stop = vi.fn();

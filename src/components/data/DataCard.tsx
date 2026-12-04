@@ -8,6 +8,8 @@ import { cn } from "@/lib/cn";
 import { copyText } from "@/lib/copy-text";
 import type { ColorScheme } from "@/lib/color-scheme";
 import { ChatMarkdown } from "../ChatMarkdown";
+import { Button, buttonClass } from "../ui/Button";
+import { Chip } from "../ui/Chip";
 import { DataGrid, DataResultFooter, type DataGridHandle } from "./DataGrid";
 import { DataChart } from "./DataChart";
 import { formatCount, markdownTable } from "./data-format";
@@ -24,7 +26,7 @@ export interface DataCardProps {
 export function RunningStatus({ onCancel }: { onCancel: () => void }) {
   return <span className="flex items-center gap-2 text-sm text-ink-secondary" role="status">
     <Loader2 size={13} className="animate-spin" aria-hidden="true" />{t("data.card.running")}
-    <button type="button" onClick={onCancel} className="rounded-md border border-hairline/60 px-2 py-0.5 text-ink hover:bg-inset">{t("data.card.cancel")}</button>
+    <Button size="sm" onClick={onCancel}>{t("data.card.cancel")}</Button>
   </span>;
 }
 
@@ -32,8 +34,7 @@ const REDUCTION_KEYS: Record<DataReduction["method"], LocaleKey> = {
   group: "data.card.reduction.group", bins: "data.card.reduction.bins", topN: "data.card.reduction.topN",
   timeBucket: "data.card.reduction.timeBucket", m4: "data.card.reduction.m4", sample: "data.card.reduction.sample", none: "data.card.reduction.none",
 };
-const action = "flex items-center gap-1 rounded-md px-2 py-1 text-sm text-ink-secondary hover:bg-inset hover:text-ink disabled:cursor-not-allowed disabled:opacity-40";
-const menuItem = "rounded-md px-3 py-1.5 text-left text-sm hover:bg-inset disabled:opacity-40";
+const menuItem = "rounded-md px-3 py-1.5 text-left text-sm hover:bg-fill disabled:opacity-40";
 
 export function useExportMenu(botId: string, target: Omit<DataExportRequest, "format">, grid: RefObject<DataGridHandle | null>) {
   const [notice, setNotice] = useState<{ kind: "status" | "alert"; text: string } | null>(null);
@@ -69,7 +70,7 @@ export function ExportMenu({ formats, busy, onExport, onCopyMarkdown }: { format
   const close = (event: ReactMouseEvent<HTMLElement>) => event.currentTarget.closest("details")?.removeAttribute("open");
   return (
     <details className="relative">
-      <summary role="button" className={cn(action, "list-none cursor-pointer [&::-webkit-details-marker]:hidden")} aria-label={t("data.card.export")} title={t("data.card.export")}>
+      <summary role="button" className={buttonClass({ variant: "ghost", size: "sm" }, "list-none cursor-pointer hover:bg-fill-strong hover:text-ink [&::-webkit-details-marker]:hidden")} aria-label={t("data.card.export")} title={t("data.card.export")}>
         {busy ? <Loader2 size={13} className="animate-spin" aria-hidden="true" /> : <Download size={13} aria-hidden="true" />}<span className="hidden @min-[460px]/data:inline">{t("data.card.export")}</span><ChevronDown size={11} aria-hidden="true" />
       </summary>
       <div className="absolute right-0 bottom-full z-20 mb-1 flex max-h-[min(20rem,calc(100cqh-3rem))] w-52 flex-col overflow-y-auto rounded-xl border border-hairline/50 bg-menu p-1.5 shadow-popup">
@@ -99,9 +100,9 @@ export function DataCard({ bot, card, theme, controls, running, onCancel }: Data
   const actions = <>
     {(card.status === "running" || running) && <RunningStatus onCancel={onCancel} />}
     {card.status === "ready" && card.kind === "chart" && card.vegaLite && (
-      <div className="flex items-center rounded-lg border border-hairline/50 p-0.5">
+      <div className="flex items-center gap-1">
         {(["chart", "table"] as const).map((mode) => (
-          <button key={mode} type="button" className={cn(action, view === mode && "bg-inset text-ink")} aria-pressed={view === mode} onClick={() => setView(mode)}>{t(`data.view.${mode}`)}</button>
+          <Chip key={mode} size="sm" selected={view === mode} onClick={() => setView(mode)}>{t(`data.view.${mode}`)}</Chip>
         ))}
       </div>
     )}

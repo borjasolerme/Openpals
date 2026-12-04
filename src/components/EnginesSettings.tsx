@@ -17,6 +17,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { Select } from "./Select";
 import { SettingsDisclosureRow, SettingsGroup, SettingsRows } from "./SettingsPrimitives";
 import { InstanceProviderMark } from "./ProviderIcons";
+import { Button } from "./ui/Button";
 
 interface ProbeResult {
   ok: boolean;
@@ -140,42 +141,22 @@ function CustomPicker({ instance, cliDefault, onClose, onSaved }: {
       )}
       {error && <div role="alert" className="text-sm text-danger">{error}</div>}
       <div className="flex justify-end gap-2">
-        <button
-          onClick={onClose}
-          disabled={busy}
-          className="rounded-lg px-3 py-1.5 text-base text-ink-secondary hover:bg-raised/50 hover:text-ink disabled:opacity-50"
-        >
+        <Button variant="ghost" onClick={onClose} disabled={busy}>
           {t("common.cancel")}
-        </button>
+        </Button>
         {probe && !probe.ok ? (
           <>
-            <button
-              onClick={() => setProbe(null)}
-              disabled={busy}
-              className="rounded-lg px-3 py-1.5 text-base text-ink-secondary hover:bg-raised/50 hover:text-ink disabled:opacity-50"
-            >
+            <Button variant="ghost" onClick={() => setProbe(null)} disabled={busy}>
               {t("engines.editPath")}
-            </button>
-            <button
-              onClick={() => persist()}
-              disabled={busy}
-              className="flex items-center gap-1.5 rounded-lg bg-raised px-3 py-1.5 text-base text-danger hover:bg-raised-hover disabled:opacity-50"
-            >
+            </Button>
+            <Button onClick={() => persist()} disabled={busy} className="text-danger">
               {saving ? <Loader2 size={13} className="animate-spin" /> : t("engines.saveAnyway")}
-            </button>
+            </Button>
           </>
         ) : (
-          <button
-            onClick={save}
-            disabled={busy || !value || !dirty}
-            className={cn(
-              "flex w-18 items-center justify-center gap-1.5 rounded-lg py-1.5 text-base",
-              "bg-raised text-ink hover:bg-raised-hover",
-              "disabled:cursor-not-allowed disabled:opacity-50",
-            )}
-          >
+          <Button onClick={save} disabled={busy || !value || !dirty} className="w-18">
             {busy ? <Loader2 size={13} className="animate-spin" /> : <><Check size={13} />{t("common.save")}</>}
-          </button>
+          </Button>
         )}
       </div>
     </div>
@@ -290,18 +271,15 @@ function EngineAdvanced({ instance }: { instance: InstanceInfo }) {
           >
             {t("engines.hide")}
           </button>
-          <button
+          <Button
+            size="sm"
             onClick={() => setOpen((v) => !v)}
             disabled={updating}
             aria-expanded={open}
-            className={cn(
-              "shrink-0 rounded-lg border border-hairline/40 px-3 py-1 text-sm",
-              open ? "bg-accent/15 text-accent" : "text-ink-secondary hover:bg-raised/50 hover:text-ink",
-              "disabled:opacity-50",
-            )}
+            className={cn("shrink-0", open && "bg-fill-strong")}
           >
             {t("engines.setCli")}
-          </button>
+          </Button>
         </div>
         {updatedVersion && (
           <div role="status" className="mt-1 text-sm text-success">{t("engines.claudeUpdated", { version: updatedVersion })}</div>
@@ -347,9 +325,9 @@ function AntigravityAccountAction({ instance, action }: { instance: InstanceInfo
   };
   return <>
     <div className="flex flex-wrap items-center gap-2">
-      <button type="button" disabled={running || usedBy > 0} onClick={() => setConfirming(true)} className={cn("rounded-lg px-2.5 py-1.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50", remove ? "text-danger hover:bg-danger/10" : "text-ink-secondary hover:bg-raised hover:text-ink")}>
+      <Button variant="ghost" disabled={running || usedBy > 0} onClick={() => setConfirming(true)} className={cn(remove && "text-danger")}>
         {running ? <Loader2 size={13} className="animate-spin" /> : label}
-      </button>
+      </Button>
       {usedBy > 0 && <p className="text-xs text-ink-secondary">{t("accounts.inUse", { count: String(usedBy) })}</p>}
     </div>
     {error && <p role="alert" className="text-sm text-danger">{error}</p>}
@@ -434,9 +412,9 @@ function SimpleEngines({ rows, isReady, renderEngine, more }: {
                       <span className="truncate text-base text-ink-secondary">{simpleStatus(instance, ready)}</span>
                     </span>
                   </span>
-                  <button type="button" aria-expanded={open} className="ui-button ml-auto shrink-0" onClick={() => setOpened(open ? null : instance.instanceId)}>
+                  <Button aria-expanded={open} className="ml-auto shrink-0" onClick={() => setOpened(open ? null : instance.instanceId)}>
                     {t(open ? "common.done" : ready ? "settings.simple.ai.manage" : "settings.simple.ai.setUp")}
-                  </button>
+                  </Button>
                 </div>
                 {open && <div className="px-4 pb-3">{renderEngine(instance, true)}</div>}
               </div>

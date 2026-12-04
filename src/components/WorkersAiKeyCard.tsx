@@ -6,6 +6,7 @@ import { Check, ExternalLink, Loader2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { api, useStore, type ConfigStatus } from "@/state/store";
+import { Button } from "./ui/Button";
 import { Card } from "./ui/Card";
 
 const TOKEN_URL = "https://dash.cloudflare.com/profile/api-tokens";
@@ -114,28 +115,25 @@ export function WorkersAiKeyCard({ failureText }: { failureText: (result: { reas
             spellCheck={false}
             className={FIELD}
           />
-          <button
-            type="button"
+          <Button
+            size="lg"
             data-testid="workers-ai-save"
             onClick={() => void save()}
             disabled={saving || (!draft && !saved && !accountChanged)}
             title={clearing ? t("keys.removeKey") : t("common.save")}
-            className={cn(
-              "flex w-18 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-control py-2 text-base hover:bg-raised-hover disabled:cursor-not-allowed disabled:opacity-50",
-              clearing ? "text-danger" : "text-ink",
-            )}
+            className={cn("w-18 shrink-0", clearing && "text-danger")}
           >
             {saving ? <Loader2 size={13} className="animate-spin" /> : clearing ? t("keys.clear") : <><Check size={13} />{t("common.save")}</>}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            size="lg"
             data-testid="workers-ai-test"
             onClick={() => void test()}
             disabled={testing || saving || (!draft && !saved)}
-            className="flex shrink-0 cursor-pointer items-center justify-center rounded-lg border border-hairline/40 px-3 py-2 text-base text-ink-secondary hover:bg-raised/50 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+            className="shrink-0"
           >
             {testing ? t("keys.testing") : t("keys.test")}
-          </button>
+          </Button>
         </div>
       </div>
       {error && <p role="alert" className="mt-1 text-sm text-danger">{error}</p>}

@@ -33,6 +33,8 @@ import {
   type ConnectorVerb,
 } from "@/lib/connector-grants";
 import { inputCls } from "./field";
+import { Button } from "../ui/Button";
+import { Chip } from "../ui/Chip";
 import { openKeySettings } from "../keys/key-focus";
 import { KeysLink } from "../keys/KeysLink";
 import type { ConnectorScope, ConnectorScopes } from "../../../shared/connector-scopes";
@@ -86,13 +88,13 @@ export function WorkingFolder({ bot }: { bot: Bot }) {
           <div className="min-w-0 flex-1 truncate rounded-lg border border-hairline/40 bg-inset px-3 py-2 font-mono text-base text-ink" title={bot.cwd}>
             {bot.cwd ? shortPath(bot.cwd, home) : <span className="text-ink-secondary">{t("botAccess.folder.private")}</span>}
           </div>
-          <button onClick={() => void pick()} disabled={saving} className="flex shrink-0 items-center gap-1.5 rounded-lg bg-control px-3 py-2 text-base text-ink hover:bg-raised-hover disabled:opacity-50">
+          <Button size="lg" onClick={() => void pick()} disabled={saving} className="shrink-0">
             <FolderOpen size={14} /> {t("botAccess.folder.choose")}
-          </button>
+          </Button>
           {bot.cwd && (
-            <button onClick={() => void save(null)} disabled={saving} className="shrink-0 rounded-lg px-2 py-2 text-base text-ink-secondary hover:text-ink disabled:opacity-50">
+            <Button variant="ghost" size="lg" onClick={() => void save(null)} disabled={saving} className="shrink-0">
               {t("botAccess.folder.clear")}
-            </button>
+            </Button>
           )}
         </div>
       ) : (
@@ -110,9 +112,9 @@ export function WorkingFolder({ bot }: { bot: Bot }) {
             value={draft ?? bot.cwd ?? ""}
             onChange={(e) => setDraft(e.target.value)}
           />
-          <button type="submit" disabled={saving || draft === null} className="shrink-0 rounded-lg bg-control px-3 py-2 text-base text-ink hover:bg-raised-hover disabled:opacity-50">
+          <Button type="submit" size="lg" disabled={saving || draft === null} className="shrink-0">
             {t("botAccess.folder.save")}
-          </button>
+          </Button>
         </form>
       )}
       {error && <div className="mt-2 text-sm text-danger">{error}</div>}
@@ -187,13 +189,13 @@ export function McpServersCard({ bot, patch }: { bot: Bot; patch: (patch: { mcpS
       )}
       <ToolBudgetLine botId={bot.id} busy={!!bot.busy} />
       <div className="mt-3 flex items-center gap-2">
-        <button type="button" onClick={openPlugins} className="flex items-center gap-1.5 rounded-lg bg-control px-3 py-2 text-base text-ink hover:bg-raised-hover">
+        <Button size="lg" onClick={openPlugins}>
           <Plus size={14} /> {t("botAccess.mcpAdd")}
-        </button>
+        </Button>
         {!usesAll && servers && servers.length > 0 && (
-          <button type="button" disabled={!!bot.busy || error} onClick={() => { if (!bot.busy && !error) patch({ mcpServers: null }); }} className="rounded-lg px-2 py-2 text-base text-ink-secondary hover:text-ink disabled:opacity-50">
+          <Button variant="ghost" size="lg" disabled={!!bot.busy || error} onClick={() => { if (!bot.busy && !error) patch({ mcpServers: null }); }}>
             {t("botAccess.mcpUseAll")}
-          </button>
+          </Button>
         )}
       </div>
       {bot.busy && <p className="mt-2 text-sm text-ink-secondary">{t("botAccess.mcpBusy")}</p>}
@@ -344,7 +346,7 @@ function ConnectorToolsGrants({
                   setOpenSlug(open ? null : slug);
                   setSearch("");
                 }}
-                className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-control/60"
+                className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-fill"
               >
                 {open ? <ChevronDown size={14} className="shrink-0 text-ink-secondary" /> : <ChevronRight size={14} className="shrink-0 text-ink-secondary" />}
                 <span className="min-w-0 flex-1 truncate font-mono text-base text-ink">{slug}</span>
@@ -367,24 +369,17 @@ function ConnectorToolsGrants({
                   ) : (
                     <>
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <button
-                          type="button"
+                        <Chip
+                          size="sm"
+                          selected={isAll}
                           onClick={() => (isAll ? leaveAllForService(slug) : allForService(slug))}
-                          className={cn(
-                            "rounded-full px-2.5 py-1 text-sm font-medium",
-                            isAll ? "bg-accent/15 text-accent-text" : "bg-control text-ink hover:bg-raised-hover",
-                          )}
                         >
                           {t("botAccess.grants.allTools")}
-                        </button>
+                        </Chip>
                         {recordExists && (
-                          <button
-                            type="button"
-                            onClick={() => patch({ connectorTools: null })}
-                            className="rounded-full bg-control px-2.5 py-1 text-sm font-medium text-ink hover:bg-raised-hover"
-                          >
+                          <Button size="sm" onClick={() => patch({ connectorTools: null })}>
                             {t("botAccess.grants.allApps")}
-                          </button>
+                          </Button>
                         )}
                       </div>
                       {toolsError ? (
@@ -412,19 +407,18 @@ function ConnectorToolsGrants({
                             {VERB_ORDER.filter((verb) => verbCounts.has(verb)).map((verb) => {
                               const names = verbCounts.get(verb) ?? [];
                               return (
-                                <button
+                                <Button
                                   key={verb}
-                                  type="button"
+                                  size="sm"
                                   title={t("botAccess.grants.verbHint")}
                                   onClick={() => {
                                     const next = [...new Set([...selected, ...names])];
                                     setLastExplicit((prev) => ({ ...prev, [slug]: next }));
                                     apply(slug, { tools: next });
                                   }}
-                                  className="rounded-full bg-control px-2.5 py-1 text-xs text-ink hover:bg-raised-hover"
                                 >
                                   {t(VERB_LABELS[verb])} · {names.length}
-                                </button>
+                                </Button>
                               );
                             })}
                           </div>
@@ -439,7 +433,7 @@ function ConnectorToolsGrants({
                             {matches.map((tool) => {
                               const checked = isAll || selected.includes(tool.name);
                               return (
-                                <label key={tool.name} className="flex cursor-pointer items-start gap-2 rounded-md px-1.5 py-1 hover:bg-control/60">
+                                <label key={tool.name} className="flex cursor-pointer items-start gap-2 rounded-md px-1.5 py-1 hover:bg-fill">
                                   <input
                                     type="checkbox"
                                     checked={checked}
@@ -489,9 +483,9 @@ function ResearchCard({ bot, patch }: { bot: Bot; patch: (patch: { xResearch: bo
         <div className="text-lg font-medium text-ink">{t("research.title")}</div>
         <div className="mt-0.5 text-base text-ink-secondary">{line}</div>
         {!available && (
-          <button type="button" className="ui-button mt-2" onClick={() => dispatch(openKeySettings("treg"))}>
+          <Button className="mt-2" onClick={() => dispatch(openKeySettings("treg"))}>
             {t("research.openKeys")}
-          </button>
+          </Button>
         )}
       </div>
       <Switch
@@ -580,13 +574,9 @@ export function VpsAliasField({ bot }: { bot: Bot }) {
           aria-label={t("botAccess.cloud.server")}
           onChange={(e) => setDraft(e.target.value)}
         />
-        <button
-          type="submit"
-          disabled={saving || draft === null}
-          className="shrink-0 rounded-lg bg-control px-3 py-2 text-base text-ink hover:bg-raised-hover disabled:opacity-50"
-        >
+        <Button type="submit" size="lg" disabled={saving || draft === null} className="shrink-0">
           {t("botAccess.cloud.serverSave")}
-        </button>
+        </Button>
       </form>
       {error && <div className="mt-2 text-sm text-danger">{error}</div>}
       {notice && <div role="status" className="mt-2 break-words text-sm text-ink-secondary">{notice}</div>}
@@ -718,16 +708,15 @@ export function AccessSection({
           {draft ? <DraftWorksOn bot={bot} patch={patch} seat={placeSeat} /> : <>
             <div className="text-lg font-medium text-ink">{t("access.worksOn", { name: bot.name, short: worksOn.short })}</div>
             <ProposalStatus bot={bot} kind="owner" />
-            <button
-              type="button"
+            <Button
               onClick={() => {
                 dispatch({ type: "toggleSettings", open: false });
                 dispatch({ type: "toggleComputer", open: true });
               }}
-              className="mt-3 rounded-lg bg-control px-3 py-1.5 text-base text-ink hover:bg-raised-hover"
+              className="mt-3"
             >
               {t("place.action.openComputerPanel")}
-            </button>
+            </Button>
           </>}
           <CloudPreference bot={bot} patch={patch} />
         </div>
@@ -779,16 +768,16 @@ export function AccessSection({
           </>
         )}
         {connectedAppsEnabled && connectedAppsConfigured && (
-          <button
-            type="button"
+          <Button
+            size="lg"
             onClick={() => {
               dispatch({ type: "toggleSettings", open: false });
               dispatch({ type: "togglePlugins", open: true, surface: "apps" });
             }}
-            className="mt-3 flex items-center gap-1.5 rounded-lg bg-control px-3 py-2 text-base text-ink hover:bg-raised-hover"
+            className="mt-3"
           >
             <Plus size={14} /> {t("botAccess.connectApp")}
-          </button>
+          </Button>
         )}
       </div>}
 
@@ -880,14 +869,15 @@ export function AccessSection({
             {alwaysAllow.map((entry) => (
               <div key={entry} className="flex items-center justify-between gap-3 px-3 py-2">
                 <span className="min-w-0 flex-1 truncate font-mono text-base text-ink">{entry}</span>
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
                   aria-label={t("botAccess.always.remove", { entry })}
                   onClick={() => patch({ alwaysAllow: alwaysAllow.filter((key) => key !== entry) })}
-                  className="shrink-0 rounded-md px-2 py-1 text-sm text-ink-secondary hover:bg-danger/10 hover:text-danger"
+                  className="shrink-0 enabled:hover:bg-danger/10 enabled:hover:text-danger"
                 >
                   {t("botAccess.always.removeButton")}
-                </button>
+                </Button>
               </div>
             ))}
           </div>
@@ -924,10 +914,9 @@ function ConnectorScopesControl({ connectedSlugs, labels = {}, scopes, onChange 
       {!slugs.length && <div className="px-3 py-2 text-sm text-ink-secondary">{t("botAccess.scopes.empty")}</div>}
       {slugs.map((slug) => <div key={slug} className="flex flex-wrap items-center justify-between gap-3 px-3 py-1.5">
         <span className="min-w-0 text-base text-ink">{labels[slug] ?? slug}{!connectedSlugs.includes(slug) && <span className="ml-2 text-xs text-ink-secondary">{t("botAccess.scopes.notConnected")}</span>}</span>
-        <div className="flex shrink-0 gap-0.5 rounded-md bg-card p-0.5" role="group" aria-label={t("botAccess.scopes.accessLabel", { app: slug })}>
+        <div className="flex shrink-0 gap-1" role="group" aria-label={t("botAccess.scopes.accessLabel", { app: slug })}>
           {([[null, t("botAccess.scopes.off"), t("botAccess.scopes.offHint")], ["read", t("botAccess.scopes.read"), t("botAccess.scopes.readHint")], ["write", t("botAccess.scopes.readWrite"), t("botAccess.scopes.readWriteHint")]] as const).map(([value, label, hint]) =>
-            <button key={label} type="button" title={hint} aria-pressed={(scopes?.apps[slug] ?? null) === value} onClick={() => setScope(slug, value)}
-              className={cn("rounded px-2 py-0.5 text-sm font-medium", (scopes?.apps[slug] ?? null) === value ? "bg-raised text-ink" : "text-ink-secondary hover:text-ink")}>{label}</button>)}
+            <Chip key={label} size="sm" title={hint} selected={(scopes?.apps[slug] ?? null) === value} onClick={() => setScope(slug, value)}>{label}</Chip>)}
         </div>
       </div>)}
     </div>}

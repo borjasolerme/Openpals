@@ -5,6 +5,7 @@ import { t } from "@/lib/i18n";
 import type { PastedGap } from "@/lib/mcp-paste";
 
 import { secretRow, type SecretRow } from "./mcp-draft";
+import { IconButton } from "./ui/IconButton";
 
 export function gapHint(gap: PastedGap): string {
   return t(gap.kind === "variable" ? "mcp.paste.variable" : "mcp.paste.placeholder", { name: gap.names.join(", ") });
@@ -51,11 +52,9 @@ export function McpSecretRows({ kind, rows, onChange, valuesOf, placeholder }: {
                 onPaste={(event) => pasteName(row, event)}
                 className={`${INPUT} max-w-[42%]`} />
               {valueInput(row)}
-              <button type="button" aria-label={t("mcp.row.remove", { name: row.name.trim() || t("mcp.row.value") })}
+              <IconButton label={t("mcp.row.remove", { name: row.name.trim() || t("mcp.row.value") })}
                 onClick={() => onChange(rows.length > 1 ? rows.filter((other) => other.id !== row.id) : [secretRow()])}
-                className="shrink-0 rounded-lg p-2 text-ink-secondary hover:bg-raised hover:text-ink">
-                <X size={14} />
-              </button>
+                className="shrink-0" icon={<X size={14} />} />
             </div>
           )}
           {row.gap && !row.value.trim() && <p className="mt-1 text-xs leading-relaxed text-warning">{gapHint(row.gap)}</p>}

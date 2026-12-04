@@ -5,6 +5,7 @@ import { t } from "@/lib/i18n";
 import { useAdvancedMode } from "@/lib/interface-mode";
 import { sendsMessage, useSendKey } from "@/lib/send-key";
 import type { userBubbleStyle } from "@/lib/user-bubble-tone";
+import { Button } from "./ui/Button";
 import { SIMPLE_BUBBLE_MAX, SIMPLE_USER_BUBBLE } from "./chat-bubble";
 
 /** Edits one of your sent messages in place, in the bubble's own shape; the send key resubmits and Escape cancels. */
@@ -58,19 +59,12 @@ export function BubbleEditor({
         className={cn("w-full resize-none bg-transparent text-ink focus:outline-none", simple ? "leading-5.5" : "text-lg leading-relaxed")}
       />
       <div className="mt-2 flex items-center justify-end gap-2">
-        <button
-          onClick={onCancel}
-          className="rounded-full px-3 py-1 text-base text-ink-secondary hover:bg-raised hover:text-ink"
-        >
+        <Button variant="ghost" onClick={onCancel}>
           {t("common.cancel")}
-        </button>
-        <button
-          onClick={submit}
-          disabled={!draft.trim()}
-          className="rounded-full bg-accent px-3 py-1 text-base font-medium text-white disabled:opacity-40"
-        >
+        </Button>
+        <Button variant="primary" onClick={submit} disabled={!draft.trim()}>
           {t("chat.send")}
-        </button>
+        </Button>
       </div>
     </div>
   );

@@ -548,25 +548,23 @@ const Bubble = memo(function Bubble({
       <ReactionChips threadId={threadId} message={message} bots={bots} align={user ? "end" : "start"} />
       {forks.length > 1 && (
         <div className="mt-1 flex items-center gap-0.5 pr-1 text-sm text-ink-secondary">
-          <button
+          <IconButton
+            size="sm"
             onClick={() => switchTo(forks[versionIndex - 1])}
             disabled={versionIndex <= 0 || busy}
-            className="rounded p-0.5 hover:bg-raised hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent"
-            title={t("chat.previousVersion")}
-          >
-            <ChevronLeft size={14} />
-          </button>
+            label={t("chat.previousVersion")}
+            icon={<ChevronLeft size={14} />}
+          />
           <span className="tabular-nums">
             {versionIndex + 1}/{forks.length}
           </span>
-          <button
+          <IconButton
+            size="sm"
             onClick={() => switchTo(forks[versionIndex + 1])}
             disabled={versionIndex >= forks.length - 1 || busy}
-            className="rounded p-0.5 hover:bg-raised hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent"
-            title={t("chat.nextVersion")}
-          >
-            <ChevronRight size={14} />
-          </button>
+            label={t("chat.nextVersion")}
+            icon={<ChevronRight size={14} />}
+          />
         </div>
       )}
     </div>

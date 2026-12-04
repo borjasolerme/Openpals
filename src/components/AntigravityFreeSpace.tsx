@@ -4,6 +4,7 @@ import { useState } from "react";
 import { HardDrive, Loader2 } from "lucide-react";
 import { api, type InstanceInfo } from "@/state/store";
 import { t } from "@/lib/i18n";
+import { Button } from "./ui/Button";
 
 type Phase =
   | { kind: "idle" }
@@ -64,15 +65,10 @@ export function AntigravityFreeSpace({ instance, initial = { kind: "idle" } }: {
         <span className="text-sm font-medium text-ink">{t("engines.freeSpace.title")}</span>
         <span className="flex-1" />
         {(phase.kind === "idle" || phase.kind === "none" || phase.kind === "done" || busy) && (
-          <button
-            type="button"
-            onClick={() => void scan()}
-            disabled={busy}
-            className="flex shrink-0 items-center gap-1 rounded-lg border border-hairline/40 px-3 py-1 text-sm text-ink-secondary hover:bg-raised/50 hover:text-ink disabled:opacity-50"
-          >
+          <Button size="sm" onClick={() => void scan()} disabled={busy} className="shrink-0">
             {busy && <Loader2 size={12} className="animate-spin" />}
             {t("engines.freeSpace.action")}
-          </button>
+          </Button>
         )}
       </div>
       <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">{t("engines.freeSpace.intro")}</p>
@@ -84,20 +80,12 @@ export function AntigravityFreeSpace({ instance, initial = { kind: "idle" } }: {
           <p role="status" className="flex-1 text-sm text-ink">
             {t(phase.complete ? "engines.freeSpace.found" : "engines.freeSpace.foundAtLeast", { size: formatDiskSize(phase.bytes) })}
           </p>
-          <button
-            type="button"
-            onClick={() => setPhase({ kind: "idle" })}
-            className="rounded-lg px-3 py-1 text-sm text-ink-secondary hover:bg-raised/50 hover:text-ink"
-          >
+          <Button variant="ghost" size="sm" onClick={() => setPhase({ kind: "idle" })}>
             {t("common.cancel")}
-          </button>
-          <button
-            type="button"
-            onClick={() => void remove()}
-            className="rounded-lg bg-raised px-3 py-1 text-sm text-ink hover:bg-raised-hover"
-          >
+          </Button>
+          <Button size="sm" onClick={() => void remove()}>
             {t("engines.freeSpace.delete")}
-          </button>
+          </Button>
         </div>
       )}
       {phase.kind === "done" && (

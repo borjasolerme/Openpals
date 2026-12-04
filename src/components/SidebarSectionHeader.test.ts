@@ -87,7 +87,7 @@ describe("SidebarSectionHeader as a Simple-mode line", () => {
 
   it("shows no row count; the chevron keeps its own slot, revealed on hover, focus or touch", () => {
     const html = renderToStaticMarkup(line());
-    expect(html).toMatch(/group\/section flex h-7.5 items-center gap-1\.5 rounded-md px-2 pb-1\.5 pt-2 hover:bg-raised\/50/);
+    expect(html).toMatch(/group\/section flex h-7.5 items-center gap-1\.5 rounded-md px-2 pb-1\.5 pt-2 hover:bg-fill[ "]/);
     expect(html).not.toContain("tabular-nums");
     expect(html).toContain('<span aria-hidden="true" class="flex size-4 shrink-0 items-center justify-center">');
     expect(html).toMatch(/<button[^>]*title="[^"]*Work[^"]*"/);

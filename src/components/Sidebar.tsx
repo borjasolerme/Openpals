@@ -54,6 +54,8 @@ import { SidebarSectionHeader } from "./SidebarSectionHeader";
 
 import { MENU_SHEET, navigateMenu } from "./menu-recipe";
 import { MenuItem } from "./ui/MenuItem";
+import { Button } from "./ui/Button";
+import { IconButton } from "./ui/IconButton";
 import { ELEVATED_CONTROL } from "./elevated";
 import { SidebarResizeHandle, useSidebarWidth } from "./SidebarResizeHandle";
 import { PHONE_TOP_BUTTON, SIMPLE_CORNER_BUTTON, SIMPLE_ROW_FOCUS, SIMPLE_TOP_BUTTON, SidebarSearchPill, SidebarSearchToggle } from "./SidebarSimpleTop";
@@ -156,7 +158,7 @@ export const GroupListItem = memo(function GroupListItem({
         "relative flex w-full items-center rounded-md text-left", SIMPLE_ROW_FOCUS,
         density === "icons" ? (railTile ? "h-13.5 justify-center" : "justify-center px-1 py-1.5") : simpleRow
           ? cn("gap-2 rounded-lg py-2 pr-2 group-hover:pr-9 group-focus-within:pr-9 max-md:pr-9 touch:pr-9 md:h-13.5 md:py-0", !group.dm && hasThreadList ? "pl-6" : "pl-2") : "gap-2 py-1.5 pl-6 pr-9",
-        selected && !expanded ? "bg-raised" : "hover:bg-raised/50",
+        selected && !expanded ? "bg-fill-strong" : "hover:bg-fill",
       )}
       title={density === "icons" ? group.name : undefined}
       aria-label={density === "icons" ? group.name : undefined}
@@ -185,7 +187,7 @@ export const GroupListItem = memo(function GroupListItem({
     </button>}
     {!group.dm && density !== "icons" && <button type="button" disabled={roomBusy} aria-label={t("task.newShort")} title={t(roomBusy ? "task.newBusy" : "task.newShort")}
       onClick={() => { setThreadsOpen(true); dispatch({ type: "newGroupTask", groupId: group.id }); }}
-      className="pointer-events-none absolute right-1 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded text-ink-secondary opacity-0 hover:bg-raised hover:text-ink disabled:opacity-40 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 max-md:pointer-events-auto max-md:opacity-70 touch:pointer-events-auto touch:opacity-70 touch:disabled:opacity-40"><Plus size={14} /></button>}
+      className="pointer-events-none absolute right-1 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded text-ink-secondary opacity-0 hover:bg-fill-strong hover:text-ink disabled:opacity-40 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 max-md:pointer-events-auto max-md:opacity-70 touch:pointer-events-auto touch:opacity-70 touch:disabled:opacity-40"><Plus size={14} /></button>}
     </div>
     {expanded && <GroupThreadList group={group} selected={selected} query={group.name.toLowerCase().includes(query.toLowerCase()) ? "" : query} />}
     </>
@@ -281,24 +283,8 @@ function RoomContextMenu({
             }}
             className="min-w-0 flex-1 rounded-lg bg-raised px-2 py-1.5 text-lg text-ink focus:outline-none focus:ring-1 focus:ring-accent"
           />
-          <button
-            type="button"
-            onClick={saveDescription}
-            aria-label={t("sidebar.room.saveDescription")}
-            title={t("common.save")}
-            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-secondary hover:bg-raised hover:text-ink"
-          >
-            <Check size={15} />
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("common.cancel")}
-            title={t("common.cancel")}
-            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-secondary hover:bg-raised hover:text-ink"
-          >
-            <X size={15} />
-          </button>
+          <IconButton size="lg" onClick={saveDescription} label={t("sidebar.room.saveDescription")} title={t("common.save")} className="shrink-0" icon={<Check size={15} />} />
+          <IconButton size="lg" onClick={onClose} label={t("common.cancel")} title={t("common.cancel")} className="shrink-0" icon={<X size={15} />} />
         </div>
       ) : renaming ? (
         <div className="flex items-center gap-1 px-2 py-1">
@@ -321,24 +307,8 @@ function RoomContextMenu({
             }}
             className="min-w-0 flex-1 rounded-lg bg-raised px-2 py-1.5 text-lg text-ink focus:outline-none focus:ring-1 focus:ring-accent"
           />
-          <button
-            type="button"
-            onClick={saveRename}
-            aria-label={isBotChat ? t("sidebar.room.saveChatName") : t("sidebar.room.saveChannelName")}
-            title={t("common.save")}
-            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-secondary hover:bg-raised hover:text-ink"
-          >
-            <Check size={15} />
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={isBotChat ? t("sidebar.room.cancelChatRename") : t("sidebar.room.cancelChannelRename")}
-            title={t("common.cancel")}
-            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-secondary hover:bg-raised hover:text-ink"
-          >
-            <X size={15} />
-          </button>
+          <IconButton size="lg" onClick={saveRename} label={isBotChat ? t("sidebar.room.saveChatName") : t("sidebar.room.saveChannelName")} title={t("common.save")} className="shrink-0" icon={<Check size={15} />} />
+          <IconButton size="lg" onClick={onClose} label={isBotChat ? t("sidebar.room.cancelChatRename") : t("sidebar.room.cancelChannelRename")} title={t("common.cancel")} className="shrink-0" icon={<X size={15} />} />
         </div>
       ) : (
         <MenuItem
@@ -456,7 +426,7 @@ export const BotListItem = memo(function BotListItem(props: BotRowProps) {
       : simpleRow ? "gap-2 py-2 pl-2 pr-2 md:h-13.5 md:py-0"
         : "gap-2.5 py-1.5 pl-2 pr-9",
     !iconOnly && "max-md:rounded-2xl max-md:py-2.5",
-    selected ? "bg-raised" : "hover:bg-raised/50",
+    selected ? "bg-fill-strong" : "hover:bg-fill",
     simpleRow && rowSurface(selected),
   );
   const { waiting, working, teammateWait, queued } = sidebarBotStatus(bot, pendingQueued);
@@ -614,7 +584,7 @@ export const BotListItem = memo(function BotListItem(props: BotRowProps) {
       )}
       {!renaming && !deleting && !iconOnly && <>
         <button type="button" data-bot-actions={bot.id} aria-label={t("sidebar.bot.actions", { name: bot.name })} title={t("sidebar.bot.actions", { name: bot.name })} aria-haspopup="menu" onClick={(event) => { const rect = event.currentTarget.getBoundingClientRect(); onMenu({ botId: bot.id, x: rect.left, y: rect.bottom }); }}
-          className={cn("absolute right-1 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded text-ink-secondary hover:bg-raised hover:text-ink", simpleRow && "right-2 top-1 translate-y-0 rounded-lg",
+          className={cn("absolute right-1 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded text-ink-secondary hover:bg-fill-strong hover:text-ink", simpleRow && "right-2 top-1 translate-y-0 rounded-lg",
             selected && !simpleRow ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 max-md:pointer-events-auto max-md:opacity-70 touch:pointer-events-auto touch:opacity-70")}><MoreHorizontal size={15} /></button>
       </>}
       {deleting && iconOnly && (
@@ -921,7 +891,7 @@ export const Sidebar = memo(function Sidebar({ open, onClose, collapseToIcons = 
             onClick={openCommandPalette}
             aria-label={t("sidebar.searchAria")}
             title={t("sidebar.searchAria")}
-            className="flex size-11.5 shrink-0 items-center justify-center rounded-xl text-ink-secondary hover:bg-raised hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="flex size-11.5 shrink-0 items-center justify-center rounded-xl text-ink-secondary hover:bg-fill hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <Search size={20} strokeWidth={1.5} />
           </button>}
@@ -1013,9 +983,9 @@ export const Sidebar = memo(function Sidebar({ open, onClose, collapseToIcons = 
                     {...layout.header(id)}
                   />
                 )}
-                {collapsed && queued.length > 0 && <button type="button" onClick={() => toggleSection(id)}
+                {collapsed && queued.length > 0 && <Button onClick={() => toggleSection(id)}
                   title={`${t("task.queued")} · ${queued.join(", ")}`} aria-label={`${t("sidebar.section.expand", { name: sectionLabel(id) })} · ${t("task.queued")} · ${queued.join(", ")}`}
-                  className="mx-3 mb-1 inline-flex h-7 items-center self-start rounded-full bg-raised/50 px-3 text-base font-medium leading-4 text-ink-secondary hover:text-ink">{t("task.queued")} · {queued.length}</button>}
+                  className="mx-3 mb-1 self-start">{t("task.queued")} · {queued.length}</Button>}
                 {!collapsed && (
                   <>
                     {sectionGroupItems.map((group) => (
@@ -1148,12 +1118,9 @@ export const Sidebar = memo(function Sidebar({ open, onClose, collapseToIcons = 
             <div className="flex items-center gap-3">
               <span>{teamFeedback.text}</span>
               {pendingBotUndo && (
-                <button
-                  onClick={() => void undoBotArchive(pendingBotUndo)}
-                  className="rounded-md px-1.5 py-0.5 font-medium text-accent hover:bg-raised"
-                >
+                <Button variant="ghost" size="sm" onClick={() => void undoBotArchive(pendingBotUndo)} className="text-accent">
                   {t("common.undo")}
-                </button>
+                </Button>
               )}
             </div>
           </div>,

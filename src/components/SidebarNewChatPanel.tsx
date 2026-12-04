@@ -6,6 +6,7 @@ import { usePopoverDismiss } from "@/hooks/use-popover-dismiss";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import { BotAvatar } from "./Avatar";
+import { IconButton } from "./ui/IconButton";
 
 const MIN_BESIDE_WIDTH = 320;
 const PANEL_WIDTH = 360;
@@ -116,8 +117,8 @@ export function SidebarNewChatPanel({
   };
 
   const rowClass = (index: number) => cn(
-    "flex h-12 w-full items-center gap-3 rounded-2xl px-3 text-start text-lg text-ink outline-none focus-visible:bg-raised-hover",
-    index === selected && "bg-raised-hover",
+    "flex h-12 w-full items-center gap-3 rounded-2xl px-3 text-start text-lg text-ink outline-none focus-visible:bg-fill-strong",
+    index === selected && "bg-fill-strong",
   );
 
   return (
@@ -154,15 +155,7 @@ export function SidebarNewChatPanel({
           spellCheck={false}
           className="h-7 min-w-0 flex-1 bg-transparent text-lg text-ink placeholder:text-ink-secondary focus:outline-none"
         />
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={t("common.close")}
-          title={t("common.close")}
-          className="-me-2 flex size-7 shrink-0 items-center justify-center rounded-full text-ink-secondary outline-none hover:bg-raised hover:text-ink focus-visible:bg-raised"
-        >
-          <X size={16} />
-        </button>
+        <IconButton onClick={onClose} label={t("common.close")} className="-me-2 shrink-0" icon={<X size={16} />} />
       </div>
       <div
         id="new-chat-bots"

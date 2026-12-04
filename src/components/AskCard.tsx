@@ -8,6 +8,8 @@ import { imeComposing } from "@/lib/send-key";
 import type { Bot } from "@/state/store";
 import { BotAvatar } from "./Avatar";
 import { ELEVATED_CARD, ELEVATED_FLOAT } from "./elevated";
+import { Button } from "./ui/Button";
+import { IconButton } from "./ui/IconButton";
 
 /** The bot a card asks for: its face and name lead the card. */
 export type Asker = Pick<Bot, "name" | "color"> & Partial<Pick<Bot, "avatarUrl" | "avatarCrop" | "avatarZoom" | "avatarFocusX" | "avatarFocusY" | "mascotBody" | "mascotFaceColor">>;
@@ -69,18 +71,12 @@ export function AskCard({
         </div>
         {meta && <span className="mt-0.5 shrink-0 text-sm tabular-nums text-ink-tertiary">{meta}</span>}
         {onDismiss && dismissLabel && (
-          <button
-            type="button"
+          <IconButton
             onClick={onDismiss}
-            aria-label={dismissLabel}
-            title={dismissLabel}
-            className={cn(
-              "-me-1.5 flex size-7 shrink-0 items-center justify-center rounded-full text-ink-tertiary hover:bg-fill hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus pointer-coarse:size-9",
-              header ? "-mt-7" : "-mt-0.5",
-            )}
-          >
-            <X size={15} />
-          </button>
+            label={dismissLabel}
+            icon={<X size={15} />}
+            className={cn("-me-1.5 shrink-0", header ? "-mt-7" : "-mt-0.5")}
+          />
         )}
       </div>
       {explanation && <div className="mt-1 text-lg leading-5 text-ink-secondary">{explanation}</div>}
@@ -106,9 +102,9 @@ export function AskDetail({ text, mono = false, label }: { text: string; mono?: 
         {text}
       </div>
       {long && (
-        <button type="button" aria-expanded={open} onClick={() => setOpen((value) => !value)} className={cn(ASK_QUIET_BUTTON, "mt-1 -ms-2")}>
+        <Button variant="ghost" aria-expanded={open} onClick={() => setOpen((value) => !value)} className="mt-1 -ms-2">
           {open ? t("question.showLess") : t("ask.detail.more")}
-        </button>
+        </Button>
       )}
     </div>
   );

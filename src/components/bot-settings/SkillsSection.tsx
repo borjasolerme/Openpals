@@ -11,6 +11,8 @@ import { Switch } from "../SettingsPrimitives";
 import { inputCls } from "./field";
 import { WriteCommandCard } from "./WriteCommandCard";
 import { Select } from "../Select";
+import { Button } from "../ui/Button";
+import { IconButton } from "../ui/IconButton";
 
 export interface ManagedSkill {
   name: string;
@@ -243,22 +245,12 @@ export function SkillReviewDialog({
         </pre>
         {error && <div role="alert" className="mt-2 text-sm text-danger">{error}</div>}
         <div className="mt-4 flex justify-end gap-2">
-          <button
-            type="button"
-            disabled={working}
-            onClick={onCancel}
-            className="rounded-lg px-4 py-2 text-base font-medium text-ink-secondary hover:bg-raised disabled:opacity-40"
-          >
+          <Button variant="ghost" size="lg" disabled={working} onClick={onCancel}>
             Cancel
-          </button>
-          <button
-            type="button"
-            disabled={working}
-            onClick={onEnable}
-            className="rounded-lg bg-accent px-4 py-2 text-base font-semibold text-white disabled:opacity-40"
-          >
+          </Button>
+          <Button variant="primary" size="lg" disabled={working} onClick={onEnable}>
             Enable reviewed skill
-          </button>
+          </Button>
         </div>
       </div>
     </div>
@@ -407,14 +399,14 @@ export function SkillsSection({ bot }: { bot: Bot }) {
                     <option key={skill.name} value={skill.name}>{skill.name}</option>
                   ))}
                 </Select>
-                <button
-                  type="button"
+                <Button
+                  size="lg"
                   disabled={!addFromLibrary || Boolean(working)}
                   onClick={() => void addToBot()}
-                  className="shrink-0 rounded-lg bg-control px-3 py-2 text-base text-ink hover:bg-raised-hover disabled:opacity-50"
+                  className="shrink-0"
                 >
                   {t("common.add")}
-                </button>
+                </Button>
               </div>
             ) : (
               <div className="text-sm text-ink-secondary">{t("skills.library.allAssigned")}</div>
@@ -437,13 +429,14 @@ export function SkillsSection({ bot }: { bot: Bot }) {
                 value={source}
                 onChange={(e) => setSource(e.target.value)}
               />
-              <button
+              <Button
                 type="submit"
+                size="lg"
                 disabled={importing || !source.trim()}
-                className="shrink-0 rounded-lg bg-control px-3 py-2 text-base text-ink hover:bg-raised-hover disabled:opacity-50"
+                className="shrink-0"
               >
                 {importing ? t("skills.import.importing") : t("skills.import.button")}
-              </button>
+              </Button>
             </form>
             {importMessage && <div className="mt-1 text-sm text-ink-secondary">{importMessage}</div>}
           </>
@@ -484,15 +477,15 @@ export function SkillsSection({ bot }: { bot: Bot }) {
                     />
                   )}
                   {skill.origin !== "imported" && skill.origin !== "native" && (
-                    <button
-                      aria-label={`Remove ${skill.name}`}
+                    <IconButton
+                      size="lg"
+                      label={`Remove ${skill.name}`}
                       title="Remove skill"
                       disabled={Boolean(working)}
                       onClick={() => void remove(skill)}
-                      className="flex size-8 shrink-0 items-center justify-center rounded-md text-ink-secondary hover:bg-danger/10 hover:text-danger disabled:opacity-40"
-                    >
-                      <Trash2 size={15} />
-                    </button>
+                      icon={<Trash2 size={15} />}
+                      className="shrink-0 enabled:hover:text-danger"
+                    />
                   )}
                 </div>
                 <div className="mt-1 truncate text-xs text-ink-secondary" title={skill.source}>Source: {skill.source}</div>
@@ -537,13 +530,9 @@ export function SkillsSection({ bot }: { bot: Bot }) {
           <div className="sheet flex max-h-[min(760px,90vh)] w-full max-w-2xl flex-col rounded-2xl bg-card p-5 shadow-lg">
             <div className="flex items-center justify-between gap-3">
               <div id="skill-view-title" className="text-xl font-semibold text-ink">{viewing.name}</div>
-              <button
-                type="button"
-                onClick={() => setViewing(null)}
-                className="rounded-md px-2 py-1 text-base text-ink-secondary hover:bg-control hover:text-ink"
-              >
+              <Button variant="ghost" onClick={() => setViewing(null)}>
                 Close
-              </button>
+              </Button>
             </div>
             <pre
               tabIndex={0}

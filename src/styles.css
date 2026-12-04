@@ -1407,7 +1407,8 @@ body {
   }
   .ui-button:enabled:hover,
   .ui-icon-button:enabled:hover,
-  a.ui-button:hover {
+  a.ui-button:hover,
+  a.ui-icon-button:hover {
     background: var(--color-fill-strong);
     color: var(--color-ink);
   }

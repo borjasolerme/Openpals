@@ -66,8 +66,8 @@ export function SkinPicker() {
             className={cn(
               "cursor-pointer flex flex-col gap-2 rounded-xl border p-2 text-left transition-colors",
               selected
-                ? "border-accent-border bg-control"
-                : "border-hairline/60 hover:border-hairline hover:bg-control/50",
+                ? "border-accent-border bg-fill-strong"
+                : "border-hairline/60 hover:border-hairline hover:bg-fill",
             )}
           >
             <Miniature skin={skin.id} />

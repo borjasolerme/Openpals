@@ -3,6 +3,7 @@ import { Check, Code2, Download, ExternalLink, Eye, LoaderCircle, RotateCcw } fr
 import { requestMessageFile, useLocalFileSave, type MessageAttachmentContext } from "./AttachmentPreview";
 import { TableDialog } from "./RichTable";
 import { readTableResponse } from "./TableFilePreview";
+import { Button } from "./ui/Button";
 import { t } from "@/lib/i18n";
 import { desktopShowsOtherServer } from "@/lib/other-server";
 
@@ -108,7 +109,7 @@ function HtmlFileContent({ path, name, message }: { path: string; name: string; 
     })();
     return () => controller.abort();
   }, [path, message.threadId, message.messageId, attempt]);
-  if (error) return <div className="p-8 text-center text-lg"><p role="alert" className="mb-3 text-ink-secondary">{t(error === "size" ? "html.tooLarge" : "html.loadFailed")}</p><button type="button" className="rounded-lg border border-hairline px-3 py-2 hover:bg-raised" onClick={() => setAttempt(attempt + 1)}>{t("chat.retry")}</button></div>;
+  if (error) return <div className="p-8 text-center text-lg"><p role="alert" className="mb-3 text-ink-secondary">{t(error === "size" ? "html.tooLarge" : "html.loadFailed")}</p><Button size="lg" onClick={() => setAttempt(attempt + 1)}>{t("chat.retry")}</Button></div>;
   if (source === null) return <div role="status" className="flex items-center justify-center gap-2 p-12 text-lg text-ink-secondary"><LoaderCircle size={16} className="animate-spin" />{t("html.loading")}</div>;
   return <div className="flex flex-col gap-2">
     <div className="flex items-center justify-end gap-1">

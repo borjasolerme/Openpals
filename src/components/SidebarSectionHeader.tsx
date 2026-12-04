@@ -67,7 +67,7 @@ export function SidebarSectionHeader({
         draggable={reorderable || undefined}
         onDragStart={reorderable ? onDragStart : undefined}
         onDragEnd={reorderable ? onDragEnd : undefined}
-        className={cn("group/section flex h-7.5 items-center gap-1.5 rounded-md px-2 pb-1.5 pt-2 hover:bg-raised/50", reorderable && "cursor-grab", dragging && "opacity-40")}
+        className={cn("group/section flex h-7.5 items-center gap-1.5 rounded-md px-2 pb-1.5 pt-2 hover:bg-fill", reorderable && "cursor-grab", dragging && "opacity-40")}
       >
         {onToggle ? (
           <button
@@ -104,7 +104,7 @@ export function SidebarSectionHeader({
           aria-expanded={!collapsed}
           aria-keyshortcuts={reorderable ? "Alt+ArrowUp Alt+ArrowDown" : undefined}
           title={toggleTitle}
-          className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1 py-0.5 text-left hover:bg-raised/50"
+          className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1 py-0.5 text-left hover:bg-fill"
         >
           <span className="truncate text-sm font-semibold text-ink-secondary">
             {name}
@@ -128,7 +128,7 @@ export function SidebarSectionHeader({
           onDragStart={onDragStart}
           onDragEnd={onDragEnd}
           className={cn(
-            "flex size-6 shrink-0 cursor-grab items-center justify-center rounded text-ink-secondary hover:bg-raised hover:text-ink",
+            "flex size-6 shrink-0 cursor-grab items-center justify-center rounded text-ink-secondary hover:bg-fill hover:text-ink",
             dragging && "opacity-40",
           )}
         >

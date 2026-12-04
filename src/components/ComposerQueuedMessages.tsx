@@ -4,6 +4,8 @@ import type { SteerQueueReason } from "../../shared/wire";
 import { t } from "@/lib/i18n";
 import { replySnippet } from "@/lib/replies";
 import { splitTranscriptCitations } from "@/lib/citations";
+import { Button } from "./ui/Button";
+import { IconButton } from "./ui/IconButton";
 
 const ATTACHMENT_TAG = /<attached-(?:image|file)\s/;
 
@@ -120,13 +122,13 @@ export function QueuedComposerMessages({
               {label}
             </span>
             {index === 0 && onSteer && (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
                 onClick={onSteer}
                 disabled={steering}
                 aria-label={steering ? t("composer.queued.steeringAria") : steerDescription}
                 title={steerDescription}
-                className="flex h-7 shrink-0 items-center gap-1 rounded-lg px-2 text-base font-medium text-ink-secondary outline-none hover:bg-raised-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-accent/60 disabled:cursor-wait disabled:opacity-60"
+                className="shrink-0 disabled:cursor-wait"
               >
                 <CornerDownRight
                   size={13}
@@ -135,28 +137,24 @@ export function QueuedComposerMessages({
                   aria-hidden="true"
                 />
                 {steerLabel}
-              </button>
+              </Button>
             )}
             {onEdit && (
-              <button
-                type="button"
+              <IconButton
                 onClick={() => onEdit(item.queueId)}
-                aria-label={t("composer.queued.editAria", { index: index + 1, count: items.length })}
+                label={t("composer.queued.editAria", { index: index + 1, count: items.length })}
                 title={t("composer.queued.editTitle")}
-                className="flex size-7 shrink-0 items-center justify-center rounded-lg text-ink-secondary outline-none hover:bg-raised-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-accent/60"
-              >
-                <Pencil size={14} aria-hidden="true" />
-              </button>
+                icon={<Pencil size={14} aria-hidden="true" />}
+                className="shrink-0"
+              />
             )}
-            <button
-              type="button"
+            <IconButton
               onClick={() => onCancel(item.queueId)}
-              aria-label={t("composer.queued.deleteAria", { index: index + 1, count: items.length })}
+              label={t("composer.queued.deleteAria", { index: index + 1, count: items.length })}
               title={t("composer.queued.deleteTitle")}
-              className="flex size-7 shrink-0 items-center justify-center rounded-lg text-ink-secondary outline-none hover:bg-raised-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-accent/60"
-            >
-              <Trash2 size={14} aria-hidden="true" />
-            </button>
+              icon={<Trash2 size={14} aria-hidden="true" />}
+              className="shrink-0"
+            />
           </li>;
         })}
       </ul>

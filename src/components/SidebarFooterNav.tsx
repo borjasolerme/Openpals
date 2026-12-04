@@ -46,7 +46,7 @@ function NavRow({
       aria-current={active ? "page" : undefined}
       className={iconsOnly
         ? cn("relative flex items-center justify-center rounded-xl transition-colors", rail ? "size-9 shrink-0" : "mx-auto size-11.5 shrink-0",
-          active ? "bg-raised text-ink" : "text-ink hover:bg-raised/50")
+          active ? "bg-fill-strong text-ink" : "text-ink hover:bg-fill")
         : rowClass(active, "relative")}
     >
       {icon(active)}

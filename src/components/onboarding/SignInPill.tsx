@@ -8,6 +8,7 @@ import { useCopyFeedback } from "@/lib/copy-text";
 import { t } from "@/lib/i18n";
 import { plainSignIn } from "@/lib/onboarding";
 import { api, useStore, type InstanceInfo } from "@/state/store";
+import { IconButton } from "@/components/ui/IconButton";
 import { deviceSignInLink, isDeviceSignInCode } from "../../../shared/device-sign-in";
 
 const POLL_MS = 2_000;
@@ -132,10 +133,7 @@ function CodeSlot({ code }: { code: string }) {
   return (
     <div data-sign-in="code" className="flex h-9 w-72 max-w-full items-center justify-between rounded-4xl border-[0.5px] border-line bg-composer pl-4 pr-1">
       <span className="font-mono text-lg tracking-caps text-ink">{code}</span>
-      <button type="button" onClick={copy} aria-label={t("engineSetup.copy")} title={t("engineSetup.copy")}
-        className="flex size-7 items-center justify-center rounded-full text-ink-secondary hover:bg-fill hover:text-ink">
-        {state === "copied" ? <Check size={14} /> : <Copy size={14} />}
-      </button>
+      <IconButton onClick={copy} label={t("engineSetup.copy")} icon={state === "copied" ? <Check size={14} /> : <Copy size={14} />} />
     </div>
   );
 }

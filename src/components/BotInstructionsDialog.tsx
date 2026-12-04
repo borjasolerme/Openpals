@@ -3,6 +3,8 @@ import { createPortal } from "react-dom";
 import { BookOpen, X } from "lucide-react";
 
 import { BotAvatar } from "./Avatar";
+import { Button } from "./ui/Button";
+import { IconButton } from "./ui/IconButton";
 import { normalizeState } from "@/lib/mascot";
 import type { Bot } from "@/state/store";
 import { t } from "@/lib/i18n";
@@ -85,14 +87,7 @@ export function BotInstructionsDialog({ bot, onClose, inline = false }: { bot: B
               {bot.title && <p className="mt-0.5 truncate text-base text-ink-secondary">{bot.title}</p>}
             </div>
           </div>
-          <button
-            type="button"
-            onClick={close}
-            aria-label={t("botIdentity.dialog.close")}
-            className="flex size-9 shrink-0 items-center justify-center rounded-lg text-ink-secondary hover:bg-raised hover:text-ink"
-          >
-            <X size={19} />
-          </button>
+          <IconButton size="lg" onClick={close} label={t("botIdentity.dialog.close")} icon={<X size={19} />} className="shrink-0" />
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5 sm:px-8 sm:py-6">
@@ -111,9 +106,9 @@ export function BotInstructionsDialog({ bot, onClose, inline = false }: { bot: B
 
         <footer className="flex items-center justify-between gap-4 border-t border-hairline/40 px-6 py-4 text-sm text-ink-secondary sm:px-8">
           <span>{t("botIdentity.dialog.contextHelp")}</span>
-          <button type="button" onClick={close} className="rounded-lg bg-control px-3.5 py-2 text-base font-medium text-ink hover:bg-raised-hover">
+          <Button size="lg" onClick={close}>
             {t("common.done")}
-          </button>
+          </Button>
         </footer>
       </div>
     </div>

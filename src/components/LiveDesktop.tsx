@@ -5,6 +5,8 @@ import { cn } from "@/lib/cn";
 import { connectDesktop, typeOnDesktop } from "@/lib/desktop-connection";
 import { t } from "@/lib/i18n";
 import { useCaptionChrome, useDesktopCapabilities } from "./DesktopCapabilities";
+import { Button } from "./ui/Button";
+import { IconButton } from "./ui/IconButton";
 
 type Connection = "connecting" | "connected" | "disconnected";
 
@@ -77,7 +79,6 @@ export function LiveDesktop({ target, threadId, name, poster, expanded, onExpand
       {t("computer.inControl")}
     </span>
   );
-  const iconButton = "flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-50";
 
   return (
     <div
@@ -114,18 +115,16 @@ export function LiveDesktop({ target, threadId, name, poster, expanded, onExpand
               aria-label={t("desktopViewer.text")}
               className="w-44 min-w-0 rounded-lg border border-hairline bg-inset px-2.5 py-1.5 text-sm text-ink outline-none focus:border-focus max-sm:w-28"
             />
-            <button type="submit" disabled={connection !== "connected" || !text} title={t("desktopViewer.send")} aria-label={t("desktopViewer.send")} className={cn(iconButton, "bg-control text-ink hover:bg-raised-hover")}>
-              <Send size={14} aria-hidden="true" />
-            </button>
+            <IconButton type="submit" disabled={connection !== "connected" || !text} label={t("desktopViewer.send")} icon={<Send size={14} aria-hidden="true" />} />
           </form>
-          <button type="button" style={noDragStyle} onClick={() => onExpandedChange(false)} className={cn(iconButton, "bg-control text-ink hover:bg-raised-hover")}>
+          <Button style={noDragStyle} onClick={() => onExpandedChange(false)}>
             <Minimize2 size={14} aria-hidden="true" />
             <span className="max-sm:hidden">{t("desktopViewer.exitFullscreen")}</span>
-          </button>
-          <button type="button" style={noDragStyle} onClick={onHandBack} disabled={handingBack} className={cn(iconButton, "bg-accent font-medium text-accent-ink hover:brightness-110")}>
+          </Button>
+          <Button variant="primary" style={noDragStyle} onClick={onHandBack} disabled={handingBack}>
             {handingBack ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Hand size={14} aria-hidden="true" />}
             {t("computer.handBack")}
-          </button>
+          </Button>
         </header>
       )}
       <div className={cn("relative overflow-hidden bg-inset", expanded ? "min-h-0 flex-1" : "h-full w-full")}>
@@ -142,10 +141,10 @@ export function LiveDesktop({ target, threadId, name, poster, expanded, onExpand
         {connection === "disconnected" && (
           <div role="alert" className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 bg-card/95 p-3 text-center text-sm text-ink-secondary">
             <span>{t("desktopViewer.disconnected")}</span>
-            <button type="button" onClick={() => setAttempt((value) => value + 1)} className="flex items-center gap-1.5 rounded-md bg-control px-3 py-1.5 text-ink hover:bg-raised-hover">
+            <Button onClick={() => setAttempt((value) => value + 1)}>
               <RefreshCw size={13} aria-hidden="true" />
               {t("desktopViewer.reconnect")}
-            </button>
+            </Button>
           </div>
         )}
       </div>

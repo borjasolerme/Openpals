@@ -5,6 +5,8 @@ import { cn } from "@/lib/cn";
 import { useCopyFeedback } from "@/lib/copy-text";
 import { t } from "@/lib/i18n";
 import { connectServer, isServerPairingLink } from "@/lib/place";
+import { Button } from "./ui/Button";
+import { IconButton } from "./ui/IconButton";
 import { INSTALL_COMMAND, serverSetupAvailable, useServerSetup, type ServerSetupProgress, type ServerSetupRequest } from "@/lib/server-setup";
 
 const BOAT_SIGN_UP = "https://boat.dev";
@@ -61,7 +63,7 @@ function SetupOption({ kind, title, badge, hint, label, placeholder, secret = fa
       <div className="flex gap-2 max-sm:flex-col">
         <input id={id} type={secret ? "password" : "text"} value={value} onChange={(event) => setValue(event.target.value)}
           placeholder={placeholder ?? label} {...TEXT_INPUT} className={FIELD} />
-        <button type="submit" disabled={!value.trim()} className="ui-button ui-button-primary min-h-9 shrink-0 px-4">{t("serverSetup.start")}</button>
+        <Button type="submit" variant="primary" size="lg" disabled={!value.trim()} className="shrink-0">{t("serverSetup.start")}</Button>
       </div>
       {footer}
     </form>
@@ -119,10 +121,10 @@ function PairingLinkForm() {
       <div className="flex gap-2 max-sm:flex-col">
         <input id={id} data-pairing-link="" value={link} onChange={(event) => { setLink(event.target.value); setError(null); }}
           placeholder="https://…/pair#code=…" disabled={busy} {...TEXT_INPUT} className={FIELD} />
-        <button type="submit" disabled={busy || !link.trim()} className="ui-button ui-button-primary min-h-9 shrink-0 px-4">
+        <Button type="submit" variant="primary" size="lg" disabled={busy || !link.trim()} className="shrink-0">
           {busy && <Loader2 size={14} aria-hidden="true" className="animate-spin" />}
           {t("serverSetup.connect")}
-        </button>
+        </Button>
       </div>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       {lent && <p role="status" className="text-sm text-success">{t("lending.added", { server: lent })}</p>}
@@ -138,10 +140,8 @@ function InstallCommand() {
       <p className="text-sm text-ink-secondary">{t("serverSetup.runCommand")}</p>
       <div className="flex h-9 items-center gap-1 rounded-lg border border-hairline/60 bg-inset pl-3 pr-1">
         <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-sm leading-9 text-ink [scrollbar-width:none]">{INSTALL_COMMAND}</code>
-        <button type="button" onClick={copy} aria-label={t("engineSetup.copy")} title={t("engineSetup.copy")}
-          className="flex size-7 shrink-0 items-center justify-center rounded-md text-ink-secondary transition-colors hover:bg-fill hover:text-ink">
-          {state === "copied" ? <Check size={14} aria-hidden="true" className="text-success" /> : <Copy size={14} aria-hidden="true" />}
-        </button>
+        <IconButton onClick={copy} label={t("engineSetup.copy")} className="shrink-0"
+          icon={state === "copied" ? <Check size={14} aria-hidden="true" className="text-success" /> : <Copy size={14} aria-hidden="true" />} />
       </div>
     </div>
   );

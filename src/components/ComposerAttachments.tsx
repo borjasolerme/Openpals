@@ -13,6 +13,8 @@ import {
 } from "@/lib/composer-attachments";
 import { AttachmentPreviewDialog, previewImage, type PreviewImage } from "./AttachmentPreview";
 import { CitationBadge } from "./CitationUI";
+import { Button } from "./ui/Button";
+import { IconButton } from "./ui/IconButton";
 import type { CitationAttachment } from "@/lib/citations";
 
 /** Electron 32 removed File.path — only the preload can name a file. */
@@ -120,13 +122,7 @@ export function ComposerAttachments({
       {notice && (
         <div className="mb-2 flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-warning">
           <span className="min-w-0 flex-1">{notice}</span>
-          <button
-            onClick={() => onNotice(null)}
-            aria-label="Dismiss"
-            className="shrink-0 rounded p-0.5"
-          >
-            <X size={12} />
-          </button>
+          <IconButton size="sm" onClick={() => onNotice(null)} label="Dismiss" className="shrink-0 text-warning" icon={<X size={12} />} />
         </div>
       )}
 
@@ -155,16 +151,16 @@ export function ComposerAttachments({
                   <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-b from-transparent to-raised" />
                 </div>
                 <div className="mt-1 text-xs text-ink-tertiary">{pasteSummary(a)}</div>
-                <button
-                  type="button"
+                <Button
+                  size="sm"
                   onClick={() => onDisplayInChatBox(a)}
-                  className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-accent/25 bg-accent/5 px-2 py-1.5 text-xs font-medium text-accent-text transition-colors hover:border-accent/50 hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/60"
+                  className="mt-2 w-full"
                   aria-label="Display pasted text in chat box"
                   title="Display in chat box"
                 >
                   <MessageSquareText size={12} aria-hidden="true" />
                   <span>Display in chat box</span>
-                </button>
+                </Button>
               </Chip>
             ) : a.kind === "image" ? (
               <Chip key={a.id} label="IMAGE" title={a.name} onRemove={() => onRemove(a.id)}>
@@ -177,7 +173,7 @@ export function ComposerAttachments({
                   }}
                   disabled={!attachmentImageUrl(a.path) && !a.previewUrl}
                   aria-busy={a.uploading || undefined}
-                  className="relative flex h-19 w-full items-center justify-center overflow-hidden rounded-lg bg-inset focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:cursor-default"
+                  className="relative flex h-19 w-full items-center justify-center overflow-hidden rounded-lg bg-fill-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:cursor-default"
                   aria-label={`Preview ${a.name}`}
                 >
                   <img

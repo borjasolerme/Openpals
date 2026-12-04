@@ -2,6 +2,7 @@ import { KeyRound, X } from "lucide-react";
 import type { PasskeyWall } from "../../../shared/passkey-wall";
 import { t } from "@/lib/i18n";
 import { useStore } from "@/state/store";
+import { IconButton } from "../ui/IconButton";
 
 /** A sign-in stopped at a passkey this browser cannot reach, and the ways that work instead, best first. */
 export function PasskeyNotice({ wall, botName, onDismiss }: { wall: PasskeyWall; botName: string; onDismiss: () => void }) {
@@ -22,7 +23,7 @@ export function PasskeyNotice({ wall, botName, onDismiss }: { wall: PasskeyWall;
             <li>{t(wall === "google" ? "browser.passkey.otherWayGoogle" : "browser.passkey.otherWayMicrosoft")}</li>
           </ol>
         </div>
-        <button type="button" className="rounded-md p-1 text-ink-tertiary hover:bg-inset hover:text-ink" aria-label={t("browser.passkey.dismiss")} onClick={onDismiss}><X size={14} /></button>
+        <IconButton size="sm" label={t("browser.passkey.dismiss")} onClick={onDismiss} icon={<X size={14} />} />
       </div>
     </section>
   );

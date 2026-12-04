@@ -61,6 +61,7 @@ vi.mock("./PostizCard", () => ({
 }));
 import { HOSTED_MCP_APPS } from "@/lib/hosted-mcp-apps";
 import { APPS_PREVIEW_COUNT, PluginsPanel, USED_BY_AVATAR_SIZE, botsUsingService } from "./PluginsPanel";
+import { Button } from "./ui/Button";
 import { FACE_BOX } from "./cursor-face-data";
 import { MASCOT_BODIES } from "../../shared/mascot-bodies";
 
@@ -76,7 +77,7 @@ const SEARCH = 13;
 const HOSTED_CONNECTED = 16;
 const TAB = 14;
 
-type Node = ReactElement<{ children?: ReactNode; "aria-pressed"?: boolean; "data-apps-filter"?: string; onClick?: () => void; [key: string]: unknown }>;
+type Node = ReactElement<{ children?: ReactNode; selected?: boolean; "data-apps-filter"?: string; onClick?: () => void; [key: string]: unknown }>;
 function nodes(value: ReactNode): Node[] {
   return Children.toArray(value).flatMap((child) => {
     if (!isValidElement(child)) return [];
@@ -96,6 +97,7 @@ function render() {
   return { html, nodes: nodes(tree) };
 }
 const chip = (tree: Node[], id: string) => tree.find((node) => node.props["data-apps-filter"] === id)!;
+const isButton = (node: Node) => node.type === "button" || node.type === Button;
 const card = (slug: string) => ({ slug, label: slug[0]!.toUpperCase() + slug.slice(1), blurb: `${slug} things`, logo: null, domain: null });
 const claude = { instanceId: "claude", capabilities: { composioMcp: true } } as unknown as InstanceInfo;
 const bot = (id: string, extra: Partial<Bot> = {}) => ({ id, name: id, hidden: false, modelSelection: { instanceId: "claude", model: "m" }, ...extra }) as unknown as Bot;
@@ -241,7 +243,7 @@ describe("Apps pop-up", () => {
     expect(link.props.target).toBe("_blank");
     expect(link.props.rel).toBe("noopener noreferrer");
     const tile = tree.find((node) => node.props["data-app-tile"] === "gmail")!;
-    const button = nodes(tile).find((node) => node.type === "button")!;
+    const button = nodes(tile).find(isButton)!;
     vi.mocked(api).mockClear();
     button.props.onClick!();
     expect(open).toHaveBeenCalledWith("", "_blank");
@@ -286,7 +288,7 @@ describe("Apps pop-up", () => {
     const { nodes: tree } = render();
     expect(tree.some((node) => node.type === "a" && node.props.href === "https://auth.example.test/old")).toBe(false);
     const tile = tree.find((node) => node.props["data-app-tile"] === "gmail")!;
-    nodes(tile).find((node) => node.type === "button")!.props.onClick!();
+    nodes(tile).find(isButton)!.props.onClick!();
     expect(api).toHaveBeenCalledWith("/api/connectors/gmail/authorize", { method: "POST" });
     await Promise.resolve();
     expect(page.location.replace).toHaveBeenCalledWith("https://auth.example.test/new");
@@ -302,7 +304,7 @@ describe("Apps pop-up", () => {
     vi.stubGlobal("window", { open: () => page });
     const { nodes: tree } = render();
     const tile = tree.find((node) => node.props["data-app-tile"] === "gmail")!;
-    nodes(tile).find((node) => node.type === "button")!.props.onClick!();
+    nodes(tile).find(isButton)!.props.onClick!();
     expect(api).toHaveBeenCalledWith("/api/connectors/gmail/authorize", { method: "POST" });
     await Promise.resolve();
     expect(page.location.replace).toHaveBeenCalledWith("https://auth.example.test/retry");
@@ -321,9 +323,9 @@ describe("Apps pop-up", () => {
     expect(tile.some((node) => node.props["aria-label"] === "Connected")).toBe(false);
     expect(tile.some((node) => node.props.title === "Signed out. Reconnect to keep using it.")).toBe(true);
     expect(html).not.toContain("1 connected");
-    const button = tile.find((node) => node.type === "button")!;
+    const button = tile.find(isButton)!;
     expect(button.props.children).toBe("Reconnect");
-    expect(tile.filter((node) => node.type === "button").map((node) => node.props.children)).not.toContain("Add account");
+    expect(tile.filter(isButton).map((node) => node.props.children)).not.toContain("Add account");
     button.props.onClick!();
     await vi.waitFor(() => expect(page.location.replace).toHaveBeenCalledWith("https://auth.example.test/again"));
     expect(vi.mocked(api).mock.calls).toEqual([
@@ -398,7 +400,7 @@ describe("Apps pop-up", () => {
     const { html, nodes: tree } = render();
     const tile = nodes(tree.find((node) => node.props["data-app-tile"] === "gmail"));
     expect(tile.some((node) => node.props["aria-label"] === "Connected")).toBe(true);
-    expect(tile.find((node) => node.type === "button")!.props.children).toBe("Add account");
+    expect(tile.find(isButton)!.props.children).toBe("Add account");
     expect(html).toContain('aria-label="Reconnect work to Gmail"');
     expect(html).not.toContain('aria-label="Reconnect personal to Gmail"');
   });
@@ -414,7 +416,7 @@ describe("Apps pop-up", () => {
     vi.stubGlobal("window", { open: () => page });
     const initial = render();
     const tile = initial.nodes.find((node) => node.props["data-app-tile"] === "gmail")!;
-    nodes(tile).find((node) => node.type === "button")!.props.onClick!();
+    nodes(tile).find(isButton)!.props.onClick!();
     await Promise.resolve();
     const recovered = render();
     const recoveredTile = recovered.nodes.find((node) => node.props["data-app-tile"] === "gmail")!;
@@ -491,13 +493,13 @@ describe("Apps pop-up", () => {
 
   it("filters with chips, keeping the MCP chip on the store's surface", () => {
     const initial = render();
-    expect(chip(initial.nodes, "all").props["aria-pressed"]).toBe(true);
+    expect(chip(initial.nodes, "all").props.selected).toBe(true);
     chip(initial.nodes, "mcp").props.onClick!();
     expect(fixture.dispatch).toHaveBeenLastCalledWith({ type: "togglePlugins", open: true, surface: "mcp" });
 
     fixture.surface = "mcp";
     const mcp = render();
-    expect(chip(mcp.nodes, "mcp").props["aria-pressed"]).toBe(true);
+    expect(chip(mcp.nodes, "mcp").props.selected).toBe(true);
     expect(mcp.html).toContain("MCP inventory");
     expect(mcp.html).not.toContain("data-app-tile");
     chip(mcp.nodes, "connected").props.onClick!();
@@ -515,7 +517,7 @@ describe("Apps pop-up", () => {
   it("shows only connected apps, and no MCP section, under Connected", () => {
     fixture.overrides.set(14, "connected");
     const { html, nodes: tree } = render();
-    expect(chip(tree, "connected").props["aria-pressed"]).toBe(true);
+    expect(chip(tree, "connected").props.selected).toBe(true);
     expect(html).toContain('data-app-tile="slack"');
     expect(html).not.toContain('data-app-tile="gmail"');
     expect(html).not.toContain("MCP inventory");
@@ -543,8 +545,8 @@ describe("Apps pop-up", () => {
     const design = render();
     expect(design.html.match(/data-app-tile="(?!whop)[^"]*"/g)).toEqual(['data-app-tile="figma"']);
     expect([...design.html.matchAll(/<h3 id="[^"]*"[^>]*>([^<]*)/g)].map((match) => match[1])).toEqual(["Design"]);
-    expect(chip(design.nodes, "all").props["aria-pressed"]).toBe(false);
-    expect(design.nodes.find((node) => node.props["data-apps-category"] === "Design")!.props["aria-pressed"]).toBe(true);
+    expect(chip(design.nodes, "all").props.selected).toBe(false);
+    expect(design.nodes.find((node) => node.props["data-apps-category"] === "Design")!.props.selected).toBe(true);
     fixture.overrides.set(18, null);
     const again = render();
     expect(again.html.match(/>View all</g)).toHaveLength(1);
@@ -556,9 +558,9 @@ describe("Apps pop-up", () => {
 
   it("pairs the search with an MCP servers pill and puts the connected count, with app icons, in the header", () => {
     const { html, nodes: tree } = render();
-    expect(chip(tree, "mcp").props["aria-pressed"]).toBe(false);
+    expect(chip(tree, "mcp").props.selected).toBe(false);
     const indicator = chip(tree, "connected");
-    expect(indicator.props["aria-pressed"]).toBe(false);
+    expect(indicator.props.selected).toBe(false);
     expect(html).toContain("1 connected");
     indicator.props.onClick!();
     expect(fixture.overrides.get(14)).toBe("connected");

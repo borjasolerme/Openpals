@@ -159,7 +159,7 @@ describe("voice set-up pop-up", () => {
 
   it("closes from the close button and from a click on the scrim, not from inside", () => {
     const view = render();
-    click(byAttribute(view, "aria-label", "Close voice set-up"));
+    click(byAttribute(view, "label", "Close voice set-up"));
     expect(view.props.onClose).toHaveBeenCalledTimes(1);
     const frame = view.nodes.find((node) => String(node.props.className).split(" ").includes("glass-popup-frame"))!;
     const onMouseDown = frame.props.onMouseDown as (event: { target: unknown; currentTarget: unknown }) => void;

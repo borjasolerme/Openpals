@@ -11,6 +11,9 @@ import { catalogCopy, catalogMatches, type TeamCatalog, type TeamCatalogEntry } 
 import { TEAM_GLYPHS, TeamImportDetails } from "./TeamImportDetails";
 import { ReadyBotGallery } from "./ReadyBotGallery";
 import { ShareTeamDialog } from "./ShareTeamDialog";
+import { Button } from "./ui/Button";
+import { IconButton } from "./ui/IconButton";
+import { SegmentedControl } from "./ui/SegmentedControl";
 import { MAX_TEAM_BACKUP_BYTES } from "../../shared/team-backup";
 import { takeImportName } from "../../shared/import-name";
 const COMMUNITY_TEAMS_REPOSITORY = "https://github.com/milind-soni/openmausbot-teams";
@@ -351,17 +354,15 @@ export function TeamLibraryPanel({
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               {pending && (
-                <button
+                <IconButton
                   onClick={() => {
                     setPending(null);
                     setError("");
                   }}
                   disabled={importing}
-                  className="rounded-lg p-1.5 text-ink-secondary hover:bg-raised hover:text-ink disabled:opacity-50"
-                  aria-label={t("templates.back")}
-                >
-                  <ArrowLeft size={18} />
-                </button>
+                  label={t("templates.back")}
+                  icon={<ArrowLeft size={18} />}
+                />
               )}
               <h2 id="team-library-title" className="truncate text-2xl font-semibold tracking-tight text-ink">
                 {pending ? pending.name : t("templates.title")}
@@ -383,24 +384,24 @@ export function TeamLibraryPanel({
           </div>
           <div className="flex shrink-0 items-center gap-1">
             {!pending && (
-              <button
+              <Button
+                variant="ghost"
+                size="lg"
                 onClick={() => void openExternal(catalog?.repositoryUrl ?? COMMUNITY_TEAMS_REPOSITORY)}
-                className="flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-base text-ink-secondary hover:bg-raised hover:text-ink"
                 title={t("templates.openRepository")}
               >
                 <Github size={16} />
                 <span className="max-sm:hidden">{t("templates.communityRepo")}</span>
                 <ExternalLink size={12} />
-              </button>
+              </Button>
             )}
-            <button
+            <IconButton
+              size="lg"
               onClick={onClose}
               disabled={importing}
-              className="rounded-lg p-2 text-ink-secondary hover:bg-raised hover:text-ink disabled:opacity-50"
-              aria-label={t("templates.close")}
-            >
-              <X size={21} />
-            </button>
+              label={t("templates.close")}
+              icon={<X size={21} />}
+            />
           </div>
         </header>
 
@@ -422,81 +423,42 @@ export function TeamLibraryPanel({
                   ? ""
                   : t("teamImport.newSection", { name: pending.teamName ?? pending.name })}
               </div>
-              <button
+              <Button
+                variant="primary"
+                size="lg"
+                pill
                 onClick={() => void importTeam()}
                 disabled={importing}
-                className="flex shrink-0 items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-lg font-medium text-white hover:bg-accent/90 disabled:opacity-60"
+                className="shrink-0"
               >
                 {importing && <Loader2 size={15} className="animate-spin" />}
                 {importing
                   ? t("templates.importing")
                   : pending.kind === "backup" ? t("templates.importBackup") : pending.library ? t("teamImport.addPresets") : t("templates.addTeam")}
-              </button>
+              </Button>
             </footer>
           </>
         ) : (
           <>
             <div className="flex flex-col gap-3 px-6 pb-4 pt-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-              <div className="flex w-fit rounded-xl bg-raised/70 p-1" role="tablist" aria-label={t("templates.source") }>
-                <button
-                  role="tab"
-                  aria-selected={tab === "explore"}
-                  onClick={() => {
-                    setTab("explore");
-                    setError("");
-                  }}
-                  className={cn(
-                    "rounded-lg px-4 py-2 text-lg transition-colors",
-                    tab === "explore" ? "bg-card text-ink shadow-sm" : "text-ink-secondary hover:text-ink",
-                  )}
-                >
-                  {t("templates.explore")}
-                </button>
-                <button
-                  role="tab"
-                  aria-selected={tab === "import"}
-                  onClick={() => {
-                    setTab("import");
-                    setError("");
-                  }}
-                  className={cn(
-                    "rounded-lg px-4 py-2 text-lg transition-colors",
-                    tab === "import" ? "bg-card text-ink shadow-sm" : "text-ink-secondary hover:text-ink",
-                  )}
-                >
-                  {t("templates.import")}
-                </button>
-                <button
-                  role="tab"
-                  aria-selected={tab === "scout"}
-                  onClick={() => {
-                    setTab("scout");
-                    setError("");
-                  }}
-                  className={cn(
-                    "rounded-lg px-4 py-2 text-lg transition-colors",
-                    tab === "scout" ? "bg-card text-ink shadow-sm" : "text-ink-secondary hover:text-ink",
-                  )}
-                >
-                  {t("templates.fromFolder")}
-                </button>
-                <button
-                  role="tab"
-                  aria-selected={tab === "share"}
-                  onClick={() => {
-                    setTab("share");
-                    setError("");
-                  }}
-                  className={cn(
-                    "rounded-lg px-4 py-2 text-lg transition-colors",
-                    tab === "share" ? "bg-card text-ink shadow-sm" : "text-ink-secondary hover:text-ink",
-                  )}
-                >
-                  {t("teamLibrary.shareTab")}
-                </button>
-              </div>
+              <SegmentedControl
+                kind="tabs"
+                label={t("templates.source")}
+                value={tab}
+                onChange={(next) => {
+                  setTab(next);
+                  setError("");
+                }}
+                options={[
+                  { value: "explore", label: t("templates.explore") },
+                  { value: "import", label: t("templates.import") },
+                  { value: "scout", label: t("templates.fromFolder") },
+                  { value: "share", label: t("teamLibrary.shareTab") },
+                ]}
+                className="w-fit"
+              />
               {tab === "explore" && (
-                <label className="flex h-11 w-full items-center gap-2.5 rounded-xl bg-raised/70 px-3.5 sm:w-80">
+                <label className="flex h-11 w-full items-center gap-2.5 rounded-xl bg-fill px-3.5 sm:w-80">
                   <Search size={17} className="shrink-0 text-ink-secondary" />
                   <input
                     value={search}
@@ -524,7 +486,7 @@ export function TeamLibraryPanel({
                   {!catalogLoading && catalogError && (
                     <div className="rounded-xl bg-danger/10 p-4 text-base text-danger">
                       <p>{catalogError}</p>
-                      <button onClick={() => void loadCatalog()} className="mt-3 rounded-full bg-raised px-3.5 py-2 text-ink hover:bg-raised-hover">{t("common.tryAgain")}</button>
+                      <Button size="lg" onClick={() => void loadCatalog()} className="mt-3">{t("common.tryAgain")}</Button>
                     </div>
                   )}
                   {!catalogLoading && catalog && (
@@ -543,14 +505,15 @@ export function TeamLibraryPanel({
                               {entry.setupMinutes && ` · ${t("templates.minutes", { count: entry.setupMinutes })}`}
                             </p>
                           </div>
-                          <button
+                          <Button
+                            size="lg"
                             onClick={() => void loadLibraryTeam(entry)}
                             disabled={busySlug !== null}
-                            className="flex min-w-18 items-center justify-center gap-1.5 rounded-full bg-raised px-3.5 py-2 text-base text-ink hover:bg-raised-hover disabled:opacity-40"
+                            className="min-w-18"
                           >
                             {busySlug === entry.slug && <Loader2 size={13} className="animate-spin" />}
                             {busySlug === entry.slug ? t("templates.loadingShort") : t("templates.load")}
-                          </button>
+                          </Button>
                         </article>
                         );
                       })}
@@ -597,7 +560,7 @@ export function TeamLibraryPanel({
                       }}
                       className={cn(
                         "flex min-h-56 flex-col items-center justify-center rounded-2xl border border-dashed px-6 text-center transition-colors",
-                        dragging ? "border-accent bg-accent/5" : "border-hairline/60 bg-raised/20 hover:bg-raised/35",
+                        dragging ? "border-accent bg-accent/5" : "border-hairline/60 bg-fill-subtle hover:bg-fill",
                       )}
                     >
                       <UploadCloud size={27} className="text-accent" />
@@ -618,14 +581,15 @@ export function TeamLibraryPanel({
                           aria-label={t("templates.githubUrl")}
                           className="min-w-0 flex-1 rounded-xl bg-raised/80 px-3 py-2.5 text-base text-ink placeholder:text-ink-secondary focus:outline-none"
                         />
-                        <button
+                        <Button
+                          variant="primary"
+                          size="lg"
                           onClick={() => void loadGithubTeam()}
                           disabled={!githubUrl.trim() || githubLoading}
-                          className="flex items-center gap-1.5 rounded-full bg-accent px-4 py-2.5 text-base font-medium text-white hover:bg-accent/90 disabled:opacity-40"
                         >
                           {githubLoading && <Loader2 size={13} className="animate-spin" />}
                           {t("templates.load")}
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   </div>
@@ -645,13 +609,10 @@ export function TeamLibraryPanel({
                         <h3 className="truncate text-lg font-medium text-ink">{t("teamLibrary.yourBots")}</h3>
                         <p className="mt-0.5 text-base text-ink-secondary">{t("teamLibrary.shareBots", { count: currentBotCount })}</p>
                       </div>
-                      <button
-                        onClick={() => setSharing(true)}
-                        className="flex items-center gap-1.5 rounded-full bg-raised px-3.5 py-2 text-base text-ink hover:bg-raised-hover"
-                      >
+                      <Button size="lg" onClick={() => setSharing(true)}>
                         <Share2 size={13} />
                         {t("teamLibrary.shareTeam")}
-                      </button>
+                      </Button>
                     </article>
                   )}
                 </div>
@@ -673,23 +634,15 @@ export function TeamLibraryPanel({
                       className="min-w-0 flex-1 rounded-xl bg-raised/80 px-3 py-2.5 text-base text-ink placeholder:text-ink-secondary focus:outline-none"
                     />
                     {Boolean(window.ogb?.pickFolder) && (
-                      <button
-                        onClick={() => void pickScoutFolder()}
-                        disabled={scouting}
-                        className="flex items-center justify-center gap-1.5 rounded-full bg-raised px-4 py-2.5 text-base text-ink hover:bg-raised-hover disabled:opacity-40"
-                      >
+                      <Button size="lg" onClick={() => void pickScoutFolder()} disabled={scouting}>
                         <FolderOpen size={14} />
                         {t("templates.browse")}
-                      </button>
+                      </Button>
                     )}
-                    <button
-                      onClick={() => void runScout(scoutTarget)}
-                      disabled={!scoutTarget || scouting}
-                      className="flex items-center justify-center gap-1.5 rounded-full bg-accent px-4 py-2.5 text-base font-medium text-white hover:bg-accent/90 disabled:opacity-40"
-                    >
+                    <Button variant="primary" size="lg" onClick={() => void runScout(scoutTarget)} disabled={!scoutTarget || scouting}>
                       {scouting ? <Loader2 size={14} className="animate-spin" /> : <Compass size={14} />}
                       {scouting ? t("templates.scouting") : t("templates.scout")}
-                    </button>
+                    </Button>
                   </div>
 
                   {scouted && (
@@ -759,14 +712,12 @@ export function TeamLibraryPanel({
                                     </div>
                                   </div>
                                 </label>
-                                <button
+                                <IconButton
                                   onClick={() => void openExternal(candidate.detailUrl)}
-                                  aria-label={t("templates.openDirectory", { name: candidate.name })}
+                                  label={t("templates.openDirectory", { name: candidate.name })}
                                   title={t("templates.readBeforeAdding")}
-                                  className="rounded-lg p-1.5 text-ink-secondary hover:bg-raised hover:text-ink"
-                                >
-                                  <ExternalLink size={14} />
-                                </button>
+                                  icon={<ExternalLink size={14} />}
+                                />
                               </div>
                             ))}
                           </div>
@@ -780,14 +731,17 @@ export function TeamLibraryPanel({
                           aria-label={t("templates.groupChatName")}
                           className="min-w-0 flex-1 rounded-xl bg-raised/80 px-3 py-2.5 text-base text-ink placeholder:text-ink-secondary focus:outline-none"
                         />
-                        <button
+                        <Button
+                          variant="primary"
+                          size="lg"
+                          pill
                           onClick={() => void createProject()}
                           disabled={creating}
-                          className="flex shrink-0 items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-lg font-medium text-white hover:bg-accent/90 disabled:opacity-60"
+                          className="shrink-0"
                         >
                           {creating && <Loader2 size={15} className="animate-spin" />}
                           {creating ? t("templates.creating") : t("templates.createGroupChat")}
-                        </button>
+                        </Button>
                       </div>
                       <p className="mt-2 text-sm text-ink-secondary">
                         {t("templates.createGroupHint")}

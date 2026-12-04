@@ -11,6 +11,7 @@ import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { useStore, type Message } from "@/state/store";
 import type { GroupGoalRunCardData } from "../../shared/group-goal-run";
+import { Button } from "./ui/Button";
 
 const DETAIL_LIMIT = 280;
 
@@ -94,13 +95,9 @@ export function GoalRunCard({ message, solo = false, onStop }: { message: Messag
           </p>
         </div>
         {onStop && run.status === "working" && (
-          <button
-            type="button"
-            onClick={onStop}
-            className="shrink-0 rounded-lg border border-hairline/50 px-2.5 py-1 text-sm font-medium text-ink-secondary hover:bg-raised hover:text-ink"
-          >
+          <Button size="sm" onClick={onStop} className="shrink-0">
             {t("chat.stop")}
-          </button>
+          </Button>
         )}
       </div>
     </section>

@@ -5,6 +5,7 @@ import { t } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import { SIMPLE_CARD } from "./SettingsPrimitives";
 import { Card } from "./ui/Card";
+import { IconButton } from "./ui/IconButton";
 import { formatPlanSpend, type PlanSpend } from "@/lib/plan-spend";
 import { formatResetDistance } from "@/lib/reset-distance";
 
@@ -248,16 +249,12 @@ export function PlanUsage() {
   return (
     <Card title={t("planUsage.title")} subtitle={t("planUsage.subtitle")}>
       <div className="mb-3 flex justify-end">
-        <button
-          type="button"
+        <IconButton
           onClick={() => void load(true)}
           disabled={loading}
-          aria-label={t("planUsage.refresh")}
-          title={t("planUsage.refresh")}
-          className="rounded-md p-2 text-ink-secondary hover:bg-control hover:text-ink disabled:opacity-50"
-        >
-          {loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
-        </button>
+          label={t("planUsage.refresh")}
+          icon={loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
+        />
       </div>
       {loading && !report && <p role="status" className="text-base text-ink-secondary">{t("planUsage.loading")}</p>}
       {error && <p role="alert" className="mb-3 text-base text-danger">{error}</p>}

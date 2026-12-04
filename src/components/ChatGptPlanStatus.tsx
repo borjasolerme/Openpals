@@ -3,6 +3,7 @@ import { ExternalLink } from "lucide-react";
 import { t } from "@/lib/i18n";
 import { openExternalLink } from "@/lib/app-links";
 import { CodexMark } from "./ProviderIcons";
+import { Button } from "./ui/Button";
 
 export const CHATGPT_USAGE_URL = "https://chatgpt.com/settings/usage";
 
@@ -42,7 +43,7 @@ export function ChatGptPlanStatus({ instanceId, welcome = true }: { instanceId: 
       <h2 id={titleId} className="mt-4 text-2xl font-semibold">{t("engineSetup.chatgpt.welcome")}</h2>
       <p className="mt-2 text-base leading-relaxed text-ink-secondary">{t("engineSetup.chatgpt.welcomeBody")}</p>
       <form method="dialog" onSubmit={(event) => { event.preventDefault(); dismiss(); }}>
-        <button type="submit" className="mt-5 w-full rounded-lg bg-ink px-4 py-2 text-base font-semibold text-app">{t("onboarding.spot.gotIt")}</button>
+        <Button type="submit" variant="primary" size="lg" className="mt-5 w-full">{t("onboarding.spot.gotIt")}</Button>
       </form>
     </dialog>}
   </>;

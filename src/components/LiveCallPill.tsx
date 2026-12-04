@@ -5,6 +5,8 @@ import { isMacPlatform } from "@/lib/keyboard-shortcuts";
 import { hangUpLiveCall, isLiveCallRunning, liveCallChord, setLiveMuted, useLiveMedia, type LiveMediaState } from "@/lib/live-call-media";
 import { useStore } from "@/state/store";
 import type { LiveCallState } from "../../shared/wire";
+import { Button } from "./ui/Button";
+import { IconButton } from "./ui/IconButton";
 
 export function liveBadgeFor(botId: string, media: LiveMediaState, server: LiveCallState | null): boolean {
   if (media.botId === botId && isLiveCallRunning(media.phase)) return true;
@@ -35,17 +37,16 @@ export function LiveCallPill({ onOpen, currentBotId, iconOnly = false }: {
   const muteChord = liveCallChord("mute", isMac);
   const hangUpChord = liveCallChord("hangUp", isMac);
   const mute = (
-    <button
-      type="button"
-      aria-label={muteLabel}
+    <IconButton
+      size="sm"
+      label={muteLabel}
+      icon={media.muted ? <MicOff className="size-3.5" /> : <Mic className="size-3.5" />}
       aria-pressed={media.muted}
       aria-keyshortcuts={muteChord.aria}
       title={`${muteLabel} (${muteChord.text})`}
       onClick={() => setLiveMuted(!media.muted)}
-      className={cn(round, media.muted ? "bg-raised text-ink" : "text-ink-secondary hover:text-ink")}
-    >
-      {media.muted ? <MicOff className="size-3.5" /> : <Mic className="size-3.5" />}
-    </button>
+      className={cn("shrink-0", media.muted && "bg-fill-strong text-ink")}
+    />
   );
   const hangUp = (
     <button
@@ -63,16 +64,17 @@ export function LiveCallPill({ onOpen, currentBotId, iconOnly = false }: {
   if (iconOnly) {
     return (
       <div className="mx-2 mb-2 flex flex-col items-center gap-1 rounded-xl border border-success/40 bg-panel py-1.5">
-        <button
-          type="button"
-          aria-label={title}
+        <IconButton
+          size="sm"
+          label={title}
           title={t("call.live.back")}
           onClick={() => onOpen(bot.id, threadId)}
-          className={cn(round, "relative text-success hover:bg-raised")}
-        >
-          <Phone className="size-4" />
-          <span className="absolute right-0.5 top-0.5 size-1.5 animate-pulse rounded-full bg-success" aria-hidden />
-        </button>
+          className="relative shrink-0 text-success"
+          icon={<>
+            <Phone className="size-4" />
+            <span className="absolute right-0.5 top-0.5 size-1.5 animate-pulse rounded-full bg-success" aria-hidden />
+          </>}
+        />
         {mute}
         {hangUp}
       </div>
@@ -94,14 +96,14 @@ export function LiveCallChip({ currentBotId, onOpen }: { currentBotId: string; o
   const { bot, threadId } = useCallElsewhere(currentBotId);
   if (!bot || !threadId) return null;
   return (
-    <button
-      type="button"
+    <Button
+      size="sm"
       onClick={() => onOpen(bot.id, threadId)}
       title={t("call.live.pill", { name: bot.name })}
-      className="flex shrink-0 items-center gap-1.5 rounded-full border border-success/40 px-2.5 py-1 text-sm text-ink hover:bg-raised md:hidden"
+      className="shrink-0 border-success/40 md:hidden"
     >
       <span className="size-2 animate-pulse rounded-full bg-success" aria-hidden />
       {t("call.live.back")}
-    </button>
+    </Button>
   );
 }

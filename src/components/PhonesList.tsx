@@ -5,6 +5,7 @@ import { t } from "@/lib/i18n";
 import { api, useStore } from "@/state/store";
 import { phoneAppChips, phonePlatformLabel, phoneRemovePath, usePhones } from "../lib/phones";
 import { relative } from "./CompanionSection";
+import { IconButton } from "./ui/IconButton";
 
 export function PhonesList() {
   const { phase, phones, refresh } = usePhones();
@@ -43,14 +44,13 @@ export function PhonesList() {
                       {phone.online ? t("remote.phones.online") : t("remote.phones.offline", { when: relative(phone.seen) })}
                     </div>
                   </div>
-                  <button
+                  <IconButton
                     disabled={removing !== null}
                     onClick={() => remove(phone.key)}
-                    aria-label={t("remote.phones.remove", { name })}
-                    className="shrink-0 rounded p-1.5 text-ink-secondary hover:bg-control hover:text-danger disabled:opacity-40"
-                  >
-                    <Trash2 size={14} />
-                  </button>
+                    label={t("remote.phones.remove", { name })}
+                    icon={<Trash2 size={14} />}
+                    className="shrink-0 enabled:hover:text-danger"
+                  />
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {phoneAppChips(phone).map((cap) => (

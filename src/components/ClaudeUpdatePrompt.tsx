@@ -4,6 +4,8 @@ import { Check, Copy, Download, Loader2, RefreshCw, X } from "lucide-react";
 import { t } from "@/lib/i18n";
 import { useCopyFeedback } from "@/lib/copy-text";
 import { api, useStore, type InstanceInfo } from "@/state/store";
+import { Button } from "./ui/Button";
+import { IconButton } from "./ui/IconButton";
 
 const UPDATE_COMMAND = "claude update";
 
@@ -43,13 +45,9 @@ export function ClaudeUpdatePrompt({
   };
 
   const retry = onRetry && (
-    <button
-      type="button"
-      onClick={onRetry}
-      className="flex items-center gap-1.5 rounded-full border border-hairline/40 px-2.5 py-1 text-base text-ink hover:bg-raised-hover"
-    >
+    <Button onClick={onRetry}>
       <RefreshCw size={12} aria-hidden="true" /> {t("chat.retry")}
-    </button>
+    </Button>
   );
 
   return (
@@ -58,20 +56,12 @@ export function ClaudeUpdatePrompt({
         <>
           <p className="leading-relaxed">{t("chat.claudeUpdate.offer")}</p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={update}
-              className="ui-button-primary flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-base font-medium text-white hover:brightness-110"
-            >
+            <Button variant="primary" onClick={update}>
               <Download size={12} aria-hidden="true" /> {t("chat.claudeUpdate.doIt")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setPhase({ kind: "manual" })}
-              className="rounded-full border border-hairline/40 px-3 py-1 text-base text-ink-secondary hover:bg-raised-hover hover:text-ink"
-            >
+            </Button>
+            <Button onClick={() => setPhase({ kind: "manual" })}>
               {t("chat.claudeUpdate.myself")}
-            </button>
+            </Button>
           </div>
         </>
       )}
@@ -94,26 +84,19 @@ export function ClaudeUpdatePrompt({
           <p className="leading-relaxed text-ink-secondary">{t("chat.claudeUpdate.manual")}</p>
           <div className="mt-1.5 flex items-center gap-1 rounded-md bg-inset/60 px-2 py-1 font-mono text-sm">
             <span className="flex-1 select-all">{UPDATE_COMMAND}</span>
-            <button
-              type="button"
+            <IconButton
+              size="sm"
               onClick={copyCommand}
-              aria-label={copyLabel}
-              title={copyLabel}
-              className="rounded-md p-1 text-ink-secondary hover:bg-raised hover:text-ink"
-            >
-              {copyState === "copied" ? <Check size={13} className="text-success" /> : copyState === "failed" ? <X size={13} className="text-danger" /> : <Copy size={13} />}
-            </button>
+              label={copyLabel}
+              icon={copyState === "copied" ? <Check size={13} className="text-success" /> : copyState === "failed" ? <X size={13} className="text-danger" /> : <Copy size={13} />}
+            />
           </div>
           <div className="mt-2 flex flex-wrap gap-2">
             {retry}
             {phase.kind === "failed" && (
-              <button
-                type="button"
-                onClick={update}
-                className="rounded-full border border-hairline/40 px-2.5 py-1 text-base text-ink-secondary hover:bg-raised-hover hover:text-ink"
-              >
+              <Button onClick={update}>
                 {t("chat.claudeUpdate.tryAgain")}
-              </button>
+              </Button>
             )}
           </div>
         </>

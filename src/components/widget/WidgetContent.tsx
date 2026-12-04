@@ -36,7 +36,7 @@ export function WidgetImage({ node, where }: { node: WidgetNode; where: WidgetWh
           event.stopPropagation();
           form.allowImages();
         }}
-        className={cn("flex max-w-full flex-col items-center justify-center gap-1 bg-inset px-3 text-center text-sm text-ink-secondary hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus", !thumb && "min-h-22 py-3", frame)}
+        className={cn("flex max-w-full flex-col items-center justify-center gap-1 bg-fill-subtle px-3 text-center text-sm text-ink-secondary hover:bg-fill hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus", !thumb && "min-h-22 py-3", frame)}
         style={style}
       >
         <ImageOff aria-hidden="true" size={thumb ? 16 : 18} className="shrink-0" />

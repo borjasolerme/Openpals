@@ -4,10 +4,11 @@ import { Plus } from "lucide-react";
 import { MausAvatar } from "./Avatar";
 import { NewBotDialog } from "./lazy-screens";
 import { READY_BOT_CATEGORIES, READY_BOTS, matchesReadyBot, type ReadyBotCategory } from "@/lib/ready-bots";
-import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
 import type { Bot } from "@/state/store";
+import { Button } from "./ui/Button";
+import { Chip } from "./ui/Chip";
 
 const APP_LABELS: Record<string, string> = {
   gmail: "Gmail", github: "GitHub", discord: "Discord", slack: "Slack", googlecalendar: "Google Calendar",
@@ -38,12 +39,10 @@ export function ReadyBotGallery({ search, onDialog, onAdded }: {
       <p className="text-sm text-ink-tertiary">{t("readyBots.subtitle")}</p>
     </div>
     <div className="mb-3 mt-2 flex flex-wrap gap-1.5" role="group" aria-label={t("readyBots.categories")}>
-      {[null, ...READY_BOT_CATEGORIES].map((value) => <button key={value ?? "all"} type="button" aria-pressed={category === value}
-        onClick={() => setCategory(value)}
-        className={cn("rounded-full px-3 py-1 text-base transition-colors",
-          category === value ? "bg-ink text-panel" : "bg-raised/70 text-ink-secondary hover:text-ink")}>
+      {[null, ...READY_BOT_CATEGORIES].map((value) => <Chip key={value ?? "all"} selected={category === value}
+        onClick={() => setCategory(value)}>
         {value ? t(CATEGORY_KEYS[value]) : t("readyBots.all")}
-      </button>)}
+      </Chip>)}
     </div>
     <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
       {visible.map((bot) => <article key={bot.id} data-ready-bot={bot.id} className="flex flex-col rounded-2xl border border-hairline/40 bg-card p-4">
@@ -53,10 +52,10 @@ export function ReadyBotGallery({ search, onDialog, onAdded }: {
             <h4 className="truncate text-lg font-medium text-ink">{bot.name}</h4>
             <p className="truncate text-sm text-ink-secondary">{bot.title} · {t(CATEGORY_KEYS[bot.category])}</p>
           </div>
-          <button type="button" onClick={() => open(bot.id)} aria-label={t("readyBots.addAria", { name: bot.name, title: bot.title })}
-            className="flex h-8 shrink-0 items-center gap-1 rounded-full bg-raised px-3 text-base font-medium text-ink hover:bg-raised-hover focus-visible:outline-2 focus-visible:outline-accent">
+          <Button size="lg" onClick={() => open(bot.id)} aria-label={t("readyBots.addAria", { name: bot.name, title: bot.title })}
+            className="shrink-0">
             <Plus size={14} aria-hidden="true" />{t("readyBots.add")}
-          </button>
+          </Button>
         </div>
         <p className="mt-3 text-base leading-normal text-ink-secondary">{bot.description}</p>
         <p className="mt-2 text-sm italic text-ink-tertiary">{t("readyBots.try", { prompt: bot.tryAsking[0]! })}</p>

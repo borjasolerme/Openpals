@@ -108,10 +108,13 @@ const { ComputerFilesPane } = await import("./ComputerFilesPane");
 const { CloudBackendPicker } = await import("./CloudBackendPicker");
 const { LocalComputerAutoWarning } = await import("./LocalComputerAutoWarning");
 const { KeyRow } = await import("./keys/KeyRow");
+const { Button } = await import("./ui/Button");
+const { IconButton } = await import("./ui/IconButton");
 
 afterAll(() => vi.unstubAllGlobals());
 
 type Node = ReactElement<Record<string, unknown> & { children?: ReactNode }>;
+const isButton = (node: Node) => node.type === "button" || node.type === Button || node.type === IconButton;
 function nodes(value: ReactNode): Node[] {
   return Children.toArray(value).flatMap((child) => {
     if (!isValidElement(child)) return [];
@@ -121,11 +124,11 @@ function nodes(value: ReactNode): Node[] {
 }
 function destinations(rendered: { nodes: Node[] }): Node[] {
   const grid = rendered.nodes.find((node) => node.type === WorksOnGrid)!;
-  return nodes(WorksOnGrid(grid.props as unknown as Parameters<typeof WorksOnGrid>[0])).filter((node) => node.type === "button");
+  return nodes(WorksOnGrid(grid.props as unknown as Parameters<typeof WorksOnGrid>[0])).filter((node) => isButton(node));
 }
 /** The action row's buttons by label; Full screen is its own component (watch-only until control is held). */
 function actionLabels(row: Node): string[] {
-  return nodes(row.props.children).filter((node) => node.type === "button" || node.type === FullScreenButton)
+  return nodes(row.props.children).filter((node) => isButton(node) || node.type === FullScreenButton)
     .map((node) => node.type === FullScreenButton ? "Full screen" : text(node.props.children));
 }
 
@@ -163,21 +166,21 @@ function render(forBot: Bot) {
   }
   const html = renderToStaticMarkup(createElement(Capture));
   const all = nodes(tree);
-  const buttons = all.filter((node) => node.type === "button");
+  const buttons = all.filter((node) => isButton(node));
   const button = (label: string) => buttons.find((node) => text(node.props.children) === label);
   return { html, nodes: all, buttons, button };
 }
 
 const tabs = (rendered: ReturnType<typeof render>) => {
   const bar = rendered.nodes.find((node) => node.props["data-testid"] === "computer-tabs")!;
-  return nodes(bar.props.children).filter((node) => node.type === "button").map((node) => text(node.props.children));
+  return nodes(bar.props.children).filter((node) => isButton(node)).map((node) => text(node.props.children));
 };
 const placeLine = (rendered: ReturnType<typeof render>) =>
   text(rendered.nodes.find((node) => node.props["data-testid"] === "place-line")!.props.children).replace(/&#x27;/g, "'");
 const grid = (rendered: ReturnType<typeof render>) => {
   const card = rendered.nodes.find((node) => node.props["data-testid"] === "where-works");
   if (!card) return [];
-  return nodes(card.props.children).filter((node) => node.type === "button");
+  return nodes(card.props.children).filter((node) => isButton(node));
 };
 
 beforeEach(() => {
@@ -215,7 +218,7 @@ describe("Computer panel tabs", () => {
       const row = rendered.nodes.find((node) => Children.toArray(node.props.children)
         .some((child) => isValidElement(child) && (child as Node).props["data-testid"] === "computer-tabs"))!;
       expect(String(row.props.className).split(" ")).toEqual(expect.arrayContaining(["relative", "flex", "justify-center"]));
-      const close = rendered.nodes.find((node) => node.props["aria-label"] === "Close the Screen panel")!;
+      const close = rendered.nodes.find((node) => node.props.label === "Close the Screen panel")!;
       expect(String(close.props.className).split(" ")).toEqual(expect.arrayContaining(["absolute", "right-0"]));
     }
   });
@@ -473,7 +476,7 @@ describe("Where the bot works", () => {
         const start = makeBot({ computer: patch.computer === "off" ? "cloud" : "off" });
         const rendered = render(start);
         const group = advanced ? null : rendered.nodes.find((node) => node.props.role === "group" && node.props["aria-label"] === "Computer destination")!;
-        const option = (group ? nodes(group.props.children).filter((node) => node.type === "button") : destinations(rendered))[index]!;
+        const option = (group ? nodes(group.props.children).filter((node) => isButton(node)) : destinations(rendered))[index]!;
         (option.props.onClick as () => void)();
         calls.push((fixture.dispatch as ReturnType<typeof vi.fn>).mock.calls);
       }
@@ -569,7 +572,7 @@ describe("Technical controls", () => {
 
   it("hides the gear, backend picker and Routines card in Simple and keeps them in Advanced", () => {
     const simple = render(cloud());
-    expect(simple.nodes.some((node) => node.props.title === "Bot settings")).toBe(false);
+    expect(simple.nodes.some((node) => node.props.label === "Bot settings")).toBe(false);
     expect(simple.nodes.some((node) => node.type === CloudBackendPicker)).toBe(false);
     expect(simple.html).not.toContain("Works on");
     expect(simple.buttons.some((node) => text(node.props.children).startsWith("Routines"))).toBe(false);
@@ -577,7 +580,7 @@ describe("Technical controls", () => {
     fixture.advanced = true;
     fixture.values = [];
     const advanced = render(cloud());
-    expect(advanced.nodes.some((node) => node.props.title === "Bot settings")).toBe(true);
+    expect(advanced.nodes.some((node) => node.props.label === "Bot settings")).toBe(true);
     expect(advanced.nodes.some((node) => node.type === CloudBackendPicker)).toBe(true);
     expect(advanced.html).toContain("Works on");
     expect(advanced.buttons.some((node) => text(node.props.children).startsWith("Routines"))).toBe(true);

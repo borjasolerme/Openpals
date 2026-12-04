@@ -10,6 +10,8 @@ import { useAdvancedMode } from "@/lib/interface-mode";
 import { useNearScreen } from "@/lib/on-screen";
 import { countLines, downloadSnippetFile, formatLineCount, getLanguageDisplayName, getSnippetFileName } from "../lib/code-block";
 import { SidebarPopoverMenu, type SidebarMenuItem } from "./SidebarPopoverMenu";
+import { Button } from "./ui/Button";
+import { Chip } from "./ui/Chip";
 
 const highlightCache = new Map<string, string>();
 export const HIGHLIGHT_CACHE_MAX = 200;
@@ -280,35 +282,30 @@ export function CodeBlock({ code, lang, initialWrap = false, open = false }: Cod
           )}
         </div>
         <div className={cn("chat-code-actions flex shrink-0 items-center gap-1 whitespace-nowrap", open && "invisible")} inert={open || undefined}>
-          <button
-            type="button"
+          <Chip
+            size="sm"
             onClick={() => setWrapLines((w) => !w)}
-            className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs transition-colors ${
-              wrapLines
-                ? "bg-accent/15 text-accent font-medium"
-                : "text-ink-secondary hover:bg-raised hover:text-ink"
-            }`}
             title={wrapLines ? t("code.unwrapLong") : t("code.wrapLong")}
             aria-label={wrapLines ? t("code.unwrapLong") : t("code.wrapLong")}
-            aria-pressed={wrapLines}
+            selected={wrapLines}
           >
             <WrapText size={12} aria-hidden="true" />
             <span>{wrapLines ? t("code.unwrap") : t("code.wrap")}</span>
-          </button>
-          <button
-            type="button"
+          </Chip>
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={download}
-            className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs text-ink-secondary hover:bg-raised hover:text-ink transition-colors"
             title={t("code.saveTitle")}
             aria-label={t("code.saveTitle")}
           >
             <Download size={12} aria-hidden="true" />
             <span>{t("code.save")}</span>
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={copy}
-            className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs text-ink-secondary hover:bg-raised hover:text-ink transition-colors"
             title={copied === "copied" ? t("code.copiedTitle") : copied === "failed" ? t("common.copyFailed") : t("code.copyTitle")}
             aria-label={copied === "copied" ? t("code.copiedAria") : copied === "failed" ? t("common.copyFailed") : t("code.copyAria")}
           >
@@ -319,7 +316,7 @@ export function CodeBlock({ code, lang, initialWrap = false, open = false }: Cod
             <span role="status" className={`max-sm:sr-only touch:sr-only ${copied === "failed" ? "text-danger font-medium" : copied === "copied" ? "text-success font-medium" : ""}`}>
               {copied === "failed" ? t("common.copyFailed") : copied === "copied" ? t("code.copied") : t("code.copy")}
             </span>
-          </button>
+          </Button>
         </div>
       </div>
       {body("leading-relaxed [&_pre]:p-3", "text-ink")}

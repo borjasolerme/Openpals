@@ -4,6 +4,7 @@ import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { useModalDialog } from "@/hooks/use-modal-dialog";
 import { useCaptionChrome, useDesktopCapabilities } from "./DesktopCapabilities";
+import { Button } from "./ui/Button";
 
 /**
  * Full screen under the bot's screen. Without control it only watches: the bot keeps working and the picture fills
@@ -32,16 +33,16 @@ export function FullScreenButton({ held, frame, name, disabled, takeDisabled, er
 
   return (
     <>
-      <button
-        type="button"
+      <Button
+        size="lg"
         onClick={() => (held ? onTakeControl(true) : setWatching(true))}
         disabled={disabled}
-        className="flex flex-auto items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-control px-3 py-2 text-base text-ink hover:bg-raised-hover disabled:opacity-50"
+        className="flex-auto whitespace-nowrap"
         title={t(held ? "computer.openLiveDesktop" : "computer.watchFullScreenTitle")}
       >
         <Maximize2 size={14} />
         {t("computer.fullScreen")}
-      </button>
+      </Button>
       {watching && !held && (
         <WatchFullScreen
           frame={frame} name={name} takeDisabled={takeDisabled} error={error}
@@ -89,7 +90,6 @@ function WatchFullScreen({ frame, name, takeDisabled, error, onClose, onTakeCont
     if (takeDisabled && (active === takeRef.current || active === document.body)) dialogRef.current?.focus();
   }, [takeDisabled]);
 
-  const iconButton = "flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-50";
   const label = t("computer.screenOf", { name });
   return (
     <div ref={dialogRef} tabIndex={-1} data-watch-full-screen role="dialog" aria-modal="true" aria-label={label} className="fixed inset-0 z-[65] flex flex-col bg-app outline-none">
@@ -98,22 +98,21 @@ function WatchFullScreen({ frame, name, takeDisabled, error, onClose, onTakeCont
         <span className="pointer-events-none rounded-full bg-black/70 px-2.5 py-1 text-xs font-medium text-white shadow-sm">
           {t("computer.watchingBotWorks")}
         </span>
-        <button ref={exitRef} type="button" style={noDragStyle} onClick={onClose} aria-label={t("desktopViewer.exitFullscreen")} className={cn(iconButton, "ml-auto bg-control text-ink hover:bg-raised-hover")}>
+        <Button ref={exitRef} style={noDragStyle} onClick={onClose} aria-label={t("desktopViewer.exitFullscreen")} className="ml-auto">
           <Minimize2 size={14} aria-hidden="true" />
           <span className="max-sm:hidden">{t("desktopViewer.exitFullscreen")}</span>
-        </button>
-        <button
+        </Button>
+        <Button
           ref={takeRef}
-          type="button"
+          variant="primary"
           style={noDragStyle}
           onClick={() => { setTried(true); onTakeControl(); }}
           disabled={takeDisabled}
-          className={cn(iconButton, "bg-accent font-medium text-accent-ink hover:brightness-110")}
           title={t("computer.takeControlTitle")}
         >
           <Hand size={14} aria-hidden="true" />
           {t("computer.takeControl")}
-        </button>
+        </Button>
       </header>
       {tried && error && (
         <div role="alert" className="shrink-0 border-b border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">{error}</div>

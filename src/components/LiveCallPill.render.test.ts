@@ -68,7 +68,7 @@ describe("LiveCallPill", () => {
     findElement(tree(), (props) => props.title === "Back to the call")?.props.onClick?.();
     expect(onOpen).toHaveBeenCalledWith("atlas", "thread-atlas");
 
-    findElement(tree(), (props) => props["aria-label"] === "Mute")?.props.onClick?.();
+    findElement(tree(), (props) => props.label === "Mute")?.props.onClick?.();
     expect(liveMedia().muted).toBe(true);
     findElement(tree(), (props) => props["aria-label"] === "Hang up")?.props.onClick?.();
     expect(liveMedia().phase).toBe("idle");

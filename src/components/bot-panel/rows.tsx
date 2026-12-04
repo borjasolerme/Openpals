@@ -6,18 +6,14 @@ import { useAdvancedMode } from "@/lib/interface-mode";
 import { MAUS_COLORS, type MausColor } from "@/lib/mascot";
 import { ELEVATED_CONTROL, ELEVATED_HOVER } from "../elevated";
 import { Switch } from "../SettingsPrimitives";
+import { Button, buttonClass } from "../ui/Button";
+import { IconButton } from "../ui/IconButton";
 
 export const rowCls = "flex min-h-11.5 items-center gap-2.5 px-3.5 py-2.5";
 export const roundButtonCls = `flex size-8.5 shrink-0 items-center justify-center rounded-full text-ink ${ELEVATED_CONTROL} ${ELEVATED_HOVER} [:root[data-skin=daylight]_&]:shadow-sm`;
 const titleCls = "text-lg font-medium text-ink";
 const hintCls = "mt-px text-base leading-snug text-ink-secondary";
-export const buttonCls =
-  "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-control px-3.5 text-base font-medium text-ink hover:bg-raised-hover disabled:cursor-not-allowed disabled:opacity-50";
-export const chipCls = (on: boolean) =>
-  cn(
-    "rounded-full px-2.5 py-1 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-    on ? "bg-fill-bold text-ink" : "bg-fill-subtle text-ink-secondary enabled:hover:text-ink",
-  );
+export const buttonCls = buttonClass({ size: "lg" }, "shrink-0");
 
 export function CardLabel({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
@@ -30,9 +26,9 @@ export function CardLabel({ children, action }: { children: ReactNode; action?: 
 
 export function LabelAction({ children, onClick, ...rest }: { children: ReactNode; onClick: () => void; "aria-label"?: string; "data-panel-action"?: string }) {
   return (
-    <button type="button" {...rest} onClick={onClick} className="shrink-0 rounded-sm px-1 py-px text-base text-ink-secondary hover:bg-fill-subtle hover:text-ink">
+    <Button variant="ghost" size="sm" {...rest} onClick={onClick} className="shrink-0">
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -125,7 +121,7 @@ export function NavRow({ title, hint, value, icon, onClick, drill = true, danger
       disabled={disabled}
       title={tooltip}
       onClick={onClick}
-      className={cn(rowCls, "w-full text-left enabled:hover:bg-fill-subtle disabled:cursor-default disabled:opacity-45")}
+      className={cn(rowCls, "w-full text-left enabled:hover:bg-fill disabled:cursor-default disabled:opacity-45")}
     >
       {icon && <RowIcon icon={icon} />}
       <div className="min-w-[45%] flex-1">
@@ -240,17 +236,14 @@ export function TrashButton({ label, onClick, disabled, ...rest }: {
   "data-panel-action"?: string;
 }) {
   return (
-    <button
-      type="button"
+    <IconButton
       {...rest}
-      aria-label={label}
-      title={label}
+      label={label}
       disabled={disabled}
       onClick={onClick}
-      className="flex size-7 shrink-0 items-center justify-center rounded-lg text-ink-tertiary hover:bg-fill-subtle hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
-    >
-      <Trash2 size={14} aria-hidden="true" />
-    </button>
+      className="shrink-0"
+      icon={<Trash2 size={14} aria-hidden="true" />}
+    />
   );
 }
 
@@ -270,7 +263,7 @@ export function RadioRow({ title, hint, checked, onClick, disabled, ...rest }: {
       aria-checked={checked}
       disabled={disabled}
       onClick={onClick}
-      className={cn(rowCls, "w-full text-left enabled:hover:bg-fill-subtle disabled:cursor-not-allowed disabled:opacity-50")}
+      className={cn(rowCls, "w-full text-left enabled:hover:bg-fill disabled:cursor-not-allowed disabled:opacity-50")}
     >
       <RowText title={title} hint={hint} />
       <span className="flex w-4 shrink-0 text-ink">{checked && <Check size={16} aria-hidden="true" />}</span>
@@ -305,7 +298,7 @@ export function TextRow({ value, placeholder, label, action, disabled, onChange,
         onChange={(event) => onChange(event.target.value)}
         className="h-8 min-w-0 flex-1 rounded-lg border border-hairline bg-inset px-2.5 text-base text-ink outline-none placeholder:text-ink-tertiary focus:border-accent-border disabled:opacity-50"
       />
-      <button type="submit" disabled={disabled || !value.trim()} className={buttonCls}>{action}</button>
+      <Button type="submit" size="lg" disabled={disabled || !value.trim()} className="shrink-0">{action}</Button>
     </form>
   );
 }
@@ -313,15 +306,10 @@ export function TextRow({ value, placeholder, label, action, disabled, onChange,
 export function PageHeader({ back, title, intro, onBack }: { back: string; title: string; intro?: ReactNode; onBack: () => void }) {
   return (
     <div>
-      <button
-        type="button"
-        data-panel-back
-        onClick={onBack}
-        className="mt-0.5 inline-flex items-center gap-0.5 rounded-md py-1 pl-0.5 pr-2 text-base text-ink-secondary hover:bg-fill-subtle hover:text-ink"
-      >
+      <Button variant="ghost" data-panel-back onClick={onBack} className="-ms-2 mt-0.5 gap-0.5">
         <ChevronLeft size={15} aria-hidden="true" />
         <span>{back}</span>
-      </button>
+      </Button>
       <h3 className="mx-1 mt-1.5 text-2xl font-semibold text-ink">{title}</h3>
       {intro && <p className="mx-1 mt-1.5 text-base leading-normal text-ink-secondary">{intro}</p>}
     </div>
