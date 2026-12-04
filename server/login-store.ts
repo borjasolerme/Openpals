@@ -99,7 +99,7 @@ function sameAccount(login: StoredLogin, input: NewLogin): boolean {
 
 const UNREADABLE = "saved logins: the saved logins file could not be opened; it will be replaced on the next save";
 const WRONG_OUTSIDE_KEY = "saved logins: the saved logins file can't be opened with OPENPALS_LOGINS_KEY or the data folder's key; saving logins is off until the key they were saved with is set";
-const STILL_DATA_DIR_KEY = "saved logins: still sealed with the key in the data folder, not OPENPALS_LOGINS_KEY; run `openmausbot secrets rekey-logins` with the server stopped to switch";
+const STILL_DATA_DIR_KEY = "saved logins: still sealed with the key in the data folder, not OPENPALS_LOGINS_KEY; run `openpals secrets rekey-logins` with the server stopped to switch";
 
 function dataDirKey(keyFile: string, create: boolean): string | null {
   try {

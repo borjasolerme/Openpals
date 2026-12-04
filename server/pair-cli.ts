@@ -1,4 +1,5 @@
-// Alias for `openmausbot pair`: docs and images reference dist-server/pair-cli.js.
+// Alias for `openpals pair`: docs and images reference dist-server/pair-cli.js.
+import "../electron/adopt-openpals-env.mjs";
 import { main } from "./cli.ts";
 import { exitAfterFlush } from "./exit.ts";
 

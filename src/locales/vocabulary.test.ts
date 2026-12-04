@@ -16,6 +16,7 @@ const RETIRED: ReadonlyArray<readonly [string, RegExp, string]> = [
   ["OMB", /\bOMB\b/, "Openpals"],
   // The fork's own name; OpenMausBot is the upstream project (credited in NOTICE and LICENSING.md).
   ["OpenMausBot", /\bOpenMausBot\b/, "Openpals"],
+  ["OpenMaus", /\bOpenMaus(?:Mobile)?\b/, "Openpals"],
   ["Cloud box", /Cloud box/i, "cloud desktop"],
   ["Hosted desktop", /Hosted desktop/i, "cloud desktop"],
   ["Cloud VM", /Cloud VM/i, "cloud desktop"],
@@ -63,7 +64,6 @@ const ALLOWED: ReadonlyArray<{ file: string; snippet?: string; why: string }> = 
   { file: "src/lib/work-computers.ts", snippet: "Boat", why: "names the host of the person's own server when its address is on boat.dev" },
   { file: "electron/boat-setup.mjs", why: "setting up a server on the person's own Boat account, with their Boat API key" },
   { file: "server/workspace-backup.ts", snippet: "OMB-WORKSPACE-1", why: "a backup file's format marker" },
-  { file: "electron/desktop-server-auth.cjs", snippet: "X-OpenMausBot-Desktop-Owner", why: "a wire header the server checks" },
   { file: "server/phone-secret.ts", snippet: "OpenMausBot phone credential v1", why: "the HPKE info string paired phones encrypt with" },
   { file: "server/extractor/contract.ts", snippet: "OpenMausBot is checking", why: "the key-check contract the Cloud relay expects" },
   { file: "server/browser-engine-release.ts", snippet: "OpenMausBot", why: "upstream OpenMausBot's repository: its Windows browser engine release" },

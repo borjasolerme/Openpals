@@ -49,7 +49,7 @@ export async function connectVerb(ctx: VerbContext): Promise<VerbOutcome> {
   const unreachable = () => new HeadlessError(`no Openpals server answers at ${origin}`, EXIT.unreachable, "check the address, and that the server is running");
   const described = await call(origin, "/.well-known/openmausbot/environment").catch(() => { throw unreachable(); });
   if (described.status !== 200 || typeof described.body.environmentId !== "string") throw unreachable();
-  const label = flag(ctx.flags, "label")?.trim() || "openmausbot CLI";
+  const label = flag(ctx.flags, "label")?.trim() || "openpals CLI";
   if (!code) {
     const minted = await call(origin, "/api/auth/pairing", { method: "POST", body: JSON.stringify({ label, ...(ctx.flags.client ? { scopes: ["client"] } : {}) }) });
     if (minted.status !== 200 || typeof minted.body.code !== "string") {
@@ -60,7 +60,7 @@ export async function connectVerb(ctx: VerbContext): Promise<VerbOutcome> {
   }
   const paired = await call(origin, "/api/auth/pair", { method: "POST", body: JSON.stringify({ code, label }) });
   if (paired.status !== 200 || typeof paired.body.token !== "string") {
-    throw new HeadlessError(`the code was not accepted${paired.body.error ? `: ${paired.body.error}` : ""}`, EXIT.unreachable, "codes are single use and expire (after five minutes, unless made with openmausbot pair --ttl): get a new one");
+    throw new HeadlessError(`the code was not accepted${paired.body.error ? `: ${paired.body.error}` : ""}`, EXIT.unreachable, "codes are single use and expire (after five minutes, unless made with openpals pair --ttl): get a new one");
   }
   writeTokenFile(out, paired.body.token, ctx.flags.force === true);
   const session = paired.body.session ?? {};
@@ -76,7 +76,7 @@ export async function connectVerb(ctx: VerbContext): Promise<VerbOutcome> {
     human: [
       `Connected to "${environment.label}" (${origin}, id ${environment.environmentId}).`,
       `Session "${session.label ?? label}", ${scope === "admin" ? "full access" : "chat and approvals only"}${typeof session.expiresAt === "number" ? `, until ${new Date(session.expiresAt).toISOString().slice(0, 10)}` : ""}.`,
-      `Token saved to ${out}. Use it with: openmausbot doctor --url ${origin} --token-file ${out}`,
+      `Token saved to ${out}. Use it with: openpals doctor --url ${origin} --token-file ${out}`,
     ],
   };
 }

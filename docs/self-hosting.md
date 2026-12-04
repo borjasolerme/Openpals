@@ -36,7 +36,7 @@ Runs fully on a server:
 - text-to-speech (with a key), the web UI (the server serves it itself)
 
 - a browser for bots, once the engine is installed on the server
-  (`openmausbot browser install`, or nothing to do in the Docker image,
+  (`openpals browser install`, or nothing to do in the Docker image,
   which ships it): each bot gets its own isolated, persistent session.
   It reaches the public internet and the dev servers a bot starts itself,
   not this server's network or other services unless `browserEngine.egress.allow`
@@ -63,11 +63,11 @@ Codex also offers device-code login for SSH. API-key connections currently
 support chat, not agent tools or computer use. The [setup guide](cli-onboarding.md)
 explains the choices, key storage, and how to run setup again safely.
 
-It then starts the server and keeps your data in `~/.openmausbot`. If you
+It then starts the server and keeps your data in `~/.openpals`. If you
 choose phone access, it prints a pairing link and QR code only after checking
 the HTTPS connection. Choosing **Skip for now** keeps the workspace local-only
-and creates no pairing code. Use `openmausbot setup` to configure without starting, or
-`openmausbot serve` to start non-interactively with your existing config
+and creates no pairing code. Use `openpals setup` to configure without starting, or
+`openpals serve` to start non-interactively with your existing config
 (for services and scripts).
 
 Openpals does not include engine CLIs (`claude`, `codex`, …); setup
@@ -79,11 +79,11 @@ directories, not all under `.openmausbot`.
 For a Linux service, the [VPS guide](deploy-vps.md#before-you-start) shows the
 account setup, engine installation, and browser dependency installation.
 After installing browser libraries as administrator, also run
-`openmausbot browser install` as the service user so that user's browser
+`openpals browser install` as the service user so that user's browser
 is present. Three ways to make the server reachable from elsewhere:
 
 - **On your Tailscale network, no domain needed:**
-  `openmausbot serve --tailscale`. Tailscale terminates HTTPS with its
+  `openpals serve --tailscale`. Tailscale terminates HTTPS with its
   own certificate and the link uses this machine's MagicDNS name, so only
   devices on your tailnet can reach it. Needs Tailscale signed in and HTTPS
   certificates enabled for the tailnet (admin console → DNS).
@@ -99,13 +99,13 @@ is present. Three ways to make the server reachable from elsewhere:
   and renews the certificate from Let's Encrypt. On Linux, binding ports 80
   and 443 as a normal user needs one privilege grant; when Caddy reports the
   refusal, `serve` prints the exact `setcap` command to run once.
-- **Behind your own proxy or domain:** `openmausbot serve --public-url
+- **Behind your own proxy or domain:** `openpals serve --public-url
   https://maus.example.com`, with the proxy rules from "Putting a proxy in
   front".
 
-Later: `openmausbot pair --label "Kitchen iPad"` for another device
+Later: `openpals pair --label "Kitchen iPad"` for another device
 (`--client` for one that may chat but not change settings), and
-`openmausbot sessions` to see or revoke them. `openmausbot serve` is a
+`openpals sessions` to see or revoke them. `openpals serve` is a
 plain foreground process. For unattended use, follow the
 [systemd example](deploy-vps.md#keep-it-running), which runs the checkout
 directly. Restarting that service does not update it.
@@ -250,7 +250,7 @@ pnpm install
 pnpm exec vite build
 
 # choose where data lives and start the server
-OMB_DATA_DIR="$HOME/.openmausbot" OMB_PORT=8799 \
+OMB_DATA_DIR="$HOME/.openpals" OMB_PORT=8799 \
   node --experimental-strip-types server/index.ts
 ```
 
@@ -261,11 +261,11 @@ node --experimental-strip-types server/openmausbot.ts service install --domain m
 ```
 
 It renders a systemd unit (Linux) or a launchd agent (macOS) that runs the
-same `openmausbot serve …` with your options, restarts it if it stops, and,
+same `openpals serve …` with your options, restarts it if it stops, and,
 for `--domain`, grants the unit the capability to bind ports 80 and 443
 without root. The file is written next to your data and the two commands
 that install and start it are printed (they need `sudo` on Linux).
-`openmausbot service uninstall` prints the reverse. The unit runs this
+`openpals service uninstall` prints the reverse. The unit runs this
 checkout's `server/openmausbot.ts` with this Node, so keep the clone where it
 is, and run `service install` again after moving it or upgrading Node.
 
@@ -365,8 +365,8 @@ the `logins-key` file in the data folder. Logins saved with that file keep
 opening and keep being saved with it until you switch explicitly:
 
 ```sh
-openmausbot secrets rekey-logins --secrets-file /etc/openpals/secrets.env --dry-run
-openmausbot secrets rekey-logins --secrets-file /etc/openpals/secrets.env
+openpals secrets rekey-logins --secrets-file /etc/openpals/secrets.env --dry-run
+openpals secrets rekey-logins --secrets-file /etc/openpals/secrets.env
 ```
 
 If no key opens the logins file, the server leaves it untouched and refuses
@@ -377,8 +377,8 @@ secrets file:
 
 ```sh
 sudo systemctl stop openpals
-openmausbot secrets move --secrets-file /etc/openpals/secrets.env --dry-run   # lists names, changes nothing
-openmausbot secrets move --secrets-file /etc/openpals/secrets.env
+openpals secrets move --secrets-file /etc/openpals/secrets.env --dry-run   # lists names, changes nothing
+openpals secrets move --secrets-file /etc/openpals/secrets.env
 sudo systemctl start openpals   # its unit sets OPENPALS_SECRETS_FILE
 ```
 
@@ -399,7 +399,7 @@ Not covered yet: OpenCode's other provider keys, an engine's own
 
 ## Many client workspaces on one server
 
-`openmausbot fleet` runs one workspace per client on a single Linux server,
+`openpals fleet` runs one workspace per client on a single Linux server,
 each as its own OS user, its own `openmausbot@<name>` service on its own
 loopback ports, its own data folder, brand, sign-in list and provider key,
 reached at `<name>.<your domain>` through the system Caddy. Bots of one
@@ -412,7 +412,7 @@ Once, as root, with the package installed permanently and a wildcard DNS
 record (`*.example.com`) pointing at the server:
 
 ```sh
-openmausbot fleet init --domain example.com
+openpals fleet init --domain example.com
 ```
 
 That writes the template unit, the fence and its unit, the workspace folders,
@@ -420,14 +420,14 @@ and adds `import /etc/caddy/omb.d/*.caddy` to `/etc/caddy/Caddyfile`. Then per
 client:
 
 ```sh
-openmausbot fleet create acme --admin owner@acme.test --member @acme.test \
+openpals fleet create acme --admin owner@acme.test --member @acme.test \
   --brand /root/acme-brand.json --anthropic-key-file /root/acme-anthropic.key \
   --cap 50 --memory 1G
-openmausbot fleet users acme add bob@acme.test --chat-only
-openmausbot fleet list
-openmausbot fleet suspend acme      # 503 page, service stopped; resume undoes it
-openmausbot fleet upgrade           # new release, then every running workspace restarted in turn
-openmausbot fleet delete acme --yes # add --keep-data to keep the home folder
+openpals fleet users acme add bob@acme.test --chat-only
+openpals fleet list
+openpals fleet suspend acme      # 503 page, service stopped; resume undoes it
+openpals fleet upgrade           # new release, then every running workspace restarted in turn
+openpals fleet delete acme --yes # add --keep-data to keep the home folder
 ```
 
 Give `init` `--operator USER` (the Unix user your own workspace runs as; the
@@ -486,7 +486,7 @@ Connect to a Server from Copied Pairing Link…** (on Windows and Linux press Al
 to show the menu bar), or open **Settings → Remote access**, paste the full
 link with its 12-character code and choose **Connect to server**. Custom
 domains and Cloudflare tunnel addresses work; Tailscale is not required.
-Generate a fresh link for each device: `openmausbot pair --label "My desktop"`
+Generate a fresh link for each device: `openpals pair --label "My desktop"`
 creates an owner link without the phone wizard; add `--client` for chat-only
 access. A code already used by your phone cannot also pair your desktop.
 
@@ -530,7 +530,7 @@ address of its own:
 
 ```sh
 ssh -L 8799:localhost:8799 you@your-server
-# then run `openmausbot pair` on the server and open the "this computer:" link it prints
+# then run `openpals pair` on the server and open the "this computer:" link it prints
 ```
 
 The browser signs in once through the tunnel, like any browser on the server
@@ -546,7 +546,7 @@ server, even when it runs on the same machine. Programs are unaffected: the
 CLI, scripts, `curl` and the companion send neither header.
 
 So the first time you open the web UI in a browser on the server's own
-machine, it shows the sign-in page. `openmausbot serve` and `openmausbot pair`
+machine, it shows the sign-in page. `openpals serve` and `openpals pair`
 print a link for it:
 
 ```
@@ -602,18 +602,18 @@ already need the app's own per-launch capability.
 
 With `service` on a self-hosted server:
 
-- `openmausbot serve` still prints the first pairing code. It hands the
+- `openpals serve` still prints the first pairing code. It hands the
   server it starts a one-off secret over the server's stdin (never its
   environment, which every engine inherits), and that secret opens the
   pairing route for that CLI alone. Pass `--no-pair` to skip the code; if
   the server refuses one anyway, `serve` says why and keeps running.
-- `openmausbot pair` and `openmausbot sessions`, run later from another
+- `openpals pair` and `openpals sessions`, run later from another
   terminal, are refused like any other admin change and say so. Pair from
   Settings → Remote access while signed in as an admin, or let people sign
-  in with their email (`openmausbot access add you@example.com`, which edits
+  in with their email (`openpals access add you@example.com`, which edits
   the sign-in list on disk).
 - A browser on an SSH tunnel gets the sign-in page instead of the app.
-- The MCP server script works with `OPENMAUSBOT_TOKEN` set to a paired session.
+- The MCP server script works with `OPENPALS_TOKEN` set to a paired session.
 
 **What `service` does not close yet.** Files the server's user owns (`config.json`, the engine's
 environment) are also still readable from a bot's shell; that needs a
@@ -621,11 +621,11 @@ second user for engines, a separate change.
 
 ## People on a shared server
 
-Openpals has no email sign-in. A device signs in with a pairing code: `openmausbot pair` gives it full access,
-`openmausbot pair --client` chat and approvals only. Sessions show in `openmausbot sessions` and are revoked the same way.
+Openpals has no email sign-in. A device signs in with a pairing code: `openpals pair` gives it full access,
+`openpals pair --client` chat and approvals only. Sessions show in `openpals sessions` and are revoked the same way.
 
 The sign-in allow-list (`OMB_SIGNIN_EMAILS`, `OMB_SIGNIN_MEMBER_EMAILS`, `signIn.admins` / `signIn.members` in
-`config.json`, or `openmausbot access add|remove|list`) is still read: a list that names users marks the server as
+`config.json`, or `openpals access add|remove|list`) is still read: a list that names users marks the server as
 shared by several people, which narrows who may answer a card (below).
 
 On a hosted workspace whose members your organization's Admin manages (`OMB_ADMIN_MEMBERSHIP=portal`), people sign in
@@ -827,19 +827,19 @@ creates a one-time code with a QR right in the browser, and lists every
 paired device with a sign-out button. Nobody needs the command line.
 
 The iOS app pairs with a server the same way a laptop does: scan the QR
-code that `openmausbot serve` (or `openmausbot pair`) prints, paste the
+code that `openpals serve` (or `openpals pair`) prints, paste the
 whole `https://host/pair#code=…` link into the address field on the pairing
 screen, or type the address and then the code. The phone gets a session of
-its own, listed and revocable with `openmausbot sessions`. What it may do is
-the code's scope: a code from `openmausbot pair` carries `admin` and the app
-shows everything; a code from `openmausbot pair --client` (also what the
+its own, listed and revocable with `openpals sessions`. What it may do is
+the code's scope: a code from `openpals pair` carries `admin` and the app
+shows everything; a code from `openpals pair --client` (also what the
 guided phone setup mints) can chat, approve and read, and the app hides
 creating bots, changing models, generating avatars, connecting
 apps and cloud desktops — those stay with the owner. A server reinstalled at
 the same address has a new identity; the app then asks to pair again rather
 than present the old session to it.
 
-Both native apps pair this way. `openmausbot pair --phone android` prints the
+Both native apps pair this way. `openpals pair --phone android` prints the
 app-scheme QR that Android's scanner needs, and the iOS app accepts either
 that QR or the web link. Pass `--phone` whenever nothing is watching the
 terminal, such as `docker compose exec omb node dist-server/openmausbot.js
@@ -850,7 +850,7 @@ session like any other.
 Older way, still supported, and only useful on a LAN or a tailnet: run the
 companion sidecar next to the harness and pair by its own QR. It advertises
 on your private networks (Tailscale-aware) and issues its own per-device
-credentials, which are **not** `openmausbot sessions` and are revoked from
+credentials, which are **not** `openpals sessions` and are revoked from
 its own page at the `127.0.0.1:8811/#token=…` link it prints. It also serves phones over cleartext HTTP
 on port 8810, so do not expose it from a public server. It ships only in a
 git checkout: the Docker image does not contain it.
@@ -946,7 +946,7 @@ unless its status still says signed out.
 
 ### Which engine a new bot uses
 
-A saved default model (Settings, `openmausbot setup`, or the New Bot
+A saved default model (Settings, `openpals setup`, or the New Bot
 defaults) always wins. Without one, new bots get the first engine that can
 run, in this order: a Claude account, a ChatGPT plan, Gemini, Grok, then the
 rest in the order of `instances`; OpenCode running only Zen's free no-login
@@ -1066,7 +1066,7 @@ sessions, webhooks, MCP servers, engines and keys, bots created, deleted or
 given different permissions, spend limits and prices, and who can see a bot.
 Each row names who acted — the session's email or device label, `This
 computer` for the owner, `Command line` for `openmausbot` commands such as
-`openmausbot access add` — and the values before and after. Values are
+`openpals access add` — and the values before and after. Values are
 redacted: anything under a key that names a credential, every value in a
 headers or environment map, the value after a flag such as `--api-key` or
 `-k`, URL parameters such as `?key=`, a token before a URL's host
@@ -1144,8 +1144,8 @@ umask 077
 BOT_ID=your-bot-id
 THREAD_ID=your-existing-thread-id
 TOKEN=$(openssl rand -hex 32)
-printf '{ "%s": {"token":"%s","threadId":"%s"} }\n' "$BOT_ID" "$TOKEN" "$THREAD_ID" > ~/.openmausbot/external-runtimes.json
-chmod 600 ~/.openmausbot/external-runtimes.json
+printf '{ "%s": {"token":"%s","threadId":"%s"} }\n' "$BOT_ID" "$TOKEN" "$THREAD_ID" > ~/.openpals/external-runtimes.json
+chmod 600 ~/.openpals/external-runtimes.json
 ```
 
 Keep the file private (`600` on Unix; restrict its Windows file permissions).

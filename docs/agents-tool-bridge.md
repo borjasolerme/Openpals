@@ -24,7 +24,7 @@ under "Which bots and engines get it" still apply.
 
 ## Turning it on
 
-In `~/.openmausbot/config.json`:
+In `~/.openpals/config.json`:
 
 ```json
 { "features": { "agentsToolBridge": true } }

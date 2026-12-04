@@ -10,6 +10,14 @@ describe("BotMRR package deep links", () => {
     assert.equal(packageUrlFromCommandLine(["OpenMausBot", "--flag", `openmausbot://install?url=${encodeURIComponent(target)}`]), target);
   });
 
+  it("accepts the same link under openpals://", () => {
+    const target = "https://raw.githubusercontent.com/acme/bots/main/reddit-lead-miner.md";
+    assert.equal(packageUrlFromDeepLink(`openpals://install?url=${encodeURIComponent(target)}`), target);
+    assert.equal(packageUrlFromCommandLine(["Openpals", `openpals://install?url=${encodeURIComponent(target)}`]), target);
+    assert.equal(packageUrlFromDeepLink("openpals://install?url=https://evil.example/bot.json"), null);
+    assert.equal(packageUrlFromDeepLink(`openpalsx://install?url=${encodeURIComponent(target)}`), null);
+  });
+
   it("rejects other commands, hosts, protocols, credentials, and unsupported file types", () => {
     assert.equal(packageUrlFromDeepLink("openmausbot://settings"), null);
     assert.equal(packageUrlFromDeepLink("openmausbot://install?url=https://evil.example/bot.json"), null);

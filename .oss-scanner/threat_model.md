@@ -52,7 +52,7 @@ Bots have tools:
      must sign in.
 2. **Desktop per-launch capability and paired sessions.**
    - In the desktop app, every public loopback mutation must carry the app's
-     private per-launch token (`x-openmausbot-desktop-owner`), which only the
+     private per-launch token (`x-openpals-desktop-owner`; `x-openmausbot-desktop-owner` from before the rename is still accepted), which only the
      app's own window sends. GETs that cause effects are classed as
      mutations (`mutatingPublicRoute`).
    - Off-machine access needs a **paired session**: a bearer token, or a

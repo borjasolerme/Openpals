@@ -1,9 +1,10 @@
+import { resolveDataDir } from "../electron/app-identity.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 
 export function handoffDir(): string {
-  return resolve(process.env.OMB_DATA_DIR || join(homedir(), ".openmausbot"), "handoffs");
+  return resolve(resolveDataDir(process.env, homedir()), "handoffs");
 }
 
 export interface HandoffInput {

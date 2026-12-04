@@ -9,8 +9,8 @@ import {
   assertPrivateFile, isInside, LOGINS_KEY_ENV, parseSecretsText, readServerSecrets, secretName, SECRETS_FILE_ENV, SERVER_SECRETS,
 } from "./server-secrets.ts";
 
-export const SECRETS_USAGE = `openmausbot secrets move --secrets-file PATH [--data-dir DIR] [--dry-run] [--json]
-openmausbot secrets rekey-logins [--secrets-file PATH] [--data-dir DIR] [--dry-run] [--json]
+export const SECRETS_USAGE = `openpals secrets move --secrets-file PATH [--data-dir DIR] [--dry-run] [--json]
+openpals secrets rekey-logins [--secrets-file PATH] [--data-dir DIR] [--dry-run] [--json]
 
 move          moves the keys saved in config.json, and the saved-logins key, into
               a secrets file outside the data dir (created 0600), then removes

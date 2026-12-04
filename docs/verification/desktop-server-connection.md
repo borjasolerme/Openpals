@@ -2,7 +2,7 @@
 
 The desktop app shows the bots of exactly one place: this computer's own
 server, or one paired always-on server (a VPS or Boat machine running
-`openmausbot serve`). These checks cover connecting to that server with a
+`openpals serve`). These checks cover connecting to that server with a
 one-time pairing link and disconnecting to go back to this computer.
 
 ```sh
@@ -40,7 +40,7 @@ public DNS/TLS or an authenticated session on a real server.
 
 ## User flow
 
-On the server, run `npx openmausbot pair` (or `pnpm pair --label "My desktop"`
+On the server, run `npx openpals pair` (or `pnpm pair --label "My desktop"`
 in a checkout) to create a fresh, single-use pairing link. Treat the link as a
 secret.
 

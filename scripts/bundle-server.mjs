@@ -32,8 +32,9 @@ const NODE_REQUIRE = {
 const ENTRY_POINTS = [
   "index.ts",
   "message-search.worker.ts",
-  // the `openmausbot` command
+  // the `openpals` command, and `openmausbot`, its name before the rename
   "openmausbot.ts",
+  "openpals.ts",
   "pair-cli.ts",
   "workspace-backup.worker.ts",
   // the container image's entry point

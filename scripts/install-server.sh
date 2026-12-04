@@ -19,7 +19,7 @@ SWAP_SIZE="4G"
 MIN_MEMORY_KB=$((6 * 1024 * 1024))
 CADDYFILE="/etc/caddy/Caddyfile"
 CADDY_MARKER="# Managed by the Openpals installer"
-# API keys live here, outside the data folder (~/.openmausbot), readable only by the service's user.
+# API keys live here, outside the data folder (~/.openpals), readable only by the service's user.
 SECRETS_DIR="/etc/openpals"
 SECRETS_FILE="${SECRETS_DIR}/secrets.env"
 
