@@ -10718,6 +10718,62 @@ describe("harness HTTP API", () => {
     }
   });
 
+  it("renames and deletes a bot's own learned skill through skill_manage, with a receipt that undoes each", async () => {
+    const bot = (await api("POST", "/api/bots", {})).body.bot;
+    try {
+      expect((await api("PATCH", `/api/bots/${bot.id}`, { modelSelection: { instanceId: "claude", model: "claude-sonnet-5" } })).status).toBe(200);
+      const token = await mintTestCapability(BASE, bot.id, bot.threadId, { skillAuthoring: true });
+      const post = async (body: Record<string, unknown>) => {
+        const response = await fetch(`${BASE}/api/internal/skills/stage`, {
+          method: "POST",
+          headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+          body: JSON.stringify({ fromBotId: bot.id, fromThreadId: bot.threadId, ...body }),
+        });
+        return { status: response.status, body: await response.json() as Record<string, unknown> };
+      };
+      const receipt = async (action: string) => {
+        const messages = (await api("GET", "/api/bots")).body.bots.find((candidate: { id: string }) => candidate.id === bot.id).messages;
+        return messages.filter((message: any) => message.card?.skillRequest?.action === action).at(-1).card;
+      };
+      const skills = async () => (await api("GET", `/api/bots/${bot.id}/skills`)).body.skills.map((skill: { name: string; enabled: boolean }) => `${skill.name}:${skill.enabled}`);
+      const text = async (name: string) => (await api("GET", `/api/bots/${bot.id}/skills/${name}`)).body.text;
+      const skillMd = (name: string) => `---\nname: ${name}\ndescription: Files expenses.\n---\n\n# File expense\n\nSee references/rules.md.\n`;
+
+      expect((await post({ action: "create", source: "conversation", skill_md: skillMd("file-expense"),
+        references: [{ path: "references/rules.md", content: "# Rules\n" }] })).status).toBe(201);
+      expect((await post({ action: "create", source: "conversation", skill_md: skillMd("file-receipt") })).status).toBe(201);
+      expect((await api("PATCH", `/api/bots/${bot.id}/skills/file-expense`, { enabled: false })).status).toBe(200);
+
+      const taken = await post({ action: "rename", skill_name: "file-expense", new_name: "file-receipt" });
+      expect(taken).toMatchObject({ status: 422, body: { error: expect.stringContaining('"file-receipt" already exists') } });
+      expect(await post({ action: "rename", skill_name: "no-such-skill", new_name: "other" })).toMatchObject({ status: 422 });
+
+      expect(await post({ action: "rename", skill_name: "file-expense", new_name: "expense-filing" }))
+        .toMatchObject({ status: 201, body: { state: "applied", action: "rename", name: "expense-filing" } });
+      const renamed = await receipt("rename");
+      expect(renamed).toMatchObject({ title: 'Skill "expense-filing" renamed', autoApplied: true, skillRequest: { fromName: "file-expense", name: "expense-filing" } });
+      expect(await skills()).toEqual(["expense-filing:false", "file-receipt:true"]);
+      expect(await text("expense-filing")).toBe(skillMd("expense-filing"));
+      expect(readFileSync(join(home, ".openmausbot", "workspaces", bot.id, "skills", "expense-filing", "references", "rules.md"), "utf8")).toBe("# Rules\n");
+      expect((await api("GET", `/api/bots/${bot.id}/skills/file-expense`)).status).toBe(404);
+
+      expect(await api("POST", `/api/threads/${bot.threadId}/undo`, { requestId: renamed.requestId })).toMatchObject({ status: 200, body: { undone: true } });
+      expect(await skills()).toEqual(["file-expense:false", "file-receipt:true"]);
+      expect(await text("file-expense")).toBe(skillMd("file-expense"));
+
+      expect(await post({ action: "delete", skill_name: "file-receipt" }))
+        .toMatchObject({ status: 201, body: { state: "applied", action: "delete", name: "file-receipt" } });
+      const deleted = await receipt("delete");
+      expect(deleted).toMatchObject({ title: 'Skill "file-receipt" deleted', skillRequest: { previous: { enabled: true } } });
+      expect(await skills()).toEqual(["file-expense:false"]);
+      expect(await api("POST", `/api/threads/${bot.threadId}/undo`, { requestId: deleted.requestId })).toMatchObject({ status: 200, body: { undone: true } });
+      expect(await skills()).toEqual(["file-expense:false", "file-receipt:true"]);
+      expect(await text("file-receipt")).toBe(skillMd("file-receipt"));
+    } finally {
+      await api("DELETE", `/api/bots/${bot.id}`);
+    }
+  });
+
   it("applies a bot's own learned skill at once and undoes it from its receipt", async () => {
     const bot = (await api("POST", "/api/bots", {})).body.bot;
     try {

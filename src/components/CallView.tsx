@@ -669,10 +669,13 @@ function Call({ bot }: { bot: Bot }) {
         submitted: false,
       };
       spokenIds.current.add(approval.message.id);
-      const skillPrompt = approval.message.card?.skillRequest?.action === "update"
+      const skillAction = approval.message.card?.skillRequest?.action;
+      const skillPrompt = skillAction === "update"
         ? `${bot.name} wants to update a learned skill. Open this chat to review the complete skill before replacing the current version. You can say no to deny it.`
-        : `${bot.name} wants to enable a new learned skill. Open this chat to review the complete skill before enabling it. You can say no to deny it.`;
-      void sayThenListen(isSkillApproval(approval) ? skillPrompt : spokenApprovalPrompt(approval, bot.name));
+        : skillAction === "create"
+          ? `${bot.name} wants to enable a new learned skill. Open this chat to review the complete skill before enabling it. You can say no to deny it.`
+          : undefined;
+      void sayThenListen(isSkillApproval(approval) && skillPrompt ? skillPrompt : spokenApprovalPrompt(approval, bot.name));
       return;
     }
     if (
