@@ -44,6 +44,7 @@ const LINES: Record<string, number> = {
   "src/components/PhoneSetupFlow.tsx": 1146,
   "server/cli.ts": 1080,
   "src/components/AttachmentPreview.tsx": 1037,
+  "server/host/group-member-turn.ts": 1163,
 };
 
 function sourceFiles(): string[] {
