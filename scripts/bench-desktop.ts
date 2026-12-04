@@ -223,7 +223,7 @@ const HEAVY: Record<string, RegExp> = {
   novnc: /node_modules\/@novnc\//,
   duckdb: /node_modules\/@duckdb\//,
   locales: /\/src\/locales\//,
-  mascot: /\/src\/(lib\/mascot|components\/(CursorAvatar|CarvedAvatar|Avatar|mascot))/i,
+  mascot: /\/src\/(lib\/mascot|components\/(CursorAvatar|Avatar|mascot))/i,
 };
 const packageOf = (id: string) => {
   const at = id.lastIndexOf("/node_modules/");

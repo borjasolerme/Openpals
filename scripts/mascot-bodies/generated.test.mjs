@@ -3,9 +3,9 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { BODY_DEFS } from "./builders.ts";
+import { BODY_DEFS, STAGE, outlineCentroid } from "./builders.ts";
 import { maskFromPolylines } from "./raster.ts";
-import { applyFit, boundsOf, fitTransform, flatten } from "./geometry.ts";
+import { applyFit, fitTransform, flatten } from "./geometry.ts";
 import { fieldFromMask } from "./sdf.ts";
 import { buildClouds, report } from "./solve.ts";
 import { MASCOT_BODIES, MASCOT_BODY_IDS } from "../../shared/mascot-bodies.ts";
@@ -91,18 +91,30 @@ describe("every baked anchor", () => {
   const AIMS = [
     { x: -1, y: -1 }, { x: 1, y: -1 }, { x: -1, y: 1 }, { x: 1, y: 1 },
   ];
+  const fit = fitTransform({ minX: 0, minY: 0, maxX: STAGE, maxY: STAGE });
 
-  it("clears the silhouette across every expression and every gaze", () => {
+  it("clears its core with a margin across every expression and every gaze", () => {
     for (const id of MASCOT_BODY_IDS) {
       const def = BODY_DEFS.find(s => s.id === id);
-      const polylines = flatten(def.d);
-      const fit = fitTransform(boundsOf(polylines));
-      const sdf = fieldFromMask(maskFromPolylines(applyFit(polylines, fit), 256), 256);
+      const core = flatten(def.core ?? def.d);
+      const sdf = fieldFromMask(maskFromPolylines(applyFit(core, fit), 256), 256);
 
       for (const aim of AIMS) {
         const result = report(buildClouds(0, undefined, aim), sdf, MASCOT_BODIES[id].anchor);
         expect(result.clipping, `${id} clips looking (${aim.x}, ${aim.y})`).toEqual([]);
+        expect(result.clearance, `${id} crowds its edge looking (${aim.x}, ${aim.y})`).toBeGreaterThan(4);
       }
     }
   }, 120_000);
+
+  it("draws one face at one size on every form, centred on its core", () => {
+    expect(new Set(MASCOT_BODY_IDS.map(id => MASCOT_BODIES[id].fit)).size).toBe(1);
+    expect(new Set(MASCOT_BODY_IDS.map(id => MASCOT_BODIES[id].anchor.scale)).size).toBe(1);
+    for (const id of MASCOT_BODY_IDS) {
+      const def = BODY_DEFS.find(s => s.id === id);
+      const [cx, cy] = outlineCentroid(def.core ?? def.d);
+      expect(MASCOT_BODIES[id].anchor.x, id).toBeCloseTo(cx * fit.scale + fit.tx, 1);
+      expect(MASCOT_BODIES[id].anchor.y, id).toBeCloseTo(cy * fit.scale + fit.ty, 1);
+    }
+  });
 });

@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from "vitest";
 
 import { StoreProvider, type Bot } from "@/state/store";
 import { MASCOT_BODY_IDS, MASCOT_BODIES } from "../../shared/mascot-bodies";
-import { HALLOWEEN_BODIES, HALLOWEEN_BODY_IDS } from "../../shared/halloween-bodies";
 import { BotProfileAvatarCard } from "./BotProfileAvatarCard";
 
 function makeBot(overrides: Partial<Bot> = {}): Bot {
@@ -48,28 +47,25 @@ describe("BotProfileAvatarCard body picker", () => {
     }
   });
 
-  it("offers the Halloween bodies in their own row", () => {
-    const markup = renderCard(makeBot({ mascotBody: "witch" }));
-
-    expect(markup).toContain(">Halloween<");
-    for (const id of HALLOWEEN_BODY_IDS) {
-      expect(markup).toContain(`aria-label="Use the ${HALLOWEEN_BODIES[id].name} body"`);
-    }
-    expect(markup).toContain(`aria-pressed="true" aria-label="Use the ${HALLOWEEN_BODIES.witch.name} body"`);
-  });
-
-  it("marks the current body pressed and the rest unpressed, defaulting to cursor", () => {
+  it("offers only the mascot bodies, never a Halloween row", () => {
     const markup = renderCard(makeBot());
 
-    expect(markup).toContain(`aria-pressed="true" aria-label="Use the ${MASCOT_BODIES.cursor.name} body"`);
-    expect(markup).toContain(`aria-pressed="false" aria-label="Use the ${MASCOT_BODIES.star.name} body"`);
+    expect(markup).not.toContain(">Halloween<");
+    expect(markup.match(/aria-label="Use the [^"]+ body"/g)).toHaveLength(MASCOT_BODY_IDS.length);
+  });
+
+  it("marks the current body pressed and the rest unpressed, defaulting to the planet", () => {
+    const markup = renderCard(makeBot());
+
+    expect(markup).toContain(`aria-pressed="true" aria-label="Use the ${MASCOT_BODIES.planet.name} body"`);
+    expect(markup).toContain(`aria-pressed="false" aria-label="Use the ${MASCOT_BODIES.moon.name} body"`);
   });
 
   it("reflects an explicitly chosen body", () => {
-    const markup = renderCard(makeBot({ mascotBody: "star" }));
+    const markup = renderCard(makeBot({ mascotBody: "moon" }));
 
-    expect(markup).toContain(`aria-pressed="true" aria-label="Use the ${MASCOT_BODIES.star.name} body"`);
-    expect(markup).toContain(`aria-pressed="false" aria-label="Use the ${MASCOT_BODIES.cursor.name} body"`);
+    expect(markup).toContain(`aria-pressed="true" aria-label="Use the ${MASCOT_BODIES.moon.name} body"`);
+    expect(markup).toContain(`aria-pressed="false" aria-label="Use the ${MASCOT_BODIES.planet.name} body"`);
   });
 
   it("offers zoom and drag framing for a custom image", () => {
@@ -93,7 +89,7 @@ describe("BotProfileAvatarCard body picker", () => {
     const markup = renderCard(makeBot({ avatarCrop: "circle" }));
 
     expect(markup).not.toContain(">Body<");
-    expect(markup).not.toContain(`aria-label="Use the ${MASCOT_BODIES.cursor.name} body"`);
+    expect(markup).not.toContain(`aria-label="Use the ${MASCOT_BODIES.planet.name} body"`);
   });
 
   it("hides the body picker for every flat crop, not just circle", () => {
@@ -123,5 +119,12 @@ describe("BotProfileAvatarCard color picker", () => {
     expect(markup).toContain(">Expression<");
     expect(markup).toContain(">Color<");
     expect(markup).toContain('aria-label="Use green mascot color"');
+  });
+
+  it("offers the facial feature colour for the mascot and paints the body in the bot's colour", () => {
+    const markup = renderCard(makeBot({ color: "blue" }));
+
+    expect(markup).toContain("data-avatar-face-color");
+    expect(markup).toContain('stop-color="#377FE6"');
   });
 });

@@ -11,13 +11,13 @@ import { writeFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 
 import { MOUTH_STROKE } from "../src/components/cursor-face-data.ts"
-import { BODY_DEFS, type BodyDef } from "./mascot-bodies/builders.ts"
+import { BODY_DEFS, CORE_AREA, STAGE, outlineArea, outlineCentroid, type BodyDef } from "./mascot-bodies/builders.ts"
 import { applyFit, boundsOf, fitTransform, flatten } from "./mascot-bodies/geometry.ts"
 import { maskFromPolylines } from "./mascot-bodies/raster.ts"
-import { fieldFromMask, largestInscribedCircle, type Sdf } from "./mascot-bodies/sdf.ts"
+import { fieldFromMask, type Sdf } from "./mascot-bodies/sdf.ts"
 import { buildClouds, maxScaleAt, report } from "./mascot-bodies/solve.ts"
 
-const DEFAULT_ID = "cursor"
+const DEFAULT_ID = "planet"
 
 /** The avatar renders every expression facing forward, which zeroes the authored gaze. */
 const LOOK_AROUND = 0
@@ -58,47 +58,60 @@ const ALL_CLOUDS = CLOUD_SETS.flat()
 /** The scale cap. 1.0 reproduces the proportions the expressions were drawn at. */
 const CAP = 1
 
+/** The face on every form, sized to the core as the mascots have always worn it on their round body. */
+const FACE_SCALE = 0.68
+
+/** The most of a core's room the face may take, so every pose keeps a clear margin to the edge. */
+const FACE_ROOM = 0.86
+
+/** How far a core's area may stray from the planet's before the forms stop reading as one size. */
+const AREA_TOLERANCE = 0.02
+
+/** Every form is drawn on the same stage, so a ring or rays reaching past the core never shrink it. */
+const STAGE_FIT = fitTransform({ minX: 0, minY: 0, maxX: STAGE, maxY: STAGE })
+
 function solveBody(def: BodyDef): Solved {
-  // `def.viewBox` is advisory and wrong for two bodies; bounds come from the outline.
-  const polylines = flatten(def.d)
-  const fit = fitTransform(boundsOf(polylines))
-  const mask = maskFromPolylines(applyFit(polylines, fit), RASTER_SIZE)
-  const sdf = fieldFromMask(mask, RASTER_SIZE)
+  const fit = STAGE_FIT
+  const outline = boundsOf(flatten(def.d))
+  if (outline.minX < 0 || outline.minY < 0 || outline.maxX > STAGE || outline.maxY > STAGE) {
+    throw new Error(`${def.id} reaches past the ${STAGE} x ${STAGE} stage`)
+  }
+  const core = def.core ?? def.d
+  const area = outlineArea(core) / CORE_AREA
+  if (Math.abs(area - 1) > AREA_TOLERANCE) {
+    throw new Error(`${def.id}'s core holds ${area.toFixed(3)} of the shared core area; every form's core must match`)
+  }
+  const sdf = fieldFromMask(faceRegion(def, core, fit), RASTER_SIZE)
+  const [cx, cy] = outlineCentroid(core)
+  const x = round(cx * fit.scale + fit.tx, 2)
+  const y = round(cy * fit.scale + fit.ty, 2)
+  const scale = maxScaleAt(ALL_CLOUDS, sdf, x, y, CAP)
+  return { def, fit, sdf, scale, seed: { x, y, scale } }
+}
 
-  // Seed at the largest inscribed circle, then sweep outward coarse to fine. Every level
-  // runs (no early break): a ring that improves nothing says nothing about the next one.
-  const circle = largestInscribedCircle(sdf)
-  let best: Anchor = {
-    x: circle.x,
-    y: circle.y,
-    scale: maxScaleAt(ALL_CLOUDS, sdf, circle.x, circle.y, CAP),
+/** The core, less any layer drawn in front of it: the face must sit clear of a ring or brim passing before the body. */
+function faceRegion(def: BodyDef, core: string, fit: Fit): Uint8Array {
+  const mask = maskFromPolylines(applyFit(flatten(core), fit), RASTER_SIZE)
+  const layers = def.layers ?? []
+  for (const layer of layers.slice(layers.findIndex(l => l.d === core) + 1)) {
+    const front = maskFromPolylines(applyFit(flatten(layer.d), fit), RASTER_SIZE)
+    front.forEach((covered, i) => {
+      if (covered) mask[i] = 0
+    })
   }
-  let step = Math.max(circle.radius, 12)
-  for (let level = 0; level < 8; level++) {
-    for (let dy = -2; dy <= 2; dy++) {
-      for (let dx = -2; dx <= 2; dx++) {
-        if (!dx && !dy) continue
-        const x = best.x + dx * step
-        const y = best.y + dy * step
-        const scale = maxScaleAt(ALL_CLOUDS, sdf, x, y, CAP)
-        if (scale > best.scale + 1e-4) best = { x, y, scale }
-      }
-    }
-    step /= 2
-  }
+  return mask
+}
 
-  // Rounding can nudge a marginal expression back over the edge, so round first and then
-  // walk the scale down until the rounded numbers are clean.
-  const seed: Anchor = {
-    x: round(best.x, 2),
-    y: round(best.y, 2),
-    scale: Math.max(Math.floor(best.scale * 1000) / 1000, 0.02),
-  }
-  for (let i = 0; i < 40 && seed.scale > 0.02 && clearanceAt(sdf, seed) < 0; i++) {
-    seed.scale = round(seed.scale - 0.005, 3)
-  }
+/** Tints laid over the bot's own gradient, so a ring, brim, fins or flame separate from the core. */
+const TINT_FILL = { light: `fill="#fff" fill-opacity=".34"`, dark: `fill="#000" fill-opacity=".22"` } as const
 
-  return { def, fit, sdf, scale: seed.scale, seed }
+function bodyMarkup(def: BodyDef): string {
+  return (def.layers ?? [{ d: def.d }])
+    .map(layer => {
+      const base = `<path fill="{{GRADIENT}}" d="${layer.d}"/>`
+      return layer.tint ? base + `<path ${TINT_FILL[layer.tint]} d="${layer.d}"/>` : base
+    })
+    .join("")
 }
 
 /** Negative means something clips. */
@@ -117,47 +130,6 @@ function clippingAt(sdf: Sdf, anchor: Anchor): number[][] {
 
 const round = (n: number, places: number) => Number(n.toFixed(places))
 
-/** Candidates are rounded to emit precision before scoring, so the winning anchor is one
- * that was actually measured. */
-function anchorAt(sdf: Sdf, seed: Anchor, scale: number): Anchor {
-  const circle = largestInscribedCircle(sdf)
-  const candidates: Anchor[] = [
-    { x: round(seed.x, 2), y: round(seed.y, 2), scale },
-    { x: round(circle.x, 2), y: round(circle.y, 2), scale },
-  ]
-  let best = candidates[0]
-  let bestClearance = clearanceAt(sdf, best)
-  for (const candidate of candidates.slice(1)) {
-    const clearance = clearanceAt(sdf, candidate)
-    if (clearance > bestClearance) {
-      best = candidate
-      bestClearance = clearance
-    }
-  }
-
-  let step = Math.max(circle.radius, 12)
-  for (let level = 0; level < 7; level++) {
-    for (let dy = -2; dy <= 2; dy++) {
-      for (let dx = -2; dx <= 2; dx++) {
-        if (!dx && !dy) continue
-        const candidate = {
-          x: round(best.x + dx * step, 2),
-          y: round(best.y + dy * step, 2),
-          scale,
-        }
-        const clearance = clearanceAt(sdf, candidate)
-        if (clearance > bestClearance) {
-          best = candidate
-          bestClearance = clearance
-        }
-      }
-    }
-    step /= 2
-  }
-  return best
-}
-
-
 const quote = (s: string) => JSON.stringify(s)
 
 interface Baked {
@@ -165,6 +137,7 @@ interface Baked {
   name: string
   fit: Fit
   d: string
+  markup: string
   anchor: Anchor
   clearance: number
   /** Only the Kotlin catalog carries them: Android's native path bounds are the cubic
@@ -181,7 +154,7 @@ function emit(bodies: Baked[]): string {
         `    id: ${quote(body.id)},`,
         `    name: ${quote(body.name)},`,
         `    fit: ${quote(body.fit.transform)},`,
-        `    body: ${quote(`<path fill="{{GRADIENT}}" d="${body.d}"/>`)},`,
+        `    body: ${quote(body.markup)},`,
         `    clip: ${quote(`<path d="${body.d}"/>`)},`,
         `    anchor: { x: ${body.anchor.x}, y: ${body.anchor.y}, scale: ${body.anchor.scale} },`,
         `  },`,
@@ -196,10 +169,9 @@ function emit(bodies: Baked[]): string {
  * \`scripts/gen-mascot-bodies.ts\`, which solves each face placement against the real
  * expression geometry and verifies that nothing clips.
  *
- * Every body carries the same face at the same size: the generator clamps the whole
- * catalog to the smallest face any one body can hold, so the mascot reads as one
- * character in different bodies rather than ten different mascots. Roomier bodies simply
- * end up with more margin around the face.
+ * Every body shares one stage, one core size and one face: the face sits at the centre of
+ * each body's core at the same scale, so the mascot reads as one character in different
+ * bodies rather than ten different mascots.
  *
  * The fields match \`CursorSilhouette\` exactly, so a body can be handed to the renderer
  * with no adapter in between.
@@ -220,9 +192,9 @@ export interface MascotBody {
   name: string;
   /** Transform mapping the outline into the face box. */
   fit: string;
-  /** Body markup. \`{{GRADIENT}}\` is replaced with the bot's own gradient. */
+  /** Body markup, drawn back to front. Every \`{{GRADIENT}}\` is replaced with the bot's own gradient; a ring, brim, fins or flame carry a light or dark tint over it. */
   body: string;
-  /** The same outline without a fill, used as the clip region. */
+  /** The whole outline without a fill, used as the clip region. */
   clip: string;
   /** Where the face sits inside the body, in face-space units. */
   anchor: { x: number; y: number; scale: number };
@@ -234,11 +206,6 @@ export const DEFAULT_MASCOT_BODY: MascotBodyId = ${quote(DEFAULT_ID)};
 export const MASCOT_BODIES: Record<MascotBodyId, MascotBody> = {
 ${entries}
 };
-
-/** Runtime-safe read of an untrusted persisted or streamed body id. */
-export function botMascotBody(value: unknown): MascotBodyId {
-  return mascotBodySchema.safeParse(value).data ?? DEFAULT_MASCOT_BODY;
-}
 `
 }
 
@@ -324,7 +291,7 @@ enum MausBodies {
     static let order: [String] = [${order}]
 
     /// The shipped mascot, and the fallback for any unrecognised value.
-    static let defaultID = "cursor"
+    static let defaultID = ${swiftQuote(DEFAULT_ID)}
 
     static let all: [String: Body] = [
 ${entries}
@@ -412,7 +379,7 @@ internal object MausBodies {
     val order: List<String> = listOf(${order})
 
     /** The shipped mascot, and the fallback for any unrecognised value. */
-    const val DEFAULT_ID: String = "cursor"
+    const val DEFAULT_ID: String = ${quote(DEFAULT_ID)}
 
     val all: Map<String, Body> = mapOf(
 ${entries}
@@ -431,9 +398,6 @@ ${entries}
 function main(): void {
   const solved = BODY_DEFS.map(solveBody)
 
-  const cursor = solved.find(s => s.def.id === DEFAULT_ID)
-  if (!cursor) throw new Error(`the catalog has no ${DEFAULT_ID} body to anchor its face size to`)
-
   const width = Math.max(...solved.map(s => s.def.id.length))
   console.log("largest face each body can hold, worst of the four pointer aims:")
   for (const body of solved) {
@@ -441,23 +405,19 @@ function main(): void {
   }
   console.log("")
 
-  const shared = solved.reduce((min, s) => Math.min(min, s.scale), Infinity)
-  if (shared < cursor.scale) {
-    const tighter = solved
-      .filter(s => s.scale < cursor.scale)
-      .map(s => `${s.def.id} (${s.scale})`)
-      .join(", ")
+  const shared = FACE_SCALE
+  const crowded = solved.filter(s => s.scale * FACE_ROOM < FACE_SCALE)
+  if (crowded.length > 0) {
     throw new Error(
-      `the shared face scale ${shared} is below ${DEFAULT_ID}'s own ${cursor.scale}: ` +
-        `${tighter} cannot hold the shipped face, so clamping the catalog would shrink ` +
-        `the mascot everyone already has. Widen those outlines rather than lowering the floor.`
+      `${crowded.map(s => `${s.def.id} (${s.scale})`).join(", ")} cannot hold the ${FACE_SCALE} face with a clear margin ` +
+        `at its core's centre. Widen those cores rather than shrinking the face.`
     )
   }
 
   const baked: Baked[] = []
   const clipped: string[] = []
   for (const body of solved) {
-    const anchor = anchorAt(body.sdf, body.seed, shared)
+    const anchor = { x: body.seed.x, y: body.seed.y, scale: shared }
     const clipping = clippingAt(body.sdf, anchor)
     clipping.forEach((expressions, i) => {
       if (expressions.length === 0) return
@@ -470,6 +430,7 @@ function main(): void {
       name: body.def.name,
       fit: body.fit,
       d: body.def.d,
+      markup: bodyMarkup(body.def),
       anchor,
       clearance: clearanceAt(body.sdf, anchor),
       bounds: {
@@ -481,7 +442,7 @@ function main(): void {
     })
   }
 
-  console.log(`shared face scale ${shared} (${DEFAULT_ID}'s own floor is ${cursor.scale})`)
+  console.log(`shared face scale ${shared}`)
   console.log(`${"body".padEnd(width)}  ${"scale".padStart(6)}  ${"clearance".padStart(9)}`)
   for (const body of baked) {
     const scale = body.anchor.scale.toFixed(3).padStart(6)

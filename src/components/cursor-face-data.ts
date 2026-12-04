@@ -48,7 +48,7 @@ const RAW: Ring[][] = ENCODED.map(line =>
   )
 )
 
-const ringCentre = (ring: Ring): [number, number] => {
+export const ringCentre = (ring: Ring): [number, number] => {
   let x = 0
   let y = 0
   for (const p of ring) {
@@ -64,8 +64,18 @@ export const GAZE: [number, number][] = RAW.map(ex => {
   return [(a[0] + b[0]) / 2 - FACE_CENTRE[0], (a[1] + b[1]) / 2 - FACE_CENTRE[1]]
 })
 
+/** The tallest an eye may open: the wide-eyed poses (glad, startled) are drawn taller than a body can hold. */
+const EYE_HEIGHT_MAX = 64
+
+function capped(ring: Ring): Ring {
+  const ys = ring.map(p => p[1])
+  const k = Math.min(1, EYE_HEIGHT_MAX / (Math.max(...ys) - Math.min(...ys)))
+  const [cx, cy] = ringCentre(ring)
+  return ring.map((p): [number, number] => [cx + (p[0] - cx) * k, cy + (p[1] - cy) * k])
+}
+
 export const EXPRESSIONS: Ring[][] = RAW.map((ex, i) =>
-  ex.map(ring => ring.map((p): [number, number] => [p[0] - GAZE[i][0], p[1] - GAZE[i][1]]))
+  ex.map(ring => capped(ring.map((p): [number, number] => [p[0] - GAZE[i][0], p[1] - GAZE[i][1]])))
 )
 
 export const EXPRESSION_COUNT = EXPRESSIONS.length
@@ -120,4 +130,24 @@ export function mouthFrame(rings: Ring[], spec: number[]) {
     y: (c0[1] + c1[1]) / 2 + Math.cos(theta) * drop,
     angle: theta + (spec[3] * Math.PI) / 180,
   }
+}
+
+export const ringPath = (ring: Ring) =>
+  'M' + ring.map(p => p[0].toFixed(2) + ' ' + p[1].toFixed(2)).join('L') + 'Z'
+
+export function mouthPath(frame: { x: number; y: number; angle: number }, spec: number[]) {
+  const ca = Math.cos(frame.angle)
+  const sa = Math.sin(frame.angle)
+  const at = (lx: number, ly: number): [number, number] => [
+    frame.x + lx * ca - ly * sa,
+    frame.y + lx * sa + ly * ca,
+  ]
+  const a = at(-spec[0], 0)
+  const c = at(0, spec[1])
+  const b = at(spec[0], 0)
+  return (
+    'M' + a[0].toFixed(2) + ' ' + a[1].toFixed(2) +
+    ' Q' + c[0].toFixed(2) + ' ' + c[1].toFixed(2) +
+    ' ' + b[0].toFixed(2) + ' ' + b[1].toFixed(2)
+  )
 }

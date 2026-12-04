@@ -229,53 +229,53 @@
   --animate-link-flow: link-flow 1.2s linear infinite;
 
   /* Defaults = Midnight. Kept here so the app is never unstyled. */
-  --color-app: #121212;
-  --color-panel: #0e0e0e;
-  --color-raised: #202020;
-  --color-raised-hover: #2c2c2c;
+  --color-app: #111111;
+  --color-panel: #0b0b0b;
+  --color-raised: #1d1d1d;
+  --color-raised-hover: #2a2a2a;
   /* the composer pill. Every skin but Daylight paints it in `raised`; there
      it is the page colour with a hairline ring, so it needs a tone (and a
      ring, transparent everywhere else) of its own. */
-  --color-composer: #1f1f1f;
-  --color-composer-ring: #2a2a2a;
+  --color-composer: #1c1c1c;
+  --color-composer-ring: #2b2b2b;
   /* popover and right-click menus. Same story as the composer: every skin
      but Daylight paints them in `card`, which there is the bot's bubble and
      a shade too grey for a menu. */
-  --color-menu: #1f1f1f;
-  --color-menu-hover: #f5f5f50f;
-  --color-menu-active: #f5f5f514;
-  --color-card: #1f1f1f;
-  --color-inset: #1b1b1b;
+  --color-menu: #1c1c1c;
+  --color-menu-hover: #f4f4f10f;
+  --color-menu-active: #f4f4f114;
+  --color-card: #1c1c1c;
+  --color-inset: #181818;
   /* a control ON a card. The dark skins take their `raised` value, so this
      is a no-op for them; the light skins need a tone of their own, because
      there `raised` is pure white and a card is too. */
-  --color-control: #282828;
-  --color-hairline: #383838;
+  --color-control: #262626;
+  --color-hairline: #363636;
   /* the 0.5px line where two panes meet: the sidebar and the chat */
   --color-edge: color-mix(in srgb, var(--color-ink) 8%, transparent);
   /* the window's frame: its top bar, around the
      app's pane (the sidebar and the chat). The app's own colour a step darker, so it
      stays in the skin's family: --frame-shade of black. */
   --color-frame: color-mix(in oklab, var(--color-app), black var(--frame-shade));
-  --color-ink: #f5f5f5;
-  --color-ink-secondary: #f5f5f5a8;
+  --color-ink: #f4f4f1;
+  --color-ink-secondary: #f4f4f1a8;
   /* quiet text: timestamps, hints, placeholders, calendar hours. It used to
      be `text-ink-secondary/70`, which fades an ink already tuned close to
      AA and landed at 2.2–4:1. Each skin sets this to the quietest ink that
      still clears 4.5:1 on every text surface, raised-hover included; on the
      light skins that leaves little room below the secondary ink, so there
      size carries the hierarchy. Measured by pnpm check:contrast. */
-  --color-ink-tertiary: #f5f5f591;
-  --color-accent: #1084fe;
-  --color-accent-border: #459ffe;
+  --color-ink-tertiary: #f4f4f191;
+  --color-accent: #3a6df0;
+  --color-accent-border: #6690f6;
   /* the ring a keyboard user follows; sits on the accent so focus reads as
      "the app is talking to you", not as a browser default */
-  --color-focus: #459ffe;
-  --color-accent-text: #7fc0ff;
-  --color-bubble-user: #5a5a5a;
-  --color-success: #38d591;
-  --color-danger: #ff5667;
-  --color-warning: #ff9800;
+  --color-focus: #6690f6;
+  --color-accent-text: #94b4ff;
+  --color-bubble-user: #4b4b4b;
+  --color-success: #3ec88a;
+  --color-danger: #ff5a64;
+  --color-warning: #f2a42a;
 
   --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont,
     "Segoe UI", system-ui, sans-serif;
@@ -357,60 +357,58 @@
   /* ink carried by a filled accent / danger surface (see the rule at the
      bottom of this file, which is what makes them take effect) */
   --color-accent-ink: #ffffff;
-  --color-danger-ink: #ffffff;
+  --color-danger-ink: #1a0507;
   /* ink carried by the user's own bubble. A hex rather than the ink token so
      the contrast check can measure it; every dark skin repeats its ink here. */
-  --color-bubble-user-ink: #f5f5f5;
-  --color-success-ink: #072114;
-  --color-scrollbar: #3d3d3d;
+  --color-bubble-user-ink: #f4f4f1;
+  --color-success-ink: #06200f;
+  --color-scrollbar: #3a3a3a;
   /* second speed line of the mascot — contrasts against the app ground */
-  --color-maus-line: #f5f5f5;
+  --color-maus-line: #f4f4f1;
   --shadow-float: 0 0 #0000;
 }
 
 /* ── Midnight ──────────────────────────────────────────────────────────────
-   The upstream palette, pixel-sampled from the real Grok app. Repeated here
-   (rather than relying on the `@theme` defaults) so that a `[data-skin]`
-   subtree can switch *back* to it — the picker needs that.
+   Openpals' own dark palette: the app icon's black and off-white, with a
+   blue accent. Repeated here (rather than relying on the `@theme` defaults)
+   so that a `[data-skin]` subtree can switch *back* to it.
 
-   Two upstream contrast gaps are preserved deliberately, because this skin's
-   job is to be the original: white on the accent fill measures 3.65:1 and
-   white on the danger fill 3.32:1, both short of AA for the 13–15px labels
-   they carry. Atelier and Foundry fix this via --color-accent-ink.
+   White on the accent fill measures 4.54:1; the danger fill is too light for
+   white, so it carries dark ink.
    ───────────────────────────────────────────────────────────────────────── */
 [data-skin="midnight"] {
   --code-color-scheme: dark;
-  --color-app: #121212;
-  --color-panel: #0e0e0e;
-  --color-raised: #202020;
-  --color-raised-hover: #2c2c2c;
-  --color-composer: #1f1f1f;
-  --color-composer-ring: #2a2a2a;
-  --color-card: #1f1f1f;
-  --color-menu: #1f1f1f;    /* = card: unchanged */
-  --color-menu-hover: #f5f5f50f;
-  --color-menu-active: #f5f5f514;
-  --color-inset: #1b1b1b;
-  --color-control: #282828;
-  --color-hairline: #383838;
-  --color-ink: #f5f5f5;
-  --color-ink-secondary: #f5f5f5a8;
-  --color-ink-tertiary: #f5f5f591;
-  --color-accent: #1084fe;
-  --color-accent-border: #459ffe;
-  --color-accent-text: #7fc0ff;
+  --color-app: #111111;
+  --color-panel: #0b0b0b;
+  --color-raised: #1d1d1d;
+  --color-raised-hover: #2a2a2a;
+  --color-composer: #1c1c1c;
+  --color-composer-ring: #2b2b2b;
+  --color-card: #1c1c1c;
+  --color-menu: #1c1c1c;    /* = card: unchanged */
+  --color-menu-hover: #f4f4f10f;
+  --color-menu-active: #f4f4f114;
+  --color-inset: #181818;
+  --color-control: #262626;
+  --color-hairline: #363636;
+  --color-ink: #f4f4f1;
+  --color-ink-secondary: #f4f4f1a8;
+  --color-ink-tertiary: #f4f4f191;
+  --color-accent: #3a6df0;
+  --color-accent-border: #6690f6;
+  --color-accent-text: #94b4ff;
   --color-accent-ink: #ffffff;
-  --color-bubble-user: #5a5a5a;
-  --color-bubble-user-ink: #f5f5f5;   /* = ink: unchanged */
-  --color-success: #38d591;
-  --color-danger: #ff5667;
-  --color-danger-ink: #ffffff;
-  --color-success-ink: #072114;
-  --color-warning: #ff9800;
-  --color-scrollbar: #3d3d3d;
-  --color-maus-line: #f5f5f5;
+  --color-bubble-user: #4b4b4b;
+  --color-bubble-user-ink: #f4f4f1;   /* = ink: unchanged */
+  --color-success: #3ec88a;
+  --color-danger: #ff5a64;
+  --color-danger-ink: #1a0507;
+  --color-success-ink: #06200f;
+  --color-warning: #f2a42a;
+  --color-scrollbar: #3a3a3a;
+  --color-maus-line: #f4f4f1;
 
-  --color-edge: #f5f5f50f;
+  --color-edge: #f4f4f10f;
 
   --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont,
     "Segoe UI", system-ui, sans-serif;
@@ -470,7 +468,7 @@
   --color-accent: #a05f25;        /* #b06a2c darkened → 5.05:1 */
   --color-accent-border: #b06a2c; /* the original tone lives on as the border */
   --color-accent-text: #96551f;   /* for links on a light ground — 5.81:1 */
-  --color-focus: #96551f;         /* the ring rides the accent, not Grok blue */
+  --color-focus: #96551f;         /* the ring rides the accent */
   --color-accent-ink: #ffffff;
   --color-bubble-user: #f2e9dc;   /* your own messages in the badge beige */
   --color-bubble-user-ink: #1a1a18;   /* = ink: unchanged */
@@ -544,7 +542,7 @@
   --color-accent: #d99a3e;
   --color-accent-border: #e8b25e;
   --color-accent-text: #e0a44c;   /* 8.6:1 on the ground, for links */
-  --color-focus: #e0a44c;         /* the ring rides the accent, not Grok blue */
+  --color-focus: #e0a44c;         /* the ring rides the accent */
   --color-accent-ink: #1c150c;    /* 7.4:1 on the brass fill */
   --color-bubble-user: #2a2318;   /* your own messages, one step out of the card */
   --color-bubble-user-ink: #f4efe4;   /* = ink: unchanged */
@@ -625,7 +623,7 @@
   --color-accent: #11736d;        /* deep teal, carries white at 5.68:1 */
   --color-accent-border: #14807a;
   --color-accent-text: #0d5f5a;   /* 7.5:1 on a card */
-  --color-focus: #0d5f5a;         /* the ring rides the accent, not Grok blue */
+  --color-focus: #0d5f5a;         /* the ring rides the accent */
   --color-accent-ink: #ffffff;
   --color-bubble-user: #cfe4e1;
   --color-bubble-user-ink: #14201f;   /* = ink: unchanged */
@@ -1036,61 +1034,6 @@
   --identity-coral: #d1381f;
   --identity-silver: #6a727c;
   --identity-chrome: #667284;
-}
-
-[data-skin="halloween"] {
-  --code-color-scheme: dark;
-  --color-app: #110d16;
-  --color-panel: #17121e;
-  --color-raised: #262030;
-  --color-raised-hover: #2e2539;
-  --color-composer: #1d1725;
-  --color-composer-ring: #352a40;
-  --color-card: #201a29;
-  --color-menu: #1e1827;
-  --color-menu-hover: color-mix(in srgb, var(--color-raised) 70%, transparent);
-  --color-menu-active: var(--color-raised);
-  --color-inset: #1b1622;
-  --color-control: #262030;
-  --color-hairline: #3b3048;
-
-  --color-ink: #f8efe2;
-  --color-ink-secondary: #c2b3cc;
-  --color-ink-tertiary: #a898b4;
-
-  --color-accent: #ff7f1f;
-  --color-accent-border: #ff8f3a;
-  --color-accent-text: #ffa060;
-  --color-focus: #ff8f3a;
-  --color-accent-ink: #1d0e02;
-  --color-bubble-user: #3d2818;
-  --color-bubble-user-ink: #fff1e2;
-
-  --color-success: #7cc48f;
-  --color-danger: #f0727c;
-  --color-danger-ink: #240a0e;
-  --color-success-ink: #0d1a10;
-  --color-warning: #f2b45a;
-  --color-scrollbar: #3b3048;
-  --color-maus-line: #c2b3cc;
-
-  --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont,
-    "Segoe UI", system-ui, sans-serif;
-  --radius-lg: 8px;
-  --radius-xl: 12px;
-  --color-edge: color-mix(in srgb, var(--color-ink) 8%, transparent);
-  --identity-green: #009957;
-  --identity-blue: #377FE6;
-  --identity-red: #D94B52;
-  --identity-orange: #E78531;
-  --identity-purple: #8c67cd;
-  --identity-cyan: #0EA5C6;
-  --identity-pink: #D84F8B;
-  --identity-yellow: #D8A729;
-  --identity-teal: #01A492;
-  --identity-coral: #E5634E;
-  --identity-silver: #A8ADB4;
-  --identity-chrome: #B3BAC4;
 }
 
 /* Every popover and menu in the menu tone, flat in Midnight and on a soft lift in Daylight. A popover's rim is its
@@ -2667,10 +2610,10 @@ body {
     --color-raised-hover: #3d3d3d;
     --color-control: #2f2f2f;
     --color-hairline: #666666;
-    --color-accent: #7fc0ff;
-    --color-accent-text: #7fc0ff;
+    --color-accent: #94b4ff;
+    --color-accent-text: #94b4ff;
     --color-accent-ink: #070707;
-    --color-focus: #7fc0ff;
+    --color-focus: #94b4ff;
     --color-danger: #ff7788;
     --color-danger-ink: #070707;
     --color-success: #63b58a;
@@ -2808,53 +2751,6 @@ body {
   box-shadow: 1.5px 1.5px 0 var(--color-accent-border);
 }
 
-/* The main pane only, and never the picker miniature. Isolation keeps the
-   bats behind the conversation. */
-@scope ([data-skin="halloween"]:not([data-skin-preview])) to ([data-skin]) {
-  main.bg-app {
-    isolation: isolate;
-    background-image:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 90'%3E%3Cg fill='none' stroke='%23f8efe2' stroke-opacity='.12' stroke-linecap='round'%3E%3Cpath d='M0 0h72M0 0l62 34M0 0l34 62M0 0v72'/%3E%3Cpath d='M16 0c-2 6-6 9-16 10M32 0c-4 12-12 18-32 20M48 0c-6 18-20 28-48 32M60 0c-6 22-26 40-60 46'/%3E%3C/g%3E%3Cpath d='M32 40v14' stroke='%23f8efe2' stroke-opacity='.12'/%3E%3Ccircle cx='32' cy='57' r='3' fill='%23f8efe2' fill-opacity='.12'/%3E%3C/svg%3E"),
-      radial-gradient(60% 55% at 50% 100%, rgb(255 127 31 / 0.08), transparent 70%);
-    background-repeat: no-repeat;
-    background-position: 0 0, 0 0;
-    background-size: 96px 96px, 100% 100%;
-  }
-  main.bg-app::before,
-  main.bg-app::after {
-    content: "";
-    position: absolute;
-    inset: 64px 0 auto 0;
-    height: 120px;
-    z-index: -1;
-    pointer-events: none;
-    background: no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 32'%3E%3Cpath fill='%23f8efe2' fill-opacity='.15' d='M32 10C34 6 35 5 36 4L37 9C40 8 44 6 48 2C50 8 56 10 64 10C58 14 56 20 56 26C52 22 47 21 43 23C41 21 38 21 36 24C35 26 33 28 32 30C31 28 29 26 28 24C26 21 23 21 21 23C17 21 12 22 8 26C8 20 6 14 0 10C8 10 14 8 16 2C20 6 24 8 27 9L28 4C29 5 30 6 32 10Z'/%3E%3C/svg%3E");
-    background-size: 34px 17px;
-    animation: halloween-bat 52s linear infinite;
-  }
-  main.bg-app::after {
-    top: 104px;
-    background-size: 22px 11px;
-    animation-duration: 67s;
-    animation-delay: -30s;
-  }
-}
-
-@keyframes halloween-bat {
-  0% { background-position: -60px 40px; }
-  25% { background-position: 25% 22px; }
-  50% { background-position: 50% 48px; }
-  75% { background-position: 75% 26px; }
-  100% { background-position: calc(100% + 60px) 40px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  [data-skin="halloween"] main.bg-app::before,
-  [data-skin="halloween"] main.bg-app::after {
-    display: none;
-  }
-}
-
 /* Disabled buttons.
    Upstream fades them with `disabled:opacity-40`. On a dark ground that holds:
    the button stays darker than the page and the white label survives. On a
@@ -2896,12 +2792,12 @@ button:disabled.bg-danger {
    held, so the skin reads less dull without moving the neutrals. */
 @media (color-gamut: p3) {
   :is([data-skin="midnight"]) {
-    --color-accent: color(display-p3 0.2062 0.5041 0.9917);
-    --color-accent-border: color(display-p3 0.3457 0.6136 0.9909);
-    --color-accent-text: color(display-p3 0.5417 0.7465 0.9948);
-    --color-success: color(display-p3 0.3728 0.8349 0.5737);
-    --color-danger: color(display-p3 0.9587 0.3424 0.3958);
-    --color-warning: color(display-p3 0.9705 0.5992 0.0744);
+    --color-accent: color(display-p3 0.2545 0.4085 0.9517);
+    --color-accent-border: color(display-p3 0.4195 0.5539 0.9708);
+    --color-accent-text: color(display-p3 0.5942 0.6996 1.0000);
+    --color-success: color(display-p3 0.3760 0.7823 0.5482);
+    --color-danger: color(display-p3 0.9538 0.3652 0.3889);
+    --color-warning: color(display-p3 0.9221 0.6477 0.2053);
   }
   :is([data-skin="atelier"]) {
     --color-accent: color(display-p3 0.6084 0.3747 0.1500);
@@ -2984,12 +2880,6 @@ button:disabled.bg-danger {
     --color-danger: color(display-p3 0.8102 0.2412 0.1727);
     --color-warning: color(display-p3 0.5248 0.3557 0.0473);
   }
-  :is([data-skin="halloween"]) {
-    --color-accent: color(display-p3 0.9556 0.5098 0.1754);
-    --color-accent-border: color(display-p3 0.9592 0.5706 0.2597);
-    --color-accent-text: color(display-p3 0.9634 0.6355 0.3925);
-    --color-focus: color(display-p3 0.9592 0.5706 0.2597);
-  }
 }
 
 .menu-surface {
@@ -3005,7 +2895,7 @@ button:disabled.bg-danger {
   outline-offset: -1.5px;
 }
 :root,
-:is([data-skin="midnight"], [data-skin="foundry"], [data-skin="graphite"], [data-skin="dusk"], [data-skin="halloween"]) {
+:is([data-skin="midnight"], [data-skin="foundry"], [data-skin="graphite"], [data-skin="dusk"]) {
   --radius-menu: 12px;
   --menu-shadow: 0 0 #0000;
 }
@@ -3033,7 +2923,7 @@ button:disabled.bg-danger {
   /* The window's frame keeps the desktop ground at any width: the rail of places is a page 36px wide beside a full
      page, and both draw the frame's top bar or rail in one colour. */
   :is([data-skin="midnight"]) {
-    --color-frame: color-mix(in oklab, #121212, black var(--frame-shade));
+    --color-frame: color-mix(in oklab, #111111, black var(--frame-shade));
     --color-app: #141414;
     --color-panel: #1c1c1e;
     --color-raised: #2c2c2e;
