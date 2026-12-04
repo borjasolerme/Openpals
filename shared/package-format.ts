@@ -9,6 +9,7 @@ import { z } from "zod";
 
 import { BOT_PROFILE_LIMITS, fitsOnOneLine } from "./bot-profile.ts";
 import { redactSecretsInText } from "./redact.ts";
+import { APP_EVENT_LIMITS, normalizeAppEventSchedule } from "./app-events.ts";
 import { normalizeCronSchedule } from "./routine-schedule.ts";
 import { MAUS_COLOR_NAMES } from "./wire.ts";
 import { isSkillName, parseSkillMd, scanSkillText, SKILL_FILE_MAX_BYTES } from "./skill-md.ts";
@@ -106,6 +107,15 @@ const intervalWindow = z.object({
 });
 export const packageRoutineScheduleSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("cron"), expression: requiredText(256), timeZone: requiredText(100) }).strict(),
+  // A connected app's event. The account is this computer's, so a package names only the app and the event.
+  z.object({
+    type: z.literal("app_event"),
+    toolkit: requiredText(64),
+    trigger: requiredText(128),
+    eventName: optionalText(APP_EVENT_LIMITS.eventName),
+    config: z.record(z.string(), z.union([z.string().max(APP_EVENT_LIMITS.value), z.number(), z.boolean()])).optional(),
+    match: optionalText(APP_EVENT_LIMITS.match),
+  }).strict(),
   z.object({ type: z.literal("once"), at: z.number().int() }),
   z.object({
     type: z.literal("daily"),
@@ -124,6 +134,11 @@ export const packageRoutineScheduleSchema = z.discriminatedUnion("type", [
   if (schedule.type === "cron") {
     try { normalizeCronSchedule(schedule); }
     catch (error) { context.addIssue({ code: "custom", message: error instanceof Error ? error.message : "Invalid cron schedule" }); }
+    return;
+  }
+  if (schedule.type === "app_event") {
+    try { normalizeAppEventSchedule(schedule); }
+    catch (error) { context.addIssue({ code: "custom", message: error instanceof Error ? error.message : "Invalid app event" }); }
     return;
   }
   if (schedule.type !== "interval") return;

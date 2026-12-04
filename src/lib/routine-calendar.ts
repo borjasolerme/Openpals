@@ -158,6 +158,7 @@ export function scheduleAt(schedule: Exclude<RoutineSchedule, { type: "interval"
 export function scheduleAt(schedule: RoutineSchedule, occurrenceAt: number, nextAt: number): RoutineSchedule;
 export function scheduleAt(schedule: RoutineSchedule, occurrenceAt: number, nextAt: number): RoutineSchedule {
   if (schedule.type === "cron") throw new Error("Edit this routine's schedule to change its cron timing.");
+  if (schedule.type === "app_event") throw new Error("An automation that starts on an app's event has no time to move.");
   if (schedule.type === "once" || schedule.type === "limit_reset") return { type: "once", at: nextAt };
   if (schedule.type === "interval") {
     return {
@@ -238,6 +239,7 @@ export function projectedRoutineItems(
       }
       continue;
     }
+    if (routine.schedule.type === "app_event") continue;
     if (routine.schedule.type === "interval" || routine.schedule.type === "limit_reset") {
       // The scheduler skips overlapping and stale ticks: reconstructing an unreceipted one would resurrect skipped work.
       const at = routine.nextRunAt;

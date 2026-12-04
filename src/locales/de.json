@@ -1985,6 +1985,7 @@
   "server.browser.waitingTask": "Warte auf den Browser: {name} verwendet ihn gerade für {task}. Es geht von selbst weiter, sobald er frei ist.",
   "server.browser.free": "Der Browser ist frei. Es geht weiter.",
   "server.browser.stoppedWaiting": "Warten auf den Browser beendet.",
+  "server.routineRequest.appEventConsequence": "Läuft jedes Mal, wenn {app} dieses Ereignis meldet; {session}.",
   "settings.simple.page.about": "Über",
   "settings.simple.people.manage": "Verwalten",
   "onboarding.welcome.title": "Willkommen bei {app}",

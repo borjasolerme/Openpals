@@ -170,6 +170,7 @@ function recurrenceFor(schedule: RoutineSchedule | CalendarCall["schedule"], at:
   if (schedule.type === "once") return "none";
   if (schedule.type === "limit_reset") return "limit_reset";
   if (schedule.type === "interval") return "interval";
+  if (schedule.type === "app_event") return "none";
   if (schedule.type === "cron") return cronChoiceFor(schedule);
   if (schedule.weekdays.length === 7) return "daily";
   if (schedule.weekdays.join(",") === "1,2,3,4,5") return "weekdays";
