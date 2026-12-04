@@ -1306,7 +1306,6 @@
   "attach.unavailableOld": "Tham chiếu tệp cũ này không còn khả dụng để tải xuống",
   "attach.saveFailed": "Không thể lưu tệp đó",
   "attach.previewAria": "Xem trước {name}",
-  "attach.imagePreview": "Xem trước hình ảnh",
   "attach.position": "{index}/{count}",
   "attach.downloadAria": "Tải xuống {name}",
   "attach.download": "Tải xuống",

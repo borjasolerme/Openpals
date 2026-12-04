@@ -1554,7 +1554,6 @@
   "attach.downloadFailed": "无法下载该文件。请重试。",
   "attach.saveFailed": "该文件无法保存",
   "attach.previewAria": "预览 {name}",
-  "attach.imagePreview": "图片预览",
   "attach.position": "第 {index} / {count} 张",
   "attach.downloadAria": "下载 {name}",
   "attach.download": "下载",

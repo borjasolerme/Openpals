@@ -1403,7 +1403,6 @@
   "attach.unavailableOld": "Ten starszy odnośnik do pliku nie jest już dostępny do pobrania",
   "attach.saveFailed": "Nie udało się zapisać tego pliku",
   "attach.previewAria": "Podgląd: {name}",
-  "attach.imagePreview": "Podgląd obrazu",
   "attach.position": "{index} z {count}",
   "attach.downloadAria": "Pobierz {name}",
   "attach.download": "Pobierz",

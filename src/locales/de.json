@@ -694,7 +694,6 @@
   "attach.unavailableOld": "Dieser ältere Dateiverweis lässt sich nicht mehr herunterladen",
   "attach.saveFailed": "Diese Datei konnte nicht gespeichert werden",
   "attach.previewAria": "{name} ansehen",
-  "attach.imagePreview": "Bildvorschau",
   "attach.position": "{index} von {count}",
   "attach.downloadAria": "{name} herunterladen",
   "attach.download": "Herunterladen",

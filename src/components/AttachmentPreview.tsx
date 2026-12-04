@@ -555,11 +555,9 @@ export function AttachmentPreviewDialog({
         <header className="flex shrink-0 items-center justify-between gap-4 border-b border-white/10 bg-black/45 px-4 py-3">
           <div className="min-w-0">
             <div className="truncate text-base font-medium text-white">{current.name}</div>
-            <div className="text-xs text-white/50">
-              {items.length > 1
-                ? t("attach.position", { index: index + 1, count: items.length })
-                : t("attach.imagePreview")}
-            </div>
+            {items.length > 1 && (
+              <div className="text-xs text-white/50">{t("attach.position", { index: index + 1, count: items.length })}</div>
+            )}
           </div>
           <div className="flex shrink-0 items-center gap-1">
             <CopyImageButton key={current.src} src={current.src} name={current.name} />

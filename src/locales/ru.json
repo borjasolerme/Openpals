@@ -1399,7 +1399,6 @@
   "attach.unavailableOld": "Этот устаревший файл больше недоступен для скачивания",
   "attach.saveFailed": "Не удалось сохранить этот файл",
   "attach.previewAria": "Предпросмотр {name}",
-  "attach.imagePreview": "Предпросмотр изображения",
   "attach.position": "{index} из {count}",
   "attach.downloadAria": "Скачать {name}",
   "attach.download": "Скачать",

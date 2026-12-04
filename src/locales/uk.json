@@ -757,7 +757,6 @@
   "attach.unavailableOld": "Це старе посилання на файл більше недоступне для завантаження",
   "attach.saveFailed": "Цей файл не вдалося зберегти",
   "attach.previewAria": "Попередній перегляд {name}",
-  "attach.imagePreview": "Перегляд зображення",
   "attach.position": "{index} з {count}",
   "attach.downloadAria": "Завантажити {name}",
   "attach.download": "Завантажити",

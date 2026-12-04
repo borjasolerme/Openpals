@@ -1638,7 +1638,6 @@
   "attach.downloadFailed": "Couldn't download that file. Try again.",
   "attach.saveFailed": "That file could not be saved",
   "attach.previewAria": "Preview {name}",
-  "attach.imagePreview": "Image preview",
   "attach.position": "{index} of {count}",
   "attach.downloadAria": "Download {name}",
   "attach.download": "Download",

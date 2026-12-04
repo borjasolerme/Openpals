@@ -1123,7 +1123,6 @@
   "attach.unavailableOld": "這個較舊的檔案參照已無法下載",
   "attach.saveFailed": "無法儲存該檔案",
   "attach.previewAria": "預覽 {name}",
-  "attach.imagePreview": "圖片預覽",
   "attach.position": "第 {index} 張，共 {count} 張",
   "attach.downloadAria": "下載 {name}",
   "attach.download": "下載",

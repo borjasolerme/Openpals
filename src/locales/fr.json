@@ -600,7 +600,6 @@
   "attach.unavailableOld": "Cette ancienne référence de fichier n'est plus téléchargeable",
   "attach.saveFailed": "Ce fichier n'a pas pu être enregistré",
   "attach.previewAria": "Aperçu de {name}",
-  "attach.imagePreview": "Aperçu de l'image",
   "attach.position": "{index} sur {count}",
   "attach.downloadAria": "Télécharger {name}",
   "attach.download": "Télécharger",
