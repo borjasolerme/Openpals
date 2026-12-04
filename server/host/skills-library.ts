@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 
 import { skillCalls, skillCommandTurnText } from "../../shared/skill-command.ts";
-import type { SkillRequestCardData, SkillShareRecord } from "../../shared/skill-request.ts";
+import type { SkillRequestAction, SkillRequestCardData, SkillShareRecord } from "../../shared/skill-request.ts";
 import { narrowestAudience, intersectAudience } from "../bot-visibility.ts";
 import { DATA_DIR, type AppConfig } from "../config.ts";
 import { appendDecision } from "../decision-log.ts";
@@ -39,8 +39,9 @@ type ReceiptArgs = {
   shared?: SkillShareRecord;
   staged: {
     id: string;
-    action: "create" | "update";
+    action: SkillRequestAction;
     name: string;
+    fromName?: string;
     gist: string;
     source: string;
     files: Array<{ path: string; content: string }>;
@@ -335,9 +336,9 @@ export function createSkillsLibraryHost(deps: SkillsLibraryHostDeps) {
     },
 
     /** A settlement still pending keeps its stage bound to the private copy, so it waits for the receipt's Share button. */
-    afterOwnApply<T extends { settlementPending?: boolean }>(botId: string, threadId: string, staged: { id: string; name: string }, applied: T):
+    afterOwnApply<T extends { settlementPending?: boolean }>(botId: string, threadId: string, staged: { id: string; name: string; action: SkillRequestAction }, applied: T):
       T & { shared?: string; shareError?: string } {
-      if (mode() !== "auto" || applied.settlementPending) return applied;
+      if (mode() !== "auto" || applied.settlementPending || staged.action === "delete") return applied;
       const receipt = store.messagesFor(threadId).findLast((message) => message.card?.skillRequest?.stagedId === staged.id);
       const shared = shareFromBot(botId, staged.name, receipt ? { threadId, messageId: receipt.id } : undefined);
       return "error" in shared ? { ...applied, shareError: shared.error } : { ...applied, shared: summaryLine(shared) };
@@ -365,10 +366,12 @@ export function createSkillsLibraryHost(deps: SkillsLibraryHostDeps) {
     shareFromBot,
 
     undoReceipt(botId: string, threadId: string, message: Message, request: SkillRequestCardData & { shared: SkillShareRecord }): UndoResult {
+      const { action } = request;
+      if (action !== "create" && action !== "update") return { claimed: true, state: "invalid", error: "This change can't be undone here.", status: 409 };
       const undone = undoSharedLearnedSkill({
         authorId: botId,
         name: request.name,
-        action: request.action,
+        action,
         share: request.shared,
         ...(request.previous ? { previous: { skillMd: request.previous.preview, source: request.previous.source } } : {}),
         bots: shareBotsNow(),

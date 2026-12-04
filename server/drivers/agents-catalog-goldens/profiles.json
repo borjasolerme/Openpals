@@ -93,8 +93,8 @@
     ]
   },
   "skills": {
-    "bytes": 56341,
-    "sha256": "53ab1307c275bed74ab1fd06e1eddf88b55fc1dbf348b60085cb60ceab06d47d",
+    "bytes": 56768,
+    "sha256": "b1a0966fd435f21d88dd02a2209e20d63637bc2e096461d70d812b6129ae9ef6",
     "tools": [
       "tool_result_read",
       "list_room_targets",
@@ -141,8 +141,8 @@
     ]
   },
   "skills+voice": {
-    "bytes": 57122,
-    "sha256": "15b6dbad82e533074666b2feecf1a18148c2cde57cabfca3981cc533bbd57989",
+    "bytes": 57549,
+    "sha256": "e231a423d594dbd064daa9a1e910718890eb47efd1a88b2fa4716fc03b383fcd",
     "tools": [
       "tool_result_read",
       "list_room_targets",
@@ -190,8 +190,8 @@
     ]
   },
   "skills+voice+escalations": {
-    "bytes": 57919,
-    "sha256": "009c9c700a7dde6092a4b47a6bbb6b2746824f4cc566406abc5048c3972643d8",
+    "bytes": 58346,
+    "sha256": "7440547d0f934bbf0f3a989f743783f06567d796f04fab64c67dc7f8f4e940fd",
     "tools": [
       "tool_result_read",
       "list_room_targets",
@@ -240,8 +240,8 @@
     ]
   },
   "skills+voice+escalations+x": {
-    "bytes": 61747,
-    "sha256": "271647bfa067135d08d5964a7cb282c6c217f98301abc6ddac869329590b4fad",
+    "bytes": 62174,
+    "sha256": "68def1044f21021b0f151ee9e037e52efe7dd4ba3bbf84fa269ffddfda80ed5e",
     "tools": [
       "tool_result_read",
       "list_room_targets",

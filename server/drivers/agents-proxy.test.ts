@@ -1990,8 +1990,8 @@ describe("agents-proxy MCP surface", () => {
     const list = await rpc("tools/list");
     const manage = list.result.tools.find((t: { name: string }) => t.name === "skill_manage");
     expect(JSON.stringify(manage.inputSchema)).not.toMatch(/"(oneOf|anyOf|allOf|const|format)":/);
-    expect(manage.inputSchema.required).toEqual(["action", "skill_md", "source"]);
-    expect(manage.inputSchema.properties.action.enum).toEqual(["create", "update"]);
+    expect(manage.inputSchema.required).toEqual(["action"]);
+    expect(manage.inputSchema.properties.action.enum).toEqual(["create", "update", "rename", "delete"]);
 
     const listed = await callTool("skills_list", {});
     expect(listed.result.content[0].text).toContain("file-expense");
@@ -2050,7 +2050,21 @@ describe("agents-proxy MCP surface", () => {
     });
     expect(lastSkillStageBody).toMatchObject({ action: "update", skill_name: "team-cut", base_revision: "0123456789ab" });
 
+    const renamed = await callTool("skill_manage", { action: "rename", skill_name: "file-expense", new_name: "file-receipt" });
+    expect(lastSkillStageBody).toMatchObject({ action: "rename", skill_name: "file-expense", new_name: "file-receipt" });
+    expect(lastSkillStageBody).not.toHaveProperty("skill_md");
+    expect(renamed.result.content[0].text).toContain("keeps the name “file-expense” until the user approves the rename");
+    const deleted = await callTool("skill_manage", { action: "delete", skill_name: "file-expense" });
+    expect(lastSkillStageBody).toMatchObject({ action: "delete", skill_name: "file-expense" });
+    expect(deleted.result.content[0].text).toContain("stays until the user approves deleting it");
+
     lastSkillStageBody = null;
+    const unnamed = await callTool("skill_manage", { action: "rename", skill_name: "file-expense" });
+    expect(unnamed.result.isError).toBe(true);
+    expect(unnamed.result.content[0].text).toContain("needs new_name");
+    const untargeted = await callTool("skill_manage", { action: "delete" });
+    expect(untargeted.result.content[0].text).toContain("needs skill_name for a delete");
+    expect(lastSkillStageBody).toBeNull();
     const missingTarget = await callTool("skill_manage", {
       action: "update",
       skill_md: "---\nname: file-expense\ndescription: Files expenses.\n---\n",

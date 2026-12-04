@@ -683,30 +683,34 @@ const TOOL_DEFINITIONS = [
   {
     name: "skills_list",
     description:
-      "List this bot's imported skills (enabled and disabled) and any staged skill writes still waiting for the user's decision. Use this before skill_manage to avoid duplicate names. Listing does not enable anything.",
+      "List this bot's skills (enabled and disabled) and any staged skill changes still waiting for the user's decision. Use this before skill_manage to avoid duplicate names and to copy the exact name of a skill to update, rename or delete. Listing does not enable anything.",
     inputSchema: { type: "object", additionalProperties: false, properties: {} },
   },
   {
     name: "skill_manage",
     description:
-      "Submit a new or updated reusable SKILL.md. Never update unless the user explicitly asked to revise that named skill. If the result is pending, a create stays inactive and an update leaves the current version unchanged." + APPLIES_OUTCOME,
+      "Submit a new or updated reusable SKILL.md, or rename or delete one of this bot's learned skills. Never update, rename or delete unless the user explicitly asked for that change to that named skill. Rename keeps the instructions, reference files and on/off state. If the result is pending, nothing changes: a create stays inactive and the current skill stays as it is." + APPLIES_OUTCOME,
     inputSchema: {
       type: "object",
       additionalProperties: false,
       properties: {
         action: {
           type: "string",
-          enum: ["create", "update"],
-          description: "Create a uniquely named skill, or update one existing learned skill.",
+          enum: ["create", "update", "rename", "delete"],
+          description: "Create a uniquely named skill, or update, rename or delete one existing learned skill.",
         },
         skill_name: {
           type: "string",
-          description: "Required for update: the exact existing name from skills_list. Omit for create.",
+          description: "Required for update, rename and delete: the exact existing name from skills_list. Omit for create.",
+        },
+        new_name: {
+          type: "string",
+          description: "Required for rename: the new name, lowercase letters, digits and single hyphens. It must not be taken.",
         },
         skill_md: {
           type: "string",
           description:
-            "The full SKILL.md including YAML frontmatter. Example: ---\\nname: file-expense\\ndescription: Files an expense in the company portal.\\n---\\n\\n# File expense\\n",
+            "Required for create and update: the full SKILL.md including YAML frontmatter. Example: ---\\nname: file-expense\\ndescription: Files an expense in the company portal.\\n---\\n\\n# File expense\\n",
         },
         references: {
           type: "array",
@@ -733,10 +737,10 @@ const TOOL_DEFINITIONS = [
         },
         source: {
           type: "string",
-          description: "Required provenance label: the URL, folder, or 'conversation' used to author the skill.",
+          description: "Required for create and update: the URL, folder, or 'conversation' used to author the skill.",
         },
       },
-      required: ["action", "skill_md", "source"],
+      required: ["action"],
     },
   },
   {

@@ -125,6 +125,23 @@ describe("Skills library review and assignment controls", () => {
     expect(fixture.request).toHaveBeenCalledWith("/api/skills-library/order-audit", expect.objectContaining({ method: "PATCH", body: '{"enabled":true}' }));
   });
 
+  it("reviews a learned skill the bot edited in place and enables exactly the text shown", async () => {
+    const edited = { name: "order-audit", description: "Audit orders", enabled: false, source: "learn:conversation", warnings: ["stored skill files changed after review — enablement is blocked"], origin: "private" };
+    const changedSha256 = "a".repeat(64);
+    fixture.values = [[edited], [], [], "", [], false, "", "", null, { current: false }, null, "", false, ""];
+    fixture.request.mockImplementation(async (_url, options) => options?.method ? {} : { text: source, changedSha256 });
+    named(render(true), "Enable order-audit").props.onClick!();
+    await flush();
+    expect(fixture.request).toHaveBeenCalledWith("/api/bots/bot/skills/order-audit");
+    const review = render(true).find((node) => typeof node.type === "function" && node.type.name === "SkillReviewDialog")!;
+    expect(review.props).toMatchObject({ text: source, changed: true });
+    (review.props.onEnable as () => void)();
+    await flush();
+    expect(fixture.request).toHaveBeenCalledWith("/api/bots/bot/skills/order-audit", expect.objectContaining({
+      method: "PATCH", body: JSON.stringify({ enabled: true, reviewedSha256: changedSha256 }),
+    }));
+  });
+
   it("shows a skill from this computer with this bot's switch, and no way to delete the one copy every bot shares", async () => {
     const imported = { name: "pdf", description: "Works with PDFs", enabled: true, source: "~/.claude/skills/pdf", warnings: [], origin: "imported" };
     fixture.values = [[imported], [], [], "", [], false, "", "", null, { current: false }, null, "", false, ""];

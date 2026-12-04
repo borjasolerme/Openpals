@@ -8,10 +8,11 @@ import { fetchSkillFromSource } from "../skill-fetch.ts";
 import { skillImportSummary } from "../skill-folder.ts";
 import { installLibrarySkill, librarySkillOptOuts, listLibrarySkills, readLibrarySkillFile, readSkillLibraryIndex, setLibrarySkillEveryBot, setLibrarySkillOptOut, setLibrarySkillReviewState, skillsLibraryEnabled, unassignLibrarySkill } from "../skill-library.ts";
 import {
-  installSkill, listBotSkillsWithOrigin, listStagedSkillWrites, parseSkillMd, removeSkill, scanSkillText, setSkillEnabled,
+  changedSkillForReview, enableReviewedSkillChange, installSkill, listBotSkillsWithOrigin, reviewedSkillFiles, listStagedSkillWrites, parseSkillMd, removeSkill, scanSkillText, setSkillEnabled,
   type SkillListing, type StagedSkillWrite,
 } from "../skills.ts";
 import type { BotRecord, Store } from "../store.ts";
+import { zipEntries } from "../zip-write.ts";
 import { PASS, type RouteHandler } from "./table.ts";
 
 export interface BotSkillsRouteDeps {
@@ -78,17 +79,44 @@ export function createBotSkillsRoutes(deps: BotSkillsRouteDeps): RouteHandler {
       const imported = done.map(({ skill, installed }) => skillImportSummary(installed.name, skill.files, skill.skipped));
       return json(res, 201, { installed: done.map(({ installed }) => installed), imported, errors });
     }
+    m = path.match(/^\/api\/bots\/([\w-]+)\/skills\/([a-z0-9-]+)\/download$/);
+    if (m && method === "GET") {
+      const bot = store.bot(m[1]);
+      if (!bot) return json(res, 404, { error: "no such bot" });
+      const name = m[2]!;
+      const own = reviewedSkillFiles(bot.id, name);
+      const skillMd = own ? null : readBotSkillFile(bot, name);
+      if (!own && skillMd === null) return json(res, 404, { error: "this skill changed after review or is unavailable — review it before downloading" });
+      const files = own ?? [{ path: "SKILL.md", content: Buffer.from(skillMd!, "utf8"), executable: false }];
+      const zipped = files.length > 1;
+      const body = zipped ? zipEntries(files.map((file) => ({ ...file, path: `${name}/${file.path}`, data: file.content }))) : files[0]!.content;
+      res.writeHead(200, {
+        "content-type": zipped ? "application/zip" : "text/markdown; charset=utf-8",
+        "content-disposition": `attachment; filename="${zipped ? `${name}.zip` : `${name}-SKILL.md`}"`,
+        "content-length": body.length,
+        "cache-control": "no-store",
+      });
+      res.end(body);
+      return;
+    }
     m = path.match(/^\/api\/bots\/([\w-]+)\/skills\/([a-z0-9-]+)$/);
     if (m && method === "GET") {
       const bot = store.bot(m[1]);
       const text = bot ? readBotSkillFile(bot, m[2]!) : null;
-      if (text === null) return json(res, 404, { error: "no such skill" });
-      return json(res, 200, { text });
+      if (text !== null) return json(res, 200, { text });
+      const changed = bot ? changedSkillForReview(bot.id, m[2]!) : null;
+      if (changed) return json(res, 200, { text: changed.text, changedSha256: changed.sha256 });
+      return json(res, 404, { error: "no such skill" });
     }
     if (m && method === "PATCH") {
-      const parsed = z.object({ enabled: z.boolean() }).safeParse(await readBody(req));
+      const parsed = z.object({ enabled: z.boolean(), reviewedSha256: z.string().regex(/^[a-f0-9]{64}$/).optional() }).safeParse(await readBody(req));
       if (!parsed.success) return json(res, 400, { error: "enabled must be true or false" });
       const bot = store.bot(m[1]);
+      if (parsed.data.enabled && parsed.data.reviewedSha256) {
+        const result = enableReviewedSkillChange(m[1]!, m[2]!, parsed.data.reviewedSha256);
+        if ("error" in result) return json(res, 409, { error: result.error });
+        return json(res, 200, { skill: result });
+      }
       // A skill from this computer that none of the bot's own or library skills shadows: this bot's switch for it.
       if (bot && listBotSkills(bot).some((skill) => skill.name === m![2] && (skill as { origin?: string }).origin === "imported")) {
         const result = setImportedSkillEnabled(bot.id, m[2]!, parsed.data.enabled);

@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { reviewedSkillSha256, type SkillRequestCardData } from "../../shared/skill-request";
 
 /**
@@ -18,7 +19,9 @@ export function SkillRequestPreview({ request }: { request: SkillRequestCardData
     <div className="mt-3 rounded-lg border border-hairline/40 bg-inset p-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-secondary">
         <span>
-          Review the complete SKILL.md{request.references?.length ? " and its reference files" : ""} before {request.action === "update" ? "replacing the current version" : "enabling"}
+          {request.action === "rename" ? t("skills.request.reviewRename", { from: request.fromName ?? "", to: request.name })
+            : request.action === "delete" ? t("skills.request.reviewDelete")
+              : <>Review the complete SKILL.md{request.references?.length ? " and its reference files" : ""} before {request.action === "update" ? "replacing the current version" : "enabling"}</>}
         </span>
         <span className="font-mono" title={`sha256 ${reviewedSha256}`}>
           sha256 {reviewedSha256.slice(0, 8)}

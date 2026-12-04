@@ -51,11 +51,11 @@ export function Card({ label, action, anchor, children }: { label?: ReactNode; a
   );
 }
 
-export function RowText({ title, hint }: { title: ReactNode; hint?: ReactNode }) {
+export function RowText({ title, hint, clampHint = false }: { title: ReactNode; hint?: ReactNode; clampHint?: boolean }) {
   return (
     <div className="min-w-0 flex-1">
       <div className={titleCls}>{title}</div>
-      {hint && <div className={hintCls}>{hint}</div>}
+      {hint && <div className={cn(hintCls, clampHint && "line-clamp-2 break-words")}>{hint}</div>}
     </div>
   );
 }
@@ -72,9 +72,10 @@ export function BotSwitch({ color, checked, ...props }: Parameters<typeof Switch
   return <Switch {...props} checked={checked} style={checked ? { backgroundColor: MAUS_COLORS[color] } : undefined} />;
 }
 
-export function SwitchRow({ title, hint, checked, onChange, disabled, color, label, tooltip, extra, ...rest }: {
+export function SwitchRow({ title, hint, clampHint, checked, onChange, disabled, color, label, tooltip, extra, ...rest }: {
   title: ReactNode;
   hint?: ReactNode;
+  clampHint?: boolean;
   checked: boolean;
   onChange: () => void;
   disabled?: boolean;
@@ -86,7 +87,7 @@ export function SwitchRow({ title, hint, checked, onChange, disabled, color, lab
 }) {
   return (
     <div {...rest} className={rowCls}>
-      <RowText title={title} hint={hint} />
+      <RowText title={title} hint={hint} clampHint={clampHint} />
       {extra}
       <BotSwitch
         color={color}

@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 import { t, tFromServer } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
 import { SkillRequestPreview } from "@/components/SkillRequestPreview";
-import { titledCard, toolLabel } from "./ApprovalCard";
+import { SKILL_ACTION_WORDS, titledCard, toolLabel } from "./ApprovalCard";
 import { ASK_QUIET_ANSWER, ASK_QUIET_BUTTON, ASK_SECONDARY_BUTTON, AskDetail, AskHeader, askPrimary, type Asker } from "./AskCard";
 import { outboundSummary } from "@/lib/approval-summary";
 import { reviewedSkillSha256 } from "../../shared/skill-request";
@@ -66,14 +66,12 @@ export function spokenApprovalPrompt(pending: Pending, requester: string): strin
   const isSkillRequest = isSkillApproval(pending);
   const isProfileRequest = isProfileApproval(pending);
   if (isSkillRequest) {
-    const updating = pending.message.card?.skillRequest?.action === "update";
-    const title = pending.message.card?.title.trim() || t(
-      updating ? "approval.voice.defaultUpdateSkill" : "approval.voice.defaultEnableSkill",
-    );
+    const words = SKILL_ACTION_WORDS[pending.message.card?.skillRequest?.action ?? "create"];
+    const title = pending.message.card?.title.trim() || t(words.voiceTitle);
     return t("approval.voice.skill", {
       requester,
       title: `${title}${/[.!?]$/.test(title) ? "" : "."}`,
-      action: t(updating ? "approval.voice.actionUpdate" : "approval.voice.actionEnable"),
+      action: t(words.voiceAction),
     });
   }
   if (isProfileRequest) {
@@ -86,11 +84,7 @@ export function spokenApprovalPrompt(pending: Pending, requester: string): strin
 function label(pending: Pending): string {
   const card = pending.message.card;
   if (card && titledCard(card)) return card.title;
-  if (isSkillApproval(pending)) {
-    return pending.message.card?.skillRequest?.action === "update"
-      ? t("approval.label.updateSkill")
-      : t("approval.label.enableSkill");
-  }
+  if (isSkillApproval(pending)) return t(SKILL_ACTION_WORDS[pending.message.card?.skillRequest?.action ?? "create"].label);
   if (isProfileApproval(pending)) {
     return t("approval.label.confirmProfileChange");
   }
@@ -317,9 +311,7 @@ export function PendingApprovalActions({
       style={allow.style}
     >
       {titled ? pending.message.card?.options[0] : isSkillRequest
-        ? pending.message.card?.skillRequest?.action === "update"
-          ? t("approval.action.update")
-          : t("approval.action.enable")
+        ? t(SKILL_ACTION_WORDS[pending.message.card?.skillRequest?.action ?? "create"].button)
         : isRoutineRequest || isProfileRequest
           ? t("approval.action.confirm")
           : t("approval.action.allowOnce")}

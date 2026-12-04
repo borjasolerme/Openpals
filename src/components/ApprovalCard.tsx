@@ -12,7 +12,7 @@ import { cronScheduleLabel } from "../../shared/cron-label";
 import { PROFILE_REQUEST_FIELDS, type ProfileRequestField } from "../../shared/profile-request";
 import { RESERVED_MCP_NAMES } from "../../shared/mcp-name";
 import type { RoutineRequestSchedule } from "../../shared/routine-request";
-import type { SkillShareRecord } from "../../shared/skill-request";
+import type { SkillRequestAction, SkillShareRecord } from "../../shared/skill-request";
 import { cardAutomation } from "@/lib/automations";
 import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
 import { yourComputerAsk } from "@/lib/your-computer";
@@ -33,10 +33,27 @@ const ROUTINE_SETTLED_LABEL = {
   delete: "approval.status.routineDeleted",
 } as const;
 
-const SKILL_SETTLED_LABEL = {
-  create: "approval.status.skillEnabled",
-  update: "approval.status.skillUpdated",
-} as const;
+/** The words for each learned-skill change, on its card, its receipt and its spoken prompt. */
+export const SKILL_ACTION_WORDS: Record<SkillRequestAction, {
+  settled: LocaleKey; applied: LocaleKey; label: LocaleKey; button: LocaleKey; voiceTitle: LocaleKey; voiceAction: LocaleKey; tool: string;
+}> = {
+  create: {
+    settled: "approval.status.skillEnabled", applied: "approval.applied.skill.create", label: "approval.label.enableSkill", button: "approval.action.enable",
+    voiceTitle: "approval.voice.defaultEnableSkill", voiceAction: "approval.voice.actionEnable", tool: "stage_skill",
+  },
+  update: {
+    settled: "approval.status.skillUpdated", applied: "approval.applied.skill.update", label: "approval.label.updateSkill", button: "approval.action.update",
+    voiceTitle: "approval.voice.defaultUpdateSkill", voiceAction: "approval.voice.actionUpdate", tool: "update_skill",
+  },
+  rename: {
+    settled: "approval.status.skillRenamed", applied: "approval.applied.skill.rename", label: "approval.label.renameSkill", button: "approval.action.rename",
+    voiceTitle: "approval.voice.defaultRenameSkill", voiceAction: "approval.voice.actionRename", tool: "rename_skill",
+  },
+  delete: {
+    settled: "approval.status.skillDeleted", applied: "approval.applied.skill.delete", label: "approval.label.deleteSkill", button: "common.delete",
+    voiceTitle: "approval.voice.defaultDeleteSkill", voiceAction: "approval.voice.actionDelete", tool: "delete_skill",
+  },
+};
 
 /** Schedules and webhooks alike are "automations" to a person. */
 const AUTOMATION_APPLIED_LINE = {
@@ -52,11 +69,6 @@ const WAIT_APPLIED_LINE = {
   fired: "approval.applied.waitFired",
   expired: "approval.applied.waitExpired",
   cancelled: "approval.applied.waitCancelled",
-} as const;
-
-const SKILL_APPLIED_LINE = {
-  create: "approval.applied.skill.create",
-  update: "approval.applied.skill.update",
 } as const;
 
 const PROFILE_FIELD_LABEL: Record<ProfileRequestField, LocaleKey> = {
@@ -85,7 +97,7 @@ export function approvalCardOutcome(card: OptionCardData): string | undefined {
   const routineAction = card.routineRequest?.operation.action;
   if (routineAction) return t(ROUTINE_SETTLED_LABEL[routineAction]);
   const skillAction = card.skillRequest?.action;
-  if (skillAction) return t(SKILL_SETTLED_LABEL[skillAction]);
+  if (skillAction) return t(SKILL_ACTION_WORDS[skillAction].settled);
   if (card.profileRequest) return t("approval.status.profileUpdated");
   if (card.modelRequest) return t("approval.status.modelChanged");
   if (card.routineRequest) return t("approval.status.routineConfirmed");
@@ -111,6 +123,8 @@ export function toolLabel(tool?: string): string {
     manage_routine: "approval.tool.changeRoutine",
     stage_skill: "approval.tool.enableSkill",
     update_skill: "approval.tool.updateSkill",
+    rename_skill: "approval.tool.renameSkill",
+    delete_skill: "approval.tool.deleteSkill",
     update_profile: "approval.tool.updateProfile",
     // ACP drivers may send the protocol's toolCall kind as the tool, so every kind maps to a phrase ("shell" is
     // execute; "tool" is no kind at all).
@@ -174,8 +188,8 @@ export function appliedChange(card: OptionCardData, name: string): { line: strin
   const skill = card.skillRequest;
   if (skill) {
     return {
-      line: t(SKILL_APPLIED_LINE[skill.action], { name, title: skill.name }),
-      canUndo: skill.action === "create" || Boolean(skill.previous),
+      line: t(SKILL_ACTION_WORDS[skill.action].applied, { name, title: skill.fromName ? `${skill.fromName} → ${skill.name}` : skill.name }),
+      canUndo: skill.action === "create" || skill.action === "rename" || Boolean(skill.previous),
     };
   }
   const profile = card.profileRequest;
@@ -453,7 +467,7 @@ export function ApprovalCard({
   const displayTool = isRoutineRequest
     ? routineAction === "create" ? "schedule_routine" : "manage_routine"
     : isSkillRequest
-      ? skillAction === "update" ? "update_skill" : "stage_skill"
+      ? SKILL_ACTION_WORDS[skillAction ?? "create"].tool
     : isProfileRequest
       ? "update_profile"
     // An ACP permission request without a tool kind carries the qualified MCP tool name as its title: label the
