@@ -59,7 +59,7 @@ afterEach(async () => {
 });
 
 describe("importing a whole team", () => {
-  it("adds every part from a file: persona, picture, brief, Chief, rooms, paused routines, skills off, valueless connections, notes", async () => {
+  it("adds every part from a file: persona, picture, brief, rooms, paused routines, skills off, valueless connections, notes", async () => {
     const app = await installation({ servers: { crm: { type: "http", url: "https://existing.example.com", headers: { Authorization: "Bearer mine" }, enabled: true } } });
     const document: PackageDocument = app.parsePackageDocument(fixture("full-team.v2.json"));
     const result = app.importer.importPackageDocument(document, { mode: "add" }, app.deps);
@@ -68,12 +68,13 @@ describe("importing a whole team", () => {
     const scout = byKey.get("scout")!;
     expect(lead).toMatchObject({
       name: "Morgan", title: "Sales lead", soul: expect.stringMatching(/^You coordinate the desk\. Keep answers short and cite the price list\.\n\nShared instructions for this team:\nWe sell a team plan at 49 per seat\./),
-      color: "purple", mascotExpression: "focused", chiefOfStaff: true,
+      color: "purple", mascotExpression: "focused",
       composio: false, connectorTools: {}, avatarCrop: "circle", modelSelection: { instanceId: "claude", model: "default-model" },
       playbooks: [expect.objectContaining({ key: "qualify" })],
       installedPackage: { id: "sales-desk", release: "1.3.0", agentKey: "lead", suggestedApproval: "auto",
         requiredApps: [expect.objectContaining({ slug: "hubspot" })] },
     });
+    expect(lead).not.toHaveProperty("chiefOfStaff");
     expect(lead.avatarUrl).toMatch(/^\/api\/attachments\/[\w-]+\.png$/);
     expect(lead).not.toHaveProperty("approvalMode");
     expect(lead).not.toHaveProperty("autoApprove");
@@ -131,13 +132,13 @@ describe("importing a whole team", () => {
     expect(() => app.parsePackageDocument({ ...raw, package: { ...raw.package, agents: [{ ...raw.package.agents[0], recordBrowserSteps: "yes" }] } })).toThrow();
   });
 
-  it("imports the same file twice as two independent copies, keeping the one Chief", async () => {
+  it("imports the same file twice as two independent copies, its old team leader an ordinary bot", async () => {
     const app = await installation();
     const document = app.parsePackageDocument(fixture("full-team.v2.json"));
     const first = app.importer.importPackageDocument(document, { mode: "add" }, app.deps);
     const second = app.importer.importPackageDocument(document, { mode: "add" }, app.deps);
     expect(second.bots[0]!.name).toBe("Morgan 2");
-    expect(app.store.bots.filter((bot) => bot.chiefOfStaff).map((bot) => bot.id)).toEqual([first.bots[0]!.id]);
+    expect(JSON.stringify(app.store.bots)).not.toContain("chiefOfStaff");
     expect(second.installId).not.toBe(first.installId);
     expect(second.connections[0]!.name).toBe("crm-2");
   });

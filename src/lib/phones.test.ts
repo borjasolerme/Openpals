@@ -22,11 +22,10 @@ describe("phone apps card decisions", () => {
     expect(phoneAppRows({ phoneApps: {} }, []).every((r) => r.grant === null)).toBe(true);
   });
 
-  it("defaults every bot to every grant, the Chief or not; an explicit list wins", () => {
-    const chief = { chiefOfStaff: true, phoneApps: undefined };
+  it("defaults every bot to every grant; an explicit list wins", () => {
     expect(Object.keys(effectivePhoneApps({}))).toHaveLength(6);
     expect(effectivePhoneApps({}).home).toBe("write");
-    expect(effectivePhoneApps(chief)).toEqual(effectivePhoneApps({}));
+    expect(effectivePhoneApps({ phoneApps: undefined })).toEqual(effectivePhoneApps({}));
     expect(effectivePhoneApps({ phoneApps: {} })).toEqual({});
     expect(effectivePhoneApps({ phoneApps: { calendar: "read" } })).toEqual({ calendar: "read" });
   });

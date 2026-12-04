@@ -10,7 +10,7 @@ import { GrokMoveDialog } from "./lazy-screens";
 import { useDesktopNotices, useOtherDialogOpen } from "./notice-dialogs";
 import { SimpleModePrompt } from "./SimpleModePrompt";
 
-/** A first run lands in its Chief's chat, whose first messages arrive one at a time; the Grok Bot popup follows them. */
+/** A first run lands in its first bot's chat, whose first messages arrive one at a time; the Grok Bot popup follows them. */
 const FIRST_MESSAGES_MS = 6_000;
 
 export function AppNotices({ quiet = false, viewer = null }: { quiet?: boolean; viewer?: WelcomeViewer | null }) {

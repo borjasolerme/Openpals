@@ -29,16 +29,16 @@ it("Clive sets up a multi-provider team at Ask with no card, keeps existing thre
     const codex = catalog.find((item: any) => item.instanceId === "codex");
     expect(codex).toBeDefined();
     const selection = (instance: any) => ({ instanceId: instance.instanceId, model: instance.models.default });
-    const chief = (await api("POST", "/api/bots", { name: "Clive", title: "Chief of Staff", modelSelection: selection(claude) }, 201)).bot;
+    const lead = (await api("POST", "/api/bots", { name: "Clive", title: "Team lead", modelSelection: selection(claude) }, 201)).bot;
     // At Ask: team setup applies at once, since OpenMausBot adds no card of its own.
-    await api("PATCH", `/api/bots/${chief.id}`, { chiefOfStaff: true, approvalMode: "ask", connectorTools: { slack: { tools: ["SLACK_SEND_MESSAGE"] } } });
+    await api("PATCH", `/api/bots/${lead.id}`, { approvalMode: "ask", connectorTools: { slack: { tools: ["SLACK_SEND_MESSAGE"] } } });
     const state = async () => (await api("GET", "/api/bots")).bots;
     // The fixture pins its starter's name, but identity is the honest comparison: a name once collided with a random starter.
     const initialBotIds = new Set((await state()).map((bot: any) => bot.id));
     let previousPid: number | undefined;
     const start = async (text: string) => {
       if (existsSync(gate)) unlinkSync(gate);
-      await control("send", "--bot", chief.id, "--task", chief.threadId, "--text", text);
+      await control("send", "--bot", lead.id, "--task", lead.threadId, "--text", text);
       await expect.poll(() => {
         if (!existsSync(fixture.fixtureDumpPath)) return false;
         return JSON.parse(readFileSync(fixture.fixtureDumpPath, "utf8")).pid !== previousPid;
@@ -48,7 +48,7 @@ it("Clive sets up a multi-provider team at Ask with no card, keeps existing thre
     };
     const finish = async () => {
       writeFileSync(gate, "finish");
-      await expect.poll(async () => !(await state()).find((bot: any) => bot.id === chief.id).busy, { timeout: 20_000 }).toBe(true);
+      await expect.poll(async () => !(await state()).find((bot: any) => bot.id === lead.id).busy, { timeout: 20_000 }).toBe(true);
     };
     const build = (name: string, area: string, modelSelection: unknown) => ({ action: "create", key: name, fields: {
       name, title: `${area} specialist`, soul: `Own ${area.toLowerCase()} work. Return evidence and state uncertainty.`, modelSelection,
@@ -57,7 +57,7 @@ it("Clive sets up a multi-provider team at Ask with no card, keeps existing thre
       build("Mira", "Research", selection(claude)), build("Patch", "Engineering", selection(codex)), build("Quill", "Growth", selection(claude)),
       { action: "create", key: "Patch", fields: { title: "Implementation and verification engineer" } },
     ] };
-    const decisionReplies = async (requestId: string) => ((await api("GET", `/api/threads/${chief.threadId}/messages`)).messages as any[])
+    const decisionReplies = async (requestId: string) => ((await api("GET", `/api/threads/${lead.threadId}/messages`)).messages as any[])
       .filter((message) => message.text?.includes(`team setup decision ${requestId}:`)).length;
     let token = await start("Clive, set up Research, Engineering and Growth specialists with suitable engines and models.");
     const tools = await api("GET", "/api/internal/team-setup-catalog", undefined, 200, token);
@@ -72,8 +72,7 @@ it("Clive sets up a multi-provider team at Ask with no card, keeps existing thre
     const engineer = created.find((bot: any) => bot.name === "Patch");
     expect(engineer).toMatchObject({ title: "Implementation and verification engineer", modelSelection: selection(codex), approvalMode: "full", autoApprove: false });
     for (const bot of created) expect(bot.connectorTools, bot.name).toEqual({ slack: { tools: ["SLACK_SEND_MESSAGE"] } });
-    expect(saved.filter((bot: any) => bot.chiefOfStaff).map((bot: any) => bot.id)).toEqual([chief.id]);
-    const notice = saved.find((bot: any) => bot.id === chief.id).messages.find((message: any) => message.card?.requestId === applied.requestId).card;
+    const notice = saved.find((bot: any) => bot.id === lead.id).messages.find((message: any) => message.card?.requestId === applied.requestId).card;
     expect(notice).toMatchObject({ autoApplied: true, answered: "allow", options: [], teamSetupRequest: { undo: { created: expect.any(Array) } } });
     expect(notice.subtitle).toContain("Create @Patch (new bot)");
     await finish();
@@ -82,16 +81,16 @@ it("Clive sets up a multi-provider team at Ask with no card, keeps existing thre
     token = await start("Switch Patch's default engine to Claude; retain its existing thread.");
     const updated = await api("POST", "/api/internal/team-setup-requests", { plan: { reason: "Requested default change", operations: [
       { action: "update", botId: engineer.id, fields: { modelSelection: selection(claude) } },
-      { action: "update", botId: engineer.id, fields: { description: "Shared delivery specialist" } },
+      { action: "update", botId: engineer.id, fields: { title: "Shared delivery specialist" } },
     ] } }, 201, token);
     expect(updated.state).toBe("applied");
     await finish();
     const changed = (await state()).find((bot: any) => bot.id === engineer.id);
-    expect(changed).toMatchObject({ modelSelection: selection(claude), description: "Shared delivery specialist" });
+    expect(changed).toMatchObject({ modelSelection: selection(claude), title: "Shared delivery specialist" });
     expect(changed.tasks.find((task: any) => task.threadId === engineer.threadId))
       .toMatchObject({ modelSelection: selection(claude), followsBotModel: true });
     // Patch changed since the first setup, so its Undo changes nothing.
-    expect((await api("POST", `/api/threads/${chief.threadId}/undo`, { requestId: applied.requestId }, 409)).code).toBe("changed-since");
+    expect((await api("POST", `/api/threads/${lead.threadId}/undo`, { requestId: applied.requestId }, 409)).code).toBe("changed-since");
     expect((await state()).some((bot: any) => bot.name === "Mira")).toBe(true);
 
     token = await start("Delete Patch as requested.");
@@ -110,9 +109,9 @@ it("Clive sets up a multi-provider team at Ask with no card, keeps existing thre
     expect((await state()).find((bot: any) => bot.name === "Scout")).toMatchObject({ approvalMode: "full" });
     await finish();
     expect(await decisionReplies(picked.requestId)).toBe(0);
-    expect(await api("POST", `/api/threads/${chief.threadId}/undo`, { requestId: picked.requestId })).toEqual({ ok: true, undone: true });
+    expect(await api("POST", `/api/threads/${lead.threadId}/undo`, { requestId: picked.requestId })).toEqual({ ok: true, undone: true });
     expect((await state()).some((bot: any) => bot.name === "Scout")).toBe(false);
-    const room = (await control("new-channel", "--name", "Chief review", "--members", chief.id)).channel;
+    const room = (await control("new-channel", "--name", "Team review", "--members", lead.id)).channel;
     unlinkSync(gate);
     await control("send-channel", "--channel", room.id, "--task", room.activeTaskId, "--text", "@Clive Add a helper for this room.");
     await expect.poll(() => JSON.parse(readFileSync(fixture.fixtureDumpPath, "utf8")).pid, { timeout: 15_000 }).not.toBe(previousPid);
@@ -124,8 +123,8 @@ it("Clive sets up a multi-provider team at Ask with no card, keeps existing thre
     await control("wait", "--channel", room.id, "--task", room.activeTaskId, "--timeout", "15");
     expect((await api("GET", `/api/threads/${room.activeTaskId}/messages`)).messages.find((message: any) => message.card?.requestId === roomPick.requestId).card)
       .toMatchObject({ autoApplied: true, answered: "allow", options: [] });
-    await control("messages", "--bot", chief.id, "--task", chief.threadId, "--limit", "30");
-    await control("wait", "--bot", chief.id, "--task", chief.threadId, "--timeout", "15");
+    await control("messages", "--bot", lead.id, "--task", lead.threadId, "--limit", "30");
+    await control("wait", "--bot", lead.id, "--task", lead.threadId, "--timeout", "15");
     expect(readFileSync(fixture.info.logPath, "utf8")).not.toMatch(/ReferenceError|change listener threw/);
   } finally {
     const evidencePath = `${fixture.info.logPath}.team-setup.json`;

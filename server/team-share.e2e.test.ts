@@ -27,7 +27,7 @@ it("shares the team whole (minus chat history) and imports it back as new, inert
   try {
     const lead = (await ok("POST", "/api/bots", { name: "Morgan", title: "Sales lead", description: "Owns the pipeline.", color: "purple" })).bot;
     const scout = (await ok("POST", "/api/bots", { name: "Scout", title: "Researcher", color: "cyan" })).bot;
-    await ok("PATCH", `/api/bots/${lead.id}`, { chiefOfStaff: true, soul: "Coordinate. The portal password=SalesDesk-Portal-2026 stays private.\n" });
+    await ok("PATCH", `/api/bots/${lead.id}`, { soul: "Coordinate. The portal password=SalesDesk-Portal-2026 stays private.\n" });
     await ok("POST", `/api/bots/${scout.id}/skill-template`, {
       name: "research-brief", description: "Write a prospect brief.", source: "fixture",
       text: "---\nname: research-brief\ndescription: Write a prospect brief.\n---\n\n# Brief\n", enabled: true,
@@ -75,9 +75,9 @@ it("shares the team whole (minus chat history) and imports it back as new, inert
     expect(imported.status).toBe(201);
     expect(imported.body).toMatchObject({ brief: false, notes: 2, offeredSkills: [], skipped: [] });
     expect(imported.body.connections).toEqual([{ key: "crm", name: "crm-2", label: "crm" }]);
-    const copies = imported.body.bots as Array<{ id: string; name: string; installedPackage: Record<string, unknown>; approvalMode?: string; avatarUrl: string | null; mcpServers?: string[]; chiefOfStaff?: boolean }>;
+    const copies = imported.body.bots as Array<{ id: string; name: string; installedPackage: Record<string, unknown>; approvalMode?: string; avatarUrl: string | null; mcpServers?: string[] }>;
     const copyLead = copies.find((bot) => bot.name === "Morgan 2")!;
-    expect(copyLead.chiefOfStaff).toBeFalsy();
+    expect(copyLead).not.toHaveProperty("chiefOfStaff");
     expect(copyLead).toMatchObject({ mcpServers: ["crm-2"], installedPackage: { id: "sales-desk", agentKey: "morgan" } });
     expect(copyLead.installedPackage).not.toHaveProperty("publisher");
     expect(copyLead.avatarUrl).toMatch(/^\/api\/attachments\//);

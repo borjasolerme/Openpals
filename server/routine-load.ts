@@ -61,12 +61,16 @@ export function loadChecks(value: unknown): RoutineCheck[] | undefined {
   return checks.length ? checks : undefined;
 }
 
-/** A routine's checks, access and delivery as it may hold them; a field out of range is left out. */
-function withCheckFields<T extends Pick<Routine, "target" | "checks" | "access" | "deliver">>(routine: T): T {
+/** A routine's checks and access as it may hold them; a field out of range is left out. */
+function withCheckFields<T extends Pick<Routine, "target" | "checks" | "access">>(routine: T): T {
   const clean = { ...routine, checks: routine.target === "bot" ? loadChecks(routine.checks) : undefined,
-    access: routine.access === "read-and-draft" ? "read-and-draft" as const : undefined,
-    deliver: routine.target === "bot" && routine.deliver === "brief" ? "brief" as const : undefined };
-  return withoutUndefined(clean, ["checks", "access", "deliver"]);
+    access: routine.access === "read-and-draft" ? "read-and-draft" as const : undefined };
+  return withoutUndefined(clean, ["checks", "access"]);
+}
+
+function withoutDeliver<T extends object>(record: T): T {
+  const { deliver: _deliver, ...rest } = record as T & { deliver?: unknown };
+  return rest as T;
 }
 
 const instant = (value: unknown): number | undefined =>
@@ -92,7 +96,7 @@ export function loadRoutine(routine: Routine, now: number): Routine | null {
   if (!schedule) return null;
   const target = loadTarget(routine.target);
   const loaded: Routine = {
-    ...routine,
+    ...withoutDeliver(routine),
     schedule,
     target,
     groupId: loadGroupId(routine.groupId, target),
@@ -119,7 +123,7 @@ export function loadRoutine(routine: Routine, now: number): Routine | null {
 export function loadRun(run: RoutineRun): RoutineRun {
   const target = loadTarget(run.target);
   const loaded: RoutineRun = {
-    ...run,
+    ...withoutDeliver(run),
     target,
     goalStatus: loadGoalStatus(run.goalStatus, target),
     groupId: loadGroupId(run.groupId, target),
@@ -129,10 +133,9 @@ export function loadRun(run: RoutineRun): RoutineRun {
     sourceThreadId: persistedSourceThreadId.parse(run.sourceThreadId),
     resultsThreadId: persistedSourceThreadId.parse(run.resultsThreadId),
     access: run.access === "read-and-draft" ? "read-and-draft" : undefined,
-    deliver: run.deliver === "brief" ? "brief" : undefined,
     checkKey: typeof run.checkKey === "string" && /^[\w-]{1,128}$/.test(run.checkKey) ? run.checkKey : undefined,
   };
-  return withoutUndefined(loaded, ["timeoutMinutes", "access", "deliver", "checkKey"]);
+  return withoutUndefined(loaded, ["timeoutMinutes", "access", "checkKey"]);
 }
 
 const REQUEST_ACTIONS = new Set<RoutineRequestOperation["action"]>(["create", "update", "pause", "resume", "run_now", "delete"]);

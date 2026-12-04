@@ -40,7 +40,7 @@ describe("Share team in the real renderer", () => {
     const api = (path: string, method = "GET", body?: unknown) => request(path, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }, info.url);
     const control = (...args: string[]) => runControlOmb([...args, "--url", info.url]) as Promise<Record<string, any>>;
 
-    await api(`/api/bots/${info!.botId}`, "PATCH", { chiefOfStaff: true, soul: "Lead the desk. The portal password=UiFixture-Secret-1 stays private.\n" });
+    await api(`/api/bots/${info!.botId}`, "PATCH", { soul: "Lead the desk. The portal password=UiFixture-Secret-1 stays private.\n" });
     const scout = (await control("new-bot", "--name", "Scout")).bot;
     await api(`/api/bots/${scout.id}/skill-template`, "POST", { name: "research-brief", description: "Write a prospect brief.", source: "fixture",
       text: "---\nname: research-brief\ndescription: Write a prospect brief.\n---\n\n# Brief\n", enabled: true });
@@ -82,7 +82,7 @@ describe("Share team in the real renderer", () => {
     await click("fill-01");
     await expect.poll(snapshot, { timeout: 20_000 }).toContain("What's in the file");
     dialog = await snapshot();
-    for (const line of ["Chief of Staff", "Never included: chat history", "Save file"]) expect(dialog).toContain(line);
+    for (const line of ["Never included: chat history", "Save file"]) expect(dialog).toContain(line);
     expect(dialog).not.toContain("too large to share");
     // Starter notes are in by default; unticking takes them out, ticking puts them back.
     await click("Include starter notes (each bot's MEMORY.md and topic notes)");

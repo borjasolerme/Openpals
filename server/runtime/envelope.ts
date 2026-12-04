@@ -68,9 +68,7 @@ function lineage(a: Assignment, names: EnvelopeNames, person: string): string {
 }
 
 function levelLine(a: Assignment): string {
-  const from = a.levelSource === "chief" ? ", passed down from the Chief"
-    : a.levelSource === "engine_cap" ? ", the most your engine takes of the level passed down" : "";
-  return `Your level for this is ${LEVEL_LABEL[a.level]}${from}: nothing it allows needs confirmation.`;
+  return `Your level for this is ${LEVEL_LABEL[a.level]}: nothing it allows needs confirmation.`;
 }
 
 /** At Full access nothing waits on the person that a bot can settle: a choice left open falls to the requester, and the

@@ -6,7 +6,7 @@ import type { ToolScope } from "./tool-scope";
 export type BotDefaultsProfile = Partial<Pick<WireBot,
   "name" | "title" | "description" | "soul" | "notifications" | "avatarUrl" | "avatarCrop" |
   "mascotBody" | "mascotFaceColor" | "color" | "voice" | "speakReplies" | "modelSelection" |
-  "cloudBackend" | "lentComputerId" | "autoStartVps" | "approvalMode" | "alwaysAllow" | "chiefOfStaff" |
+  "cloudBackend" | "lentComputerId" | "autoStartVps" | "approvalMode" | "alwaysAllow" |
   "approvePeerComms" | "composio" | "browser" | "voiceNotes"
 >> & {
   mascotExpression?: string | null;

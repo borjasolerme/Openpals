@@ -275,20 +275,35 @@ function taskCountsAsBotUnread(task: { unread?: boolean; routineRunId?: string }
   return Boolean(task.unread) && !task.routineRunId;
 }
 
-/** Bots and rooms saved by older versions may name a department (`section`) and a Chief its extra departments
- * (`managedSections`): both are dropped, and the Chief outside any department stays the one Chief. True when anything
- * changed. */
+/** Bots and rooms saved by older versions may name a department (`section`) and extra departments
+ * (`managedSections`): both are dropped. True when anything changed. */
 function dropDepartments(bots: BotRecord[], groups: GroupRecord[]): boolean {
   type Legacy = { section?: unknown; managedSections?: unknown };
   const legacy = (record: object) => record as Legacy;
-  const chiefs = bots.filter((bot) => bot.chiefOfStaff);
-  const kept = chiefs.find((bot) => !legacy(bot).section) ?? chiefs[0];
   let changed = false;
-  for (const bot of chiefs) if (bot !== kept) { bot.chiefOfStaff = false; changed = true; }
   for (const record of [...bots, ...groups]) {
     for (const key of ["section", "managedSections"] as const) {
       if (legacy(record)[key] === undefined) continue;
       delete legacy(record)[key];
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+/** Bots saved by older versions may carry a Chief of Staff mark (`chiefOfStaff`), on the bot and in its last team setup
+ * receipt: it is dropped and the bot is an ordinary bot, `hidden` as it was. True when anything changed. */
+function dropChiefOfStaff(bots: BotRecord[]): boolean {
+  type Legacy = { chiefOfStaff?: unknown };
+  let changed = false;
+  for (const bot of bots) {
+    if ((bot as Legacy).chiefOfStaff !== undefined) {
+      delete (bot as Legacy).chiefOfStaff;
+      changed = true;
+    }
+    for (const entry of bot.lastTeamSetupReceipt?.result.bots ?? []) {
+      if ((entry as Legacy).chiefOfStaff === undefined) continue;
+      delete (entry as Legacy).chiefOfStaff;
       changed = true;
     }
   }
@@ -379,6 +394,7 @@ export class Store {
     let groupsMigrated = false;
     if (dropDepartments(this.bots, this.groups)) botsMigrated = groupsMigrated = true;
     if (dropDefaultBot(this.bots)) botsMigrated = true;
+    if (dropChiefOfStaff(this.bots)) botsMigrated = true;
     if (dropPrivateDesktop(this.bots)) botsMigrated = true;
     for (const b of this.bots) {
       if (b.busy || (b.activity !== undefined && b.activity !== "idle")) botsMigrated = true;
@@ -474,20 +490,6 @@ export class Store {
           botsMigrated = true;
         }
       }
-    }
-    let chiefSeen = false;
-    for (const b of this.bots) {
-      if (!b.chiefOfStaff) continue;
-      if (!chiefSeen) {
-        chiefSeen = true;
-        if (b.hidden) {
-          b.hidden = false;
-          botsMigrated = true;
-        }
-        continue;
-      }
-      b.chiefOfStaff = false;
-      botsMigrated = true;
     }
     // A legacy ask_bot:@Name grant converts only when the name is unique; an ambiguous one stays inert.
     for (const b of this.bots) {
@@ -1301,9 +1303,9 @@ export class Store {
   }
 
   applyTeamSetup(request: TeamSetupRequest, newBotApproval?: Exclude<ApprovalMode, "custom">): TeamSetupResult {
-    const chief = this.bot(request.botId);
-    if (!chief) throw new Error("The requesting Chief no longer exists");
-    if (chief.lastTeamSetupReceipt?.requestId === request.requestId) return chief.lastTeamSetupReceipt.result;
+    const requester = this.bot(request.botId);
+    if (!requester) throw new Error("The requesting bot no longer exists");
+    if (requester.lastTeamSetupReceipt?.requestId === request.requestId) return requester.lastTeamSetupReceipt.result;
     const nextBots = [...this.bots];
     const changed: BotRecord[] = [];
     for (const operation of request.operations) {
@@ -1317,12 +1319,12 @@ export class Store {
           title: "", description: "", soul: "", notifications: true, color: rotationColor(nextBots.length), unread: false,
           resumeCursors: {}, createdAt, ...operation.fields, modelSelection,
           ...(newBotApproval ? { approvalMode: newBotApproval } : {}), autoApprove: newBotApproval === "auto", approvePeerComms: false,
-          // A restricted Chief never creates a bot everyone sees.
-          ...(chief.visibility && chief.visibility !== "everyone" ? { visibility: structuredClone(chief.visibility) } : {}),
+          // A restricted bot never creates a bot everyone sees.
+          ...(requester.visibility && requester.visibility !== "everyone" ? { visibility: structuredClone(requester.visibility) } : {}),
           tasks: [{ threadId: operation.threadId, title: UNTITLED_THREAD, createdAt, updatedAt: createdAt, resumeCursors: {},
             unread: false, activity: "idle", busy: false }],
         };
-        Object.assign(next, appsFromCreator(chief, next));
+        Object.assign(next, appsFromCreator(requester, next));
         if (!next.cwd) delete next.cwd;
         nextBots.unshift(next);
       } else {
@@ -1336,11 +1338,11 @@ export class Store {
       changed.push(next);
     }
     const result: TeamSetupResult = { state: "applied", bots: changed.map((bot, index) => ({
-      id: bot.id, name: bot.name, modelSelection: structuredClone(bot.modelSelection), chiefOfStaff: Boolean(bot.chiefOfStaff),
+      id: bot.id, name: bot.name, modelSelection: structuredClone(bot.modelSelection),
       action: request.operations[index].action === "create" ? "created" : "updated",
     })) };
-    const chiefAt = nextBots.findIndex((bot) => bot.id === chief.id);
-    nextBots[chiefAt] = { ...nextBots[chiefAt], lastTeamSetupReceipt: { requestId: request.requestId, result } };
+    const requesterAt = nextBots.findIndex((bot) => bot.id === requester.id);
+    nextBots[requesterAt] = { ...nextBots[requesterAt], lastTeamSetupReceipt: { requestId: request.requestId, result } };
     this.saveBots(nextBots);
     this.bots = nextBots;
     for (const bot of changed) {
@@ -1349,7 +1351,7 @@ export class Store {
       }
       this.emit({ type: "bot", botId: bot.id });
     }
-    this.emit({ type: "bot", botId: chief.id });
+    this.emit({ type: "bot", botId: requester.id });
     return result;
   }
 
@@ -1384,12 +1386,12 @@ export class Store {
     if (!bot) return false;
     let nextBots = this.bots.filter((b) => b.id !== id);
     if (setupRequest) {
-      const chief = this.bot(setupRequest.botId);
-      if (!chief || chief.id === id || setupRequest.deletion?.botId !== id) throw new Error("The reviewed deletion no longer has a valid owner");
+      const requester = this.bot(setupRequest.botId);
+      if (!requester || requester.id === id || setupRequest.deletion?.botId !== id) throw new Error("The reviewed deletion no longer has a valid owner");
       const lastTeamSetupReceipt: NonNullable<BotRecord["lastTeamSetupReceipt"]> = { requestId: setupRequest.requestId, result: { state: "applied", bots: [
         { id: bot.id, name: bot.name, action: "deleted" },
       ] } };
-      nextBots = nextBots.map((candidate) => candidate.id === chief.id ? { ...candidate, lastTeamSetupReceipt } : candidate);
+      nextBots = nextBots.map((candidate) => candidate.id === requester.id ? { ...candidate, lastTeamSetupReceipt } : candidate);
     }
     // Persist removal before deleting data: a failed save must leave the bot recoverable.
     this.saveBots(nextBots);
@@ -1537,27 +1539,6 @@ export class Store {
     bot.activity = (["waiting-on-you", "no-signal", "working", "dead"] as const)
       .find((activity) => activities.includes(activity)) ?? "idle";
     bot.busy = ACTIVITY_BUSY.has(this.legacyActivities.get(bot.id) ?? "idle") || (bot.tasks ?? []).some((task) => task.busy);
-  }
-
-  /** Makes `id` the one Chief, or with no `id` leaves the bots without one. */
-  setChiefOfStaff(id: string | null): BotRecord[] | null {
-    const selected = id ? this.bot(id) : null;
-    if (id && !selected) return null;
-    const changed: BotRecord[] = [];
-    for (const bot of this.bots) {
-      const next = bot.id === id;
-      if (Boolean(bot.chiefOfStaff) === next && !(next && bot.hidden)) continue;
-      if (next) {
-        bot.chiefOfStaff = true;
-        bot.hidden = false;
-      } else {
-        bot.chiefOfStaff = false;
-      }
-      changed.push(bot);
-    }
-    if (changed.length) this.saveBots();
-    for (const bot of changed) this.emit({ type: "bot", botId: bot.id });
-    return changed;
   }
 
   renameInstances(ids: ReadonlyMap<string, string>): number {

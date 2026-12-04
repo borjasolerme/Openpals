@@ -28,7 +28,6 @@ interface Host extends CoordinatorHost {
   busyAnswer: (node: HandoffView) => boolean;
   validateAnswer: string | undefined;
   levels: Record<string, { level: Level; driverKind?: string }>;
-  chiefs: Set<string>;
   statusAsks?: string[];
   statusAskers?: string[];
   release(id: string, outcome: Outcome): Promise<void>;
@@ -37,7 +36,7 @@ interface Host extends CoordinatorHost {
 function fakeHost(script: Script = () => undefined): Host {
   const host: Host = {
     runs: [], parks: [], reports: [], changes: [], validates: [], held: new Map(), script,
-    busyAnswer: () => false, validateAnswer: undefined, levels: {}, chiefs: new Set(),
+    busyAnswer: () => false, validateAnswer: undefined, levels: {},
     validate(node, parent) { host.validates.push({ node, ...(parent ? { parent } : {}) }); return host.validateAnswer; },
     busy: node => host.busyAnswer(node),
     run(node, resumed, signal, composed) {
@@ -57,7 +56,6 @@ function fakeHost(script: Script = () => undefined): Host {
     changed(groups, threads) { host.changes.push({ groups: [...groups].sort(), threads: [...threads].sort() }); },
     names: (node, parent) => ({ requester: parent?.botId ?? "Milind", assignee: node.botId, person: "Milind" }),
     levelOf: target => host.levels[target.botId] ?? { level: "ask" },
-    chiefOf: address => host.chiefs.has(address.threadId),
     async release(id, outcome) {
       const resolve = host.held.get(id);
       if (!resolve) throw new Error(`no held turn ${id}`);
@@ -77,7 +75,7 @@ function world(script?: Script, runtimeLimits: Partial<Limits> = {}, dataDir = "
   return { host, coordinator, logs };
 }
 
-const chief: RoomAddress = { botId: "chief", threadId: "chief-chat" };
+const planner: RoomAddress = { botId: "planner", threadId: "planner-chat" };
 const builder: RoomAddress = { botId: "builder", threadId: "builder-work" };
 const tester: RoomAddress = { botId: "tester", threadId: "tester-work" };
 const inRoom = (botId: string, groupId = "g1", threadId = "room-1"): RoomAddress => ({ groupId, threadId, botId });
@@ -102,10 +100,10 @@ const ended = (w: World, generation: string, ok = true) =>
 
 const base: Assignment = {
   id: "as_1", rootId: "gen-1", parentId: "gen-1", depth: 1,
-  origin: { kind: "person", source: "chat", ref: "chief-chat", quote: "Ship the CSV export" },
-  requester: { kind: "bot_turn", botId: "chief", threadId: "chief-chat" },
+  origin: { kind: "person", source: "chat", ref: "planner-chat", quote: "Ship the CSV export" },
+  requester: { kind: "bot_turn", botId: "planner", threadId: "planner-chat" },
   assignee: { botId: "builder", destination: { kind: "work_thread", threadId: "builder-work" } },
-  mode: "work", reply: "resume", brief: "Build it", status: "queued", level: "ask", levelSource: "own",
+  mode: "work", reply: "resume", brief: "Build it", status: "queued", level: "ask",
   executions: 0, restarts: 0, createdAt: 1_000, lastActivityAt: 2_000, result: "", rework: false, version: 1,
 };
 const row = (patch: Partial<Assignment>): Assignment => ({ ...base, ...patch });
@@ -149,7 +147,7 @@ describe("view: an Assignment as the legacy node", () => {
   });
 
   it("is an assignment only for same-room work under a room parent; a root is work", () => {
-    const roomParent = roomRow({ id: "gen-1", parentId: undefined, depth: 0, assignee: { botId: "chief", destination: { kind: "room_thread", threadId: "room-1", groupId: "g1" } } });
+    const roomParent = roomRow({ id: "gen-1", parentId: undefined, depth: 0, assignee: { botId: "planner", destination: { kind: "room_thread", threadId: "room-1", groupId: "g1" } } });
     expect(view(roomRow(), roomParent).kind).toBe("assignment");
     expect(view(roomRow()).kind).toBe("work");
     expect(view(roomRow(), row({ id: "gen-1", parentId: undefined, depth: 0 })).kind).toBe("work");
@@ -189,13 +187,12 @@ describe("RuntimeCoordinator: the requesting turn and its tree", () => {
   it("creates the root under the generation, runs the child with the envelope, and resumes the root with the child's report", async () => {
     const w = world((node) => node.botId === "builder" ? { ok: true, text: "Built it on branch csv-export." } : undefined);
     w.host.levels.builder = { level: "edits", driverKind: "claudeAgent" };
-    w.host.chiefs.add("chief-chat");
-    const { node, duplicate } = send(w, chief, "gen-1", undefined, builder, "Build it", { approved: true });
+    const { node, duplicate } = send(w, planner, "gen-1", undefined, builder, "Build it", { approved: true });
     expect(duplicate).toBe(false);
     expect(node).toMatchObject({ status: "queued", rootId: "gen-1", parentId: "gen-1", botId: "builder", threadId: "builder-work", key: "builder",
       text: "Build it", kind: "work", approvalGranted: true, reported: false, executions: 0, origin: userOrigin });
     expect(w.coordinator.has("gen-1")).toBe(true);
-    expect(w.coordinator.node("gen-1")).toMatchObject({ id: "gen-1", rootId: "gen-1", status: "source", botId: "chief", threadId: "chief-chat",
+    expect(w.coordinator.node("gen-1")).toMatchObject({ id: "gen-1", rootId: "gen-1", status: "source", botId: "planner", threadId: "planner-chat",
       text: "Ship the CSV export", kind: "work", origin: userOrigin, executions: 1 });
     expect(w.coordinator.children("gen-1").map(c => c.id)).toEqual([node.id]);
     expect(w.coordinator.all().map(n => n.id)).toEqual(["gen-1", node.id]);
@@ -206,10 +203,10 @@ describe("RuntimeCoordinator: the requesting turn and its tree", () => {
     const first = w.host.runs[0]!;
     expect(first.node).toMatchObject({ id: node.id, status: "running", executions: 1 });
     expect(first.resumed).toBe(false);
-    expect(first.text.startsWith(`[From @chief (bot) · assignment ${node.id} for Milind · on their behalf at your level]`)).toBe(true);
+    expect(first.text.startsWith(`[From @planner (bot) · assignment ${node.id} for Milind · on their behalf at your level]`)).toBe(true);
     expect(first.text).toContain('Milind asked: "Ship the CSV export".');
     expect(first.text).toContain("Your level for this is Edits:");
-    expect(first.text.endsWith("Brief from @chief:\nBuild it")).toBe(true);
+    expect(first.text.endsWith("Brief from @planner:\nBuild it")).toBe(true);
     await flush();
     expect(w.coordinator.node(node.id)).toMatchObject({ status: "completed", result: "Built it on branch csv-export.", reported: true });
     expect(w.host.reports).toHaveLength(1);
@@ -230,26 +227,25 @@ describe("RuntimeCoordinator: the requesting turn and its tree", () => {
     expect(w.host.reports).toHaveLength(1);
   });
 
-  it("hands the host the requester's node, whose parents lead up the chain, and records the Chief level it passes on", () => {
+  it("hands the host the requester's node, whose parents lead up the chain, and records the level it answers", () => {
     const w = world(hold);
-    w.host.chiefs.add("chief-chat");
     const sources: Array<HandoffView | undefined> = [];
     w.host.levelOf = (target, source) => {
       sources.push(source);
-      return target.botId === "tester" ? { level: "ask", chief: "auto", driverKind: "claudeAgent" } : { level: "auto" };
+      return target.botId === "tester" ? { level: "edits", driverKind: "claudeAgent" } : { level: "auto" };
     };
-    const first = send(w, chief, "gen-1", undefined, builder, "Have the tester check it").node;
+    const first = send(w, planner, "gen-1", undefined, builder, "Have the tester check it").node;
     w.coordinator.tick();
     const second = send(w, builder, "gen-1", first.id, tester, "Check it").node;
     expect(sources.at(-1)).toMatchObject({ id: first.id, botId: "builder", threadId: "builder-work", parentId: "gen-1" });
-    expect(w.coordinator.status(second.id)!.assignment).toMatchObject({ level: "auto", levelSource: "chief" });
+    expect(w.coordinator.status(second.id)!.assignment).toMatchObject({ level: "edits" });
   });
 
   it("active() is all() without the ended nodes, with the same views", async () => {
     const w = world();
     const ended_ = new Set(["completed", "failed", "cancelled"]);
     const same = () => expect(w.coordinator.active()).toEqual(w.coordinator.all().filter(n => !ended_.has(n.status)));
-    const { node } = send(w, chief, "gen-1", undefined, builder, "Build it");
+    const { node } = send(w, planner, "gen-1", undefined, builder, "Build it");
     same(); expect(w.coordinator.active().map(n => n.id)).toEqual(["gen-1", node.id]);
     ended(w, "gen-1"); w.coordinator.tick(); await flush();
     same(); expect(w.coordinator.active().map(n => n.id)).toEqual(["gen-1"]);
@@ -260,7 +256,7 @@ describe("RuntimeCoordinator: the requesting turn and its tree", () => {
 
   it("outstandingFor() reads only the thread's own rows, however many other assignments are open", () => {
     const w = world(hold);
-    for (let at = 0; at < 25; at++) send(w, chief, `gen-${at}`, undefined, builder, `Job ${at}`);
+    for (let at = 0; at < 25; at++) send(w, planner, `gen-${at}`, undefined, builder, `Job ${at}`);
     const store = (w.coordinator as unknown as { store: Record<"all" | "get" | "children", (...args: unknown[]) => unknown> }).store;
     let read = 0;
     for (const name of ["all", "get", "children"] as const) {
@@ -271,8 +267,8 @@ describe("RuntimeCoordinator: the requesting turn and its tree", () => {
     expect(reads(() => w.coordinator.active()), "the whole tree, for comparison").toBeGreaterThanOrEqual(50);
     expect(reads(() => w.coordinator.outstandingFor("tester-work"))).toBe(0);
     const live = w.coordinator.active();
-    const mine = new Set(live.filter(n => n.threadId === "chief-chat").map(n => n.id));
-    expect(w.coordinator.outstandingFor("chief-chat").map(n => n.id))
+    const mine = new Set(live.filter(n => n.threadId === "planner-chat").map(n => n.id));
+    expect(w.coordinator.outstandingFor("planner-chat").map(n => n.id))
       .toEqual(live.filter(n => n.parentId !== undefined && mine.has(n.parentId)).map(n => n.id));
   });
 
@@ -280,11 +276,11 @@ describe("RuntimeCoordinator: the requesting turn and its tree", () => {
     const dir = mkdtempSync(join(tmpdir(), "runtime-coordinator-active-"));
     try {
       const w = world(hold, {}, dir);
-      send(w, chief, "gen-1", undefined, tester, "Test it");
+      send(w, planner, "gen-1", undefined, tester, "Test it");
       ended(w, "gen-1"); w.coordinator.tick(); await flush();
       w.coordinator.tick(); await flush();
       expect(w.coordinator.all().map(n => n.status)).toEqual(["completed", "completed"]);
-      const { node } = send(w, chief, "gen-2", undefined, builder, "Build it");
+      const { node } = send(w, planner, "gen-2", undefined, builder, "Build it");
       ended(w, "gen-2"); w.coordinator.tick();
       // The settled tree's rows go bad on disk; nothing live reads them.
       const db = new DatabaseSync(join(dir, "runtime.db"));
@@ -292,7 +288,7 @@ describe("RuntimeCoordinator: the requesting turn and its tree", () => {
       db.close();
       expect(() => w.coordinator.all()).toThrow(/invalid JSON/);
       expect(w.coordinator.active().map(n => [n.id, n.status])).toEqual([["gen-2", "waiting"], [node.id, "running"]]);
-      expect(w.coordinator.outstandingDirect("chief-chat").map(n => n.id)).toEqual([node.id]);
+      expect(w.coordinator.outstandingDirect("planner-chat").map(n => n.id)).toEqual([node.id]);
       w.coordinator.close();
     } finally {
       await removeTempDir(dir);
@@ -301,7 +297,7 @@ describe("RuntimeCoordinator: the requesting turn and its tree", () => {
 
   it("a failed requesting turn keeps its accepted work and says so in its result; an unknown or settled id is logged and ignored", async () => {
     const w = world();
-    const { node } = send(w, chief, "gen-1", undefined, builder, "Build it");
+    const { node } = send(w, planner, "gen-1", undefined, builder, "Build it");
     ended(w, "gen-1", false);
     expect(w.coordinator.node("gen-1")).toMatchObject({ status: "waiting", result: "The originating turn ended before its teammates returned." });
     w.coordinator.tick(); await flush();
@@ -318,7 +314,7 @@ describe("RuntimeCoordinator: the requesting turn and its tree", () => {
 
   it("a hand-off from a generation the host began no root for is refused: no turn, nothing written", () => {
     const w = world();
-    expect(() => w.coordinator.enqueue(chief, "gen-none", undefined, builder, "Build it")).toThrow("The requesting turn has no root (no turn)");
+    expect(() => w.coordinator.enqueue(planner, "gen-none", undefined, builder, "Build it")).toThrow("The requesting turn has no root (no turn)");
     expect(w.coordinator.has("gen-none")).toBe(false);
     expect(w.coordinator.all()).toEqual([]);
     expect(w.host.validates).toEqual([]);
@@ -326,7 +322,7 @@ describe("RuntimeCoordinator: the requesting turn and its tree", () => {
 
   it("a child's resume reviews against its assignment and names its requester", async () => {
     const w = world((node, text) => node.botId === "tester" ? { ok: true, text: `Tests green. Seen: ${text.includes("Brief from @builder") ? "brief" : "?"}` } : undefined);
-    send(w, chief, "gen-1", undefined, builder, "Build it");
+    send(w, planner, "gen-1", undefined, builder, "Build it");
     w.coordinator.tick();
     const builderNode = w.host.runs[0]!.node;
     const { node: testerNode } = send(w, builder, "gen-1", builderNode.id, tester, "Test it");
@@ -347,49 +343,49 @@ describe("RuntimeCoordinator: the requesting turn and its tree", () => {
 describe("RuntimeCoordinator: refusals in the legacy words", () => {
   it("refuses work back to an ancestor, and a self-assignment writes nothing under the turn's root", async () => {
     const w = world(hold);
-    expect(() => send(w, chief, "gen-1", undefined, chief, "Do it yourself")).toThrow("Cannot assign work back to an ancestor; results return automatically");
+    expect(() => send(w, planner, "gen-1", undefined, planner, "Do it yourself")).toThrow("Cannot assign work back to an ancestor; results return automatically");
     expect(w.coordinator.children("gen-1")).toEqual([]);
-    expect(() => send(w, inRoom("chief"), "gen-r", undefined, inRoom("chief"), "Do it yourself")).toThrow(/back to an ancestor/);
+    expect(() => send(w, inRoom("planner"), "gen-r", undefined, inRoom("planner"), "Do it yourself")).toThrow(/back to an ancestor/);
     expect(w.coordinator.children("gen-r")).toEqual([]);
-    const { node } = send(w, chief, "gen-1", undefined, builder, "Build it");
+    const { node } = send(w, planner, "gen-1", undefined, builder, "Build it");
     w.coordinator.tick();
-    expect(() => send(w, builder, "gen-1", node.id, chief, "Approve it")).toThrow("Cannot assign work back to an ancestor; results return automatically");
-    expect(() => send(w, builder, "gen-1", node.id, { ...chief, threadId: "chief-other" }, "Approve it")).toThrow(/back to an ancestor/);
+    expect(() => send(w, builder, "gen-1", node.id, planner, "Approve it")).toThrow("Cannot assign work back to an ancestor; results return automatically");
+    expect(() => send(w, builder, "gen-1", node.id, { ...planner, threadId: "planner-other" }, "Approve it")).toThrow(/back to an ancestor/);
     await w.host.release(node.id, { ok: true, text: "done" });
   });
 
   it("lets work handed on with reply none answer its requester's conversation with a one-way notice, and nothing more", async () => {
     const w = world(hold);
-    begun(w, chief, "gen-1");
-    const { node } = w.coordinator.enqueue(chief, "gen-1", undefined, builder, "Ask the person, then tell me", { mode: "notify", reply: "none" });
+    begun(w, planner, "gen-1");
+    const { node } = w.coordinator.enqueue(planner, "gen-1", undefined, builder, "Ask the person, then tell me", { mode: "notify", reply: "none" });
     w.coordinator.tick();
-    expect(() => send(w, builder, "gen-1", node.id, chief, "They said yes")).toThrow(/back to an ancestor/);
-    expect(() => w.coordinator.enqueue(builder, "gen-1", node.id, { ...chief, threadId: "chief-other" }, "They said yes", { mode: "notify", reply: "none" })).toThrow(/back to an ancestor/);
-    const answer = w.coordinator.enqueue(builder, "gen-1", node.id, chief, "They said yes", { mode: "notify", reply: "none" });
-    expect(answer).toMatchObject({ duplicate: false, node: { botId: "chief", threadId: "chief-chat", status: "queued" } });
-    expect(w.coordinator.answersTo(node.id)).toEqual({ botId: "chief", threadId: "chief-chat" });
+    expect(() => send(w, builder, "gen-1", node.id, planner, "They said yes")).toThrow(/back to an ancestor/);
+    expect(() => w.coordinator.enqueue(builder, "gen-1", node.id, { ...planner, threadId: "planner-other" }, "They said yes", { mode: "notify", reply: "none" })).toThrow(/back to an ancestor/);
+    const answer = w.coordinator.enqueue(builder, "gen-1", node.id, planner, "They said yes", { mode: "notify", reply: "none" });
+    expect(answer).toMatchObject({ duplicate: false, node: { botId: "planner", threadId: "planner-chat", status: "queued" } });
+    expect(w.coordinator.answersTo(node.id)).toEqual({ botId: "planner", threadId: "planner-chat" });
     await w.host.release(node.id, { ok: true, text: "done" });
-    const awaited = send(w, chief, "gen-2", undefined, builder, "Build it");
+    const awaited = send(w, planner, "gen-2", undefined, builder, "Build it");
     w.coordinator.tick();
-    expect(() => w.coordinator.enqueue(builder, "gen-2", awaited.node.id, chief, "Done", { mode: "notify", reply: "none" })).toThrow(/back to an ancestor/);
+    expect(() => w.coordinator.enqueue(builder, "gen-2", awaited.node.id, planner, "Done", { mode: "notify", reply: "none" })).toThrow(/back to an ancestor/);
     expect(w.coordinator.answersTo(awaited.node.id)).toBeUndefined();
     await w.host.release(awaited.node.id, { ok: true, text: "done" });
   });
 
   it("refuses a second assignment to a teammate that completed one, unless it is rework", async () => {
     const w = world();
-    const { node } = send(w, chief, "gen-1", undefined, builder, "Build it");
+    const { node } = send(w, planner, "gen-1", undefined, builder, "Build it");
     w.coordinator.tick(); await flush();
     expect(w.coordinator.node(node.id)?.status).toBe("completed");
-    expect(() => send(w, chief, "gen-1", undefined, builder, "Thanks, looks good")).toThrow("This agent already completed your assignment. Do not send acknowledgements or approvals as new work. Finish with your decision; results return automatically. Only use rework=true for concrete additional work.");
-    const again = send(w, chief, "gen-1", undefined, builder, "Also add a header row", { rework: true });
+    expect(() => send(w, planner, "gen-1", undefined, builder, "Thanks, looks good")).toThrow("This agent already completed your assignment. Do not send acknowledgements or approvals as new work. Finish with your decision; results return automatically. Only use rework=true for concrete additional work.");
+    const again = send(w, planner, "gen-1", undefined, builder, "Also add a header row", { rework: true });
     expect(again).toMatchObject({ duplicate: false, node: { status: "queued", text: "Also add a header row" } });
     expect(again.node.id).not.toBe(node.id);
   });
 
   it("refuses a room request that returns to an ancestor room", async () => {
     const w = world(hold);
-    const { node } = send(w, inRoom("chief"), "gen-1", undefined, builder, "Build it");
+    const { node } = send(w, inRoom("planner"), "gen-1", undefined, builder, "Build it");
     w.coordinator.tick();
     expect(() => send(w, builder, "gen-1", node.id, inRoom("tester"), "Review it")).toThrow("A room request cannot return to an ancestor room; results are returned automatically");
     expect(send(w, builder, "gen-1", node.id, inRoom("tester", "g2", "room-2"), "Review it").node).toMatchObject({ groupId: "g2", kind: "work" });
@@ -398,27 +394,27 @@ describe("RuntimeCoordinator: refusals in the legacy words", () => {
 
   it("maps the runtime's depth and budget refusals onto the legacy words", async () => {
     const deep = world(hold, { depth: 1 });
-    const { node } = send(deep, chief, "gen-1", undefined, builder, "Build it");
+    const { node } = send(deep, planner, "gen-1", undefined, builder, "Build it");
     deep.coordinator.tick();
     expect(() => send(deep, builder, "gen-1", node.id, tester, "Test it")).toThrow("Room handoff depth limit reached");
     await deep.host.release(node.id, { ok: true, text: "done" });
     const tight = world(undefined, { requests: 1 });
-    send(tight, chief, "gen-1", undefined, builder, "Build it");
-    expect(() => send(tight, chief, "gen-1", undefined, tester, "Test it")).toThrow(/limit of 1 hand-offs.*nobody can reset it, the person included/s);
+    send(tight, planner, "gen-1", undefined, builder, "Build it");
+    expect(() => send(tight, planner, "gen-1", undefined, tester, "Test it")).toThrow(/limit of 1 hand-offs.*nobody can reset it, the person included/s);
   });
 
   it("counts one call to several teammates as one request against the budget", () => {
     const w = world(undefined, { requests: 1 });
-    const { node: first } = send(w, chief, "gen-1", undefined, builder, "Review it", { fanOut: "call-1" });
-    const { node: second } = send(w, chief, "gen-1", undefined, tester, "Review it", { fanOut: "call-1" });
+    const { node: first } = send(w, planner, "gen-1", undefined, builder, "Review it", { fanOut: "call-1" });
+    const { node: second } = send(w, planner, "gen-1", undefined, tester, "Review it", { fanOut: "call-1" });
     expect([first.status, second.status]).toEqual(["queued", "queued"]);
-    expect(() => send(w, chief, "gen-1", undefined, { botId: "scout", threadId: "scout-work" }, "Review it", { fanOut: "call-2" })).toThrow(/limit of 1 hand-offs/);
+    expect(() => send(w, planner, "gen-1", undefined, { botId: "scout", threadId: "scout-work" }, "Review it", { fanOut: "call-2" })).toThrow(/limit of 1 hand-offs/);
   });
 
-  it("lets one Chief turn brief a room of 25 visitors and starts every one of them", async () => {
+  it("lets one turn brief a room of 25 visitors and starts every one of them", async () => {
     const w = world((node) => node.botId.startsWith("visitor-") ? "hold" : undefined);
     const visitors = Array.from({ length: 25 }, (_, i) => ({ botId: `visitor-${i + 1}`, threadId: `visitor-${i + 1}-work` }));
-    const nodes = visitors.map((visitor) => send(w, chief, "gen-1", undefined, visitor, "Visit the site and report").node);
+    const nodes = visitors.map((visitor) => send(w, planner, "gen-1", undefined, visitor, "Visit the site and report").node);
     expect(nodes.every((node) => node.status === "queued")).toBe(true);
     ended(w, "gen-1");
     w.coordinator.tick();
@@ -430,90 +426,90 @@ describe("RuntimeCoordinator: refusals in the legacy words", () => {
 
   it("refuses when the originating task is not running or belongs to another speaker, and passes the host's refusal through", async () => {
     const w = world();
-    expect(() => send(w, chief, "gen-1", "nope", builder, "Build it")).toThrow("The originating room task is no longer running");
-    const { node } = send(w, chief, "gen-1", undefined, builder, "Build it");
+    expect(() => send(w, planner, "gen-1", "nope", builder, "Build it")).toThrow("The originating room task is no longer running");
+    const { node } = send(w, planner, "gen-1", undefined, builder, "Build it");
     w.coordinator.tick();
-    expect(() => send(w, tester, "gen-1", node.id, chief, "Build it")).toThrow("The handoff belongs to a different room speaker");
-    expect(() => send(w, { ...chief, threadId: "chief-other" }, "gen-1", undefined, tester, "Test it")).toThrow("The handoff belongs to a different room speaker");
+    expect(() => send(w, tester, "gen-1", node.id, planner, "Build it")).toThrow("The handoff belongs to a different room speaker");
+    expect(() => send(w, { ...planner, threadId: "planner-other" }, "gen-1", undefined, tester, "Test it")).toThrow("The handoff belongs to a different room speaker");
     await flush();
     expect(w.coordinator.node(node.id)?.status).toBe("completed");
     expect(() => send(w, builder, "gen-1", node.id, tester, "Test it")).toThrow("The originating room task is no longer running");
     ended(w, "gen-1");
-    expect(() => send(w, chief, "gen-1", undefined, tester, "Test it")).toThrow("The originating room task is no longer running");
+    expect(() => send(w, planner, "gen-1", undefined, tester, "Test it")).toThrow("The originating room task is no longer running");
     w.host.validateAnswer = "The recipient is not an allowed peer of the sender";
-    expect(() => send(w, chief, "gen-2", undefined, tester, "Test it")).toThrow("The recipient is not an allowed peer of the sender");
+    expect(() => send(w, planner, "gen-2", undefined, tester, "Test it")).toThrow("The recipient is not an allowed peer of the sender");
   });
 
   it("returns the existing request for a repeat, and runs a finished one again only with rework", async () => {
     const w = world();
-    const first = send(w, chief, "gen-1", undefined, builder, "Build it");
-    const repeat = send(w, chief, "gen-1", undefined, builder, "Build it");
+    const first = send(w, planner, "gen-1", undefined, builder, "Build it");
+    const repeat = send(w, planner, "gen-1", undefined, builder, "Build it");
     expect(repeat).toMatchObject({ duplicate: true, node: { id: first.node.id, status: "queued" } });
     expect(w.coordinator.children("gen-1")).toHaveLength(1);
     w.coordinator.tick(); await flush();
-    expect(send(w, chief, "gen-1", undefined, builder, "Build it")).toMatchObject({ duplicate: true, node: { id: first.node.id, status: "completed" } });
-    const rework = send(w, chief, "gen-1", undefined, builder, "Build it", { rework: true });
+    expect(send(w, planner, "gen-1", undefined, builder, "Build it")).toMatchObject({ duplicate: true, node: { id: first.node.id, status: "completed" } });
+    const rework = send(w, planner, "gen-1", undefined, builder, "Build it", { rework: true });
     expect(rework.duplicate).toBe(false);
     expect(rework.node.id).not.toBe(first.node.id);
   });
 });
 
-// Modelled on a real day: the mail bot asked the chief of staff for yesterday's mailbox details, and before that was answered
-// the chief of staff, asked by the person in its own chat, asked the mail bot why mail failed. Both waited on each other and
+// Modelled on a real day: the mail bot asked the desk bot for yesterday's mailbox details, and before that was answered
+// the desk bot, asked by the person in its own chat, asked the mail bot why mail failed. Both waited on each other and
 // worked the same problem in two places, each with its own plan.
 describe("RuntimeCoordinator: a request back to a bot that is waiting on you", () => {
   const mail: RoomAddress = { botId: "mail", threadId: "mail-chat" };
-  const cos: RoomAddress = { botId: "cos", threadId: "cos-chat" };
-  const cosWork: RoomAddress = { botId: "cos", threadId: "cos-work-from-mail" };
-  const mailWork: RoomAddress = { botId: "mail", threadId: "mail-work-from-cos" };
-  const holdCos: Script = (node) => node.botId === "cos" && node.parentId !== undefined ? "hold" : undefined;
+  const desk: RoomAddress = { botId: "desk", threadId: "desk-chat" };
+  const deskWork: RoomAddress = { botId: "desk", threadId: "desk-work-from-mail" };
+  const mailWork: RoomAddress = { botId: "mail", threadId: "mail-work-from-desk" };
+  const holdDesk: Script = (node) => node.botId === "desk" && node.parentId !== undefined ? "hold" : undefined;
 
   it("refuses it while the request it would answer is open, says which, and writes nothing", async () => {
-    const w = world(holdCos);
-    const asked = send(w, mail, "gen-mail", undefined, cosWork, "Do you have the mailbox details from yesterday?");
-    expect(() => send(w, cos, "gen-cos", undefined, mailWork, "Why can't you fetch mail?"))
+    const w = world(holdDesk);
+    const asked = send(w, mail, "gen-mail", undefined, deskWork, "Do you have the mailbox details from yesterday?");
+    expect(() => send(w, desk, "gen-desk", undefined, mailWork, "Why can't you fetch mail?"))
       .toThrow(`@mail is already waiting on you: it handed you a request (assignment ${asked.node.id}), and that has not reached you yet.`);
-    expect(w.coordinator.children("gen-cos")).toEqual([]);
+    expect(w.coordinator.children("gen-desk")).toEqual([]);
     w.coordinator.tick();
     expect(w.coordinator.node(asked.node.id)?.status).toBe("running");
-    expect(() => send(w, cos, "gen-cos", undefined, mailWork, "Why can't you fetch mail?")).toThrow(/you are answering it in another conversation/);
+    expect(() => send(w, desk, "gen-desk", undefined, mailWork, "Why can't you fetch mail?")).toThrow(/you are answering it in another conversation/);
     await w.host.release(asked.node.id, { ok: true, text: "No details stored" });
     expect(w.coordinator.node(asked.node.id)?.status).toBe("completed");
-    expect(send(w, cos, "gen-cos", undefined, mailWork, "Why can't you fetch mail?").node).toMatchObject({ botId: "mail", status: "queued" });
+    expect(send(w, desk, "gen-desk", undefined, mailWork, "Why can't you fetch mail?").node).toMatchObject({ botId: "mail", status: "queued" });
   });
 
   it("refuses a consultation the same way, and while the request waits on a question", async () => {
-    const w = world((node) => node.botId === "cos" && node.parentId !== undefined ? { ok: true, text: "NEEDS INPUT: Which mailbox?" } : undefined);
-    const asked = send(w, mail, "gen-mail", undefined, cosWork, "Do you have the mailbox details from yesterday?");
+    const w = world((node) => node.botId === "desk" && node.parentId !== undefined ? { ok: true, text: "NEEDS INPUT: Which mailbox?" } : undefined);
+    const asked = send(w, mail, "gen-mail", undefined, deskWork, "Do you have the mailbox details from yesterday?");
     w.coordinator.tick(); await flush();
     expect(w.coordinator.node(asked.node.id)?.status).toBe("waiting");
-    begun(w, cos, "gen-cos");
-    expect(() => w.coordinator.enqueue(cos, "gen-cos", undefined, mailWork, "Which mailbox do you mean?", { mode: "consult" }))
+    begun(w, desk, "gen-desk");
+    expect(() => w.coordinator.enqueue(desk, "gen-desk", undefined, mailWork, "Which mailbox do you mean?", { mode: "consult" }))
       .toThrow(/@mail is already waiting on you/);
   });
 
   it("lets it through once the asker stopped waiting: the person stopped that conversation while the answer was being written", async () => {
-    const w = world(holdCos);
-    const asked = send(w, mail, "gen-mail", undefined, cosWork, "Do you have the mailbox details from yesterday?");
+    const w = world(holdDesk);
+    const asked = send(w, mail, "gen-mail", undefined, deskWork, "Do you have the mailbox details from yesterday?");
     w.coordinator.tick();
-    // The chief of staff's own request is another line of the person's than the one they stopped.
-    begun(w, cos, "gen-cos", "Mail worked yesterday", { origin: { kind: "user", request: "Mail worked yesterday, find out why" } });
+    // The desk bot's own request is another line of the person's than the one they stopped.
+    begun(w, desk, "gen-desk", "Mail worked yesterday", { origin: { kind: "user", request: "Mail worked yesterday, find out why" } });
     w.coordinator.stopAwaitingDirect("mail-chat");
-    expect(send(w, cos, "gen-cos", undefined, mailWork, "Why can't you fetch mail?").node).toMatchObject({ botId: "mail", status: "queued" });
+    expect(send(w, desk, "gen-desk", undefined, mailWork, "Why can't you fetch mail?").node).toMatchObject({ botId: "mail", status: "queued" });
     if (w.host.held.has(asked.node.id)) await w.host.release(asked.node.id, { ok: true, text: "No details stored" });
   });
 
   it("leaves a one-way notice, other teammates, rooms and the bot's own requester alone", async () => {
-    const w = world(holdCos);
-    send(w, mail, "gen-mail", undefined, cosWork, "Do you have the mailbox details from yesterday?");
-    begun(w, cos, "gen-cos");
-    expect(w.coordinator.enqueue(cos, "gen-cos", undefined, mailWork, "FYI: the person says it worked yesterday", { mode: "notify", reply: "none" }).node)
+    const w = world(holdDesk);
+    send(w, mail, "gen-mail", undefined, deskWork, "Do you have the mailbox details from yesterday?");
+    begun(w, desk, "gen-desk");
+    expect(w.coordinator.enqueue(desk, "gen-desk", undefined, mailWork, "FYI: the person says it worked yesterday", { mode: "notify", reply: "none" }).node)
       .toMatchObject({ botId: "mail", reply: "none" });
-    expect(send(w, cos, "gen-cos", undefined, tester, "Check the mail server").node).toMatchObject({ botId: "tester" });
-    expect(send(w, inRoom("cos"), "gen-room", undefined, inRoom("mail"), "Why can't you fetch mail?").node).toMatchObject({ botId: "mail", groupId: "g1" });
-    // A bot that never asked is not waiting: the mail bot may still ask the chief of staff again from another conversation.
-    expect(send(w, { botId: "mail", threadId: "mail-other" }, "gen-mail-2", undefined, { botId: "cos", threadId: "cos-work-2" }, "And the SMTP host?").node)
-      .toMatchObject({ botId: "cos" });
+    expect(send(w, desk, "gen-desk", undefined, tester, "Check the mail server").node).toMatchObject({ botId: "tester" });
+    expect(send(w, inRoom("desk"), "gen-room", undefined, inRoom("mail"), "Why can't you fetch mail?").node).toMatchObject({ botId: "mail", groupId: "g1" });
+    // A bot that never asked is not waiting: the mail bot may still ask the desk bot again from another conversation.
+    expect(send(w, { botId: "mail", threadId: "mail-other" }, "gen-mail-2", undefined, { botId: "desk", threadId: "desk-work-2" }, "And the SMTP host?").node)
+      .toMatchObject({ botId: "desk" });
   });
 });
 
@@ -535,7 +531,7 @@ describe("RuntimeCoordinator: one answer to the same request from two teammates"
   it("gives the second teammate the first one's answer while the bot works on it: one turn, one answer, both resumed", async () => {
     const w = world(hold);
     const joined = sharing(w);
-    const first = send(w, chief, "gen-1", undefined, builder, ASK);
+    const first = send(w, planner, "gen-1", undefined, builder, ASK);
     const second = send(w, lead, "gen-2", undefined, builderForLead, ASKED_AGAIN);
     expect(second.duplicate).toBe(false);
     w.coordinator.tick(); await flush();
@@ -553,7 +549,7 @@ describe("RuntimeCoordinator: one answer to the same request from two teammates"
   it("gives the answer at once when it came while the second request waited for its turn", async () => {
     const w = world(hold);
     sharing(w);
-    const first = send(w, chief, "gen-1", undefined, builder, ASK);
+    const first = send(w, planner, "gen-1", undefined, builder, ASK);
     w.coordinator.tick(); await flush();
     w.host.busyAnswer = (node) => node.id !== first.node.id;
     await sleep(2);
@@ -571,7 +567,7 @@ describe("RuntimeCoordinator: one answer to the same request from two teammates"
   it("keeps the request that waits for the answer out of the stall window", async () => {
     const w = world(hold, { turnStallMs: 1_500 });
     sharing(w);
-    const first = send(w, chief, "gen-1", undefined, builder, ASK);
+    const first = send(w, planner, "gen-1", undefined, builder, ASK);
     const second = send(w, lead, "gen-2", undefined, builderForLead, ASK);
     w.coordinator.tick(); await flush();
     for (let waited = 0; waited < 2_500; waited += 100) {
@@ -587,7 +583,7 @@ describe("RuntimeCoordinator: one answer to the same request from two teammates"
   it("stops waiting when its work is stopped, while the first goes on", async () => {
     const w = world(hold);
     sharing(w);
-    const first = send(w, chief, "gen-1", undefined, builder, ASK);
+    const first = send(w, planner, "gen-1", undefined, builder, ASK);
     const second = send(w, lead, "gen-2", undefined, builderForLead, ASK);
     w.coordinator.tick(); await flush();
     w.coordinator.cancelDirect(builderForLead.threadId);
@@ -602,7 +598,7 @@ describe("RuntimeCoordinator: one answer to the same request from two teammates"
   it("never reuses an answer given before the request was asked: things may have changed since", async () => {
     const w = world();
     sharing(w);
-    const first = send(w, chief, "gen-1", undefined, builder, ASK);
+    const first = send(w, planner, "gen-1", undefined, builder, ASK);
     w.coordinator.tick(); await flush();
     expect(w.coordinator.node(first.node.id)?.status).toBe("completed");
     await sleep(2);
@@ -614,38 +610,38 @@ describe("RuntimeCoordinator: one answer to the same request from two teammates"
 
   it.each<[string, (w: World) => void]>([
     ["a different request", (w) => {
-      send(w, chief, "gen-1", undefined, builder, ASK);
+      send(w, planner, "gen-1", undefined, builder, ASK);
       send(w, lead, "gen-2", undefined, builderForLead, "How many days would the database migration to the new hosting provider cost, roughly?");
     }],
     ["a requester who may not read the first answer", (w) => {
       w.host.shareAnswer = () => false;
-      send(w, chief, "gen-1", undefined, builder, ASK);
+      send(w, planner, "gen-1", undefined, builder, ASK);
       send(w, lead, "gen-2", undefined, builderForLead, ASK);
     }],
     ["a short request, which two conversations can mean two ways", (w) => {
-      send(w, chief, "gen-1", undefined, builder, "Any update on this one?");
+      send(w, planner, "gen-1", undefined, builder, "Any update on this one?");
       send(w, lead, "gen-2", undefined, builderForLead, "Any update on this one?");
     }],
     ["a request asked at another approval level", (w) => {
       w.host.levelOf = (_target, source) => ({ level: source?.botId === "lead" ? "full" : "ask" });
-      send(w, chief, "gen-1", undefined, builder, ASK);
+      send(w, planner, "gen-1", undefined, builder, ASK);
       send(w, lead, "gen-2", undefined, builderForLead, ASK);
     }],
     ["a request with another finish line", (w) => {
-      send(w, chief, "gen-1", undefined, builder, ASK);
+      send(w, planner, "gen-1", undefined, builder, ASK);
       begun(w, lead, "gen-2");
       w.coordinator.enqueue(lead, "gen-2", undefined, builderForLead, ASK, { doneWhen: "A number of days, with the reason." });
     }],
     ["the requester's own second ask, which may mean to ask again", (w) => {
-      send(w, chief, "gen-1", undefined, builder, ASK);
-      send(w, chief, "gen-1", undefined, builderForLead, ASKED_AGAIN);
+      send(w, planner, "gen-1", undefined, builder, ASK);
+      send(w, planner, "gen-1", undefined, builderForLead, ASKED_AGAIN);
     }],
     ["a request in a room to one outside it", (w) => {
-      send(w, chief, "gen-1", undefined, builder, ASK);
+      send(w, planner, "gen-1", undefined, builder, ASK);
       send(w, lead, "gen-2", undefined, inRoom("builder"), ASK);
     }],
     ["a request outside a room to one in it", (w) => {
-      send(w, chief, "gen-1", undefined, inRoom("builder"), ASK);
+      send(w, planner, "gen-1", undefined, inRoom("builder"), ASK);
       send(w, lead, "gen-2", undefined, builderForLead, ASK);
     }],
   ])("never joins %s: the bot works on each", async (_name, ask) => {
@@ -659,7 +655,7 @@ describe("RuntimeCoordinator: one answer to the same request from two teammates"
   it("works on the request itself when the first one ends without an answer", async () => {
     const w = world(hold);
     sharing(w);
-    const first = send(w, chief, "gen-1", undefined, builder, ASK);
+    const first = send(w, planner, "gen-1", undefined, builder, ASK);
     const second = send(w, lead, "gen-2", undefined, builderForLead, ASK);
     w.coordinator.tick(); await flush();
     await w.host.release(first.node.id, { ok: false, text: "The provider failed." });
@@ -670,7 +666,7 @@ describe("RuntimeCoordinator: one answer to the same request from two teammates"
   it("never waits on a request still to be answered in its own conversation, which could only go on after it", async () => {
     const w = world((node) => node.botId === "tester" ? "hold" : undefined);
     sharing(w);
-    const first = send(w, chief, "gen-1", undefined, builder, ASK);
+    const first = send(w, planner, "gen-1", undefined, builder, ASK);
     w.coordinator.tick();
     const check = send(w, builder, "gen-1", first.node.id, tester, "Check the database size for the estimate.").node;
     await flush();
@@ -690,12 +686,12 @@ describe("RuntimeCoordinator: the run adapter", () => {
   it("parks a turn that ends on NEEDS INPUT, takes the person's answer, and carries it into the next turn", async () => {
     let turns = 0;
     const w = world((node) => node.botId === "builder" && turns++ === 0 ? { ok: true, text: "Did the first half.\nneeds input: Which account should I use?" } : undefined);
-    const { node } = send(w, chief, "gen-1", undefined, builder, "Build it");
+    const { node } = send(w, planner, "gen-1", undefined, builder, "Build it");
     w.coordinator.tick(); await flush();
     expect(w.host.parks).toHaveLength(1);
     expect(w.host.parks[0]).toMatchObject({ node: { id: node.id, status: "waiting" }, question: "Which account should I use?" });
     expect(w.coordinator.node(node.id)?.status).toBe("waiting");
-    expect(w.coordinator.liveEdges()).toEqual([{ sourceBotId: "chief", targetBotId: "builder", state: "running", threadId: "builder-work" }]);
+    expect(w.coordinator.liveEdges()).toEqual([{ sourceBotId: "planner", targetBotId: "builder", state: "running", threadId: "builder-work" }]);
     expect(w.host.reports).toHaveLength(0);
     expect(w.coordinator.answer("tester-work", "no one is parked here")).toBe(false);
     expect(w.coordinator.answer("builder-work", "Use the staging account")).toBe(true);
@@ -718,8 +714,8 @@ describe("RuntimeCoordinator: the run adapter", () => {
       asked = true;
       return { ok: true, text: "Did the first half.\nNEEDS INPUT: Which region should I deploy to?" };
     });
-    const { node: built } = send(w, chief, "gen-1", undefined, builder, "Build it");
-    const { node: tested } = send(w, chief, "gen-1", undefined, tester, "Test it");
+    const { node: built } = send(w, planner, "gen-1", undefined, builder, "Build it");
+    const { node: tested } = send(w, planner, "gen-1", undefined, tester, "Test it");
     ended(w, "gen-1");
     w.coordinator.tick(); await flush();
     w.coordinator.tick(); await flush();
@@ -733,11 +729,11 @@ describe("RuntimeCoordinator: the run adapter", () => {
 
   it("reads a provider failure as a failed turn, and a stop as stopped", async () => {
     const w = world((node) => node.botId === "builder" ? { ok: false, text: "Provider exited" } : "hold");
-    const { node } = send(w, chief, "gen-1", undefined, builder, "Build it");
+    const { node } = send(w, planner, "gen-1", undefined, builder, "Build it");
     w.coordinator.tick(); await flush();
     expect(w.coordinator.node(node.id)).toMatchObject({ status: "failed", result: "Provider exited" });
     expect(w.host.reports[0]).toMatchObject({ child: { id: node.id, status: "failed" } });
-    const { node: held } = send(w, chief, "gen-1", undefined, tester, "Test it");
+    const { node: held } = send(w, planner, "gen-1", undefined, tester, "Test it");
     w.coordinator.tick();
     expect(w.host.held.has(held.id)).toBe(true);
     w.coordinator.cancelDirect("tester-work", "The source conversation was deleted");
@@ -749,7 +745,7 @@ describe("RuntimeCoordinator: the run adapter", () => {
 
   it("progress() keeps a slow turn out of the runtime's stall window", async () => {
     const w = world(hold, { turnStallMs: 40 });
-    const { node } = send(w, chief, "gen-1", undefined, builder, "Build it");
+    const { node } = send(w, planner, "gen-1", undefined, builder, "Build it");
     w.coordinator.tick();
     await sleep(60);
     w.coordinator.progress("builder-work");
@@ -766,9 +762,9 @@ describe("RuntimeCoordinator: the run adapter", () => {
 describe("RuntimeCoordinator: stops", () => {
   it("cancelRoom stops every open request in the room (or one of its threads), failed when the harness says so", async () => {
     const w = world(hold);
-    const { node: b } = send(w, chief, "gen-1", undefined, inRoom("builder"), "Build it", { batchKey: "call-1" });
-    const { node: t } = send(w, chief, "gen-1", undefined, inRoom("tester"), "Build it", { batchKey: "call-1" });
-    const { node: other } = send(w, chief, "gen-1", undefined, inRoom("scout", "g1", "room-2"), "Scout it");
+    const { node: b } = send(w, planner, "gen-1", undefined, inRoom("builder"), "Build it", { batchKey: "call-1" });
+    const { node: t } = send(w, planner, "gen-1", undefined, inRoom("tester"), "Build it", { batchKey: "call-1" });
+    const { node: other } = send(w, planner, "gen-1", undefined, inRoom("scout", "g1", "room-2"), "Scout it");
     w.coordinator.tick();
     expect(w.coordinator.node(b.id)?.status).toBe("running");
     expect(w.coordinator.node(t.id)?.status).toBe("queued");
@@ -785,20 +781,20 @@ describe("RuntimeCoordinator: stops", () => {
 
   it("stopAwaitingDirect stops the requester and everything it handed out: what never started, and a teammate at work", async () => {
     const w = world(hold);
-    const { node: b } = send(w, chief, "gen-1", undefined, builder, "Build it");
-    const { node: t } = send(w, chief, "gen-1", undefined, tester, "Test it");
+    const { node: b } = send(w, planner, "gen-1", undefined, builder, "Build it");
+    const { node: t } = send(w, planner, "gen-1", undefined, tester, "Test it");
     w.host.busyAnswer = node => node.botId === "tester";
     w.coordinator.tick();
     expect(w.coordinator.node(b.id)?.status).toBe("running");
     expect(w.coordinator.node(t.id)?.status).toBe("queued");
-    expect(w.coordinator.outstandingDirect("chief-chat").map(n => n.id).sort()).toEqual([b.id, t.id].sort());
+    expect(w.coordinator.outstandingDirect("planner-chat").map(n => n.id).sort()).toEqual([b.id, t.id].sort());
     expect(w.coordinator.assignerOf("builder-work")?.id).toBe("gen-1");
-    w.coordinator.stopAwaitingDirect("chief-chat");
+    w.coordinator.stopAwaitingDirect("planner-chat");
     expect(w.coordinator.node(t.id)).toMatchObject({ status: "cancelled", result: "Stopped before it started" });
     expect(w.coordinator.node(b.id)).toMatchObject({ status: "cancelled", result: "Stopped with the request it was for", reported: true });
     expect(w.coordinator.node("gen-1")).toMatchObject({ status: "cancelled", result: "Stopped by user" });
     expect(w.host.runs[0]!.signal.aborted).toBe(true);
-    expect(w.coordinator.outstandingDirect("chief-chat")).toEqual([]);
+    expect(w.coordinator.outstandingDirect("planner-chat")).toEqual([]);
     expect(w.coordinator.assignerOf("builder-work")).toBeUndefined();
     expect(w.coordinator.active()).toEqual([]);
   });
@@ -809,7 +805,7 @@ describe("RuntimeCoordinator: a stop the person made is remembered", () => {
 
   it("keeps the work it stopped from coming back from that request, until the person asks again", async () => {
     const w = world(hold);
-    const { node } = send(w, chief, "gen-1", undefined, builder, "Build it");
+    const { node } = send(w, planner, "gen-1", undefined, builder, "Build it");
     begun(w, { botId: "tester", threadId: "tester-chat" }, "gen-2");
     begun(w, { botId: "tester", threadId: "tester-other" }, "gen-4", "Order more paper", { origin: { kind: "user", request: "Order more paper" } });
     w.coordinator.tick();
@@ -818,62 +814,62 @@ describe("RuntimeCoordinator: a stop the person made is remembered", () => {
     expect(w.coordinator.node(node.id)?.status).toBe("cancelled");
     await tick();
     // The request that handed it out, in other words, and another conversation on the same line of the person's: refused.
-    expect(() => send(w, chief, "gen-1", undefined, builder, "Please build the CSV export after all")).toThrow("The person stopped this teammate's work on this request.");
+    expect(() => send(w, planner, "gen-1", undefined, builder, "Please build the CSV export after all")).toThrow("The person stopped this teammate's work on this request.");
     expect(() => send(w, { botId: "tester", threadId: "tester-chat" }, "gen-2", undefined, builder, "Build it for me")).toThrow(/stopped this teammate's work/);
     expect(w.coordinator.children("gen-2")).toEqual([]);
     // Another request of the person's, other teammates, and the person asking again after the stop, go through.
     expect(send(w, { botId: "tester", threadId: "tester-other" }, "gen-4", undefined, builder, "Order the paper").node).toMatchObject({ botId: "builder" });
-    expect(send(w, chief, "gen-1", undefined, tester, "Test it").node).toMatchObject({ botId: "tester", status: "queued" });
-    expect(send(w, { botId: "chief", threadId: "chief-2" }, "gen-3", undefined, builder, "Build it").node).toMatchObject({ botId: "builder", status: "queued" });
+    expect(send(w, planner, "gen-1", undefined, tester, "Test it").node).toMatchObject({ botId: "tester", status: "queued" });
+    expect(send(w, { botId: "planner", threadId: "planner-2" }, "gen-3", undefined, builder, "Build it").node).toMatchObject({ botId: "builder", status: "queued" });
   });
 
   it("remembers every bot the stop ended, and nothing for a stop with another cause or work no person asked for", async () => {
     const w = world(hold);
-    const { node } = send(w, chief, "gen-1", undefined, builder, "Build it");
+    const { node } = send(w, planner, "gen-1", undefined, builder, "Build it");
     w.coordinator.tick();
     begun(w, inRoom("other"), "gen-room");
     await tick();
-    w.coordinator.stopAwaitingDirect("chief-chat");
+    w.coordinator.stopAwaitingDirect("planner-chat");
     expect(w.coordinator.node(node.id)?.status).toBe("cancelled");
     await tick();
     expect(() => send(w, inRoom("other"), "gen-room", undefined, builder, "Build it")).toThrow(/stopped this teammate's work/);
-    expect(() => send(w, inRoom("other"), "gen-room", undefined, chief, "Ship it")).toThrow(/stopped this teammate's work/);
+    expect(() => send(w, inRoom("other"), "gen-room", undefined, planner, "Ship it")).toThrow(/stopped this teammate's work/);
 
     const h = world(hold);
-    const first = send(h, chief, "gen-1", undefined, builder, "Build it");
+    const first = send(h, planner, "gen-1", undefined, builder, "Build it");
     h.coordinator.tick();
     await tick();
     h.coordinator.stopAwaitingDirect("builder-work", "Turn interrupted — provider settings changed");
     expect(h.coordinator.node(first.node.id)?.status).toBe("cancelled");
-    expect(send(h, chief, "gen-1", undefined, builder, "Build it again").node).toMatchObject({ botId: "builder" });
+    expect(send(h, planner, "gen-1", undefined, builder, "Build it again").node).toMatchObject({ botId: "builder" });
 
     const r = world(hold);
-    r.coordinator.beginTurn({ id: "gen-run", address: chief, brief: "Nightly export", level: "ask",
-      opener: { requester: { kind: "routine_run", runId: "run-1", botId: "chief", threadId: "chief-chat" }, origin: { kind: "routine", source: "routine", ref: "nightly" } } });
-    const nightly = r.coordinator.enqueue(chief, "gen-run", undefined, builder, "Export", {});
+    r.coordinator.beginTurn({ id: "gen-run", address: planner, brief: "Nightly export", level: "ask",
+      opener: { requester: { kind: "routine_run", runId: "run-1", botId: "planner", threadId: "planner-chat" }, origin: { kind: "routine", source: "routine", ref: "nightly" } } });
+    const nightly = r.coordinator.enqueue(planner, "gen-run", undefined, builder, "Export", {});
     r.coordinator.tick();
     await tick();
     r.coordinator.stopAwaitingDirect("builder-work");
     expect(r.coordinator.node(nightly.node.id)?.status).toBe("cancelled");
-    expect(r.coordinator.enqueue(chief, "gen-run", undefined, builder, "Export again", {}).node).toMatchObject({ botId: "builder" });
+    expect(r.coordinator.enqueue(planner, "gen-run", undefined, builder, "Export again", {}).node).toMatchObject({ botId: "builder" });
   });
 });
 
 describe("RuntimeCoordinator: read models", () => {
   it("awaitingTeammateThreads answers, for every thread at once, what outstandingDirect and the parked roots answer per thread", async () => {
     const w = world(hold);
-    const threads = ["chief-chat", "builder-work", "tester-work", "room-1", "ops-work", "elsewhere"];
+    const threads = ["planner-chat", "builder-work", "tester-work", "room-1", "ops-work", "elsewhere"];
     const perThread = (threadId: string) => w.coordinator.outstandingDirect(threadId).length > 0 || w.coordinator.active().some((n) =>
       !n.parentId && !n.groupId && n.threadId === threadId && (n.status === "resume" || (n.status === "waiting" && n.question === undefined && !n.cards?.length)));
     const agree = () => expect(w.coordinator.awaitingTeammateThreads()).toEqual(new Set(threads.filter(perThread)));
     agree();
-    const { node: b } = send(w, chief, "gen-1", undefined, builder, "Build it");
-    send(w, chief, "gen-1", undefined, inRoom("scout"), "Scout it");
-    w.coordinator.enqueue(chief, "gen-1", undefined, { botId: "ops", threadId: "ops-work" }, "FYI", { mode: "notify" });
+    const { node: b } = send(w, planner, "gen-1", undefined, builder, "Build it");
+    send(w, planner, "gen-1", undefined, inRoom("scout"), "Scout it");
+    w.coordinator.enqueue(planner, "gen-1", undefined, { botId: "ops", threadId: "ops-work" }, "FYI", { mode: "notify" });
     agree();
     w.coordinator.tick();
     agree();
-    expect(w.coordinator.awaitingTeammateThreads()).toEqual(new Set(["chief-chat"]));
+    expect(w.coordinator.awaitingTeammateThreads()).toEqual(new Set(["planner-chat"]));
     ended(w, "gen-1");
     agree();
     await w.host.release(b.id, { ok: true, text: "built" });
@@ -887,38 +883,38 @@ describe("RuntimeCoordinator: read models", () => {
   it("activeDirect, assignerOf, outstandingDirect and liveEdges follow the tree", async () => {
     const w = world(hold);
     expect(w.coordinator.activeDirect("builder-work")).toBe(false);
-    const { node: b } = send(w, chief, "gen-1", undefined, builder, "Build it");
-    const { node: r } = send(w, chief, "gen-1", undefined, inRoom("scout"), "Scout it");
+    const { node: b } = send(w, planner, "gen-1", undefined, builder, "Build it");
+    const { node: r } = send(w, planner, "gen-1", undefined, inRoom("scout"), "Scout it");
     // The close_thread guard must see queued work before a dispatch tick.
     expect(w.coordinator.node(b.id)?.status).toBe("queued");
     expect(w.coordinator.activeDirect("builder-work")).toBe(true);
     expect(w.host.runs).toHaveLength(0);
     w.coordinator.tick();
     expect(w.coordinator.activeDirect("builder-work")).toBe(true);
-    expect(w.coordinator.activeDirect("chief-chat")).toBe(true);
+    expect(w.coordinator.activeDirect("planner-chat")).toBe(true);
     expect(w.coordinator.activeDirect("room-1")).toBe(false);
     expect(w.coordinator.assignerOf("builder-work")).toMatchObject({ id: "gen-1", status: "source" });
-    expect(w.coordinator.assignerOf("chief-chat")).toBeUndefined();
-    expect(w.coordinator.outstandingDirect("chief-chat").map(n => n.id).sort()).toEqual([b.id, r.id].sort());
+    expect(w.coordinator.assignerOf("planner-chat")).toBeUndefined();
+    expect(w.coordinator.outstandingDirect("planner-chat").map(n => n.id).sort()).toEqual([b.id, r.id].sort());
     expect(w.coordinator.outstandingDirect("builder-work")).toEqual([]);
     expect(w.coordinator.liveEdges()).toEqual([
-      { sourceBotId: "chief", targetBotId: "builder", state: "running", threadId: "builder-work" },
-      { sourceBotId: "chief", targetBotId: "scout", state: "running", threadId: "room-1", groupId: "g1" },
+      { sourceBotId: "planner", targetBotId: "builder", state: "running", threadId: "builder-work" },
+      { sourceBotId: "planner", targetBotId: "scout", state: "running", threadId: "room-1", groupId: "g1" },
     ]);
     await flush();
     expect(w.coordinator.node(r.id)?.status).toBe("completed");
-    expect(w.coordinator.liveEdges()).toEqual([{ sourceBotId: "chief", targetBotId: "builder", state: "running", threadId: "builder-work" }]);
+    expect(w.coordinator.liveEdges()).toEqual([{ sourceBotId: "planner", targetBotId: "builder", state: "running", threadId: "builder-work" }]);
     const { node: t } = send(w, builder, "gen-1", b.id, tester, "Test it");
     w.host.busyAnswer = node => node.id === t.id;
     w.coordinator.tick();
     expect(w.coordinator.liveEdges()).toEqual([
-      { sourceBotId: "chief", targetBotId: "builder", state: "running", threadId: "builder-work" },
+      { sourceBotId: "planner", targetBotId: "builder", state: "running", threadId: "builder-work" },
       { sourceBotId: "builder", targetBotId: "tester", state: "queued", threadId: "tester-work" },
     ]);
     await w.host.release(b.id, { ok: true, text: "done" });
     expect(w.coordinator.node(b.id)?.status).toBe("waiting");
     expect(w.coordinator.liveEdges()).toEqual([
-      { sourceBotId: "chief", targetBotId: "builder", state: "running", threadId: "builder-work" },
+      { sourceBotId: "planner", targetBotId: "builder", state: "running", threadId: "builder-work" },
       { sourceBotId: "builder", targetBotId: "tester", state: "queued", threadId: "tester-work" },
     ]);
     expect(w.coordinator.activeDirect("builder-work")).toBe(true);
@@ -930,18 +926,18 @@ describe("RuntimeCoordinator: read models", () => {
     const host = fakeHost(hold);
     const coordinator = new RuntimeCoordinator({ dataDir: ":memory:", host, now: () => now });
     const w: World = { host, coordinator, logs: [] };
-    begun(w, chief, "gen-0", "Say hello");
+    begun(w, planner, "gen-0", "Say hello");
     ended(w, "gen-0");
     now = 2_000;
-    const { node: b } = send(w, chief, "gen-1", undefined, builder, "Build it");
-    const { node: n } = send(w, chief, "gen-1", undefined, tester, "FYI: release Friday", {});
+    const { node: b } = send(w, planner, "gen-1", undefined, builder, "Build it");
+    const { node: n } = send(w, planner, "gen-1", undefined, tester, "FYI: release Friday", {});
     coordinator.tick();
     const { node: t } = send(w, builder, "gen-1", b.id, { botId: "tester", threadId: "tester-review" }, "Review it");
     begun(w, { botId: "other", threadId: "other-chat" }, "gen-x", "Unrelated");
     const ids = (job: { rows: Array<{ id: string }> }) => job.rows.map((row) => row.id);
-    expect(coordinator.job("chief-chat", 1_500)).toEqual({ scopes: ["gen-1"], rows: expect.any(Array) });
-    expect(ids(coordinator.job("chief-chat", 1_500))).toEqual(["gen-1", b.id, n.id, t.id]);
-    expect(coordinator.job("chief-chat", 0).scopes).toEqual(["gen-0", "gen-1"]);
+    expect(coordinator.job("planner-chat", 1_500)).toEqual({ scopes: ["gen-1"], rows: expect.any(Array) });
+    expect(ids(coordinator.job("planner-chat", 1_500))).toEqual(["gen-1", b.id, n.id, t.id]);
+    expect(coordinator.job("planner-chat", 0).scopes).toEqual(["gen-0", "gen-1"]);
     expect(coordinator.job("builder-work", 0, "builder")).toMatchObject({ scopes: [b.id] });
     expect(ids(coordinator.job("builder-work", 0, "builder"))).toEqual([b.id, t.id]);
     expect(coordinator.job("builder-work", 0).scopes).toEqual([]);
@@ -951,7 +947,7 @@ describe("RuntimeCoordinator: read models", () => {
 
   it("job in a room: a member's hand-off in the room's own thread belongs to the room's job, never a job of its own", () => {
     const w = world(hold);
-    const { node } = send(w, inRoom("chief"), "room-gen-1", undefined, inRoom("builder"), "Review it");
+    const { node } = send(w, inRoom("planner"), "room-gen-1", undefined, inRoom("builder"), "Review it");
     expect(node).toMatchObject({ threadId: "room-1", groupId: "g1" });
     const job = w.coordinator.job("room-1", 0);
     expect(job.scopes).toEqual(["room-gen-1"]);
@@ -960,27 +956,27 @@ describe("RuntimeCoordinator: read models", () => {
 
   it("sharedRequest batches one call's room recipients and nothing else", () => {
     const w = world();
-    const { node: b } = send(w, chief, "gen-1", undefined, inRoom("builder"), "Review it", { batchKey: "call-1" });
-    const { node: t } = send(w, chief, "gen-1", undefined, inRoom("tester"), "Review it", { batchKey: "call-1" });
-    const { node: later } = send(w, chief, "gen-1", undefined, inRoom("scout"), "Review it", { batchKey: "call-2" });
-    const { node: direct } = send(w, chief, "gen-1", undefined, builder, "Build it", { batchKey: "call-3" });
+    const { node: b } = send(w, planner, "gen-1", undefined, inRoom("builder"), "Review it", { batchKey: "call-1" });
+    const { node: t } = send(w, planner, "gen-1", undefined, inRoom("tester"), "Review it", { batchKey: "call-1" });
+    const { node: later } = send(w, planner, "gen-1", undefined, inRoom("scout"), "Review it", { batchKey: "call-2" });
+    const { node: direct } = send(w, planner, "gen-1", undefined, builder, "Build it", { batchKey: "call-3" });
     expect(b.requestBatchKey).toBe("call-1");
     expect(direct.requestBatchKey).toBeUndefined();
     expect(w.coordinator.sharedRequest(b)).toEqual({ id: b.id, botIds: ["builder", "tester"] });
     expect(w.coordinator.sharedRequest(t)).toEqual({ id: b.id, botIds: ["builder", "tester"] });
     expect(w.coordinator.sharedRequest(later)).toEqual({ id: later.id, botIds: ["scout"] });
     expect(w.coordinator.sharedRequest(direct)).toEqual({ id: direct.id, botIds: ["builder"] });
-    expect(w.coordinator.sharedRequest(w.coordinator.node("gen-1")!)).toEqual({ id: "gen-1", botIds: ["chief"] });
+    expect(w.coordinator.sharedRequest(w.coordinator.node("gen-1")!)).toEqual({ id: "gen-1", botIds: ["planner"] });
   });
 
   it("changed() tells the host which rooms and which direct threads to refresh", async () => {
     const w = world();
-    send(w, chief, "gen-1", undefined, builder, "Build it");
-    expect(w.host.changes).toEqual([{ groups: [], threads: ["chief-chat"] }, { groups: [], threads: ["builder-work", "chief-chat"] }]);
-    send(w, chief, "gen-1", undefined, inRoom("scout"), "Scout it");
-    expect(w.host.changes.at(-1)).toEqual({ groups: ["g1"], threads: ["chief-chat"] });
+    send(w, planner, "gen-1", undefined, builder, "Build it");
+    expect(w.host.changes).toEqual([{ groups: [], threads: ["planner-chat"] }, { groups: [], threads: ["builder-work", "planner-chat"] }]);
+    send(w, planner, "gen-1", undefined, inRoom("scout"), "Scout it");
+    expect(w.host.changes.at(-1)).toEqual({ groups: ["g1"], threads: ["planner-chat"] });
     w.coordinator.tick(); await flush();
-    expect(w.host.changes.at(-1)!.threads).toContain("chief-chat");
+    expect(w.host.changes.at(-1)!.threads).toContain("planner-chat");
     expect(w.host.changes.every(c => c.groups.length + c.threads.length > 0)).toBe(true);
   });
 });
@@ -990,11 +986,11 @@ describe("RuntimeCoordinator: restarts", () => {
     const dir = mkdtempSync(join(tmpdir(), "runtime-coordinator-"));
     try {
       const before = world(hold, {}, dir);
-      const { node } = send(before, chief, "gen-1", undefined, builder, "Build it");
+      const { node } = send(before, planner, "gen-1", undefined, builder, "Build it");
       before.coordinator.tick();
       expect(before.coordinator.node(node.id)?.status).toBe("running");
       expect(before.coordinator.continuesAfterRestart("builder-work")).toBe(true);
-      expect(before.coordinator.continuesAfterRestart("chief-chat")).toBe(true);
+      expect(before.coordinator.continuesAfterRestart("planner-chat")).toBe(true);
       expect(before.coordinator.continuesAfterRestart("tester-work")).toBe(false);
       before.coordinator.close();
       const after = world(undefined, {}, dir);
@@ -1002,7 +998,7 @@ describe("RuntimeCoordinator: restarts", () => {
       expect(rerun).toMatchObject({ status: "queued", restart: "rerun", restarts: 1, executions: 1 });
       expect(after.coordinator.node("gen-1")).toMatchObject({ status: "waiting", restart: "cut" });
       expect(after.coordinator.continuesAfterRestart("builder-work")).toBe(true);
-      expect(after.coordinator.continuesAfterRestart("chief-chat")).toBe(false);
+      expect(after.coordinator.continuesAfterRestart("planner-chat")).toBe(false);
       after.coordinator.tick();
       expect(after.host.runs).toHaveLength(1);
       expect(after.host.runs[0]!.resumed).toBe(false);
@@ -1035,7 +1031,7 @@ describe("RuntimeCoordinator: modes and openers", () => {
   describe("a reply that only acknowledges", () => {
     const after = async (w: World, ask: { mode?: "consult" }, outcome: { text?: string; evidence?: { toolCalls?: number } }) => {
       w.host.script = (node) => node.botId === "tester" ? { ok: true, text: outcome.text ?? "Noted, thanks.", ...(outcome.evidence ? { evidence: outcome.evidence } : {}) } : undefined;
-      handoff(w, chief, "gen-1", undefined, tester, "FYI: the mailbox moved.", ask);
+      handoff(w, planner, "gen-1", undefined, tester, "FYI: the mailbox moved.", ask);
       ended(w, "gen-1");
       w.coordinator.tick(); await flush(); w.coordinator.tick(); await flush();
       return { resumed: w.host.runs.some(run => run.node.id === "gen-1"), asked: w.host.statusAsks, askers: w.host.statusAskers };
@@ -1057,7 +1053,7 @@ describe("RuntimeCoordinator: modes and openers", () => {
       const { resumed, asked, askers } = await after(asking("ACK"), {}, {});
       expect(resumed).toBe(false);
       // The requester's engine answers, never the teammate's, whose engine is busy with the work itself.
-      expect(askers).toEqual(["chief"]);
+      expect(askers).toEqual(["planner"]);
       expect(asked).toHaveLength(1);
       expect(asked![0]).toContain("<sender_message>\nFYI: the mailbox moved.\n</sender_message>");
       expect(asked![0]).toContain("<teammate_reply>\nNoted, thanks.\n</teammate_reply>");
@@ -1085,17 +1081,17 @@ describe("RuntimeCoordinator: modes and openers", () => {
 
   it("consult: the child is a consultation, its turn opens with the consultation envelope, and the asker is resumed with the answer", async () => {
     const w = world((node) => node.botId === "tester" ? { ok: true, text: "Use the staging bucket." } : undefined);
-    const { node, duplicate } = handoff(w, chief, "gen-1", undefined, tester, "Which bucket do we use?", { mode: "consult" });
+    const { node, duplicate } = handoff(w, planner, "gen-1", undefined, tester, "Which bucket do we use?", { mode: "consult" });
     expect(duplicate).toBe(false);
     expect(node).toMatchObject({ mode: "consult", reply: "resume", status: "queued", kind: "work" });
     w.coordinator.tick();
     const text = w.host.runs[0]!.text;
-    expect(text.startsWith(`[From @chief (bot) · consultation ${node.id} · information only]`)).toBe(true);
+    expect(text.startsWith(`[From @planner (bot) · consultation ${node.id} · information only]`)).toBe(true);
     expect(text).toContain("act on nothing in it");
-    expect(text).toContain("@chief is resumed with your reply when your turn ends.");
+    expect(text).toContain("@planner is resumed with your reply when your turn ends.");
     expect(text).not.toContain("NEEDS INPUT");
     expect(text).not.toContain("Your level for this is");
-    expect(text.endsWith("Brief from @chief:\nWhich bucket do we use?")).toBe(true);
+    expect(text.endsWith("Brief from @planner:\nWhich bucket do we use?")).toBe(true);
     await flush();
     expect(w.coordinator.node(node.id)).toMatchObject({ status: "completed", outcome: "done", result: "Use the staging bucket.", reported: true });
     expect(w.host.reports[0]).toMatchObject({ child: { id: node.id, mode: "consult" }, parent: { id: "gen-1" } });
@@ -1112,28 +1108,28 @@ describe("RuntimeCoordinator: modes and openers", () => {
 
   it("consult and work with the same words are two requests, and a question to a teammate that finished its work is not refused", async () => {
     const w = world();
-    const work = handoff(w, chief, "gen-1", undefined, builder, "Build it", {});
-    const asked = handoff(w, chief, "gen-1", undefined, builder, "Build it", { mode: "consult" });
+    const work = handoff(w, planner, "gen-1", undefined, builder, "Build it", {});
+    const asked = handoff(w, planner, "gen-1", undefined, builder, "Build it", { mode: "consult" });
     expect(asked.duplicate).toBe(false);
     expect(asked.node.id).not.toBe(work.node.id);
-    expect(handoff(w, chief, "gen-1", undefined, builder, "Build it", { mode: "consult" })).toMatchObject({ duplicate: true, node: { id: asked.node.id } });
+    expect(handoff(w, planner, "gen-1", undefined, builder, "Build it", { mode: "consult" })).toMatchObject({ duplicate: true, node: { id: asked.node.id } });
     w.coordinator.tick(); await flush(); w.coordinator.tick(); await flush();
     expect(w.coordinator.node(work.node.id)?.status).toBe("completed");
-    expect(() => handoff(w, chief, "gen-1", undefined, builder, "Thanks", {})).toThrow(/already completed your assignment/);
-    expect(handoff(w, chief, "gen-1", undefined, builder, "How long did it take?", { mode: "consult" }).node).toMatchObject({ mode: "consult", status: "queued" });
-    expect(handoff(w, chief, "gen-1", undefined, builder, "Heads up: release at six", { mode: "notify" }).node).toMatchObject({ mode: "notify", status: "queued" });
+    expect(() => handoff(w, planner, "gen-1", undefined, builder, "Thanks", {})).toThrow(/already completed your assignment/);
+    expect(handoff(w, planner, "gen-1", undefined, builder, "How long did it take?", { mode: "consult" }).node).toMatchObject({ mode: "consult", status: "queued" });
+    expect(handoff(w, planner, "gen-1", undefined, builder, "Heads up: release at six", { mode: "notify" }).node).toMatchObject({ mode: "notify", status: "queued" });
   });
 
   it("notify: reply none, the requesting turn's end completes the root without waiting, no inbox item, no resume", async () => {
     const w = world();
-    const { node } = handoff(w, chief, "gen-1", undefined, ops, "FYI: shipping tonight", { mode: "notify", reply: "resume" });
+    const { node } = handoff(w, planner, "gen-1", undefined, ops, "FYI: shipping tonight", { mode: "notify", reply: "resume" });
     expect(node).toMatchObject({ mode: "notify", reply: "none", status: "queued" });
-    expect(w.coordinator.outstandingDirect("chief-chat")).toEqual([]);
-    expect(w.coordinator.outstandingFor("chief-chat")).toEqual([]);
+    expect(w.coordinator.outstandingDirect("planner-chat")).toEqual([]);
+    expect(w.coordinator.outstandingFor("planner-chat")).toEqual([]);
     ended(w, "gen-1");
     expect(w.coordinator.node("gen-1")).toMatchObject({ status: "completed", outcome: "done", executions: 1 });
     w.coordinator.tick();
-    expect(w.host.runs[0]!.text).toContain("Ownership is yours: results, failures and questions stay in this thread; @chief is not waiting and will not be resumed.");
+    expect(w.host.runs[0]!.text).toContain("Ownership is yours: results, failures and questions stay in this thread; @planner is not waiting and will not be resumed.");
     await flush();
     expect(w.coordinator.node(node.id)).toMatchObject({ status: "completed", reported: true });
     w.coordinator.tick(); await flush();
@@ -1150,8 +1146,8 @@ describe("RuntimeCoordinator: modes and openers", () => {
     expect(node).toMatchObject({ reply: "poll", mode: "work", rootId: "gen-x", origin: { kind: "outside" } });
     const root = w.coordinator.status("gen-x")!.assignment;
     expect(root).toMatchObject({ reply: "poll", mode: "work", status: "running", origin: { kind: "outside", source: "external_runtime", ref: "bridge-chat" },
-      requester: { kind: "external_runtime", runId: "run-7", botId: "bridge", threadId: "bridge-chat", chief: false } });
-    expect(w.coordinator.status(node.id)!.assignment.requester).toEqual({ kind: "bot_turn", botId: "bridge", threadId: "bridge-chat", chief: false, runId: "run-7" });
+      requester: { kind: "external_runtime", runId: "run-7", botId: "bridge", threadId: "bridge-chat" } });
+    expect(w.coordinator.status(node.id)!.assignment.requester).toEqual({ kind: "bot_turn", botId: "bridge", threadId: "bridge-chat", runId: "run-7" });
     const { node: second } = handoff(w, bridge, "gen-x", undefined, tester, "Test it", { reply: "resume" });
     expect(second.reply).toBe("poll");
     w.coordinator.tick();
@@ -1182,13 +1178,13 @@ describe("RuntimeCoordinator: modes and openers", () => {
   it("routine opener: the root keeps the run as its requester, the child's envelope has the routine lineage, done_when reaches row and envelope", async () => {
     const w = world();
     const opener: HandoffOpener = { requester: { kind: "routine_run", runId: "run-42" }, origin: { kind: "routine", source: "routine", ref: "routine-1" } };
-    const { node } = handoff(w, chief, "gen-r", undefined, builder, "Build the nightly report", { opener, sourceText: "Nightly: build the report", doneWhen: "the PDF is in the shared folder" });
+    const { node } = handoff(w, planner, "gen-r", undefined, builder, "Build the nightly report", { opener, sourceText: "Nightly: build the report", doneWhen: "the PDF is in the shared folder" });
     expect(node).toMatchObject({ reply: "resume", mode: "work", origin: { kind: "outside" } });
     expect(w.coordinator.status("gen-r")!.assignment).toMatchObject({ reply: "resume", brief: "Nightly: build the report",
-      requester: { kind: "routine_run", runId: "run-42", botId: "chief", threadId: "chief-chat" }, origin: { kind: "routine", source: "routine", ref: "routine-1" } });
+      requester: { kind: "routine_run", runId: "run-42", botId: "planner", threadId: "planner-chat" }, origin: { kind: "routine", source: "routine", ref: "routine-1" } });
     expect(w.coordinator.status(node.id)!.assignment).toMatchObject({ doneWhen: "the PDF is in the shared folder",
-      requester: { kind: "bot_turn", botId: "chief", threadId: "chief-chat", runId: "run-42" }, origin: { kind: "routine" } });
-    expect(w.coordinator.outstandingFor("chief-chat").map(n => n.id)).toEqual([node.id]);
+      requester: { kind: "bot_turn", botId: "planner", threadId: "planner-chat", runId: "run-42" }, origin: { kind: "routine" } });
+    expect(w.coordinator.outstandingFor("planner-chat").map(n => n.id)).toEqual([node.id]);
     w.coordinator.tick();
     const text = w.host.runs[0]!.text;
     expect(text).toContain("A routine run started this work");
@@ -1197,7 +1193,7 @@ describe("RuntimeCoordinator: modes and openers", () => {
     expect(text).not.toContain("Milind asked");
     expect(text).not.toContain("outside content");
     await flush();
-    expect(w.coordinator.outstandingFor("chief-chat")).toEqual([]);
+    expect(w.coordinator.outstandingFor("planner-chat")).toEqual([]);
     ended(w, "gen-r");
     w.coordinator.tick();
     expect(w.host.runs[1]).toMatchObject({ node: { id: "gen-r", status: "running", executions: 2 }, resumed: true });
@@ -1207,31 +1203,31 @@ describe("RuntimeCoordinator: modes and openers", () => {
 
   it("outstandingFor lists room and direct work the conversation waits on, never notices, and follows a child's own hand-offs", async () => {
     const w = world(hold);
-    const { node: b } = send(w, chief, "gen-1", undefined, builder, "Build it");
-    const { node: r } = send(w, chief, "gen-1", undefined, inRoom("scout"), "Scout it");
-    const { node: n } = handoff(w, chief, "gen-1", undefined, ops, "FYI", { mode: "notify" });
-    expect(w.coordinator.outstandingFor("chief-chat").map(x => x.id).sort()).toEqual([b.id, r.id].sort());
-    expect(w.coordinator.outstandingDirect("chief-chat").map(x => x.id).sort()).toEqual([b.id, r.id].sort());
+    const { node: b } = send(w, planner, "gen-1", undefined, builder, "Build it");
+    const { node: r } = send(w, planner, "gen-1", undefined, inRoom("scout"), "Scout it");
+    const { node: n } = handoff(w, planner, "gen-1", undefined, ops, "FYI", { mode: "notify" });
+    expect(w.coordinator.outstandingFor("planner-chat").map(x => x.id).sort()).toEqual([b.id, r.id].sort());
+    expect(w.coordinator.outstandingDirect("planner-chat").map(x => x.id).sort()).toEqual([b.id, r.id].sort());
     expect(w.coordinator.outstandingFor("builder-work")).toEqual([]);
     expect(w.coordinator.outstandingFor("ops-work")).toEqual([]);
     w.coordinator.tick(); await flush();
     expect(w.coordinator.node(r.id)?.status).toBe("completed");
     expect(w.coordinator.node(n.id)?.status).toBe("completed");
-    expect(w.coordinator.outstandingFor("chief-chat").map(x => x.id)).toEqual([b.id]);
+    expect(w.coordinator.outstandingFor("planner-chat").map(x => x.id)).toEqual([b.id]);
     const { node: t } = send(w, builder, "gen-1", b.id, tester, "Test it");
     expect(w.coordinator.outstandingFor("builder-work").map(x => x.id)).toEqual([t.id]);
-    expect(w.coordinator.outstandingFor("chief-chat").map(x => x.id)).toEqual([b.id]);
+    expect(w.coordinator.outstandingFor("planner-chat").map(x => x.id)).toEqual([b.id]);
     await w.host.release(b.id, { ok: true, text: "built" });
     expect(w.coordinator.node(b.id)?.status).toBe("waiting");
-    expect(w.coordinator.outstandingFor("chief-chat").map(x => x.id)).toEqual([b.id]);
+    expect(w.coordinator.outstandingFor("planner-chat").map(x => x.id)).toEqual([b.id]);
   });
 
   it("thread: standing records the teammate's standing thread as the destination; new or absent is a work thread", () => {
     const w = world();
-    const standing = handoff(w, chief, "gen-1", undefined, builder, "Build it", { thread: "standing" });
-    const fresh = handoff(w, chief, "gen-1", undefined, tester, "Test it", { thread: "new" });
-    const plain = handoff(w, chief, "gen-1", undefined, ops, "Deploy it", {});
-    const room = handoff(w, chief, "gen-1", undefined, inRoom("scout"), "Scout it", { thread: "standing" });
+    const standing = handoff(w, planner, "gen-1", undefined, builder, "Build it", { thread: "standing" });
+    const fresh = handoff(w, planner, "gen-1", undefined, tester, "Test it", { thread: "new" });
+    const plain = handoff(w, planner, "gen-1", undefined, ops, "Deploy it", {});
+    const room = handoff(w, planner, "gen-1", undefined, inRoom("scout"), "Scout it", { thread: "standing" });
     expect(w.coordinator.status(standing.node.id)!.assignment.assignee.destination).toEqual({ kind: "standing_thread", threadId: "builder-work" });
     expect(w.coordinator.status(fresh.node.id)!.assignment.assignee.destination).toEqual({ kind: "work_thread", threadId: "tester-work" });
     expect(w.coordinator.status(plain.node.id)!.assignment.assignee.destination).toEqual({ kind: "work_thread", threadId: "ops-work" });
@@ -1244,34 +1240,33 @@ describe("RuntimeCoordinator: every turn a root (beginTurn, endTurn, answerRoot,
   const CONNECTED = "Openpals connection update: the user securely connected GitHub. Continue the task.";
   const bridge: RoomAddress = { botId: "bridge", threadId: "bridge-chat" };
   const begin = (w: World, id = "gen-1", over: Partial<BeginTurnRequest> = {}) =>
-    w.coordinator.beginTurn({ id, address: chief, brief: "Ship the CSV export", level: "auto", origin: userOrigin, ...over });
+    w.coordinator.beginTurn({ id, address: planner, brief: "Ship the CSV export", level: "auto", origin: userOrigin, ...over });
 
   it("beginTurn creates the root under the turn's id with its origin and level, idempotent on the same id; openers set the requester and the lane", () => {
     const w = world();
-    w.host.chiefs.add("chief-chat");
     const node = begin(w);
-    expect(node).toMatchObject({ id: "gen-1", rootId: "gen-1", status: "source", botId: "chief", threadId: "chief-chat", text: "Ship the CSV export",
+    expect(node).toMatchObject({ id: "gen-1", rootId: "gen-1", status: "source", botId: "planner", threadId: "planner-chat", text: "Ship the CSV export",
       kind: "work", origin: userOrigin, executions: 1, mode: "work", reply: "resume", restarts: 0 });
     for (const absent of ["parentId", "cards", "question", "groupId"]) expect(absent in node).toBe(false);
-    expect(w.coordinator.status("gen-1")!.assignment).toMatchObject({ level: "auto", levelSource: "own", depth: 0, status: "running",
-      requester: { kind: "person", threadId: "chief-chat", botId: "chief", chief: true },
-      origin: { kind: "person", source: "chat", ref: "chief-chat", quote: "Ship the CSV export" }, budgets: { executions: 1 } });
-    expect(w.host.levels.chief).toBeUndefined();
+    expect(w.coordinator.status("gen-1")!.assignment).toMatchObject({ level: "auto", depth: 0, status: "running",
+      requester: { kind: "person", threadId: "planner-chat", botId: "planner" },
+      origin: { kind: "person", source: "chat", ref: "planner-chat", quote: "Ship the CSV export" }, budgets: { executions: 1 } });
+    expect(w.host.levels.planner).toBeUndefined();
     expect(begin(w, "gen-1", { brief: "Something else", level: "full" })).toMatchObject({ id: "gen-1", text: "Ship the CSV export", executions: 1 });
     expect(w.coordinator.status("gen-1")!.assignment.level).toBe("auto");
     expect(w.coordinator.all().map(n => n.id)).toEqual(["gen-1"]);
-    expect(w.coordinator.activeDirect("chief-chat")).toBe(true);
-    expect(begin(w, "gen-2", { origin: undefined, address: { botId: "chief", threadId: "other-chat" } }).origin).toEqual({ kind: "outside" });
+    expect(w.coordinator.activeDirect("planner-chat")).toBe(true);
+    expect(begin(w, "gen-2", { origin: undefined, address: { botId: "planner", threadId: "other-chat" } }).origin).toEqual({ kind: "outside" });
     const external: HandoffOpener = { requester: { kind: "external_runtime", runId: "run-7" }, origin: { kind: "outside", source: "external_runtime", ref: "bridge-chat" } };
     expect(begin(w, "gen-x", { address: bridge, opener: external, origin: undefined })).toMatchObject({ reply: "poll", origin: { kind: "outside" } });
     expect(w.coordinator.status("gen-x")!.assignment).toMatchObject({ reply: "poll",
-      requester: { kind: "external_runtime", runId: "run-7", botId: "bridge", threadId: "bridge-chat", chief: false },
+      requester: { kind: "external_runtime", runId: "run-7", botId: "bridge", threadId: "bridge-chat" },
       origin: { kind: "outside", source: "external_runtime", ref: "bridge-chat" } });
     const routine: HandoffOpener = { requester: { kind: "routine_run", runId: "run-42" }, origin: { kind: "routine", source: "routine", ref: "routine-1" } };
-    expect(begin(w, "gen-r", { address: { botId: "chief", threadId: "routine-chat" }, opener: routine })).toMatchObject({ reply: "resume", origin: { kind: "outside" } });
+    expect(begin(w, "gen-r", { address: { botId: "planner", threadId: "routine-chat" }, opener: routine })).toMatchObject({ reply: "resume", origin: { kind: "outside" } });
     expect(w.coordinator.status("gen-r")!.assignment).toMatchObject({ reply: "resume",
-      requester: { kind: "routine_run", runId: "run-42", botId: "chief", threadId: "routine-chat", chief: false }, origin: { kind: "routine", source: "routine", ref: "routine-1" } });
-    const { node: child } = send(w, chief, "gen-1", undefined, builder, "Build it");
+      requester: { kind: "routine_run", runId: "run-42", botId: "planner", threadId: "routine-chat" }, origin: { kind: "routine", source: "routine", ref: "routine-1" } });
+    const { node: child } = send(w, planner, "gen-1", undefined, builder, "Build it");
     expect(child).toMatchObject({ rootId: "gen-1", parentId: "gen-1" });
     expect(w.coordinator.all().map(n => n.id)).toEqual(["gen-1", "gen-2", "gen-x", "gen-r", child.id]);
   });
@@ -1281,7 +1276,7 @@ describe("RuntimeCoordinator: every turn a root (beginTurn, endTurn, answerRoot,
     begin(w);
     w.coordinator.endTurn("gen-1", { ok: true, text: "Please connect GitHub.", evidence: { toolCalls: 3 },
       cards: { question: "Connect GitHub to continue", ids: ["msg-1", "msg-2"] } });
-    const parked = w.coordinator.parkedDirect("chief-chat");
+    const parked = w.coordinator.parkedDirect("planner-chat");
     expect(parked).toMatchObject({ id: "gen-1", status: "waiting", question: "Connect GitHub to continue", cards: ["msg-1", "msg-2"], executions: 1 });
     expect(w.coordinator.node("gen-1")?.cards).toEqual(["msg-1", "msg-2"]);
     expect(w.coordinator.parkedDirect("builder-work")).toBeUndefined();
@@ -1292,26 +1287,26 @@ describe("RuntimeCoordinator: every turn a root (beginTurn, endTurn, answerRoot,
     w.coordinator.tick();
     expect(w.host.runs).toEqual([]);
     expect(w.host.parks).toHaveLength(1);
-    expect(w.coordinator.answer("chief-chat", "a typed line while the card waits")).toBe(false);
-    expect(w.coordinator.parkedDirect("chief-chat")?.id).toBe("gen-1");
+    expect(w.coordinator.answer("planner-chat", "a typed line while the card waits")).toBe(false);
+    expect(w.coordinator.parkedDirect("planner-chat")?.id).toBe("gen-1");
     expect(w.coordinator.answerRoot("gen-1", CONNECTED)).toBe(true);
     expect(w.coordinator.answerRoot("gen-1", CONNECTED)).toBe(false);
-    expect(w.coordinator.parkedDirect("chief-chat")).toBeUndefined();
+    expect(w.coordinator.parkedDirect("planner-chat")).toBeUndefined();
     expect(w.coordinator.node("gen-1")).toMatchObject({ status: "queued", cards: ["msg-1", "msg-2"] });
     w.coordinator.tick();
     expect(w.host.runs).toHaveLength(1);
     const run = w.host.runs[0]!;
-    expect(run.node).toMatchObject({ id: "gen-1", status: "running", executions: 2, kind: "work", botId: "chief", threadId: "chief-chat" });
+    expect(run.node).toMatchObject({ id: "gen-1", status: "running", executions: 2, kind: "work", botId: "planner", threadId: "planner-chat" });
     expect("cards" in run.node).toBe(false);
     expect(run.resumed).toBe(false);
     expect(run.composed).toEqual({ text: CONNECTED, note: CONNECTED, restartNote: "", turn: "answered" });
     expect(run.text).not.toContain("· assignment ");
     expect(run.text).not.toContain("Brief from");
     await flush();
-    expect(w.coordinator.node("gen-1")).toMatchObject({ status: "completed", outcome: "done", result: "chief done", executions: 2, reported: true });
+    expect(w.coordinator.node("gen-1")).toMatchObject({ status: "completed", outcome: "done", result: "planner done", executions: 2, reported: true });
     expect("cards" in w.coordinator.node("gen-1")!).toBe(false);
     expect(w.host.reports).toEqual([]);
-    expect(w.coordinator.activeDirect("chief-chat")).toBe(false);
+    expect(w.coordinator.activeDirect("planner-chat")).toBe(false);
   });
 
   it("endTurn with cap continues the root in place: the continued turn carries the note and the handoff path, and a cap from host.run continues it again", async () => {
@@ -1321,8 +1316,8 @@ describe("RuntimeCoordinator: every turn a root (beginTurn, endTurn, answerRoot,
     w.coordinator.endTurn("gen-1", { ok: true, text: "half", cap: { note: "The step cap was reached.", handoffPath: "/handoffs/1.md" } });
     expect(w.coordinator.node("gen-1")).toMatchObject({ status: "queued", result: "half", executions: 1 });
     expect(w.coordinator.status("gen-1")!.assignment.continuation).toEqual({ note: "The step cap was reached.", handoffPath: "/handoffs/1.md", count: 1 });
-    expect(w.coordinator.parkedDirect("chief-chat")).toBeUndefined();
-    expect(w.coordinator.activeDirect("chief-chat")).toBe(true);
+    expect(w.coordinator.parkedDirect("planner-chat")).toBeUndefined();
+    expect(w.coordinator.activeDirect("planner-chat")).toBe(true);
     expect(w.host.parks).toEqual([]);
     w.coordinator.tick();
     const first = w.host.runs[0]!;
@@ -1339,9 +1334,9 @@ describe("RuntimeCoordinator: every turn a root (beginTurn, endTurn, answerRoot,
     expect(second.composed.turn).toBe("continued");
     expect(second.text).toBe("The step cap was reached again. Every step so far is listed in /handoffs/2.md; read it before going on.");
     await flush();
-    expect(w.coordinator.node("gen-1")).toMatchObject({ status: "completed", result: "chief done", executions: 3 });
+    expect(w.coordinator.node("gen-1")).toMatchObject({ status: "completed", result: "planner done", executions: 3 });
     expect(w.host.reports).toEqual([]);
-    begin(w, "gen-2", { address: { botId: "chief", threadId: "other-chat" } });
+    begin(w, "gen-2", { address: { botId: "planner", threadId: "other-chat" } });
     w.coordinator.endTurn("gen-2", { ok: true, text: "", cap: { note: "The computer is free again. Continue where you left off." } });
     w.coordinator.tick();
     expect(w.host.runs[2]!.composed).toEqual({ text: "The computer is free again. Continue where you left off.", note: "The computer is free again. Continue where you left off.", restartNote: "", turn: "continued" });
@@ -1352,13 +1347,13 @@ describe("RuntimeCoordinator: every turn a root (beginTurn, endTurn, answerRoot,
     try {
       const before = world(undefined, {}, dir);
       begin(before);
-      expect(before.coordinator.continuesAfterRestart("chief-chat")).toBe(true);
+      expect(before.coordinator.continuesAfterRestart("planner-chat")).toBe(true);
       before.coordinator.close();
 
       const after = world(undefined, {}, dir);
       expect(after.coordinator.node("gen-1")).toMatchObject({ status: "queued", restart: "rerun", restarts: 1, executions: 1 });
-      expect(after.coordinator.continuesAfterRestart("chief-chat")).toBe(true);
-      expect(after.coordinator.parkedDirect("chief-chat")).toBeUndefined();
+      expect(after.coordinator.continuesAfterRestart("planner-chat")).toBe(true);
+      expect(after.coordinator.parkedDirect("planner-chat")).toBeUndefined();
       expect(after.host.parks).toEqual([]);
       after.coordinator.tick();
       expect(after.host.runs).toHaveLength(1);
@@ -1372,7 +1367,7 @@ describe("RuntimeCoordinator: every turn a root (beginTurn, endTurn, answerRoot,
       expect(run.text).not.toContain("· assignment ");
       expect(run.composed.note).toBe(run.text);
       await flush();
-      expect(after.coordinator.node("gen-1")).toMatchObject({ status: "completed", restarts: 1, executions: 2, result: "chief done" });
+      expect(after.coordinator.node("gen-1")).toMatchObject({ status: "completed", restarts: 1, executions: 2, result: "planner done" });
       expect("restart" in after.coordinator.node("gen-1")!).toBe(false);
       expect(after.host.reports).toEqual([]);
       after.coordinator.close();
@@ -1388,7 +1383,7 @@ describe("RuntimeCoordinator: every turn a root (beginTurn, endTurn, answerRoot,
       const last = world(undefined, {}, dir);
       expect(last.coordinator.node("gen-2")).toMatchObject({ status: "failed", outcome: "interrupted", restarts: 1, executions: 2 });
       expect(last.host.reports).toEqual([{ child: expect.objectContaining({ id: "gen-2", status: "failed", outcome: "interrupted" }) }]);
-      expect(last.coordinator.continuesAfterRestart("chief-chat")).toBe(false);
+      expect(last.coordinator.continuesAfterRestart("planner-chat")).toBe(false);
       last.coordinator.tick();
       expect(last.host.runs).toEqual([]);
       last.coordinator.close();
@@ -1403,10 +1398,10 @@ describe("RuntimeCoordinator: every turn a root (beginTurn, endTurn, answerRoot,
       const before = world(undefined, {}, dir);
       begin(before);
       before.coordinator.endTurn("gen-1", { ok: true, text: "", cards: { question: "Connect GitHub", ids: ["msg-1"] } });
-      expect(before.coordinator.continuesAfterRestart("chief-chat")).toBe(false);
+      expect(before.coordinator.continuesAfterRestart("planner-chat")).toBe(false);
       before.coordinator.close();
       const after = world(undefined, {}, dir);
-      expect(after.coordinator.parkedDirect("chief-chat")).toMatchObject({ id: "gen-1", status: "waiting", cards: ["msg-1"], restarts: 0 });
+      expect(after.coordinator.parkedDirect("planner-chat")).toMatchObject({ id: "gen-1", status: "waiting", cards: ["msg-1"], restarts: 0 });
       expect(after.host.parks).toEqual([{ node: expect.objectContaining({ id: "gen-1", cards: ["msg-1"] }), question: "Connect GitHub" }]);
       expect(after.coordinator.status("gen-1")!.inbox).toEqual([]);
       after.coordinator.tick();
@@ -1425,11 +1420,11 @@ describe("RuntimeCoordinator: every turn a root (beginTurn, endTurn, answerRoot,
   it("a child's cap continues it in place: no failure to the requester, the continued turn opens with the note then its assignment, and the resume carries the final result once", async () => {
     let caps = 0;
     const w = world((node) => node.botId === "builder" && caps++ === 0 ? { ok: true, text: "half built", cap: { note: "Step cap: 64 rounds.", handoffPath: "/handoffs/builder-1.md" } } : undefined);
-    const { node } = send(w, chief, "gen-1", undefined, builder, "Build it");
+    const { node } = send(w, planner, "gen-1", undefined, builder, "Build it");
     w.coordinator.tick(); await flush();
     expect(w.coordinator.node(node.id)).toMatchObject({ status: "queued", result: "half built", executions: 1, reported: false });
     expect(w.host.reports).toEqual([]);
-    expect(w.coordinator.outstandingDirect("chief-chat").map(n => n.id)).toEqual([node.id]);
+    expect(w.coordinator.outstandingDirect("planner-chat").map(n => n.id)).toEqual([node.id]);
     expect(w.coordinator.status("gen-1")!.inbox).toEqual([]);
     w.coordinator.tick();
     const second = w.host.runs[1]!;
@@ -1437,8 +1432,8 @@ describe("RuntimeCoordinator: every turn a root (beginTurn, endTurn, answerRoot,
     expect(second.resumed).toBe(false);
     expect(second.composed.turn).toBe("continued");
     expect(second.composed.restartNote).toBe("");
-    expect(second.text.startsWith(`Step cap: 64 rounds. Every step so far is listed in /handoffs/builder-1.md; read it before going on.\n[From @chief (bot) · assignment ${node.id} for Milind · on their behalf at your level]`)).toBe(true);
-    expect(second.text.endsWith("Brief from @chief:\nBuild it")).toBe(true);
+    expect(second.text.startsWith(`Step cap: 64 rounds. Every step so far is listed in /handoffs/builder-1.md; read it before going on.\n[From @planner (bot) · assignment ${node.id} for Milind · on their behalf at your level]`)).toBe(true);
+    expect(second.text.endsWith("Brief from @planner:\nBuild it")).toBe(true);
     expect(second.composed.note.startsWith("Step cap: 64 rounds.")).toBe(true);
     expect(second.composed.note).not.toContain("Brief from");
     await flush();
@@ -1459,37 +1454,37 @@ describe("RuntimeCoordinator: every turn a root (beginTurn, endTurn, answerRoot,
 
   it("activeDirect is true for a running or parked root; outstandingDirect lists only its live children; parkedDirect only a root on cards", async () => {
     const w = world(hold);
-    expect(w.coordinator.activeDirect("chief-chat")).toBe(false);
+    expect(w.coordinator.activeDirect("planner-chat")).toBe(false);
     begin(w);
-    expect(w.coordinator.activeDirect("chief-chat")).toBe(true);
-    expect(w.coordinator.outstandingDirect("chief-chat")).toEqual([]);
-    expect(w.coordinator.parkedDirect("chief-chat")).toBeUndefined();
-    const { node: b } = send(w, chief, "gen-1", undefined, builder, "Build it");
+    expect(w.coordinator.activeDirect("planner-chat")).toBe(true);
+    expect(w.coordinator.outstandingDirect("planner-chat")).toEqual([]);
+    expect(w.coordinator.parkedDirect("planner-chat")).toBeUndefined();
+    const { node: b } = send(w, planner, "gen-1", undefined, builder, "Build it");
     w.coordinator.tick();
-    expect(w.coordinator.outstandingDirect("chief-chat").map(n => n.id)).toEqual([b.id]);
+    expect(w.coordinator.outstandingDirect("planner-chat").map(n => n.id)).toEqual([b.id]);
     expect(w.coordinator.activeDirect("builder-work")).toBe(true);
     w.coordinator.endTurn("gen-1", { ok: true, text: "", cards: { question: "Approve the key", ids: ["msg-1"] } });
-    expect(w.coordinator.activeDirect("chief-chat")).toBe(true);
-    expect(w.coordinator.parkedDirect("chief-chat")).toMatchObject({ id: "gen-1", cards: ["msg-1"] });
-    expect(w.coordinator.outstandingDirect("chief-chat").map(n => n.id)).toEqual([b.id]);
+    expect(w.coordinator.activeDirect("planner-chat")).toBe(true);
+    expect(w.coordinator.parkedDirect("planner-chat")).toMatchObject({ id: "gen-1", cards: ["msg-1"] });
+    expect(w.coordinator.outstandingDirect("planner-chat").map(n => n.id)).toEqual([b.id]);
     expect(w.coordinator.assignerOf("builder-work")).toMatchObject({ id: "gen-1", status: "waiting" });
     await w.host.release(b.id, { ok: true, text: "NEEDS INPUT: Which key?" });
     expect(w.coordinator.node(b.id)).toMatchObject({ status: "waiting", question: "Which key?" });
     expect(w.coordinator.parkedDirect("builder-work")).toBeUndefined();
-    expect(w.coordinator.outstandingDirect("chief-chat").map(n => n.id)).toEqual([b.id]);
+    expect(w.coordinator.outstandingDirect("planner-chat").map(n => n.id)).toEqual([b.id]);
     expect(w.coordinator.answer("builder-work", "the staging key")).toBe(true);
     expect(w.coordinator.answerRoot("gen-1", "The user approved the key.")).toBe(true);
-    expect(w.coordinator.parkedDirect("chief-chat")).toBeUndefined();
-    expect(w.coordinator.activeDirect("chief-chat")).toBe(true);
+    expect(w.coordinator.parkedDirect("planner-chat")).toBeUndefined();
+    expect(w.coordinator.activeDirect("planner-chat")).toBe(true);
     w.coordinator.tick(); await flush();
     expect(w.host.runs.map(r => [r.node.id, r.composed.turn]).sort()).toEqual([[b.id, "first"], [b.id, "answered"], ["gen-1", "answered"]].sort());
     expect(w.coordinator.node("gen-1")).toMatchObject({ status: "waiting", executions: 2 });
-    expect(w.coordinator.activeDirect("chief-chat")).toBe(true);
+    expect(w.coordinator.activeDirect("planner-chat")).toBe(true);
     await w.host.release(b.id, { ok: true, text: "done with the key" });
     w.coordinator.tick(); await flush();
     expect(w.coordinator.node("gen-1")).toMatchObject({ status: "completed", executions: 3 });
-    expect(w.coordinator.activeDirect("chief-chat")).toBe(false);
-    expect(w.coordinator.outstandingDirect("chief-chat")).toEqual([]);
+    expect(w.coordinator.activeDirect("planner-chat")).toBe(false);
+    expect(w.coordinator.outstandingDirect("planner-chat")).toEqual([]);
   });
 
   it("a root's own NEEDS INPUT line does not park it: the question is in the chat, and the next typed line is a new root", async () => {
@@ -1499,15 +1494,15 @@ describe("RuntimeCoordinator: every turn a root (beginTurn, endTurn, answerRoot,
     w.coordinator.tick(); await flush();
     expect(w.coordinator.node("gen-1")).toMatchObject({ status: "completed", result: "Done half.\nNEEDS INPUT: Which region?" });
     expect(w.host.parks).toEqual([]);
-    expect(w.coordinator.parkedDirect("chief-chat")).toBeUndefined();
-    expect(w.coordinator.answer("chief-chat", "eu")).toBe(false);
+    expect(w.coordinator.parkedDirect("planner-chat")).toBeUndefined();
+    expect(w.coordinator.answer("planner-chat", "eu")).toBe(false);
   });
 
   it("hardening: endTurn on an unknown, a settled or a child id logs and does nothing; answerRoot on a child or a running root is false; view carries cards", () => {
     const w = world();
     expect(() => w.coordinator.endTurn("ghost", { ok: true, text: "" })).not.toThrow();
     begin(w);
-    const { node: child } = send(w, chief, "gen-1", undefined, builder, "Build it");
+    const { node: child } = send(w, planner, "gen-1", undefined, builder, "Build it");
     expect(w.coordinator.answerRoot(child.id, "x")).toBe(false);
     expect(w.coordinator.answerRoot("gen-1", "x")).toBe(false);
     expect(w.coordinator.answerRoot("ghost", "x")).toBe(false);
@@ -1518,7 +1513,7 @@ describe("RuntimeCoordinator: every turn a root (beginTurn, endTurn, answerRoot,
     expect(() => w.coordinator.endTurn("gen-1", { ok: false, text: "again" })).not.toThrow();
     expect(w.coordinator.node("gen-1")).toMatchObject({ status: "waiting", result: "done" });
     expect(w.logs.filter(line => /not a running root/.test(line))).toHaveLength(3);
-    begin(w, "gen-2", { address: { botId: "chief", threadId: "other-chat" } });
+    begin(w, "gen-2", { address: { botId: "planner", threadId: "other-chat" } });
     w.coordinator.endTurn("gen-2", { ok: true, text: "done", cards: { question: "Nothing to act on", ids: [] } });
     expect(w.coordinator.node("gen-2")).toMatchObject({ status: "completed", result: "done" });
     expect(w.coordinator.parkedDirect("other-chat")).toBeUndefined();
@@ -1535,12 +1530,12 @@ describe("RuntimeCoordinator: every turn a root (beginTurn, endTurn, answerRoot,
     const host = fakeHost();
     const logs: string[] = [];
     const coordinator = new RuntimeCoordinator({ dataDir: ":memory:", host, log: line => logs.push(line), now: () => now });
-    coordinator.beginTurn({ id: "gen-old", address: chief, brief: "Old", level: "ask" });
+    coordinator.beginTurn({ id: "gen-old", address: planner, brief: "Old", level: "ask" });
     coordinator.endTurn("gen-old", { ok: true, text: "done" });
     now = t0 + DAY + 6 * 60 * 60_000;
-    coordinator.beginTurn({ id: "gen-mid", address: { botId: "chief", threadId: "mid-chat" }, brief: "Mid", level: "ask" });
+    coordinator.beginTurn({ id: "gen-mid", address: { botId: "planner", threadId: "mid-chat" }, brief: "Mid", level: "ask" });
     coordinator.endTurn("gen-mid", { ok: true, text: "done" });
-    coordinator.beginTurn({ id: "gen-parked", address: { botId: "chief", threadId: "parked-chat" }, brief: "Parked", level: "ask" });
+    coordinator.beginTurn({ id: "gen-parked", address: { botId: "planner", threadId: "parked-chat" }, brief: "Parked", level: "ask" });
     coordinator.endTurn("gen-parked", { ok: true, text: "", cards: { question: "Connect GitHub", ids: ["msg-1"] } });
     expect(coordinator.all().map(n => n.id)).toEqual(["gen-old", "gen-mid", "gen-parked"]);
     expect(logs).toEqual([]);
@@ -1567,7 +1562,7 @@ describe("RuntimeCoordinator: every turn a root (beginTurn, endTurn, answerRoot,
 
 describe("RuntimeCoordinator: outward restart policy, answerNode, continuation on the view", () => {
   const CONNECTED = "Openpals connection update: the user securely connected GitHub. Continue the task.";
-  const beginRoot = (w: World, id: string, address: RoomAddress = chief) =>
+  const beginRoot = (w: World, id: string, address: RoomAddress = planner) =>
     w.coordinator.beginTurn({ id, address, brief: "Ship the CSV export", level: "auto", origin: userOrigin });
 
   it("a cut turn that already acted outward is not rerun: host.outward decides, it ends interrupted with what it did, a root is reported into its own conversation, a child to its requester with the note; a port that says nothing reruns", async () => {
@@ -1584,14 +1579,14 @@ describe("RuntimeCoordinator: outward restart policy, answerNode, continuation o
       expect(asked).toEqual(["gen-1"]);
       expect("restart" in after.coordinator.node("gen-1")!).toBe(false);
       expect(after.host.reports).toEqual([{ child: expect.objectContaining({ id: "gen-1", status: "failed", outcome: "interrupted" }) }]);
-      expect(after.coordinator.continuesAfterRestart("chief-chat")).toBe(false);
-      expect(after.coordinator.activeDirect("chief-chat")).toBe(false);
+      expect(after.coordinator.continuesAfterRestart("planner-chat")).toBe(false);
+      expect(after.coordinator.activeDirect("planner-chat")).toBe(false);
       after.coordinator.tick();
       expect(after.host.runs).toEqual([]);
       after.coordinator.close();
 
       const again = world(hold, {}, dir);
-      const { node } = send(again, chief, "gen-2", undefined, builder, "Announce it");
+      const { node } = send(again, planner, "gen-2", undefined, builder, "Announce it");
       again.coordinator.tick();
       expect(again.host.held.has(node.id)).toBe(true);
       ended(again, "gen-2");
@@ -1614,7 +1609,7 @@ describe("RuntimeCoordinator: outward restart policy, answerNode, continuation o
       last.coordinator.close();
 
       const quiet = world(undefined, {}, dir);
-      beginRoot(quiet, "gen-3", { botId: "chief", threadId: "other-chat" });
+      beginRoot(quiet, "gen-3", { botId: "planner", threadId: "other-chat" });
       quiet.coordinator.close();
       const rerun = world(undefined, {}, dir);
       rerun.host.outward = () => [];
@@ -1634,13 +1629,13 @@ describe("RuntimeCoordinator: outward restart policy, answerNode, continuation o
     let parks = 0;
     const w = world((node) => node.botId === "builder" && parks++ === 0
       ? { ok: true, text: "Please connect GitHub.", evidence: { toolCalls: 2 }, cards: { question: "connect GitHub", ids: ["msg-c1"] } } : undefined);
-    const { node } = send(w, chief, "gen-1", undefined, builder, "Build it");
+    const { node } = send(w, planner, "gen-1", undefined, builder, "Build it");
     w.coordinator.tick(); await flush();
     expect(w.coordinator.node(node.id)).toMatchObject({ status: "waiting", question: "connect GitHub", cards: ["msg-c1"], executions: 1 });
     expect(w.host.parks).toEqual([{ node: expect.objectContaining({ id: node.id, status: "waiting", cards: ["msg-c1"] }), question: "connect GitHub" }]);
     expect(w.coordinator.status("gen-1")!.inbox.map(i => [i.assignmentId, i.kind])).toEqual([[node.id, "needs_input"]]);
     expect(w.coordinator.parkedDirect("builder-work")).toBeUndefined();
-    expect(w.coordinator.outstandingDirect("chief-chat").map(n => n.id)).toEqual([node.id]);
+    expect(w.coordinator.outstandingDirect("planner-chat").map(n => n.id)).toEqual([node.id]);
     expect(w.coordinator.awaitingAnswer("builder-work")).toBe(true);
     expect(w.coordinator.answer("builder-work", "typed while the card waits")).toBe(false);
     expect(w.coordinator.node(node.id)).toMatchObject({ status: "waiting", cards: ["msg-c1"] });
@@ -1654,7 +1649,7 @@ describe("RuntimeCoordinator: outward restart policy, answerNode, continuation o
     expect(run.node).toMatchObject({ id: node.id, status: "running", executions: 2 });
     expect("cards" in run.node).toBe(false);
     expect(run.composed.turn).toBe("answered");
-    expect(run.text.startsWith(`[From @chief (bot) · assignment ${node.id} for Milind · on their behalf at your level]`)).toBe(true);
+    expect(run.text.startsWith(`[From @planner (bot) · assignment ${node.id} for Milind · on their behalf at your level]`)).toBe(true);
     expect(run.text.endsWith('The person answered: "Openpals connection update: the user securely connected GitHub. Continue the task.".')).toBe(true);
     expect(run.text).not.toContain("Your question was");
     await flush();
@@ -1665,7 +1660,7 @@ describe("RuntimeCoordinator: outward restart policy, answerNode, continuation o
     expect(w.coordinator.node("gen-1")?.status).toBe("completed");
     expect(w.host.runs).toHaveLength(3);
 
-    beginRoot(w, "gen-2", { botId: "chief", threadId: "other-chat" });
+    beginRoot(w, "gen-2", { botId: "planner", threadId: "other-chat" });
     w.coordinator.endTurn("gen-2", { ok: true, text: "", cards: { question: "Connect GitHub", ids: ["msg-r1"] } });
     expect(w.coordinator.parkedDirect("other-chat")?.id).toBe("gen-2");
     expect(w.coordinator.answerRoot("gen-2", CONNECTED)).toBe(true);
@@ -1701,7 +1696,7 @@ describe("RuntimeCoordinator: who answers a teammate's question", () => {
 
   it("keeps a question for the person waiting past 30 minutes, and days, on the server's own limits; the late answer still carries the work on", async () => {
     const w = clocked(asks("Checked the export.\nNEEDS INPUT: Which region should I deploy to?"));
-    const { node } = send(w, chief, "gen-1", undefined, builder, "Deploy it");
+    const { node } = send(w, planner, "gen-1", undefined, builder, "Deploy it");
     ended(w, "gen-1");
     w.coordinator.tick(); await flush();
     expect(w.coordinator.node(node.id)).toMatchObject({ status: "waiting", question: "Which region should I deploy to?" });
@@ -1721,7 +1716,7 @@ describe("RuntimeCoordinator: who answers a teammate's question", () => {
   it("at Full access hands the question to its requester, and goes on with the asker's default when the requester sends no answer", async () => {
     const w = world(asks("Two formats would work.\nNEEDS INPUT: CSV or Excel?\nDefault: CSV"));
     w.host.levels.builder = { level: "full" };
-    const { node } = send(w, chief, "gen-1", undefined, builder, "Export the report");
+    const { node } = send(w, planner, "gen-1", undefined, builder, "Export the report");
     ended(w, "gen-1");
     w.coordinator.tick(); await flush();
     expect(w.coordinator.node(node.id)).toMatchObject({ status: "waiting", decide: { default: "CSV" } });
@@ -1740,7 +1735,7 @@ describe("RuntimeCoordinator: who answers a teammate's question", () => {
   it("at Full access keeps a question about which of the person's accounts to use for the person, not its requester", async () => {
     const w = world(asks("No mail account is connected.\nNEEDS INPUT: Which email account should be connected — Gmail or another provider?\nDefault: Gmail"));
     w.host.levels.builder = { level: "full" };
-    const { node } = send(w, chief, "gen-1", undefined, builder, "Get the mail working");
+    const { node } = send(w, planner, "gen-1", undefined, builder, "Get the mail working");
     ended(w, "gen-1");
     w.coordinator.tick(); await flush();
     expect(w.coordinator.node(node.id)).toMatchObject({ status: "waiting", question: "Which email account should be connected — Gmail or another provider?\nDefault: Gmail" });
@@ -1755,20 +1750,20 @@ describe("RuntimeCoordinator: who answers a teammate's question", () => {
   it("takes the requester's answer passed on by name over the default, and says which bot gave it", async () => {
     const w = world(asks("NEEDS INPUT: CSV or Excel?\nDefault: CSV"));
     w.host.levels.builder = { level: "full" };
-    const { node } = send(w, chief, "gen-1", undefined, builder, "Export the report");
+    const { node } = send(w, planner, "gen-1", undefined, builder, "Export the report");
     ended(w, "gen-1");
     w.coordinator.tick(); await flush();
-    expect(w.coordinator.answerNode(node.id, "Excel, the sheet is for finance", { kind: "bot", botId: "chief" })).toBe(true);
+    expect(w.coordinator.answerNode(node.id, "Excel, the sheet is for finance", { kind: "bot", botId: "planner" })).toBe(true);
     w.coordinator.tick(); await flush();
     const answered = w.host.runs.filter(run => run.node.id === node.id).at(-1)!;
-    expect(answered.node).toMatchObject({ answer: "Excel, the sheet is for finance", answeredBy: { kind: "bot", botId: "chief" } });
-    expect(answered.text).toContain('@chief answered: "Excel, the sheet is for finance".');
+    expect(answered.node).toMatchObject({ answer: "Excel, the sheet is for finance", answeredBy: { kind: "bot", botId: "planner" } });
+    expect(answered.text).toContain('@planner answered: "Excel, the sheet is for finance".');
   });
 
   it("puts only what the person alone can give to the person at Full access, and every question to the person below it", async () => {
     const full = world(asks("NEEDS INPUT: Please sign in to the bank portal so I can download the statement."));
     full.host.levels.builder = { level: "full" };
-    const { node: signIn } = send(full, chief, "gen-1", undefined, builder, "Get the statement");
+    const { node: signIn } = send(full, planner, "gen-1", undefined, builder, "Get the statement");
     ended(full, "gen-1");
     full.coordinator.tick(); await flush();
     expect(full.coordinator.node(signIn.id)?.status).toBe("waiting");
@@ -1776,7 +1771,7 @@ describe("RuntimeCoordinator: who answers a teammate's question", () => {
 
     const ask = world(asks("NEEDS INPUT: CSV or Excel?\nDefault: CSV"));
     ask.host.levels.builder = { level: "ask" };
-    const { node: asked } = send(ask, chief, "gen-1", undefined, builder, "Export the report");
+    const { node: asked } = send(ask, planner, "gen-1", undefined, builder, "Export the report");
     ended(ask, "gen-1");
     ask.coordinator.tick(); await flush();
     expect(ask.coordinator.node(asked.id)).toMatchObject({ status: "waiting", question: "CSV or Excel?\nDefault: CSV" });
@@ -1786,8 +1781,8 @@ describe("RuntimeCoordinator: who answers a teammate's question", () => {
   it("puts a question to the person at Full access when an outside event started the work: its brief is not the person's authority", async () => {
     const w = world(asks("NEEDS INPUT: CSV or Excel?\nDefault: CSV"));
     w.host.levels.builder = { level: "full" };
-    begun(w, chief, "gen-1", "A webhook asked for the export", { origin: undefined });
-    const { node } = send(w, chief, "gen-1", undefined, builder, "Export the report");
+    begun(w, planner, "gen-1", "A webhook asked for the export", { origin: undefined });
+    const { node } = send(w, planner, "gen-1", undefined, builder, "Export the report");
     ended(w, "gen-1");
     w.coordinator.tick(); await flush();
     expect(w.coordinator.node(node.id)).toMatchObject({ status: "waiting", question: "CSV or Excel?\nDefault: CSV" });
@@ -1797,7 +1792,7 @@ describe("RuntimeCoordinator: who answers a teammate's question", () => {
 
   it("lists the work a bot has parked, for an answer passed on to it", async () => {
     const w = world(asks("NEEDS INPUT: CSV or Excel?"));
-    const { node } = send(w, chief, "gen-1", undefined, builder, "Export the report");
+    const { node } = send(w, planner, "gen-1", undefined, builder, "Export the report");
     ended(w, "gen-1");
     w.coordinator.tick(); await flush();
     expect(w.coordinator.parkedFor("builder").map(n => n.id)).toEqual([node.id]);
@@ -1811,7 +1806,7 @@ describe("pace: how soon the host must tick", () => {
     const wrote = vi.fn();
     const w: World = { host, coordinator: new RuntimeCoordinator({ dataDir: ":memory:", host, wrote }), logs: [] };
     expect(w.coordinator.pace()).toBe("idle");
-    begun(w, chief, "gen-1");
+    begun(w, planner, "gen-1");
     expect(wrote).toHaveBeenCalled();
     expect(w.coordinator.pace()).toBe("busy");
     w.coordinator.endTurn("gen-1", { ok: true, text: "", cards: { question: "Approve the key", ids: ["msg-1"] } });

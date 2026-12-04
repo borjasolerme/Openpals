@@ -5,8 +5,7 @@
   "bots": [
     {
       "key": "chief",
-      "name": "Chief",
-      "chiefOfStaff": true
+      "name": "Chief"
     },
     {
       "key": "maker",

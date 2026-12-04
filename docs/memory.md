@@ -306,8 +306,7 @@ own words began the work, as a learned line, and every bot reads it there, so
 no bot has to be told it and nothing fans out to each bot
 (`server/host/person-preference.ts`): the one person, when their own message
 began the work. A routine, a webhook, an
-outside app or a bot's own work saves no one's preference. A Chief of Staff
-saves such a preference itself instead of sending it to each bot.
+outside app or a bot's own work saves no one's preference.
 
 ## Editing
 
@@ -355,7 +354,7 @@ guesses. Three things close that gap without attaching transcripts:
   they came from; a private chat recalled into a room is marked, and the
   room is told.
 
-A daily standup is then a room routine: the chief asks, each member answers
+A daily standup is then a room routine: the room lead asks, each member answers
 from its brief and pulls detail with `session_search since`, and what was
 agreed shows up in each member's next 1:1 brief.
 

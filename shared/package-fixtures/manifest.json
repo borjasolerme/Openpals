@@ -3,7 +3,7 @@
   "about": "Expected results of parsePackageDocument(fixture). sha256 is over canonicalJson of the parsed document. Regenerate only with a deliberate format change.",
   "fixtures": {
     "full-team.v2.json": {
-      "sha256": "d80e4e49382b88ae41b09ef7c49a699c6b07cf198f76ab1cf10c5b15e5f4981a",
+      "sha256": "28c366e4b576a765c56845bf90b42822fa6286a36a1da98838ac6d791cb6f409",
       "keys": [
         "agents:lead",
         "agents:scout",
@@ -107,7 +107,7 @@
       }
     },
     "legacy-team.v1.json": {
-      "sha256": "7a4de2ba915592a1a98fc87c196d83f75011a33dead7b8f076a44d8d1bd5e791",
+      "sha256": "0961912cb8540cc243ab4f3eb9e2b142fd499c62e28816746c48828feff9f145",
       "keys": [
         "agents:scout",
         "agents:editor",
@@ -148,7 +148,7 @@
       }
     },
     "legacy-botmrr.v1.md": {
-      "sha256": "7a4de2ba915592a1a98fc87c196d83f75011a33dead7b8f076a44d8d1bd5e791",
+      "sha256": "0961912cb8540cc243ab4f3eb9e2b142fd499c62e28816746c48828feff9f145",
       "keys": [
         "agents:scout",
         "agents:editor",
@@ -189,7 +189,7 @@
       }
     },
     "secret-in-soul.v2.json": {
-      "sha256": "e0da69aad73684e74176e833c053cc590bac76795e58888d5770a81afefc0b64",
+      "sha256": "08c53f56eaca744d932fbdfa6102de5e8bbecda27721398f9325771c64586f96",
       "keys": [
         "agents:scout"
       ],

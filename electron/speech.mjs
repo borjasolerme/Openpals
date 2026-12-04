@@ -45,47 +45,31 @@ function ensureBuilt() {
   buildSpeechHelper();
 }
 
-const RELEASE_MODIFIERS = ["control", "option", "shift", "command"];
 const PAGE_GONE = ["render-process-gone", "did-navigate"];
 
-function speechTarget(target) {
-  if (typeof target?.transcript === "function") return {
-      owner: target,
-      transcript: (line) => target.transcript(line),
-      end: (info) => target.end(info),
-      replaced: () => target.replaced(),
-      whenGone: () => () => {},
-    };
+function windowSink(win) {
   const send = (channel, body) => {
-    if (!target.isDestroyed()) target.webContents.send(channel, body);
+    if (!win.isDestroyed()) win.webContents.send(channel, body);
   };
   return {
-    owner: target,
     transcript: (line) => send("speech:transcript", line),
     end: (info) => send("speech:end", info),
-    replaced: () => {},
     whenGone: (listener) => {
       // Electron: a destroyed BrowserWindow throws when its webContents is read.
-      const contents = target.webContents;
-      target.on("closed", listener);
+      const contents = win.webContents;
+      win.on("closed", listener);
       for (const event of PAGE_GONE) contents.on(event, listener);
       return () => {
-        target.removeListener("closed", listener);
+        win.removeListener("closed", listener);
         for (const event of PAGE_GONE) contents.removeListener(event, listener);
       };
     },
   };
 }
 
-export function speechBusy() {
-  return child !== null;
-}
-
-export function startSpeech(target, options = {}) {
-  const running = child;
+export function startSpeech(win, options = {}) {
   stopSpeech();
-  running?.target.replaced();
-  const sink = speechTarget(target);
+  const sink = windowSink(win);
   if (process.platform !== "darwin") {
     sink.end({ code: 2, reason: "unsupported-platform" });
     return;
@@ -95,9 +79,6 @@ export function startSpeech(target, options = {}) {
     ? Math.min(5_000, Math.max(250, Math.round(requested)))
     : 0;
   const args = endpointMs ? ["--endpoint-ms", String(endpointMs)] : [];
-  const release = [...new Set(Array.isArray(options?.finishOnRelease) ? options.finishOnRelease : [])]
-    .filter((name) => RELEASE_MODIFIERS.includes(name));
-  if (release.length) args.push("--finish-on-release", release.join(","));
 
   try {
     ensureBuilt();
@@ -119,10 +100,10 @@ export function startSpeech(target, options = {}) {
   let lifeline;
   const speechSession = {
     proc: null, outputPath, errorPath, stopPath, finishPath, sessionDir,
-    owner: sink.owner, target: sink,
+    owner: win,
   };
   child = speechSession;
-  const forgetWindow = sink.whenGone(() => stopSpeech(sink.owner));
+  const forgetWindow = sink.whenGone(() => stopSpeech(win));
   let buf = "";
   let offset = 0;
   let reportedError = null;

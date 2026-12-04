@@ -3,7 +3,6 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DATA_DIR } from "./config.ts";
-import { DREAM_MARKER } from "./memory-dream.ts";
 import { ORGANIZE_MARKER } from "./memory-organize.ts";
 import { TIDY_MARKER } from "./memory-tidy.ts";
 import { createMemoryUpkeep, type MemoryUpkeep } from "./memory-upkeep.ts";
@@ -59,52 +58,8 @@ describe("scheduled memory upkeep", () => {
     expect(loop.status(BOT.id).lastTidy).toBeUndefined();
   });
 
-  it("starts a fresh dream after restart while the old response is pending and keeps it single-flight", async () => {
-    let releaseOld!: (answer: string) => void;
-    let releaseNew!: (answer: string) => void;
-    const oldResponse = new Promise<string>((resolve) => { releaseOld = resolve; });
-    const newResponse = new Promise<string>((resolve) => { releaseNew = resolve; });
-    const generateText = vi.fn().mockReturnValueOnce(oldResponse).mockReturnValue(newResponse);
-    loop = createMemoryUpkeep({
-      bots: () => [BOT], bot: () => BOT, engine: () => ({ generateText }), busy: () => false,
-      addToAboutMe: () => 0, sourceLabel: () => "chat", quietMs: () => 60_000, tidyHour: () => 3,
-      dreamer: () => BOT.id,
-      conversations: () => ["a", "b"].map((threadId) => ({ threadId, lines: [{ by: "person", text: "Keep project updates brief." }] })),
-    });
-    try {
-      loop.start();
-      await vi.advanceTimersByTimeAsync(60_000);
-      expect(generateText).toHaveBeenCalledTimes(1);
-      expect(generateText.mock.calls[0]![0]).toContain(DREAM_MARKER);
-      loop.stop();
-      loop.start();
-      await vi.advanceTimersByTimeAsync(60_000);
-      expect(generateText).toHaveBeenCalledTimes(2);
-      expect(generateText.mock.calls[1]![0]).toContain(DREAM_MARKER);
-      const current = loop.dream(BOT.id);
-      releaseOld('{"learned":[{"text":"Prefers detailed project updates","from":[1,2],"confidence":0.9}]}');
-      await vi.advanceTimersByTimeAsync(0);
-      expect(loop.status(BOT.id).lastDream).toBeUndefined();
-      expect(memory()).not.toContain("Prefers detailed project updates");
-      expect(loop.dream(BOT.id)).toBe(current);
-      expect(generateText).toHaveBeenCalledTimes(2);
-      releaseNew('{"learned":[{"text":"Prefers brief project updates","from":[1,2],"confidence":0.9}]}');
-      await current;
-      await loop.idle();
-      expect(loop.status(BOT.id).lastDream).toMatchObject({
-        at: new Date(2026, 8, 25, 10, 2).getTime(),
-        learned: [{ text: "Prefers brief project updates", where: "MEMORY.md" }],
-      });
-      expect(memory()).toContain("Prefers brief project updates");
-      expect(memory()).not.toContain("Prefers detailed project updates");
-    } finally {
-      releaseOld("{}");
-      releaseNew("{}");
-    }
-  });
-
   describe("restart during a scheduled model call", () => {
-    it.each(["organize", "notebook", "topic", "dream"] as const)("discards the active %s continuation and the rest of its tick", async (step) => {
+    it.each(["organize", "notebook", "topic"] as const)("discards the active %s continuation and the rest of its tick", async (step) => {
       const other = { id: "next-bot", name: "Pixel" };
       ensureWorkspace(other.id);
       writeMemoryFile(other.id, NOTEBOOK);
@@ -112,7 +67,7 @@ describe("scheduled memory upkeep", () => {
         .map((text) => `- 2026-09-03 · ${text}\n`).join("");
       writeMemoryFile(BOT.id, step === "organize" ? NOTEBOOK + "- 2026-09-03 · Acme launches Friday\n" : step === "notebook" ? NOTEBOOK + core : NOTEBOOK);
       if (step === "topic") writeMemoryTopic(BOT.id, "project.md", NOTEBOOK + core);
-      const marker = step === "organize" ? ORGANIZE_MARKER : step === "dream" ? DREAM_MARKER : TIDY_MARKER;
+      const marker = step === "organize" ? ORGANIZE_MARKER : TIDY_MARKER;
       let release!: (answer: string) => void;
       const held = new Promise<string>((resolve) => { release = resolve; });
       const generateText = vi.fn((prompt: string) => prompt.startsWith(marker) ? held : Promise.resolve("{}"));
@@ -120,22 +75,16 @@ describe("scheduled memory upkeep", () => {
         bots: () => [BOT, other], bot: (id) => id === BOT.id ? BOT : other,
         engine: () => ({ generateText }), busy: () => false,
         addToAboutMe: () => 0, sourceLabel: () => "chat", quietMs: () => 60_000, tidyHour: () => 3,
-        dreamer: () => BOT.id,
-        conversations: () => ["a", "b"].map((threadId) => ({ threadId, lines: [{ by: "person", text: "Keep project updates brief." }] })),
       });
       loop.start();
       await vi.advanceTimersByTimeAsync(60_000);
       expect(generateText).toHaveBeenCalledTimes(1);
       expect(generateText.mock.calls[0]![0]).toContain(marker);
       const stateFile = join(DATA_DIR, "memory-upkeep.json");
-      // State writes are coalesced per tick, so a tidy that finished before the held dream is saved
-      // when the loop stops; the held step's own report is what must never appear.
       const savedState = () => {
         if (!existsSync(stateFile)) return {};
         const saved = JSON.parse(readFileSync(stateFile, "utf8")) as { bots?: Record<string, Record<string, unknown>> };
-        const bot = { ...saved.bots?.[BOT.id] };
-        if (step === "dream") delete bot.lastTidy;
-        return bot;
+        return { ...saved.bots?.[BOT.id] };
       };
       const snapshot = () => ({
         notebook: memory(), topic: readMemoryTopic(BOT.id, "project.md"), archive: readMemoryTopic(BOT.id, "archive.md"),
@@ -144,8 +93,7 @@ describe("scheduled memory upkeep", () => {
       const before = snapshot();
       loop.stop();
       loop.start();
-      release(step === "organize" ? '{"moves":[{"i":0,"topic":"project"}]}' : step === "dream"
-        ? '{"learned":[{"text":"Prefers brief project updates","from":[1,2],"confidence":0.9}]}' : '{"pairs":[]}');
+      release(step === "organize" ? '{"moves":[{"i":0,"topic":"project"}]}' : '{"pairs":[]}');
       await vi.advanceTimersByTimeAsync(0);
       await loop.idle();
       expect(snapshot()).toEqual(before);

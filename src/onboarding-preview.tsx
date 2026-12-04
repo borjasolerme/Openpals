@@ -44,7 +44,7 @@ function fixture(url: string, ai: boolean, bots: number): unknown {
   const path = new URL(url, location.href).pathname;
   if (path === "/api/bots") {
     return { bots: [
-      bot("chief", "Chief", "chrome", { chiefOfStaff: true }),
+      bot("planner", "Planner", "chrome"),
       ...Array.from({ length: bots }, (_, i) => bot(`bot-${i}`, NAMES[i % NAMES.length]!, COLORS[i % COLORS.length]!, { title: i % 3 === 0 ? "Finds and summarises" : "" })),
     ], groups: [], sections: [] };
   }

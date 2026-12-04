@@ -66,8 +66,8 @@ afterAll(() => {
 
 describe("a send with bots picked from the @ list", () => {
   it("carries their ids into a room", async () => {
-    expect(await sent({ type: "sendGroup", groupId: "room", text: "@Quill hi", sendId: "s1", mentions: ["quill-chief"] }))
-      .toEqual([{ path: "/api/groups/room/messages", mentions: ["quill-chief"] }]);
+    expect(await sent({ type: "sendGroup", groupId: "room", text: "@Quill hi", sendId: "s1", mentions: ["quill-lead"] }))
+      .toEqual([{ path: "/api/groups/room/messages", mentions: ["quill-lead"] }]);
   });
 
   it("carries them into a one-to-one chat", async () => {

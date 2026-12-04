@@ -49,7 +49,6 @@ export interface OverviewFacts {
     | "composio"
     | "connectorTools"
     | "browser"
-    | "chiefOfStaff"
   >;
   routines: Array<{
     id: string;
@@ -224,7 +223,6 @@ function reachesLines(facts: OverviewFacts): string[] {
       ? "Talks only to the bots chosen for it."
       : peers === 1 ? "Can talk to the other bot." : `Can talk to all ${peers} other bots.`);
   }
-  if (facts.bot.chiefOfStaff) lines.push("Coordinates the other bots as Chief of Staff.");
   return lines;
 }
 

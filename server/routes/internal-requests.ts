@@ -17,7 +17,7 @@ import { WebhookRequestError, type WebhookRequestService } from "../webhook-requ
 import { addressFor } from "../webhook-address.ts";
 import { appendDecision } from "../decision-log.ts";
 import { attachForTurn, attachedFileLine, saveBotAttachment } from "../bot-attachment.ts";
-import { createInternalChiefTeamRoutes } from "./internal-chief-team.ts";
+import { createInternalTeamRoutes } from "./internal-team.ts";
 import { listTriggers, parseTriggerRequest, triggerTarget } from "../trigger-tools.ts";
 import { sameAudience } from "../bot-visibility.ts";
 import { z } from "zod";
@@ -282,18 +282,18 @@ export function createInternalRequestRoutes(deps: InternalRequestRouteDeps): Int
       });
       return json(res, 201, proposed);
     }
-    if (await dispatchRoutes([createInternalChiefTeamRoutes({ bot: () => store.bot(internalCapability.botId), requireActive: requireActiveInternalCapability,
+    if (await dispatchRoutes([createInternalTeamRoutes({ bot: () => store.bot(internalCapability.botId), requireActive: requireActiveInternalCapability,
       bots: () => store.bots, instances: () => registry.describe() })], { req, res, url, path, method, auth, json, readBody })) return;
     if (method === "POST" && path === "/api/internal/team-setup-requests") {
       const parsed = z.object({ fromBotId: z.string().optional(), fromThreadId: z.string().optional(), plan: z.unknown() }).strict().safeParse(await readInternalBody());
       if (!parsed.success) return json(res, 400, { error: "Invalid team setup request" });
-      const chief = store.bot(internalCapability.botId)!;
-      const owner = connectorThread(chief.id, internalCapability.threadId);
-      if (!owner) return json(res, 403, { error: "Source conversation no longer belongs to the Chief" });
-      const proposed = await teamSetupRequests.submit({ botId: chief.id, threadId: internalCapability.threadId, plan: parsed.data.plan,
+      const requester = store.bot(internalCapability.botId)!;
+      const owner = connectorThread(requester.id, internalCapability.threadId);
+      if (!owner) return json(res, 403, { error: "Source conversation no longer belongs to the requesting bot" });
+      const proposed = await teamSetupRequests.submit({ botId: requester.id, threadId: internalCapability.threadId, plan: parsed.data.plan,
         canCommit: () => internalCapabilityIsActive(internalCapability),
-        ...(owner.group ? { from: { botId: chief.id, name: chief.name, color: chief.color } } : {}) });
-      if (proposed.state === "applied" || proposed.state === "pending") appendDecision(DATA_DIR, { threadId: internalCapability.threadId, requestId: proposed.requestId, botId: chief.id,
+        ...(owner.group ? { from: { botId: requester.id, name: requester.name, color: requester.color } } : {}) });
+      if (proposed.state === "applied" || proposed.state === "pending") appendDecision(DATA_DIR, { threadId: internalCapability.threadId, requestId: proposed.requestId, botId: requester.id,
         tool: "set_up_team", summary: proposed.detail, decision: proposed.state === "applied" ? "auto-approved" : "card-shown",
         source: "appliedBy" in proposed ? proposed.appliedBy : "profile" });
       return json(res, 201, proposed);
@@ -301,13 +301,13 @@ export function createInternalRequestRoutes(deps: InternalRequestRouteDeps): Int
     if (method === "POST" && path === "/api/internal/bot-deletion-requests") {
       const parsed = z.object({ fromBotId: z.string().optional(), fromThreadId: z.string().optional(), targetBotId: z.string().min(1), reason: z.string().trim().min(1).max(500) }).strict().safeParse(await readInternalBody());
       if (!parsed.success) return json(res, 400, { error: "An exact bot id and deletion reason are required" });
-      const chief = store.bot(internalCapability.botId)!;
-      const owner = connectorThread(chief.id, internalCapability.threadId);
-      if (!owner) return json(res, 403, { error: "Source conversation no longer belongs to the Chief" });
-      const proposed = await teamSetupRequests.submitDeletion({ botId: chief.id, threadId: internalCapability.threadId, targetBotId: parsed.data.targetBotId, reason: parsed.data.reason,
+      const requester = store.bot(internalCapability.botId)!;
+      const owner = connectorThread(requester.id, internalCapability.threadId);
+      if (!owner) return json(res, 403, { error: "Source conversation no longer belongs to the requesting bot" });
+      const proposed = await teamSetupRequests.submitDeletion({ botId: requester.id, threadId: internalCapability.threadId, targetBotId: parsed.data.targetBotId, reason: parsed.data.reason,
         canCommit: () => internalCapabilityIsActive(internalCapability),
-        ...(owner.group ? { from: { botId: chief.id, name: chief.name, color: chief.color } } : {}) });
-      if (proposed.state === "applied" || proposed.state === "pending") appendDecision(DATA_DIR, { threadId: internalCapability.threadId, requestId: proposed.requestId, botId: chief.id,
+        ...(owner.group ? { from: { botId: requester.id, name: requester.name, color: requester.color } } : {}) });
+      if (proposed.state === "applied" || proposed.state === "pending") appendDecision(DATA_DIR, { threadId: internalCapability.threadId, requestId: proposed.requestId, botId: requester.id,
         tool: "delete_bot", summary: proposed.detail, decision: proposed.state === "applied" ? "auto-approved" : "card-shown",
         source: "appliedBy" in proposed ? proposed.appliedBy : "profile" });
       return json(res, 201, proposed);

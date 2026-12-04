@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import {
-  calendarsFromData, createConnectedReads, emailsFromData, eventsFromData, messageFromData, profileFromData, SourceError, threadFromData, toolData,
+  calendarsFromData, createConnectedReads, emailsFromData, eventsFromData, profileFromData, SourceError, toolData,
 } from "./connected-reads.ts";
 
 const fixture = (name: string): unknown => JSON.parse(readFileSync(new URL(`./testing/fixtures/${name}.json`, import.meta.url), "utf8"));
@@ -37,7 +37,7 @@ describe("reading Composio's answers", () => {
     expect(events[2]).toMatchObject({ allDay: true });
   });
 
-  it("reads mail headers, profiles, single messages, threads and the calendar list", () => {
+  it("reads mail headers, profiles and the calendar list", () => {
     const emails = emailsFromData(fixture("composio-gmail-fetch"));
     expect(emails.map((email) => [email.id, email.threadId, email.from, email.subject])).toEqual([
       ["important-1", "thread-important", "Ada <ada@example.test>", "Q3 numbers due Friday"],
@@ -45,8 +45,6 @@ describe("reading Composio's answers", () => {
     ]);
     expect(emails[0]!.preview).toBe("Can you send the Q3 numbers by Friday? Thanks");
     expect(profileFromData(fixture("composio-gmail-profile"))).toBe("admin@example.test");
-    expect(messageFromData(fixture("composio-gmail-message"))).toMatchObject({ id: "m-1", threadId: "t-1", subject: "Q3 numbers" });
-    expect(threadFromData(fixture("composio-gmail-thread")).map((message) => message.from)).toEqual(["ada@pin.example", "omkar@example.test"]);
     expect(calendarsFromData(fixture("composio-calendar-list")).filter((calendar) => calendar.read).map((calendar) => calendar.id))
       .toEqual(["admin@example.test", "team@group.calendar.google.com", "ada@example.test"]);
   });

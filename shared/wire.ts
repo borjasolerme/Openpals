@@ -337,8 +337,6 @@ export interface WireBot {
   hidden?: boolean;
   /** the one message pinned to the top of this bot's active thread */
   pinnedMessageId?: string;
-  /** The person's one point of contact, who coordinates every other bot. */
-  chiefOfStaff?: boolean;
   /** Pause for human approval before this bot talks to a peer. */
   approvePeerComms?: boolean;
   /** Bot ids this bot is allowed to contact. */
@@ -448,7 +446,7 @@ export interface WireMessage extends SetupCardFields, WaitLineField {
    * bots' work) rather than the bot: replayed to the bot only as labelled
    * data, never as its own words, and never edited by a bot. */
   serverCard?: true;
-  /** A setup suggestion the device renders in its own words (server/host/helper-suggestion.ts); `text` is the English. */
+  /** A saved setup suggestion the device renders in its own words; `text` is the English. */
   setupSuggestion?: { kind: "helperKey"; answer?: "notNow" };
   /** A person's line Set me up turned into a setup request: the bot reads it as `/setup <text>`; the chat shows `text`. */
   setupRequest?: true;

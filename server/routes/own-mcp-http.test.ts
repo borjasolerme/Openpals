@@ -72,15 +72,16 @@ describe("Openpals' own MCP servers over HTTP", () => {
       ((await (await post("agents", { jsonrpc: "2.0", id: 1, method: "tools/list" }, agentsHeaders(settings))).json()) as { result: { tools: Array<{ name: string }> } })
         .result.tools.map((tool) => tool.name);
     const worker = await list({ OMB_BOT_ID: "w2", OMB_THREAD_ID: "t2" });
-    const chief = await list({ OMB_BOT_ID: "chief", OMB_THREAD_ID: "t1", OMB_CHIEF_OF_STAFF: "1" });
+    const escalating = await list({ OMB_BOT_ID: "lead", OMB_THREAD_ID: "t1", OMB_ESCALATIONS: "1" });
     expect(worker).toContain("coordinate_bots");
-    expect(chief.length).toBeGreaterThan(worker.length);
+    expect(worker).not.toContain("raise_escalation");
+    expect(escalating).toContain("raise_escalation");
     internalCalls.length = 0;
     const call = await (await post("agents", { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "list_bots", arguments: {} } },
-      agentsHeaders({ OMB_BOT_ID: "chief", OMB_THREAD_ID: "t1", OMB_HARNESS_URL: "http://203.0.113.9:1" }))).json();
+      agentsHeaders({ OMB_BOT_ID: "lead", OMB_THREAD_ID: "t1", OMB_HARNESS_URL: "http://203.0.113.9:1" }))).json();
     expect(call).toMatchObject({ id: 2, result: { content: [{ type: "text", text: expect.stringContaining("W1") }] } });
     expect(internalCalls).toEqual([
-      expect.objectContaining({ path: "/api/internal/agents?self=chief", authorization: "Bearer turn-capability" }),
+      expect.objectContaining({ path: "/api/internal/agents?self=lead", authorization: "Bearer turn-capability" }),
       expect.objectContaining({ path: "/api/internal/tool-timing", authorization: "Bearer turn-capability", body: expect.objectContaining({ name: "list_bots", ok: true }) }),
     ]);
   });

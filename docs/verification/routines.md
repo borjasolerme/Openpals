@@ -119,7 +119,7 @@ The final startup JSON includes the server `url`, `previewUrl`, `pepperId`,
 
 Every routine reports into its bot's main thread unless the user chooses another
 destination, whether it was made in a chat, the editor or the API, and whether a
-teammate (such as a Chief) asked for it. The main thread is the open
+teammate asked for it. The main thread is the open
 conversation a person last wrote in (until anyone has, the selected one, then
 the oldest); a bot with hidden threads opens there too. Conversations from
 before the server kept that take it, once on upgrade, from the newest line a

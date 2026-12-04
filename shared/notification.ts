@@ -7,8 +7,8 @@ export type NotifyKind =
   | "routine-failed"
   | "routine-deferred"
   | "turn-failed"
-  /** A run failed, stalled or could not start and no Chief of Staff was
-   * there to take it: the person is the one who has to look. */
+  /** A run failed, stalled or could not start: the person is the one who
+   * has to look. */
   | "incident"
   /** A bot asked the person to sign in to a website themselves
    * (request_sign_in): it waits on their hands, at the place it works. */
@@ -25,9 +25,6 @@ export type NotifyKind =
   /** The workspace crossed its monthly spend warning or reached its cap.
    * Sent to admins only, at most once per month for each. */
   | "spend"
-  /** The main agent's brief has something new that needs the person, or a
-   * meeting prep or reminder it posted with no AI turn. Personal installs only. */
-  | "brief"
   /** A wait a bot set up (wait_until) fired: what it was waiting for happened. */
   | "wait"
   /** Something OpenMausBot changed on its own that the person hears about

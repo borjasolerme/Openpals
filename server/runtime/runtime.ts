@@ -3,7 +3,6 @@ import { randomUUID } from "node:crypto";
 import { redactSecretsInText } from "../../shared/redact.ts";
 
 import { composeEnvelope } from "./envelope.ts";
-import { assignmentLevel } from "./level.ts";
 import type { RuntimeStore } from "./store.ts";
 import { answersSender, asking, awaited, childrenSince, settledSince, clip, continuations, CUT_TWICE, duration, isTerminal, loopStop, nextGuard, outwardDetail, ownsConversation, path, restartNote, wakeOwner } from "./tree.ts";
 import { DEFAULT_LIMITS, type Answerer, type Assignment, type Assignee, type Clock, type EndResult, type EnqueueRequest, type EnqueueResult, type EnvelopeNames,
@@ -15,7 +14,6 @@ export interface RuntimeOptions {
   clock?: Clock;
   /** Merged over DEFAULT_LIMITS. */
   limits?: Partial<Limits>;
-  level?: typeof assignmentLevel;
   log?: (line: string) => void;
 }
 
@@ -55,7 +53,6 @@ export class Runtime {
   private readonly store: RuntimeStore;
   private readonly runner: TurnRunner;
   private readonly clock: Clock;
-  private readonly level: typeof assignmentLevel;
   private readonly log: (line: string) => void;
   private readonly bootAt: number;
   private opened = false;
@@ -73,7 +70,6 @@ export class Runtime {
     this.runner = runner;
     this.clock = options.clock ?? defaultClock;
     this.limits = { ...DEFAULT_LIMITS, ...options.limits };
-    this.level = options.level ?? assignmentLevel;
     this.log = options.log ?? (line => console.error("runtime:", line));
     this.bootAt = this.clock.now();
   }
@@ -134,7 +130,7 @@ export class Runtime {
     const root: Assignment = {
       id, rootId: id, depth: 0, origin: req.origin, requester: req.requester, assignee: req.assignee,
       mode: "work", reply: req.reply ?? "resume", brief: clip(req.brief, BRIEF_MAX), status: "running",
-      level: req.level, levelSource: "own", executions: 1, restarts: 0, createdAt: now, startedAt: now, lastActivityAt: now,
+      level: req.level, executions: 1, restarts: 0, createdAt: now, startedAt: now, lastActivityAt: now,
       result: "", rework: false, budgets: { since: now, requests: 0, executions: 1, wakes: 0 }, version: 1,
       ...(req.goalRunId ? { goalRunId: req.goalRunId } : {}),
     };
@@ -212,14 +208,11 @@ export class Runtime {
         return refuse(`Request budget exhausted: ${this.limits.requests} requests without progress`, "budget");
       }
     }
-    const chiefLineage = Boolean(req.requester.chief) || lineage.some(a => a.requester.chief === true);
-    const { level, source } = this.level({ own: req.levels.own, chief: req.levels.chief, origin: (root ?? req).origin.kind, chiefLineage,
-      driverKind: req.driverKind });
     const node: Assignment = {
       id: randomUUID(), rootId: parent ? parent.rootId : "", ...(parent ? { parentId: parent.id } : {}), depth: parent ? parent.depth + 1 : 0,
       origin: root ? root.origin : req.origin, requester: req.requester, assignee: target, mode,
       reply: req.reply ?? (mode === "notify" ? "none" : "resume"), brief, ...(req.doneWhen ? { doneWhen: req.doneWhen } : {}),
-      status: "queued", level, levelSource: source, executions: 0, restarts: 0, createdAt: now, lastActivityAt: now, result: "",
+      status: "queued", level: req.levels.own, executions: 0, restarts: 0, createdAt: now, lastActivityAt: now, result: "",
       rework: Boolean(req.rework), ...(req.approved !== undefined ? { approved: req.approved } : {}),
       ...(req.batchKey !== undefined ? { batchKey: req.batchKey } : {}), ...(req.fanOut !== undefined ? { fanOut: req.fanOut } : {}), version: 1,
     };

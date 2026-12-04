@@ -1,0 +1,51 @@
+# Routine checks and read-and-draft runs
+
+How to see a routine with checks and `read-and-draft` access work without a real
+Google account, a model or the Electron app.
+
+## The end-to-end scenario
+
+```sh
+pnpm exec vitest run --project e2e server/routine-checks.e2e.test.ts
+```
+
+It launches the same isolated fixture as `control-omb launch`: a temporary home
+and data directory and the fake Claude CLI. It points the fixture at
+`server/testing/fake-connected-apps.ts`, a loopback stand-in for the
+connected-apps service that answers Composio's Gmail and Calendar tools from
+`server/testing/fixtures/`. It makes one ordinary bot and one routine of its own
+with `checks: ["calendar", "mail"]` and `access: "read-and-draft"`.
+
+Expected:
+
+- Nothing else is made: the routine list holds only that routine.
+- With nothing connected, a check reads nothing and starts no turn.
+- New mail and a meeting with other people become **one** run. Its prompt
+  holds the mail and the invite in records blocks, and forged markers are
+  defused. It runs at `--permission-mode default`, and its system prompt has no
+  memory or recent work.
+- In that run, the fake CLI tries to send, post to another app, draft to a
+  stranger, draft twice and read. Only one reply draft to the thread's sender
+  and the read reach the service. No card is shown, and the refusals are in the
+  decision log. The run mounts only `agents`, `composio` and Openpals'
+  answerer, and Gmail's answer reaches it as records. A later ordinary turn's
+  conversation search does not find the run.
+- The same mail again is nothing new: there is no second turn.
+
+## Unit tests
+
+`server/routine-checks-engine.test.ts` covers the routine engine with checks:
+quiet ticks, one batched run, overlap, catch-up, wake times, backoff, the daily
+cap, busy bots, Run now, and a saved routine that still names `deliver`. The
+others:
+
+- `server/host/routine-checks.test.ts`, `server/host/check-plan.test.ts` and
+  `server/host/check-prompts.test.ts`: the checks, planner and prompts;
+- `server/connected-reads.test.ts` and `server/records-block.test.ts`: the
+  readers and the sanitiser;
+- `server/read-and-draft.test.ts`: the fence;
+- `server/routes/presence.test.ts`: the owner's time zone and language;
+- `src/lib/automations.test.ts`: the Automations row.
+
+Not verified this way: a real Google account. The Composio slugs and answer
+shapes follow its documentation and the fixtures.

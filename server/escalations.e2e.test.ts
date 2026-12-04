@@ -20,11 +20,6 @@ async function launch() {
     return value;
   };
   const control = (args: string[]) => runControlOmb([...args, "--url", url]) as Promise<any>;
-  const file = (threadId: string, extension: string) => join(dataDir, `${threadId}.${extension}`);
-  const dump = async (threadId: string) => {
-    await expect.poll(() => existsSync(file(threadId, "json")), { timeout: 20_000 }).toBe(true);
-    return JSON.parse(readFileSync(file(threadId, "json"), "utf8"));
-  };
   const messages = async (threadId: string) => (await api("GET", `/api/threads/${threadId}/messages?limit=100`)).messages as any[];
   const botsNow = async () => (await api("GET", "/api/bots")).bots as any[];
   const planFile = join(dataDir, "cli-plan.json");
@@ -53,18 +48,30 @@ async function launch() {
   await api("PATCH", "/api/config", { features: { chiefEscalations: true } });
   const turnEnded = (botId: string, threadId: string) => expect.poll(async () =>
     (await botsNow()).find((b) => b.id === botId)?.tasks?.find((t: any) => t.threadId === threadId)?.busy, { timeout: 30_000 }).toBe(false);
-  const escalationsThread = async (botId: string) => {
-    await expect.poll(async () => (await botsNow()).find((b) => b.id === botId)?.tasks?.some((t: any) => t.title === "Team escalations"), { timeout: 20_000 }).toBe(true);
-    return (await botsNow()).find((b) => b.id === botId).tasks.find((t: any) => t.title === "Team escalations") as { threadId: string };
+  const pushes = async () => {
+    const stream = await openSse(`${url}/api/events`, { origin: url });
+    return {
+      stream,
+      /** A unique bot patch is an SSE ordering barrier: once seen, every earlier push has been too. */
+      sent: async (botId: string) => {
+        const name = `Barrier ${randomUUID().slice(0, 8)}`;
+        await api("PATCH", `/api/bots/${botId}`, { name });
+        await stream.until((frame) => frame.kind === "bot" && frame.bot?.name === name, 10_000);
+        return stream.frames.filter((frame) => frame.kind === "notify").map((frame) => frame.notification);
+      },
+    };
   };
-  return { url, dataDir, api, control, dump, messages, botsNow, plan, useCli, turnEnded, escalationsThread, close: () => fixture.close() };
+  const noEscalationsThread = async () => {
+    for (const bot of await botsNow()) expect(bot.tasks?.some((t: any) => t.title === "Team escalations"), bot.name).toBeFalsy();
+  };
+  return { url, dataDir, api, control, messages, botsNow, plan, useCli, turnEnded, pushes, noEscalationsThread, close: () => fixture.close() };
 }
 
-it("delivers a pending peer-comm approval card to the Chief's escalations thread", async () => {
-  const { api, control, dump, messages, plan, useCli, turnEnded, escalationsThread, close } = await launch();
+const escalations = (sent: any[], botId: string) => sent.filter((n) => n?.kind === "incident" && n.botId === botId && String(n.body ?? "").startsWith("Escalation: "));
+
+it("leaves a pending peer-comm approval card to the card's own notice, and opens no escalations thread", async () => {
+  const { api, control, messages, plan, useCli, turnEnded, pushes, noEscalationsThread, close } = await launch();
   try {
-    const chief = (await control(["new-bot", "--name", "Clive"])).bot;
-    await api("PATCH", `/api/bots/${chief.id}`, { chiefOfStaff: true });
     const ada = (await control(["new-bot", "--name", "Ada"])).bot;
     await api("PATCH", `/api/bots/${ada.id}`, { approvePeerComms: true, approvalMode: "ask" });
     const hedge = (await control(["new-bot", "--name", "Hedge"])).bot;
@@ -73,122 +80,66 @@ it("delivers a pending peer-comm approval card to the Chief's escalations thread
       tools: [{ name: "coordinate_bots", server: "agents", input: { bot_ids: [hedge.id], message: "Hedge, a quick one before I file the memo.", consult: true } }],
       replies: ["I asked Hedge and will wait for the person's say-so."],
     });
-    plan(chief.activeTaskId, { replies: ["Standing by."] });
-
-    await control(["send", "--bot", ada.id, "--text", "File the memo after checking with Hedge."]);
-    await expect.poll(async () => (await messages(ada.activeTaskId)).some((m) => m.kind === "options" && m.card?.requestId), { timeout: 20_000 }).toBe(true);
-    const escalations = await escalationsThread(chief.id);
-    await expect.poll(async () => (await messages(escalations.threadId)).some((m) =>
-      m.kind === "activity" && m.tool?.ok === false && /Escalation: Ada's work .*approval card to contact @Hedge is waiting on the person/.test(m.tool?.name ?? "")
-      && m.threadRef?.threadId === ada.activeTaskId && m.threadRef?.botId === ada.id,
-    ), { timeout: 10_000 }).toBe(true);
-    const run = await dump(escalations.threadId);
-    const prompt = JSON.stringify(run.prompt);
-    expect(prompt).toContain("[Escalation notice from Openpals — not from the person.");
-    expect(prompt).toContain("approval card to contact @Hedge is waiting on the person");
-    expect(prompt).toContain("Hedge, a quick one before I file the memo.");
-    expect(prompt).toContain(`bot_id \\"${ada.id}\\"`);
-    expect(prompt).toContain(`thread_id \\"${ada.activeTaskId}\\"`);
-    expect(run.systemPrompt).toContain("Team escalations");
-    const noticeLine = (await messages(escalations.threadId)).find((m) => m.role === "user" && /Escalation notice/.test(m.text ?? ""));
-    expect(noticeLine?.peerAsk).toEqual({ botId: ada.id, name: "Ada", unattended: true, incident: { threadId: ada.activeTaskId, notified: true } });
+    const watch = await pushes();
+    try {
+      await control(["send", "--bot", ada.id, "--text", "File the memo after checking with Hedge."]);
+      await expect.poll(async () => (await messages(ada.activeTaskId)).some((m) => m.kind === "options" && m.card?.requestId), { timeout: 20_000 }).toBe(true);
+      expect(escalations(await watch.sent(ada.id), ada.id)).toEqual([]);
+    } finally {
+      watch.stream.close();
+    }
+    await noEscalationsThread();
 
     await api("POST", `/api/bots/${ada.id}/respond`, { requestId: (await messages(ada.activeTaskId)).find((m) => m.kind === "options")?.card?.requestId, behavior: "deny" });
     await turnEnded(ada.id, ada.activeTaskId);
-    await turnEnded(chief.id, escalations.threadId);
     expect((await messages(hedge.activeTaskId)).filter((m) => m.role === "user")).toEqual([]);
   } finally {
     await close();
   }
 }, 150_000);
 
-it("delivers a teammate turn that ends needing input to the Chief's escalations thread", async () => {
-  const { api, control, dump, messages, plan, useCli, turnEnded, escalationsThread, close } = await launch();
+it("tells the person when a bot's turn ends needing input", async () => {
+  const { control, plan, useCli, turnEnded, pushes, noEscalationsThread, close } = await launch();
   try {
-    const chief = (await control(["new-bot", "--name", "Clive"])).bot;
-    await api("PATCH", `/api/bots/${chief.id}`, { chiefOfStaff: true });
     const mira = (await control(["new-bot", "--name", "Mira"])).bot;
     await useCli();
     plan(mira.activeTaskId, { replies: ["Half done.\nNEEDS INPUT: which repository should I tag?"] });
-    plan(chief.activeTaskId, { replies: ["I told the person."] });
-
-    await control(["send", "--bot", mira.id, "--text", "Tag the release."]);
-    await turnEnded(mira.id, mira.activeTaskId);
-
-    const escalations = await escalationsThread(chief.id);
-    await expect.poll(async () => (await messages(escalations.threadId)).some((m) =>
-      m.kind === "activity" && m.tool?.ok === false && /Escalation: Mira's work .*turn ended on a question the person has not answered/.test(m.tool?.name ?? "")
-      && m.threadRef?.threadId === mira.activeTaskId,
-    ), { timeout: 10_000 }).toBe(true);
-    const run = await dump(escalations.threadId);
-    const prompt = JSON.stringify(run.prompt);
-    expect(prompt).toContain("[Escalation notice from Openpals — not from the person.");
-    expect(prompt).toContain("which repository should I tag?");
-    expect(prompt).toContain(`thread_id \\"${mira.activeTaskId}\\"`);
-    const noticeLine = (await messages(escalations.threadId)).find((m) => m.role === "user" && /Escalation notice/.test(m.text ?? ""));
-    expect(noticeLine?.peerAsk).toEqual({ botId: mira.id, name: "Mira", unattended: true, incident: { threadId: mira.activeTaskId } });
-    await turnEnded(chief.id, escalations.threadId);
+    const watch = await pushes();
+    try {
+      await control(["send", "--bot", mira.id, "--text", "Tag the release."]);
+      await turnEnded(mira.id, mira.activeTaskId);
+      const told = escalations(await watch.sent(mira.id), mira.id);
+      expect(told).toEqual([expect.objectContaining({ threadId: mira.activeTaskId })]);
+      expect(told[0].body).toMatch(/Escalation: Mira's work .*turn ended on a question the person has not answered/);
+    } finally {
+      watch.stream.close();
+    }
+    await noEscalationsThread();
   } finally {
     await close();
   }
 }, 150_000);
 
-it("carries the provenance fence header on a bot-raised escalation", async () => {
-  const { api, control, dump, messages, plan, useCli, turnEnded, escalationsThread, close } = await launch();
+it("tells the person of a gate a bot raised itself", async () => {
+  const { control, plan, useCli, turnEnded, pushes, noEscalationsThread, close } = await launch();
   try {
-    const chief = (await control(["new-bot", "--name", "Clive"])).bot;
-    await api("PATCH", `/api/bots/${chief.id}`, { chiefOfStaff: true });
     const mira = (await control(["new-bot", "--name", "Mira"])).bot;
     await useCli();
     plan(mira.activeTaskId, {
       tools: [{ name: "raise_escalation", server: "agents", input: { reason: "The deploy needs the production key only the person can unlock." } }],
       replies: ["I flagged the gate and stopped."],
     });
-    plan(chief.activeTaskId, { replies: ["I told the person."] });
-
-    await control(["send", "--bot", mira.id, "--text", "Ship the deploy."]);
-    await turnEnded(mira.id, mira.activeTaskId);
-
-    const escalations = await escalationsThread(chief.id);
-    const run = await dump(escalations.threadId);
-    const prompt = JSON.stringify(run.prompt);
-    expect(prompt).toContain("[Escalation notice from Openpals — not from the person.");
-    expect(prompt).toContain("The deploy needs the production key only the person can unlock.");
-    expect(prompt).toContain("it raised this flag itself");
-    expect(prompt).toContain(`thread_id \\"${mira.activeTaskId}\\"`);
-    const noticeLine = (await messages(escalations.threadId)).find((m) => m.role === "user" && /Escalation notice/.test(m.text ?? ""));
-    expect(noticeLine?.text?.split("\n")[0]).toMatch(/^\[.+ from Openpals — not from the person\. .+\]$/);
-    expect(noticeLine?.peerAsk).toEqual({ botId: mira.id, name: "Mira", unattended: true, incident: { threadId: mira.activeTaskId } });
-    await turnEnded(chief.id, escalations.threadId);
-  } finally {
-    await close();
-  }
-}, 150_000);
-
-it("routes a Chief's own gate to the person, never a dead end", async () => {
-  const { url, api, control, botsNow, plan, useCli, turnEnded, close } = await launch();
-  try {
-    const clive = (await control(["new-bot", "--name", "Clive"])).bot;
-    await api("PATCH", `/api/bots/${clive.id}`, { chiefOfStaff: true });
-    await useCli();
-    plan(clive.activeTaskId, {
-      tools: [{ name: "raise_escalation", server: "agents", input: { reason: "The production key needs the person's unlock." } }],
-      replies: ["I flagged the gate and stopped."],
-    });
-    const stream = await openSse(`${url}/api/events`, { origin: url });
+    const watch = await pushes();
     try {
-      await control(["send", "--bot", clive.id, "--text", "Ship the deploy."]);
-      await turnEnded(clive.id, clive.activeTaskId);
-      const name = `Barrier ${randomUUID().slice(0, 8)}`;
-      await api("PATCH", `/api/bots/${clive.id}`, { name });
-      await stream.until((frame) => frame.kind === "bot" && frame.bot?.name === name, 10_000);
-      const notified = stream.frames.filter((frame) => frame.kind === "notify").map((frame) => frame.notification);
-      expect(notified.some((n: any) => n?.kind === "incident" && n.botId === clive.id
-        && /Escalation: Clive's work .*it raised this flag itself/.test(n.body ?? ""))).toBe(true);
+      await control(["send", "--bot", mira.id, "--text", "Ship the deploy."]);
+      await turnEnded(mira.id, mira.activeTaskId);
+      const told = escalations(await watch.sent(mira.id), mira.id);
+      expect(told).toHaveLength(1);
+      expect(told[0].body).toMatch(/Escalation: Mira's work .*it raised this flag itself/);
     } finally {
-      stream.close();
+      watch.stream.close();
     }
-    expect((await botsNow()).find((b) => b.id === clive.id)?.tasks?.some((t: any) => t.title === "Team escalations")).toBeFalsy();
+    await noEscalationsThread();
   } finally {
     await close();
   }

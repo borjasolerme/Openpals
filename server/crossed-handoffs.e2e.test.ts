@@ -1,8 +1,8 @@
 // Two bots that ask each other at once, end to end on the scripted engine (docs/runtime-contract.md §2). Modelled on a real
-// day: the mail bot asked the chief of staff for yesterday's mailbox details; before that was answered, the person told the
-// chief of staff in its own chat that mail had worked yesterday, and the chief of staff asked the mail bot why it failed.
+// day: the mail bot asked the coordinator for yesterday's mailbox details; before that was answered, the person told the
+// coordinator in its own chat that mail had worked yesterday, and the coordinator asked the mail bot why it failed.
 // Both then waited on each other, both worked the same problem in two places, and each came back with its own plan.
-// After: the second request is refused at once, naming the request it would answer, so the chief of staff answers the
+// After: the second request is refused at once, naming the request it would answer, so the coordinator answers the
 // person itself and the mail bot's question still gets its answer. Once that answer is in, the same hand-off is ordinary.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -20,14 +20,14 @@ it("refuses a request back to a bot that is waiting on you, and the same hand-of
     request(path, body === undefined ? {} : { method, body: JSON.stringify(body) }, session.info.url) as Promise<any>;
   try {
     const post = (await cli("new-bot", "--name", "Post")).bot;
-    const cos = (await cli("new-bot", "--name", "Chief of staff")).bot;
+    const cos = (await cli("new-bot", "--name", "Coordinator")).bot;
     const planPath = join(session.info.dataDir, "room-plan.json");
     const gate = join(session.info.dataDir, "cos-answers");
     const ready = join(session.info.dataDir, "cos-asked");
     writeFileSync(planPath, JSON.stringify({
       [post.id]: { script: [
         { key: "P1", match: ["P1-JOB"], steps: [{ arguments: { bot_ids: [cos.id], message: "P1-ASK: do you still have yesterday's mailbox details?", consult: true } }],
-          reply: "P1: asked the chief of staff." },
+          reply: "P1: asked the coordinator." },
         { key: "P1-DONE", match: [SETTLED, "P1-JOB"], reply: "P1-DONE: nothing stored, so I need the mailbox password from you." },
         { key: "C2-WORK", match: ["C2-ASK"], reply: "C2-WORK: the server answers on port 993." },
       ] },
@@ -47,7 +47,7 @@ it("refuses a request back to a bot that is waiting on you, and the same hand-of
 
     await cli("send", "--bot", post.id, "--task", post.activeTaskId, "--text", "P1-JOB: fetch my mail through the Mac mini");
     await expect.poll(() => existsSync(ready), { timeout: 20_000 }).toBe(true);
-    // The chief of staff is answering the mail bot in its work thread when the person writes to it in its own chat.
+    // The coordinator is answering the mail bot in its work thread when the person writes to it in its own chat.
     await cli("send", "--bot", cos.id, "--task", cos.activeTaskId, "--text", "C1-JOB: mail worked yesterday, find out why it fails");
     await expect.poll(() => said(cos.activeTaskId, "C1: Post is already asking me about this; I'll answer it there."), { timeout: 20_000 }).toBe(true);
     const refusal = evidence().find((turn) => turn.planKey === "C1").evidence.find((entry: any) => entry.step).response.result;
@@ -58,7 +58,7 @@ it("refuses a request back to a bot that is waiting on you, and the same hand-of
     writeFileSync(gate, "answer");
     await expect.poll(() => said(post.activeTaskId, "P1-DONE: nothing stored, so I need the mailbox password from you."), { timeout: 20_000 }).toBe(true);
     expect(keys(post.id), "the mail bot asked once and heard back once; nothing was handed back to it").toEqual(["P1", "P1-DONE"]);
-    expect(keys(cos.id).sort(), "the chief of staff answered the person and the mail bot, one turn each").toEqual(["C1", "P1-ASK"]);
+    expect(keys(cos.id).sort(), "the coordinator answered the person and the mail bot, one turn each").toEqual(["C1", "P1-ASK"]);
     expect(readHandoffs(session.info.dataDir).filter((node) => node.parentId)).toHaveLength(1);
 
     // A legitimate hand-off the other way, once nothing waits on it any more, goes through as before.

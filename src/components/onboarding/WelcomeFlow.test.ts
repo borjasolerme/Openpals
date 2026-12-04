@@ -7,7 +7,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setLocale } from "@/lib/i18n";
 import { GROK_MOVE_NOTICE } from "@/lib/notices";
-import { EMPTY_ONBOARDING, MET_CHIEF_HINT, WELCOME_VERSION } from "@/lib/onboarding";
+import { EMPTY_ONBOARDING, QUIET_FIRST_CHAT_HINT, WELCOME_VERSION } from "@/lib/onboarding";
 import { saveWelcomeDraft } from "@/lib/welcome-draft";
 import type { InstanceInfo } from "@/state/store";
 
@@ -41,9 +41,9 @@ const freeOpenCode: InstanceInfo = {
   snapshot: { state: "available", authenticated: true, freeFallback: true }, models: { default: "opencode/big-pickle", options: [] }, aiTest: "passed",
 };
 const signIn = (): InstanceInfo => ({ ...claude(false), snapshot: { state: "available", authenticated: false }, authentication: { method: "paste-code" } } as InstanceInfo);
-const chief = { id: "chief", threadId: "t", name: "Chief", title: "", description: "", notifications: true, color: "chrome", unread: false,
-  modelSelection: { instanceId: "claude", model: "m" }, messages: [], chiefOfStaff: true };
-const research = { ...chief, id: "research", threadId: "r", name: "Research", chiefOfStaff: false };
+const planner = { id: "planner", threadId: "t", name: "Planner", title: "", description: "", notifications: true, color: "chrome", unread: false,
+  modelSelection: { instanceId: "claude", model: "m" }, messages: [] };
+const research = { ...planner, id: "research", threadId: "r", name: "Research" };
 
 let host: HTMLDivElement, root: Root;
 const text = () => host.textContent ?? "";
@@ -104,7 +104,7 @@ beforeEach(() => {
     if (path.endsWith("/test")) return { ok: true };
     return JSON.parse(init?.body ?? "{}");
   });
-  f.state = { instances: [claude(true)], config: { onboarding: EMPTY_ONBOARDING, profile: { name: "" } }, bots: [chief] };
+  f.state = { instances: [claude(true)], config: { onboarding: EMPTY_ONBOARDING, profile: { name: "" } }, bots: [planner] };
   // This computer's own server names it.
   vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ label: "Ada's MacBook Pro.local" }), { status: 200 })));
   host = document.createElement("div");
@@ -157,7 +157,7 @@ describe("the first run's window", () => {
     await press("Open Openpals");
     expect(f.onDone).toHaveBeenCalledExactlyOnceWith("research");
     await act(async () => {});
-    expect(saved(), "the Grok Bot popup has nothing left to offer").toEqual([{ onboarding: expect.objectContaining({ version: WELCOME_VERSION, hintsSeen: [MET_CHIEF_HINT, GROK_MOVE_NOTICE] }) }]);
+    expect(saved(), "the Grok Bot popup has nothing left to offer").toEqual([{ onboarding: expect.objectContaining({ version: WELCOME_VERSION, hintsSeen: [QUIET_FIRST_CHAT_HINT, GROK_MOVE_NOTICE] }) }]);
   });
 
   it("goes back with Back, and to a step already reached from the steps, never ahead", async () => {
@@ -407,7 +407,7 @@ describe("bringing bots and apps", () => {
   it("opens the chat with the first bot moved from Grok Bot", async () => {
     await show({ initialBeat: "bring" });
     await pick('[data-bots-choice="grok"]');
-    f.state = { ...f.state, bots: [chief, research] };
+    f.state = { ...f.state, bots: [planner, research] };
     await show({ initialBeat: "bring" });
     await press("Close Grok");
     expect(host.querySelector("[data-bots-brought]")?.textContent).toBe("Ready: Research");

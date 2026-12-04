@@ -80,7 +80,7 @@ import { CallRecordRow } from "./CallRecordRow";
 import { AttachmentGallery, collectMessageFiles, replyAttachmentGroup, splitMessageAttachments } from "./AttachmentGallery";
 import { ScreenFrame } from "./ScreenFrame";
 import { CompactionChip, DigestChip } from "./DigestChip";
-import { RenameTitle } from "./RenameTitle"; import { ChatHeadRole, chiefOfStaffBadge } from "./BotRole";
+import { RenameTitle } from "./RenameTitle"; import { ChatHeadRole } from "./BotRole";
 import { ChatHeadPill } from "./ChatHeadPill";
 import { useStoreRef } from "@/state/store-ref"; import { sameFields, useStoreDispatch, useStoreSelector } from "@/state/store-select"; import { sameDrawnBots } from "@/lib/drawn-bots";
 import { ELEVATED_FLOAT, ELEVATED_HOVER } from "./elevated";
@@ -1004,7 +1004,6 @@ export const ChatView = memo(function ChatView({ bot: profile }: { bot: Bot }) {
                 editButtonClassName="size-6 rounded-full"
                 inputClassName="max-w-55 rounded-full bg-inset px-2 py-0.5 text-lg font-semibold"
               />
-              {chiefOfStaffBadge(bot)}
             </div>
           ) : (
             <button
@@ -1018,7 +1017,6 @@ export const ChatView = memo(function ChatView({ bot: profile }: { bot: Bot }) {
               <BotAvatar bot={bot} state={stateForBot({ ...bot, messages })} size={24}
                 motion={mascotMotion?.kind ?? "none"} motionKey={mascotMotion?.nonce ?? 0} animated={headerAnimated} />
               <span className="min-w-0 truncate text-lg font-medium text-ink">{bot.name}</span>
-              {chiefOfStaffBadge(bot)}
               <ChevronRight size={14} aria-hidden="true" className="-ml-2.5 w-0 shrink-0 text-ink-secondary opacity-0 transition-[width,margin,opacity] duration-fast group-hover:ml-0 group-hover:w-3.5 group-hover:opacity-100 group-focus-visible:ml-0 group-focus-visible:w-3.5 group-focus-visible:opacity-100" />
             </button>
           )}

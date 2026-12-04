@@ -5,7 +5,6 @@ import { flushSync } from "react-dom";
 import type { BotVisibility, CardAnswerer, CloudBackend, ConnectorToolGrant, EffortLevel, InstalledPackageMetadata, LiveCallState, ServerFrame, GroupThreadUsage, SteerQueueReason, WireBot, WireGroup, WireTask, OptionCardData as WireOptionCard } from "../../shared/wire";
 import { movesThreadToTop } from "../../shared/wire";
 import { reorderStable } from "../../shared/bot-order";
-import { withOneChief } from "../../shared/bot-owner";
 import { DATA_ROUTES, type DataSheet, type DataTable } from "../../shared/data-surface";
 import type { NotificationLogEntry } from "../../shared/notification";
 import { isNotificationFeedAction, reduceNotificationFeed, type NotificationFeedAction } from "./notification-feed";
@@ -303,7 +302,6 @@ export interface Bot extends Pick<WireBot, "mascotFaceColor"> {
   pinned?: boolean;
   hidden?: boolean;
   pinnedMessageId?: string;
-  chiefOfStaff?: boolean;
   approvePeerComms?: boolean;
   peers?: string[];
   composio?: boolean;
@@ -1138,9 +1136,8 @@ export function reducer(state: AppState, action: Action): AppState {
               ? "celebrate"
               : null;
       const motioned = kind ? withMascotMotion(state, action.bot.id, kind) : state;
-      const animated = action.bot.busy === false && before?.busy && motioned.computerStarts[action.bot.id]
+      const next = action.bot.busy === false && before?.busy && motioned.computerStarts[action.bot.id]
         ? reducer(motioned, { type: "computerStart", botId: action.bot.id, start: null }) : motioned;
-      const next = action.bot.chiefOfStaff ? { ...animated, bots: withOneChief(animated.bots, action.bot) } : animated;
       const switchedThread =
         typeof action.bot.threadId === "string" && action.bot.threadId !== before.threadId &&
         !action.bot.tasks?.some((task) => task.threadId === before.threadId);
@@ -1528,11 +1525,9 @@ export function reducer(state: AppState, action: Action): AppState {
       const mascotChanged =
         Object.prototype.hasOwnProperty.call(action.patch, "color") ||
         Object.prototype.hasOwnProperty.call(action.patch, "mascotExpression");
-      const animated = mascotChanged
+      const next = mascotChanged
         ? withMascotMotion(state, action.botId, "customize")
         : state;
-      const target = animated.bots.find((bot) => bot.id === action.botId);
-      const next = action.patch.chiefOfStaff ? { ...animated, bots: withOneChief(animated.bots, { ...target, ...action.patch, id: action.botId }) } : animated;
       const {
         acknowledgeLocalAuto: _localAck,
         applyToAllThreads: _allThreads,

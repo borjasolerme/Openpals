@@ -244,8 +244,6 @@ export function createBotPackageExport(input: {
     requirements: { apps: [...requirements.values()], capabilities: [] },
     agents,
   };
-  const chief = bots.find((bot) => bot.chiefOfStaff);
-  if (chief) definition.chiefOfStaff = idToKey.get(chief.id)!;
   if (rooms.length) definition.rooms = rooms;
   if (routines.length) definition.routines = routines;
   if (playbooks.length) definition.playbooks = playbooks;
@@ -651,7 +649,6 @@ export function createTeamPackageExport(input: TeamExportInput): TeamExportResul
     }];
   });
 
-  const chief = bots.find((bot) => bot.chiefOfStaff);
   const definition: PackageDefinition = {
     id: packageId,
     release,
@@ -666,10 +663,7 @@ export function createTeamPackageExport(input: TeamExportInput): TeamExportResul
     outcomes: ["Recreate this team without copying chat history or private settings."],
     setupMinutes: Math.min(240, Math.max(2, bots.length + requirements.size * 2 + connections.length * 2)),
     requirements: { apps: [...requirements.values()], capabilities: [] },
-    team: {
-      name: displayName.slice(0, 60).trim(),
-      ...(chief ? { leader: botKeys.get(chief.id)! } : {}),
-    },
+    team: { name: displayName.slice(0, 60).trim() },
     agents,
   };
   if (rooms.length) definition.rooms = rooms;

@@ -296,7 +296,7 @@ openpals team export --out exported.yaml
 Apply prints its plan, then makes the changes:
 
 ```text
-bot "Room Lead": create (Chief of Staff · claude/claude-sonnet-5-5 · Full access · computer local)
+bot "Room Lead": create (claude/claude-sonnet-5-5 · Full access · computer local)
 bot "Priya": update title "Buyer" → "Skeptical procurement manager"; soul 3 lines changed
 bot "Old visitor": not in file (kept; --prune deletes it)
 Plan: 5 to create, 1 to change, 0 unchanged, 0 to delete.
@@ -335,7 +335,6 @@ bots:                                       # at least one
     was: Old name                           # rename that bot instead of making a new one
     title: Launch rehearsal lead
     description: TEXT
-    chief: true                             # the Chief of Staff (one for all the bots); false removes it
     soul: TEXT | { file: PATH }             # standing instructions, at most 24,000 bytes
     model: claude/claude-sonnet-5-5         # INSTANCE/MODEL; openpals models lists them
     effort: none | low | medium | high | xhigh | max
@@ -353,8 +352,10 @@ rooms:
     responder: everyone | mentions | BOT NAME
 ```
 
+An older team file's `chief:` field is read and ignored.
+
 Paths are relative to the team file. Apply refuses (exit 2), naming where:
-an unknown field, a duplicate name, two Chiefs, a model not written as
+an unknown field, a duplicate name, a model not written as
 `INSTANCE/MODEL`, a `cwd` that is not a full
 path on the server (`/work/room`, or `C:\work\room` on a Windows server; `~`
 is refused too: it would not mean the same there), a missing file or
@@ -413,7 +414,6 @@ prune: true                                  # --prune deletes bots and rooms th
 
 bots:
   - name: Room Lead
-    chief: true
     title: Launch rehearsal lead
     description: Hands the site to every visitor, then writes the launch report.
     model: claude/claude-sonnet-5-5

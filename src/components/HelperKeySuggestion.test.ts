@@ -5,15 +5,7 @@ import type { Message } from "@/state/store";
 import { HelperKeySuggestion } from "./HelperKeySuggestion";
 import { richRowKind } from "./RichMessageRow";
 
-const fixture = vi.hoisted(() => ({ values: [] as unknown[], index: 0, api: vi.fn(), dispatch: vi.fn() }));
-vi.mock("react", async (original) => ({
-  ...await original<typeof import("react")>(),
-  useState: (initial: unknown) => {
-    const index = fixture.index++;
-    if (!(index in fixture.values)) fixture.values[index] = initial;
-    return [fixture.values[index], (next: unknown) => { fixture.values[index] = next; }];
-  },
-}));
+const fixture = vi.hoisted(() => ({ api: vi.fn(), dispatch: vi.fn() }));
 vi.mock("@/state/store", () => ({ api: fixture.api, useStore: () => ({ state: {}, dispatch: fixture.dispatch }) }));
 
 type Node = ReactElement<Record<string, unknown> & { children?: ReactNode }>;
@@ -23,24 +15,23 @@ const message = (answer?: "notNow"): Message => ({
 } as Message);
 function render(of: Message) {
   let tree: ReactNode = null;
-  function Capture() { fixture.index = 0; tree = HelperKeySuggestion({ threadId: "t1", message: of }); return tree; }
+  function Capture() { tree = HelperKeySuggestion({ message: of }); return tree; }
   const html = renderToStaticMarkup(createElement(Capture));
   const all = nodes(tree);
   return { html, add: all.find((node) => node.props["data-testid"] === "helper-suggestion-add"), notNow: all.find((node) => node.props["data-testid"] === "helper-suggestion-not-now") };
 }
 
 beforeEach(() => {
-  fixture.values = [];
   fixture.api.mockReset().mockResolvedValue({ ok: true });
   fixture.dispatch.mockReset();
 });
 
 describe("the add-a-key suggestion card", () => {
-  it("is a plain message with Add key and Not now, in the device's words, not an approval card", () => {
+  it("is a plain message with Add key only, in the device's words, not an approval card", () => {
     const view = render(message());
     expect(view.html).toContain("Want me to sort your email for free? Add a Cloudflare Workers AI key (free tier) or a Jev key.");
     expect(view.html).toContain("Add key");
-    expect(view.html).toContain("Not now");
+    expect(view.notNow).toBeUndefined();
     expect(view.html).not.toContain("data-ask-card");
     expect(richRowKind(message())).toBe("widget");
   });
@@ -51,13 +42,11 @@ describe("the add-a-key suggestion card", () => {
     expect(fixture.api).not.toHaveBeenCalled();
   });
 
-  it("Not now is sent once, and once answered the card says so with no buttons", async () => {
-    (render(message()).notNow!.props.onClick as () => void)();
-    await Promise.resolve();
-    expect(fixture.api).toHaveBeenCalledWith("/api/helpers/suggestion/not-now", { method: "POST", body: JSON.stringify({ threadId: "t1", messageId: "m1" }) });
+  it("a card answered Not now says so with no buttons, and sends nothing", () => {
     const answered = render(message("notNow"));
     expect(answered.html).toContain("Okay, I won&#x27;t ask again.");
     expect(answered.add).toBeUndefined();
     expect(answered.notNow).toBeUndefined();
+    expect(fixture.api).not.toHaveBeenCalled();
   });
 });

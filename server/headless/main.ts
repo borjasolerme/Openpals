@@ -66,8 +66,8 @@ openpals doctor --host [--data-dir DIR] [--port 8799] [--domain HOST]
   --job follows the threads of one conversation's job; --until-settled ends with it.`,
   team: "openpals team apply FILE | team export --out FILE   (see help team apply, help team export)",
   "team apply": `openpals team apply FILE [--dry-run | --check] [--prune] [--rotate-secrets] [--wait-idle 2m]
-  Make the workspace match a team file (YAML or JSON): bots, skills, the Chief of Staff, rooms
-  and engines. Prints the plan, then applies it; a second apply prints "No changes.".
+  Make the workspace match a team file (YAML or JSON): bots, skills, rooms and engines.
+  Prints the plan, then applies it; a second apply prints "No changes.".
   --dry-run only prints the plan; --check exits 6 if anything would change. --prune deletes bots
   and rooms the file leaves out, when the file says prune: true. Keys come from { env } or { file },
   and a key already set is kept unless --rotate-secrets. docs/headless-cli.md has the format.`,

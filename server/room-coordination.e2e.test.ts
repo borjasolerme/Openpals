@@ -29,9 +29,6 @@ async function withRooms(test: (f: any) => Promise<void>) {
   try {
     const sender = (await cli("new-bot", "--name", "Director")).bot;
     const target = (await cli("new-bot", "--name", "Engineer")).bot;
-    // The seeded Chief would get an incident report for each failed hand-off, turns these plans do not script.
-    const seeded = (await api("/api/bots?messages=0", undefined, "GET")).bots.find((bot: any) => bot.chiefOfStaff);
-    if (seeded) await api(`/api/bots/${seeded.id}`, { chiefOfStaff: false }, "PATCH");
     const source = (await tool("create_channel", { name: "Planning", member_ids: [sender.id], bulletin: "SOURCE_ONLY" })).channel;
     const destination = (await tool("create_channel", { name: "Engineering", member_ids: [target.id], bulletin: "DESTINATION_ONLY" })).channel;
     const planPath = join(session.info.dataDir, "room-plan.json");
@@ -53,12 +50,11 @@ async function withRooms(test: (f: any) => Promise<void>) {
   }
 }
 
-async function addSupervisingChief(f: any) {
-  const chief = (await f.cli("new-bot", "--name", "Supervisor")).bot;
-  await f.api(`/api/bots/${chief.id}`, { chiefOfStaff: true }, "PATCH");
-  await f.tool("update_channel", { channel_id: f.source.id, member_ids: [f.sender.id, f.target.id, chief.id] });
-  f.plan[chief.id] = { reply: "Supervisor checked the work" };
-  return chief;
+async function addSupervisor(f: any) {
+  const supervisor = (await f.cli("new-bot", "--name", "Supervisor")).bot;
+  await f.tool("update_channel", { channel_id: f.source.id, member_ids: [f.sender.id, f.target.id, supervisor.id] });
+  f.plan[supervisor.id] = { reply: "Supervisor checked the work" };
+  return supervisor;
 }
 
 // A result is withheld when the server revalidates the running child, so keep the child held until that has failed it.
@@ -67,22 +63,22 @@ async function releaseAfterWithhold(f: any, gateFile: string) {
   writeFileSync(gateFile, "release");
 }
 
-it("lists and coordinates with a supervising Chief and a peer in the same room", () => withRooms(async f => {
-  const chief = await addSupervisingChief(f);
-  f.plan[f.sender.id].steps = [{ arguments: { bot_ids: [chief.id, f.target.id], message: "Review the work here" } }];
+it("lists and coordinates with a supervisor and a peer in the same room", () => withRooms(async f => {
+  const supervisor = await addSupervisor(f);
+  f.plan[f.sender.id].steps = [{ arguments: { bot_ids: [supervisor.id, f.target.id], message: "Review the work here" } }];
   f.plan[f.target.id] = { reply: "Built CSV", expectContextIncludes: ["[LIVE TEAMMATES]", `[id: ${f.sender.id}]`] };
   await f.start(); expect((await f.wait()).status).toBe("settled");
   const discovery = JSON.parse(f.provider().find((turn: any) => turn.botId === f.sender.id).evidence[1].result.content[0].text);
-  expect(discovery.rooms.find((room: any) => room.id === f.source.id).members.map((bot: any) => bot.id)).toEqual(expect.arrayContaining([chief.id, f.target.id]));
+  expect(discovery.rooms.find((room: any) => room.id === f.source.id).members.map((bot: any) => bot.id)).toEqual(expect.arrayContaining([supervisor.id, f.target.id]));
   const children = f.nodes().filter((node: any) => node.parentId);
-  expect(children.map((node: any) => node.botId).sort()).toEqual([chief.id, f.target.id].sort());
+  expect(children.map((node: any) => node.botId).sort()).toEqual([supervisor.id, f.target.id].sort());
   expect(children.every((node: any) => node.status === "completed" && node.groupId === f.source.id && node.threadId === f.source.activeTaskId)).toBe(true);
 }), 45_000);
 
 it("refuses supervisor room coordination with a disallowed peer", () => withRooms(async f => {
-  const chief = await addSupervisingChief(f);
+  const supervisor = await addSupervisor(f);
   await f.api(`/api/bots/${f.sender.id}`, { peers: [] }, "PATCH");
-  f.plan[f.sender.id].steps = [{ expectError: true, arguments: { bot_ids: [chief.id], message: "Do not bypass the peers list" } }];
+  f.plan[f.sender.id].steps = [{ expectError: true, arguments: { bot_ids: [supervisor.id], message: "Do not bypass the peers list" } }];
   await f.start(); expect((await f.wait()).status).toBe("settled");
   expect(f.handoffs()).toEqual([]);
   const turn = f.provider().find((entry: any) => entry.botId === f.sender.id);
@@ -139,8 +135,7 @@ it("frames room work it cannot trace as outside content, and defuses forged enve
   expect(review).not.toMatch(/outside content|Complete the current addressed teammate request/);
 }), 45_000);
 
-it("lets a Chief coordinate a teammate, which can consult its own specialist", () => withRooms(async f => {
-  await f.api(`/api/bots/${f.sender.id}`, { chiefOfStaff: true }, "PATCH");
+it("lets a bot coordinate a teammate, which can consult its own specialist", () => withRooms(async f => {
   const reviewer = (await f.cli("new-bot", "--name", "Reviewer")).bot;
   const reviewRoom = (await f.tool("create_channel", { name: "Quality", member_ids: [reviewer.id] })).channel;
   f.plan[f.target.id] = {
@@ -458,8 +453,7 @@ it("runs a room member's turn a restart cut again once, told so, and resumes the
   expect((await f.messages(f.source.activeTaskId)).filter((m: any) => /turn interrupted/.test(m.tool?.name ?? ""))).toEqual([]);
 }), 60_000);
 
-it("hands work a Chief addresses into its room to the bots it just made, which are not in the room, directly", () => withRooms(async f => {
-  await f.api(`/api/bots/${f.sender.id}`, { chiefOfStaff: true }, "PATCH");
+it("hands work a bot addresses into its room to the bots it just made, which are not in the room, directly", () => withRooms(async f => {
   const made = (name: string, key: string) => ({ tool: "create_bot", capture: { [key]: "\\[id: ([^\\]]+)\\]" },
     arguments: { name, role: `${name} lead`, instructions: `Own the ${name} part of the Sales OS.` } });
   f.plan[f.sender.id] = {

@@ -11,7 +11,7 @@ import type { Assignment, TurnRunner } from "./types.ts";
 
 const T0 = 1_700_000_000_000;
 const legacy = [
-  { id: "gen-1", rootId: "gen-1", threadId: "chief-chat", botId: "chief", key: "root", text: "Ship it", createdAt: T0, status: "source",
+  { id: "gen-1", rootId: "gen-1", threadId: "lead-chat", botId: "lead", key: "root", text: "Ship it", createdAt: T0, status: "source",
     result: "", reported: true, executions: 0, approvalGranted: false, kind: "work", origin: { kind: "user", request: "Ship it" }, restarts: 0 },
   { id: "c-run", rootId: "gen-1", parentId: "gen-1", threadId: "builder-work", botId: "builder", key: "builder", text: "Build it", createdAt: T0 + 1,
     status: "running", result: "", reported: false, executions: 1, startedAt: T0 + 2, approvalGranted: true, kind: "work", restarts: 0 },
@@ -23,7 +23,7 @@ const legacy = [
 
 const idleRunner: TurnRunner = {
   validate: () => undefined, canStart: () => false, run: async () => ({ kind: "completed", text: "" }),
-  park: () => {}, report: () => {}, changed: () => {}, names: (a) => ({ requester: "Chief", assignee: a.assignee.botId }),
+  park: () => {}, report: () => {}, changed: () => {}, names: (a) => ({ requester: "Lead", assignee: a.assignee.botId }),
 };
 
 describe("importLegacyHandoffs", () => {
@@ -37,9 +37,9 @@ describe("importLegacyHandoffs", () => {
     expect(existsSync(`${file}.migrated`)).toBe(true);
     const root = store.get("gen-1")!;
     expect(root).toMatchObject({ status: "running", depth: 0, executions: 1, origin: { kind: "person", quote: "Ship it" },
-      requester: { kind: "person", threadId: "chief-chat" }, assignee: { destination: { kind: "standing_thread", threadId: "chief-chat" } } });
+      requester: { kind: "person", threadId: "lead-chat" }, assignee: { destination: { kind: "standing_thread", threadId: "lead-chat" } } });
     expect(store.get("c-run")).toMatchObject({ status: "running", depth: 1, parentId: "gen-1", approved: true, brief: "Build it",
-      requester: { kind: "bot_turn", botId: "chief", threadId: "chief-chat" }, assignee: { destination: { kind: "work_thread" } } });
+      requester: { kind: "bot_turn", botId: "lead", threadId: "lead-chat" }, assignee: { destination: { kind: "work_thread" } } });
     expect(store.get("c-done")).toMatchObject({ status: "completed", outcome: "done", result: "All green" });
     expect(store.get("c-done")!.reportedAt).toBeDefined();
     expect(store.get("c-queued")).toMatchObject({ status: "queued", batchKey: "b1", assignee: { destination: { kind: "room_thread", groupId: "g1" } } });
@@ -63,17 +63,17 @@ const NOW = T0 + 1_000;
 const idle = { running: new Set<string>(), parked: new Set<string>() };
 
 const queued = {
-  "chief-chat": [
-    { id: "task-1", sourceBotId: "chief", toBotId: "builder", message: "Build it", depth: 0, queuedAt: T0 + 10, approvalAlreadyGranted: true,
+  "lead-chat": [
+    { id: "task-1", sourceBotId: "lead", toBotId: "builder", message: "Build it", depth: 0, queuedAt: T0 + 10, approvalAlreadyGranted: true,
       origin: { kind: "user", request: "Ship it" }, waitAnnounced: true },
-    { id: "task-2", sourceBotId: "chief", toBotId: "ops", message: "FYI: shipping tonight", depth: 0, queuedAt: T0 + 20, oneWay: true, targetThreadId: "ops-thread-7" },
+    { id: "task-2", sourceBotId: "lead", toBotId: "ops", message: "FYI: shipping tonight", depth: 0, queuedAt: T0 + 20, oneWay: true, targetThreadId: "ops-thread-7" },
   ],
   "bridge-thread": [
     { id: "task-3", sourceBotId: "bridge", toBotId: "tester", message: "Test it", depth: 0, queuedAt: T0 + 30, completionOwner: "external" },
   ],
 };
 const receipts = [
-  { id: "rcpt-denied", sourceThreadId: "chief-chat", toBotId: "ops", toBotName: "Ops", status: "denied", approvalOutcome: "deny", approvalSource: "user",
+  { id: "rcpt-denied", sourceThreadId: "lead-chat", toBotId: "ops", toBotName: "Ops", status: "denied", approvalOutcome: "deny", approvalSource: "user",
     result: "Peer approval denied", finishedAt: T0 - 50 },
   { id: "rcpt-done", sourceThreadId: "old-thread", toBotId: "builder", toBotName: "Builder", status: "done", result: "Shipped", finishedAt: T0 - 100 },
   { id: "rcpt-cancelled", sourceThreadId: "old-thread", toBotId: "tester", toBotName: "Tester", status: "cancelled", finishedAt: T0 - 200 },
@@ -102,16 +102,16 @@ describe("importLegacyDelegations", () => {
     expect(existsSync(join(dir, "delegation-receipts.json"))).toBe(false);
     expect(existsSync(join(dir, "delegation-receipts.json.migrated"))).toBe(true);
 
-    const chiefRoot = store.get("legacy-chief-chat")!;
-    expect(chiefRoot).toMatchObject({ status: "waiting", depth: 0, rootId: "legacy-chief-chat", mode: "work", reply: "resume", brief: "", executions: 1,
-      origin: { kind: "person", source: "chat", ref: "chief-chat", quote: "Ship it" },
-      requester: { kind: "bot_turn", botId: "chief", threadId: "chief-chat" },
-      assignee: { botId: "chief", destination: { kind: "standing_thread", threadId: "chief-chat" } },
-      budgets: { since: NOW, requests: 0, executions: 0, wakes: 0 }, createdAt: T0 + 10, lastActivityAt: NOW, level: "ask", levelSource: "own" });
-    expect(store.events("legacy-chief-chat").map((e) => e.kind)).toEqual(["enqueued", "started", "waiting"]);
-    expect(store.get("task-1")).toMatchObject({ status: "queued", depth: 1, parentId: "legacy-chief-chat", rootId: "legacy-chief-chat", brief: "Build it",
-      mode: "work", reply: "resume", approved: true, executions: 0, createdAt: T0 + 10, lastActivityAt: NOW, level: "ask", levelSource: "own",
-      origin: { kind: "person", quote: "Ship it" }, requester: { kind: "bot_turn", botId: "chief", threadId: "chief-chat" },
+    const leadRoot = store.get("legacy-lead-chat")!;
+    expect(leadRoot).toMatchObject({ status: "waiting", depth: 0, rootId: "legacy-lead-chat", mode: "work", reply: "resume", brief: "", executions: 1,
+      origin: { kind: "person", source: "chat", ref: "lead-chat", quote: "Ship it" },
+      requester: { kind: "bot_turn", botId: "lead", threadId: "lead-chat" },
+      assignee: { botId: "lead", destination: { kind: "standing_thread", threadId: "lead-chat" } },
+      budgets: { since: NOW, requests: 0, executions: 0, wakes: 0 }, createdAt: T0 + 10, lastActivityAt: NOW, level: "ask" });
+    expect(store.events("legacy-lead-chat").map((e) => e.kind)).toEqual(["enqueued", "started", "waiting"]);
+    expect(store.get("task-1")).toMatchObject({ status: "queued", depth: 1, parentId: "legacy-lead-chat", rootId: "legacy-lead-chat", brief: "Build it",
+      mode: "work", reply: "resume", approved: true, executions: 0, createdAt: T0 + 10, lastActivityAt: NOW, level: "ask",
+      origin: { kind: "person", quote: "Ship it" }, requester: { kind: "bot_turn", botId: "lead", threadId: "lead-chat" },
       assignee: { botId: "builder", destination: { kind: "standing_thread", threadId: "" } } });
     expect(store.get("task-1")!.requester.runId).toBeUndefined();
     expect(store.events("task-1").map((e) => e.kind)).toEqual(["enqueued"]);
@@ -125,8 +125,8 @@ describe("importLegacyDelegations", () => {
       requester: { kind: "bot_turn", botId: "bridge", threadId: "bridge-thread", runId: "bridge-thread" } });
 
     expect(store.get("rcpt-denied")).toMatchObject({ status: "failed", outcome: "denied", outcomeDetail: "legacy receipt: denied", result: "Peer approval denied",
-      parentId: "legacy-chief-chat", rootId: "legacy-chief-chat", depth: 1, executions: 0, finishedAt: T0 - 50, reportedAt: T0 - 50, createdAt: T0 - 50,
-      brief: "", mode: "work", reply: "resume", requester: { kind: "bot_turn", botId: "chief", threadId: "chief-chat" },
+      parentId: "legacy-lead-chat", rootId: "legacy-lead-chat", depth: 1, executions: 0, finishedAt: T0 - 50, reportedAt: T0 - 50, createdAt: T0 - 50,
+      brief: "", mode: "work", reply: "resume", requester: { kind: "bot_turn", botId: "lead", threadId: "lead-chat" },
       assignee: { botId: "ops", destination: { kind: "standing_thread", threadId: "" } } });
     expect("startedAt" in store.get("rcpt-denied")!).toBe(false);
     expect(store.events("rcpt-denied").map((e) => e.kind)).toEqual(["enqueued", "settled", "reported"]);
@@ -139,7 +139,7 @@ describe("importLegacyDelegations", () => {
     expect(store.events("rcpt-done").map((e) => e.kind)).toEqual(["enqueued", "started", "settled", "reported"]);
     expect(store.get("rcpt-cancelled")).toMatchObject({ status: "cancelled", outcome: "stopped", outcomeDetail: "legacy receipt: cancelled", result: "", executions: 0 });
     expect(store.events("rcpt-cancelled").map((e) => e.kind)).toEqual(["enqueued", "cancelled", "reported"]);
-    expect(store.children("legacy-chief-chat").map((c) => c.id)).toEqual(["rcpt-denied", "task-1", "task-2"]);
+    expect(store.children("legacy-lead-chat").map((c) => c.id)).toEqual(["rcpt-denied", "task-1", "task-2"]);
     expect(checkInvariants(store, idle)).toEqual([]);
 
     expect(importLegacyDelegations(store, dir, NOW + 1)).toBe(0);
@@ -148,8 +148,8 @@ describe("importLegacyDelegations", () => {
     const runtime = new Runtime(store, idleRunner, { clock: { now: () => NOW + 2, monotonic: () => 0 } });
     runtime.open();
     runtime.tick();
-    expect(store.get("legacy-chief-chat")).toMatchObject({ status: "waiting", executions: 1, restarts: 0 });
-    expect(store.get("legacy-chief-chat")!.restart).toBeUndefined();
+    expect(store.get("legacy-lead-chat")).toMatchObject({ status: "waiting", executions: 1, restarts: 0 });
+    expect(store.get("legacy-lead-chat")!.restart).toBeUndefined();
     expect(store.get("legacy-bridge-thread")).toMatchObject({ status: "waiting", restarts: 0 });
     for (const id of ["task-1", "task-2", "task-3"]) expect(store.get(id)).toMatchObject({ status: "queued", executions: 0, restarts: 0 });
     expect(store.all().filter((a) => a.restart !== undefined)).toEqual([]);
@@ -197,25 +197,25 @@ describe("importLegacyDelegations", () => {
     expect(runs.map((a) => a.id).sort()).toEqual(["task-1", "task-2", "task-3"]);
     expect(runs.find((a) => a.id === "task-1")).toMatchObject({ status: "running", executions: 1, level: "ask" });
     runtime.tick();
-    expect(store.get("legacy-chief-chat")).toMatchObject({ status: "running", executions: 2 });
-    const resume = runs.find((a) => a.id === "legacy-chief-chat");
+    expect(store.get("legacy-lead-chat")).toMatchObject({ status: "running", executions: 2 });
+    const resume = runs.find((a) => a.id === "legacy-lead-chat");
     expect(resume).toBeDefined();
     await new Promise<void>((resolve) => setImmediate(resolve));
-    expect(store.get("legacy-chief-chat")).toMatchObject({ status: "completed", outcome: "done" });
+    expect(store.get("legacy-lead-chat")).toMatchObject({ status: "completed", outcome: "done" });
     expect(store.get("legacy-bridge-thread")).toMatchObject({ status: "completed", outcome: "done", executions: 1 });
     expect(runtime.poll({ runId: "bridge-thread" }).items.map((i) => i.assignmentId)).toEqual(["task-3"]);
     expect(runtime.poll({ runId: "bridge-thread" }).items).toEqual([]);
-    expect(store.inbox({ threadId: "chief-chat" }).map((i) => i.assignmentId)).toEqual(["task-1"]);
+    expect(store.inbox({ threadId: "lead-chat" }).map((i) => i.assignmentId)).toEqual(["task-1"]);
     expect(reports).toContain("task-2");
     expect(checkInvariants(store, idle)).toEqual([]);
     store.close();
   });
 
   it("a queue that awaits nothing (only one-way notices) leaves its root completed, as end() would", () => {
-    const dir = ledgerDir({ "chief-chat": [queued["chief-chat"][1]] }, null);
+    const dir = ledgerDir({ "lead-chat": [queued["lead-chat"][1]] }, null);
     const store = openRuntimeStore(":memory:");
     expect(importLegacyDelegations(store, dir, NOW)).toBe(2);
-    expect(store.get("legacy-chief-chat")).toMatchObject({ status: "completed", outcome: "done", finishedAt: NOW, reportedAt: NOW });
+    expect(store.get("legacy-lead-chat")).toMatchObject({ status: "completed", outcome: "done", finishedAt: NOW, reportedAt: NOW });
     expect(store.get("task-2")).toMatchObject({ status: "queued", mode: "notify", reply: "none" });
     expect(existsSync(join(dir, "delegations.json.migrated"))).toBe(true);
     expect(existsSync(join(dir, "delegation-receipts.json.migrated"))).toBe(false);
@@ -227,11 +227,11 @@ describe("importLegacyDelegations", () => {
     const store = openRuntimeStore(":memory:");
     expect(importLegacyDelegations(store, join(tmpdir(), "nope-ledger"), NOW)).toBe(0);
     const logs: string[] = [];
-    const dir = ledgerDir({ "chief-chat": [{ toBotId: "builder" }, queued["chief-chat"][0]], "": [queued["chief-chat"][0]] }, "not json");
+    const dir = ledgerDir({ "lead-chat": [{ toBotId: "builder" }, queued["lead-chat"][0]], "": [queued["lead-chat"][0]] }, "not json");
     expect(importLegacyDelegations(store, dir, NOW, { log: (line) => logs.push(line) })).toBe(2);
     expect(store.get("task-1")).toBeDefined();
     expect(logs.some((line) => /delegation-receipts\.json is not readable JSON/.test(line))).toBe(true);
-    expect(logs.some((line) => /an item of chief-chat was skipped/.test(line))).toBe(true);
+    expect(logs.some((line) => /an item of lead-chat was skipped/.test(line))).toBe(true);
     expect(existsSync(join(dir, "delegations.json.migrated"))).toBe(true);
     expect(existsSync(join(dir, "delegation-receipts.json.migrated"))).toBe(true);
     expect(checkInvariants(store, idle)).toEqual([]);

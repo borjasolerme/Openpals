@@ -17,7 +17,7 @@ export async function preparedBotTemplate(draft: BotCreationDraft) {
   return template;
 }
 
-/** File setup and native consent finish before Chief handover or routine activation can affect other work. */
+/** File setup and native consent finish before routine activation can affect other work. */
 export async function createConfiguredBot(
   draft: BotCreationDraft,
   request: typeof api = api,
@@ -26,7 +26,7 @@ export async function createConfiguredBot(
   visibility?: BotVisibility,
 ): Promise<{ bot: Bot; warnings: string[] }> {
   const template = await preparedBotTemplate(draft);
-  const { chiefOfStaff, toolScope, modelSelection, ...profile } = template.profile;
+  const { toolScope, modelSelection, ...profile } = template.profile;
   if (!profile.name?.trim()) throw new Error("Give the bot a name");
   const preset = draft.preset;
   const chosenAi = modelSelection?.instanceId && modelSelection.model ? { modelSelection, requireAvailableModel: true } : {};
@@ -83,17 +83,7 @@ export async function createConfiguredBot(
     const message = error instanceof Error ? error.message : String(error);
     throw new Error(cleanup.length ? `${message}. Cleanup failed for ${cleanup.join(", ")}; remove them before retrying.` : message);
   }
-  // Creation is complete: never delete a bot whose routine may have run, undo a Chief handover, or invite a duplicate retry.
-  if (chiefOfStaff) {
-    try {
-      const result = await request<{ bot: Bot }>(`/api/bots/${bot.id}`, {
-        method: "PATCH", body: JSON.stringify({ chiefOfStaff }),
-      });
-      bot = { ...bot, ...result.bot };
-    } catch (error) {
-      warnings.push(`Review this bot's Chief of Staff setting: ${error instanceof Error ? error.message : String(error)}`);
-    }
-  }
+  // Creation is complete: never delete a bot whose routine may have run, or invite a duplicate retry.
   for (const routine of routines.filter(routine => routine.enabled)) {
     try { await request(`/api/routines/${routine.id}`, { method: "PATCH", body: JSON.stringify({ enabled: true }) }); }
     catch (error) { warnings.push(`Could not activate a routine: ${error instanceof Error ? error.message : String(error)}`); }

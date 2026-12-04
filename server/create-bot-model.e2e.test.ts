@@ -5,7 +5,7 @@ import { expect, it } from "vitest";
 import { launchVerificationServer } from "../scripts/control-omb.ts";
 import { removeTempDir } from "./testing/cleanup.ts";
 
-it("Chief creation uses the workspace default or a validated explicit model without inheriting permissions", async () => {
+it("A bot's creation of another bot uses the workspace default or a validated explicit model without inheriting permissions", async () => {
   const temp = mkdtempSync(join(tmpdir(), "omb-create-model-"));
   const gate = join(temp, "finish");
   const fixture = await launchVerificationServer({ FAKE_CLAUDE_MODE: "slow", FAKE_CLAUDE_SLOW_FINISH_GATE: gate }, undefined, undefined, undefined, undefined, ["codex"]);
@@ -24,16 +24,16 @@ it("Chief creation uses the workspace default or a validated explicit model with
     const codex = instances.find((item: any) => item.instanceId === "codex");
     const defaultModel = { instanceId: "codex", model: codex.models.default, effort: "low" };
     await api("PATCH", "/api/config", { defaultModelSelection: defaultModel });
-    const chiefModel = { instanceId: "claude", model: claude.models.default };
-    const chief = (await api("POST", "/api/bots", { name: "Chief", modelSelection: chiefModel }, 201)).bot;
+    const leadModel = { instanceId: "claude", model: claude.models.default };
+    const lead = (await api("POST", "/api/bots", { name: "Lead", modelSelection: leadModel }, 201)).bot;
     // At Ask too, each creation applies at once: OpenMausBot adds no card of its own.
-    await api("PATCH", `/api/bots/${chief.id}`, { chiefOfStaff: true, approvalMode: "ask", connectorScopes: { apps: { gmail: "read" } } });
-    await api("POST", `/api/bots/${chief.id}/messages`, { text: "Prepare a specialist." }, 202);
+    await api("PATCH", `/api/bots/${lead.id}`, { approvalMode: "ask", connectorScopes: { apps: { gmail: "read" } } });
+    await api("POST", `/api/bots/${lead.id}/messages`, { text: "Prepare a specialist." }, 202);
     await expect.poll(() => existsSync(fixture.fixtureDumpPath), { timeout: 15_000 }).toBe(true);
     const dump = JSON.parse(readFileSync(fixture.fixtureDumpPath, "utf8"));
     let token = dump.mcpConfig.mcpServers.agents.env.OMB_COMMS_TOKEN;
     const create = (name: string, modelSelection?: unknown, expected = 201) => api("POST", "/api/internal/create-bot", {
-      fromBotId: chief.id, fromThreadId: chief.threadId, name,
+      fromBotId: lead.id, fromThreadId: lead.threadId, name,
       role: "Specialist", instructions: "Complete assigned work.",
       ...(modelSelection === undefined ? {} : { modelSelection }),
     }, expected, token);
@@ -62,7 +62,7 @@ it("Chief creation uses the workspace default or a validated explicit model with
     expect(second.modelSelection).toEqual(explicit);
     const bots = (await api("GET", "/api/bots")).bots;
     expect(bots.length).toBe(before + 4);
-    expect(bots.find((bot: any) => bot.id === chief.id).modelSelection).toEqual(chiefModel);
+    expect(bots.find((bot: any) => bot.id === lead.id).modelSelection).toEqual(leadModel);
     for (const [id, modelSelection] of [[first.id, defaultModel], [second.id, explicit]]) {
       expect(bots.find((bot: any) => bot.id === id)).toMatchObject({
         modelSelection, approvalMode: "full", autoApprove: false, approvePeerComms: false, connectorScopes: { apps: { gmail: "read" } },
@@ -72,7 +72,7 @@ it("Chief creation uses the workspace default or a validated explicit model with
     await api("PATCH", "/api/config", { defaultModelSelection: explicit });
     unlinkSync(gate);
     unlinkSync(fixture.fixtureDumpPath);
-    await api("POST", `/api/bots/${chief.id}/messages`, { text: "Prepare the next specialist." }, 202);
+    await api("POST", `/api/bots/${lead.id}/messages`, { text: "Prepare the next specialist." }, 202);
     await expect.poll(() => existsSync(fixture.fixtureDumpPath), { timeout: 15_000 }).toBe(true);
     token = JSON.parse(readFileSync(fixture.fixtureDumpPath, "utf8")).mcpConfig.mcpServers.agents.env.OMB_COMMS_TOKEN;
     const updated = applied(await create("Updated default specialist"));

@@ -15,9 +15,9 @@ import {
 } from "./group-goal-run.ts";
 
 const members = [
-  { id: "scout-id", name: "Scout" },
-  { id: "chief-id", name: "Miso", chiefOfStaff: true },
   { id: "old-id", name: "Old", hidden: true },
+  { id: "scout-id", name: "Scout" },
+  { id: "miso-id", name: "Miso" },
 ];
 
 describe("group goal runs", () => {
@@ -63,15 +63,15 @@ describe("group goal runs", () => {
     expect(parsed.decision).toEqual({ status: "completed", detail: "done" });
   });
 
-  it("honors an explicit active lead, then an in-room Chief", () => {
-    expect(selectGroupGoalCoordinator(members, { kind: "member", botId: "scout-id" })?.id).toBe("scout-id");
-    expect(selectGroupGoalCoordinator(members, { kind: "everyone" })?.id).toBe("chief-id");
-    expect(selectGroupGoalCoordinator(members, { kind: "member", botId: "old-id" })?.id).toBe("chief-id");
+  it("honors an explicit active lead, then the first active member", () => {
+    expect(selectGroupGoalCoordinator(members, { kind: "member", botId: "miso-id" })?.id).toBe("miso-id");
+    expect(selectGroupGoalCoordinator(members, { kind: "everyone" })?.id).toBe("scout-id");
+    expect(selectGroupGoalCoordinator(members, { kind: "member", botId: "old-id" })?.id).toBe("scout-id");
   });
 
   it("resolves only an exact active room member", () => {
     expect(resolveGroupGoalMember("@SCOUT", members)?.id).toBe("scout-id");
-    expect(resolveGroupGoalMember("chief-id", members)?.name).toBe("Miso");
+    expect(resolveGroupGoalMember("miso-id", members)?.name).toBe("Miso");
     expect(resolveGroupGoalMember("Old", members)).toBeNull();
     expect(resolveGroupGoalMember("Sco", members)).toBeNull();
     expect(resolveGroupGoalMember("Scout", [

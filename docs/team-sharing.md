@@ -21,7 +21,6 @@ save. Hidden bots stay out.
   so you can change the choice.
 - **Playbooks** and **group chats** (members and who answers by default).
 - **Routines**, including group chat goals. They always arrive paused.
-- **The Chief of Staff.**
 - **Connections.** For each remote MCP server a bot uses: its address and the
   names of the values it needs (for example `Authorization`). The values
   themselves never travel. Hosted servers often keep their key in the address
@@ -92,8 +91,8 @@ a bot or group chat you already have.
 - Starter notes are written once, through the normal memory writer.
 - The file's shared instructions for its team go at the end of each new bot's
   standing instructions, under "Shared instructions for this team:".
-- The file's Chief of Staff becomes your Chief only when you have none. There
-  is one Chief for all your bots, so otherwise it arrives as a regular bot.
+- An older file that names a Chief of Staff still imports: that bot arrives
+  as a regular bot.
 - Preset bots in a file appear in **New bot** under **Imported presets**; a
   bot made from one gets the preset's skills switched off
   ([presets.md](presets.md)).

@@ -429,20 +429,20 @@ describe("trusted approval-mode persistence", () => {
   it("passes all-threads scope through the private grant when there is one", async () => {
     const request = vi.fn(async (_path: string, _init?: RequestInit) => ({ bot: announcement("ask") }));
     const setMode = vi.fn(async () => announcement("full"));
-    await persistBotUpdate("bot-1", { approvalMode: "full", applyToAllThreads: true, title: "Chief" },
+    await persistBotUpdate("bot-1", { approvalMode: "full", applyToAllThreads: true, title: "Planner" },
       new AbortController().signal, request, { setMode });
-    expect(JSON.parse(String(request.mock.calls[0]?.[1]?.body))).toEqual({ title: "Chief" });
+    expect(JSON.parse(String(request.mock.calls[0]?.[1]?.body))).toEqual({ title: "Planner" });
     expect(setMode).toHaveBeenCalledWith("bot-1", "full", { acknowledgeLocalAuto: false, allThreads: true });
   });
 
   it("sends Full over the bot API with no bridge, all-threads scope included, and no consent field", async () => {
     const request = vi.fn(async (_path: string, _init?: RequestInit) => ({ bot: announcement("full") }));
-    await expect(persistBotUpdate("bot-1", { approvalMode: "full", applyToAllThreads: true, title: "Chief" },
+    await expect(persistBotUpdate("bot-1", { approvalMode: "full", applyToAllThreads: true, title: "Planner" },
       new AbortController().signal, request, undefined)).resolves.toMatchObject({ approvalMode: "full" });
     await persistBotUpdate("bot-1", { approvalMode: "full" }, new AbortController().signal, request, undefined);
     expect(request).toHaveBeenCalledTimes(2);
     expect(request.mock.calls.map(([path, init]) => [path, init?.method, JSON.parse(String(init?.body))])).toEqual([
-      ["/api/bots/bot-1", "PATCH", { title: "Chief", approvalMode: "full", applyToAllThreads: true }],
+      ["/api/bots/bot-1", "PATCH", { title: "Planner", approvalMode: "full", applyToAllThreads: true }],
       ["/api/bots/bot-1", "PATCH", { approvalMode: "full" }],
     ]);
   });
@@ -1596,8 +1596,8 @@ describe("phone grant announcements", () => {
   });
 });
 
-describe("the Chief of Staff", () => {
-  const bot = (id: string, chiefOfStaff = false) => ({
+describe("optimistic settings updates", () => {
+  const bot = (id: string) => ({
     id,
     threadId: `thread-${id}`,
     name: id,
@@ -1607,42 +1607,6 @@ describe("the Chief of Staff", () => {
     color: "green" as const,
     unread: false,
     modelSelection: { instanceId: "codex", model: "default" },
-    chiefOfStaff,
-  });
-
-  it("hands the role over when another bot becomes Chief", () => {
-    const chief = bot("chief", true);
-    const candidate = bot("candidate");
-    const state = {
-      ...initialState,
-      bots: [chief, candidate].map((entry) => ({ ...entry, messages: [] })),
-    };
-
-    const next = reducer(state, {
-      type: "botPatched",
-      bot: { ...candidate, chiefOfStaff: true },
-    });
-
-    expect(next.bots.find((entry) => entry.id === chief.id)?.chiefOfStaff).toBe(false);
-    expect(next.bots.find((entry) => entry.id === candidate.id)?.chiefOfStaff).toBe(true);
-  });
-
-  it("hands the role over during an optimistic settings update", () => {
-    const chief = bot("chief", true);
-    const candidate = bot("candidate");
-    const state = {
-      ...initialState,
-      bots: [chief, candidate].map((entry) => ({ ...entry, messages: [] })),
-    };
-
-    const next = reducer(state, {
-      type: "updateBot",
-      botId: candidate.id,
-      patch: { chiefOfStaff: true },
-    });
-
-    expect(next.bots.find((entry) => entry.id === chief.id)?.chiefOfStaff).toBe(false);
-    expect(next.bots.find((entry) => entry.id === candidate.id)?.chiefOfStaff).toBe(true);
   });
 
   it("optimistically clears an explicit computer when Auto is selected", () => {

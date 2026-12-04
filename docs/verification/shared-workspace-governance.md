@@ -27,7 +27,7 @@ prompt or dialog: visibility is access control and the log is a record.
   - rooms need every bot visible; teams need a visible bot or room;
   - bots reach teammates only with exactly the same audience
     (`peerAllowed` in `server/peer-roster.ts`, used by rosters, `list_bots`,
-    `coordinate_bots` hand-offs, @mentions and the Chief's team);
+    `coordinate_bots` hand-offs, @mentions and the bots it creates);
   - admins, the owner on this machine and a session-less local service see
     everything; members never receive a bot's audience list.
 - **Admin activity log.** `server/admin-activity.ts`. Each successful admin
@@ -97,11 +97,11 @@ above passed. Before that rebase (main `0bb37982` plus #1708),
 `server/independent-threads-api.test.ts`,
 `server/notification-routing.e2e.test.ts`, `server/comms.test.ts`,
 `server/guarded-messages-api.test.ts`,
-`server/paired-thread-targets-api.test.ts`, `server/chief-rooms.e2e.test.ts`,
+`server/paired-thread-targets-api.test.ts`, `server/room-management.e2e.test.ts`,
 `server/direct-coordination.e2e.test.ts`, `server/request-auth.test.ts`,
 `server/decision-log.test.ts`, `server/decision-log-wiring.test.ts`,
 `server/card-answerers.e2e.test.ts`, `server/peer-allowlist.e2e.test.ts`,
-`server/runtime-coordinator.test.ts`, `server/chief-of-staff.test.ts`,
+`server/runtime-coordinator.test.ts`,
 `server/thread-capacity-api.test.ts`, `server/cli-service-trust.e2e.test.ts`
 and the Settings/People/session UI tests passed on macOS.
 
@@ -173,9 +173,8 @@ above; not production qualification.
   such a room (`/api/internal/memory*` answers 403). The e2e recall test now
   uses `session_search`'s default scope and counts the log's lines around a
   post-restriction room turn.
-- **Chief-made bots.** `/api/internal/create-bot` and reviewed team setup
-  give the new bot the Chief's audience ("gives a bot a restricted Chief
-  creates the Chief's own audience").
+- **Bot-made bots.** `/api/internal/create-bot` and reviewed team setup
+  give the new bot the creating bot's audience.
 - **Room floors.** Each room keeps `audienceFloor`, the narrowest audience it
   has had (settled at start, and on every bot or room change); a member
   needs to pass it too, and it feeds the recall rule. Only

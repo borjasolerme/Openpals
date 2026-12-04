@@ -70,7 +70,6 @@ export interface RecordedEnqueue {
 
 export interface BotInfo {
   name: string;
-  chief?: boolean;
 }
 
 interface Hung {
@@ -295,7 +294,6 @@ export class FakeRunner implements TurnRunner {
         kind: "bot_turn",
         botId: a.assignee.botId,
         threadId: a.assignee.destination.threadId,
-        chief: this.bots[a.assignee.botId]?.chief === true,
       },
       levels: levels ?? { own: "ask" },
       ...rest,

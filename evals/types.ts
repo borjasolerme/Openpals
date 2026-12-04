@@ -40,7 +40,6 @@ export const scenarioBotSchema = z.object({
   /** Referenced from steps and scripted arguments as "@key". */
   key: z.string(),
   name: z.string(),
-  chiefOfStaff: z.boolean().optional(),
   acknowledgePeerScope: z.boolean().optional(),
   browser: z.boolean().optional(),
   /** The scripted turns this bot replays, in order. */

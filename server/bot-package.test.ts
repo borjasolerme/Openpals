@@ -139,17 +139,19 @@ describe("bot packages", () => {
     });
   });
 
-  it("round-trips one Chief-of-Staff-readable Markdown playbook", () => {
+  it("round-trips one agent-readable Markdown playbook, leaving an old file's Chief of Staff behind", () => {
     const markdown = renderBotPackageMarkdown(parseBotPackage(validPackage));
     expect(markdown).toContain("## Activation");
-    expect(markdown).toContain("Give this file to your Chief of Staff");
+    expect(markdown).toContain("Give this file to the agent that will run this team");
+    expect(markdown).not.toContain("Chief of Staff");
+    expect(markdown).not.toContain("chiefOfStaff");
     expect(markdown).not.toContain("autoApprove");
     expect(markdown).not.toContain("approvalMode");
     expect(parseBotPackage(markdown).package).toMatchObject({
       id: "research-desk",
-      chiefOfStaff: "lead",
       agents: [{ key: "lead", name: "Ada" }],
     });
+    expect(parseBotPackage(markdown).package).not.toHaveProperty("chiefOfStaff");
   });
 
   it("accepts five-minute routine windows and rejects shorter ones", () => {
@@ -281,11 +283,11 @@ describe("bot packages", () => {
   });
 
 
-  it("rejects dangling agent, room, playbook, chief, and routine references", () => {
-    expect(() => parseBotPackage({
+  it("rejects dangling agent, room, playbook, and routine references, and ignores an old file's Chief of Staff", () => {
+    expect(parseBotPackage({
       ...validPackage,
       package: { ...validPackage.package, chiefOfStaff: "missing" },
-    })).toThrow("Unknown Chief of Staff");
+    }).package).not.toHaveProperty("chiefOfStaff");
     expect(() => parseBotPackage({
       ...validPackage,
       package: {

@@ -11,13 +11,13 @@ vi.mock("@/lib/interface-mode", () => ({ useAdvancedMode: () => fixture.advanced
 vi.mock("@/lib/use-owner-or-admin", () => ({ useOwnerOrAdmin: () => fixture.admin }));
 vi.mock("@/state/store", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/state/store")>();
-  return { ...original, useStore: () => ({ state: { ...original.initialState, bots: [chief, scout] }, dispatch: vi.fn() }) };
+  return { ...original, useStore: () => ({ state: { ...original.initialState, bots: [luna, scout] }, dispatch: vi.fn() }) };
 });
 
 const { BotContextMenu } = await import("./Sidebar");
 const base = { threadId: "thread", title: "", description: "", notifications: true, color: "green", unread: false, messages: [], modelSelection: { instanceId: "test", model: "test" } } as const;
 const scout = { ...base, id: "scout", name: "Scout", tasks: [{ threadId: "thread", title: "a" }, { threadId: "t2", title: "b" }] } as unknown as Bot;
-const chief = { ...base, id: "luna", name: "Luna", chiefOfStaff: true } as unknown as Bot;
+const luna = { ...base, id: "luna", name: "Luna" } as unknown as Bot;
 
 beforeEach(() => {
   fixture.advanced = true;
@@ -32,16 +32,9 @@ const render = (bot: Bot) => renderToStaticMarkup(createElement(BotContextMenu, 
 }));
 
 describe("a team bot's actions for a session without the admin scope", () => {
-  it("offers nothing it would refuse and says why the crown is greyed", () => {
+  it("offers nothing it would refuse", () => {
     const html = render(scout);
     for (const refused of [">Archive</span></button>", ">Delete</span></button>", "Duplicate", "Delete all threads"]) expect(html).not.toContain(refused);
-    expect(html).toContain('title="Only an admin of this installation can choose the Chief of Staff."');
-    expect(html).not.toContain("Choose Claude or an ACP model provider first");
-  });
-
-  it("does not offer to remove a Chief of Staff", () => {
-    const html = render(chief);
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*title="Only an admin of this installation can choose the Chief of Staff\."[^>]*>.*Remove Chief of Staff/);
   });
 
   it("leaves Archive and Delete out of the simple menu", () => {
@@ -54,6 +47,5 @@ describe("a team bot's actions for a session without the admin scope", () => {
     fixture.admin = true;
     const html = render(scout);
     for (const offered of [">Archive</span></button>", ">Delete</span></button>", "Duplicate"]) expect(html).toContain(offered);
-    expect(html).toContain("Choose Claude or an ACP model provider first");
   });
 });

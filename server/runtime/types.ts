@@ -27,8 +27,6 @@ export interface Requester {
   threadId?: string;
   /** The routine run or the external runtime's own reference. */
   runId?: string;
-  /** The requester is a Chief of Staff conversation: its level may flow down. */
-  chief?: boolean;
 }
 
 export type DestinationKind = "work_thread" | "standing_thread" | "room_thread";
@@ -75,7 +73,6 @@ export type Outcome =
   | "duplicate";
 
 export type Level = ApprovalMode;
-export type LevelSource = "own" | "chief" | "engine_cap";
 
 export interface Assignment {
   id: string;
@@ -99,7 +96,6 @@ export interface Assignment {
   outcome?: Outcome;
   outcomeDetail?: string;
   level: Level;
-  levelSource: LevelSource;
   /** Turns started for it, including resumes and reruns. */
   executions: number;
   /** Turns of it a restart cut and ran again in place. */
@@ -215,11 +211,8 @@ export interface EnqueueRequest {
   brief: string;
   doneWhen?: string;
   rework?: boolean;
-  /** The requester's own level and, for a Chief lineage, the Chief
-   * conversation's level, as the harness knows them. */
-  levels: { own: Level; chief?: Level };
-  /** The assignee's engine, for the level cap. */
-  driverKind?: string;
+  /** The requester's own level, as the harness knows it. */
+  levels: { own: Level };
   approved?: boolean;
   batchKey?: string;
   /** One call that hands the same work to several teammates: it counts once against the request budget. */

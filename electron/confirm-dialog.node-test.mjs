@@ -24,7 +24,7 @@ function fixture(response = 0) {
     mainWindow, rendererOrigin: () => ORIGIN, placeState: environments.LOCAL_PLACE,
     dialog: { showMessageBox: async (...args) => { calls.push(args); return { response }; } },
   });
-  vm.runInContext(section("const workspaceOnly =", "const localServerRequest = ")
+  vm.runInContext(section("const workspaceOnly =", "/** Every path that shows the window")
     + section('ipcMain.handle("dialog:confirm"', "// The one place the window shows"), context);
   return { confirm: handlers.get("dialog:confirm"), calls, mainWindow, context, event: { sender: contents, senderFrame: frame } };
 }

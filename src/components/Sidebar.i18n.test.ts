@@ -39,11 +39,11 @@ afterEach(() => {
 describe("sidebar rows", () => {
   it("translates the row's own copy and its actions", () => {
     setLocale("pt-br");
-    const markup = renderRow(bot({ chiefOfStaff: true, busy: true }));
+    const markup = renderRow(bot({ busy: true }));
 
-    expect(markup).toContain("Chefe de gabinete");
     expect(markup).toContain(`>${t("chat.activity.thinking")}</span>`);
-    expect(markup).not.toContain("Chief of Staff");
+    expect(markup).toContain(`aria-label="${t("sidebar.bot.actions", { name: "Atlas" })}"`);
+    expect(markup).not.toContain('aria-label="Actions for Atlas"');
 
     setLocale("ja");
     expect(renderRow(bot())).toContain(`aria-label="${t("sidebar.bot.actions", { name: "Atlas" })}"`);
@@ -101,7 +101,7 @@ describe("room delete confirmation copy", () => {
 
   it("offers a gentler way beside the destructive one when there is one, after Cancel", () => {
     const markup = renderToStaticMarkup(createElement(ConfirmDialogCard, {
-      open: true, title: "Delete Chief?", body: "Its chats hold your setup.", confirmLabel: "Delete", tone: "danger",
+      open: true, title: "Delete Scout?", body: "Its chats go with it.", confirmLabel: "Delete", tone: "danger",
       onCancel: vi.fn(), onConfirm: vi.fn(), alternative: { label: "Archive instead", onClick: vi.fn() },
     }));
     expect(markup.indexOf(">Cancel</button>")).toBeLessThan(markup.indexOf(">Archive instead</button>"));

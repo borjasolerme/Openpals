@@ -368,7 +368,7 @@ export async function launchVerificationServer(
     throw error;
   }
 
-  // A new server starts with no bots; the suites start from one Chief of Staff with a pinned name.
+  // A new server starts with no bots; the suites start from one ordinary bot with a pinned name.
   try {
     const send = async (route: string, method: string, body: unknown) => {
       const timeout = AbortSignal.timeout(Math.max(1, deadline - Date.now()));
@@ -381,8 +381,7 @@ export async function launchVerificationServer(
       if (!response.ok) throw new Error(`verification starter ${method} ${route} failed (${response.status}); see ${logPath}`);
       return await response.json() as { bot: { id: string } };
     };
-    const { bot } = await send("/api/bots", "POST", { name: FIXTURE_STARTER_BOT_NAME });
-    await send(`/api/bots/${bot.id}`, "PATCH", { chiefOfStaff: true });
+    await send("/api/bots", "POST", { name: FIXTURE_STARTER_BOT_NAME });
   } catch (error) {
     await waitForExit(child, { signal: "SIGTERM" });
     await removeTempDir(dataDir);

@@ -18,9 +18,9 @@
 > silicon), or build it from source for Linux. Some translations are still incomplete. Everything below that is marked
 > as working runs today.
 
-<img src="docs/assets/screenshots/chat.png" alt="Openpals in light mode: a sidebar of seven bots, each a coloured space mascot (a blue star, a blue ringed planet, a red comet, a blue rocket, a green saucer, a teal moon and a pink nebula), and the blue Chief of Staff's chat, where your question &quot;What do I need to know before my 10:00?&quot; sits in a blue bubble and the answer is a morning brief: today's meetings, two things that need you, and what it already handled" width="100%">
+<img src="docs/assets/screenshots/chat.png" alt="Openpals in light mode: a sidebar of seven bots, each a coloured space mascot (a blue star, a blue ringed planet, a red comet, a blue rocket, a green saucer, a teal moon and a pink nebula), and the chat with the Planner, a blue star, where your question &quot;What do I need to know before my 10:00?&quot; sits in a blue bubble and the answer is a morning brief: today's meetings, two things that need you, and what it already handled" width="100%">
 
-<p align="center"><sub><em>Each bot has its own chat, its own little mascot and its own colour, which your messages in its chat take on. The Chief of Staff answers with the morning brief.</em></sub></p>
+<p align="center"><sub><em>Each bot has its own chat, its own little mascot and its own colour, which your messages in its chat take on. The Planner answers with your morning brief.</em></sub></p>
 
 ---
 
@@ -74,6 +74,8 @@ bots that should use the same logged-in browser.
   webhook, or when something happens in a connected app: a new pull request on GitHub, a Slack message, a Gmail email,
   a Linear issue. App events arrive through Composio's live channel, so your server needs no public address. The
   result lands in the bot's chat.
+- **Let bots work as a team.** Any bot can hand work to a teammate or ask one a question, and, with your approval,
+  add a bot, suggest a team setup or set up a group chat.
 - **Open what bots make.** PDF, Word and Excel files open right in the chat, next to tables, code and pictures.
 - **Connect your apps.** Gmail, Calendar, Slack, GitHub, Notion and hundreds more through Composio, or any MCP
   server you run yourself. You choose which bots may use which app.
@@ -124,7 +126,7 @@ with the system's Increase contrast setting on.
       <sub><b>Pick where your bots live.</b> This computer, or a server the app sets up for you with a Boat key or SSH.</sub>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/assets/screenshots/phone.png" alt="Two phone screens in dark mode: the bot list with the Chief of Staff, a blue star, on top and six bots below, and the Chief of Staff's chat with your question in a blue bubble and the morning brief across the full width" width="100%">
+      <img src="docs/assets/screenshots/phone.png" alt="Two phone screens in dark mode: the bot list with the Planner, a blue star, on top and six bots below, and the Planner's chat with your question in a blue bubble and the morning brief across the full width" width="100%">
       <br>
       <sub><b>On your phone too.</b> The same bots in a browser or the paired phone app, in light or dark.</sub>
     </td>
@@ -153,8 +155,8 @@ choose **Update and restart**. Removed features are deleted from the code, not h
 
 ## Three little stories
 
-**The Monday brief.** A Chief of Staff bot runs at 8:00 on weekdays. It reads the calendar, skims the inbox, asks the
-Researcher how the venue search is going, and posts five lines before you've had coffee.
+**The Monday brief.** You asked the Planner for a routine at 8:00 on weekdays. It reads the calendar, skims the inbox,
+asks the Researcher how the venue search is going, and posts five lines before you've had coffee.
 
 **The laptop that closed.** You started an inbox sweep at your desk and closed the lid for a train ride. The bots
 live on a small always-on server, so the sweep finished anyway, and the summary was waiting on your phone when you

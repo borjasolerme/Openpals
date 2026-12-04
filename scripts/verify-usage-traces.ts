@@ -4,11 +4,10 @@
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { launchVerificationServer, runControlOmb } from "./control-omb.ts";
-import { fixtureApi, mountPreview, parkUntilSignal, type MountedPreview } from "./testing/preview-fixture.ts";
+import { mountPreview, parkUntilSignal, type MountedPreview } from "./testing/preview-fixture.ts";
 
 const fixture = await launchVerificationServer(process.env, undefined, undefined, undefined, { scripted: true });
 let ui: MountedPreview | undefined;
-const api = fixtureApi(fixture.info.url, { headers: { origin: fixture.info.url } });
 const control = (args: string[]) => runControlOmb([...args, "--url", fixture.info.url]) as Promise<any>;
 async function until<T>(check: () => T | Promise<T>): Promise<NonNullable<T>> {
   const deadline = Date.now() + 60_000;
@@ -26,7 +25,6 @@ try {
   const researcher = await bot("Researcher");
   const writer = await bot("Writer");
   const coder = await bot("Coder");
-  await api("PATCH", `/api/bots/${clive.id}`, { chiefOfStaff: true });
   const gate = join(fixture.info.dataDir, "live-gate");
   const plan = (steps: unknown[], reply: string, extra: Record<string, unknown> = {}) => ({ steps, reply, ...extra });
   const ask = (ids: string[], message: string) => ({ arguments: { bot_ids: ids, message } });

@@ -253,7 +253,7 @@ export class RuntimeCoordinator implements Coordinator {
     const wanted: Reply = mode === "notify" ? "none" : options.reply ?? "resume";
     const reply: Reply = wanted === "none" ? "none" : root.reply === "poll" ? "poll" : wanted;
     const requester: Requester = { kind: "bot_turn", botId: parent.assignee.botId, threadId: parent.assignee.destination.threadId,
-      chief: this.host.chiefOf(address(parent)), ...(parent.id === root.id && root.requester.runId !== undefined ? { runId: root.requester.runId } : {}) };
+      ...(parent.id === root.id && root.requester.runId !== undefined ? { runId: root.requester.runId } : {}) };
     const level = this.host.levelOf(target, this.project(parent));
     const result = this.runtime.enqueue({
       parentId: parent.id,
@@ -263,8 +263,7 @@ export class RuntimeCoordinator implements Coordinator {
         threadId: target.threadId, ...(target.groupId ? { groupId: target.groupId } : {}) } },
       mode, reply, brief: text, rework,
       ...(options.doneWhen ? { doneWhen: options.doneWhen } : {}),
-      levels: { own: level.level, ...(level.chief !== undefined ? { chief: level.chief } : {}) },
-      ...(level.driverKind !== undefined ? { driverKind: level.driverKind } : {}),
+      levels: { own: level.level },
       approved: approvalGranted,
       ...(target.groupId && requestBatchKey ? { batchKey: requestBatchKey } : {}),
       ...(fanOut ? { fanOut } : {}),
@@ -332,8 +331,8 @@ export class RuntimeCoordinator implements Coordinator {
       id: req.id,
       origin: opener?.origin ?? runtimeOrigin(req.origin, address),
       requester: opener
-        ? { ...opener.requester, botId: opener.requester.botId ?? address.botId, threadId: opener.requester.threadId ?? address.threadId, chief: this.host.chiefOf(address) }
-        : { kind: "person", threadId: address.threadId, botId: address.botId, chief: this.host.chiefOf(address) },
+        ? { ...opener.requester, botId: opener.requester.botId ?? address.botId, threadId: opener.requester.threadId ?? address.threadId }
+        : { kind: "person", threadId: address.threadId, botId: address.botId },
       assignee: { botId: address.botId, destination: { kind: address.groupId ? "room_thread" : "standing_thread", threadId: address.threadId,
         ...(address.groupId ? { groupId: address.groupId } : {}) } },
       brief: req.brief.slice(0, BRIEF_MAX),

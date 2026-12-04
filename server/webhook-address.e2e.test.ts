@@ -1,6 +1,6 @@
 // A webhook automation's private address, end to end on a real server with the scripted engine: the bot that owns it gets
-// it when it creates the automation and on request, so it can set up the sending app itself; a Chief of Staff that reaches
-// it does too; a teammate, a Chief with another audience and a run an outside event started do not; the transcript masks it.
+// it when it creates the automation and on request, so it can set up the sending app itself; a teammate, a bot with another
+// audience and a run an outside event started do not; the transcript masks it.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
@@ -8,7 +8,7 @@ import { launchVerificationServer, runControlOmb } from "../scripts/control-omb.
 
 type Entry = { step?: { tool: string }; response: any };
 
-it("gives the address to the owning bot and its Chief, never to a teammate, another audience or an outside event's run", async () => {
+it("gives the address to the owning bot, never to a teammate, another audience or an outside event's run", async () => {
   const fixture = await launchVerificationServer({}, undefined, undefined, undefined, { scripted: true });
   const planPath = join(fixture.info.dataDir, "room-plan.json");
   const turns = () => existsSync(`${planPath}.evidence.jsonl`)
@@ -41,14 +41,9 @@ it("gives the address to the owning bot and its Chief, never to a teammate, anot
   try {
     const courier = (await cli("new-bot", "--name", "Courier")).bot;
     const ledger = (await cli("new-bot", "--name", "Ledger")).bot;
-    const clive = (await cli("new-bot", "--name", "Clive")).bot;
-    await api("PATCH", `/api/bots/${clive.id}`, { chiefOfStaff: true });
-    // A bot shown to a different audience, made the Chief later on.
+    // A bot shown to a different audience.
     const vera = (await cli("new-bot", "--name", "Vera")).bot;
     await api("PATCH", `/api/bots/${vera.id}`, { visibility: { people: ["ada@example.test"] } });
-    // One Chief: Clive took the role over from the fixture's starter.
-    const roster = (await api("GET", "/api/bots")).bots as any[];
-    expect(roster.filter((bot) => bot.chiefOfStaff).map((bot) => bot.name)).toEqual(["Clive"]);
 
     // 1. Creating it hands the owner the address, which works; a careless reply repeating it is masked in the transcript.
     const created = await turn(courier, "Set up an address my WhatsApp watcher can send new messages to, and connect it yourself.", [
@@ -80,20 +75,15 @@ it("gives the address to the owning bot and its Chief, never to a teammate, anot
 
     // 4. A teammate can see the automation but not its address.
     const peer = said(await turn(ledger, "Get Courier's watcher address.", [ask(webhookId, courier.id)]), "list_triggers");
-    expect(peer).toContain("Only Courier, which owns this automation, or a Chief of Staff gets its address.");
+    expect(peer).toContain("Only Courier, which owns this automation, gets its address.");
     expect(peer).not.toContain(secret);
 
-    // 5. The Chief gets it.
-    const chief = said(await turn(clive, "Get Courier's watcher address.", [ask(webhookId, courier.id)]), "list_triggers");
-    expect(urlIn(chief), chief).toBe(address);
-
-    // 6. A Chief whose audience differs cannot reach that bot at all.
-    await api("PATCH", `/api/bots/${vera.id}`, { chiefOfStaff: true });
+    // 5. A bot whose audience differs cannot reach that bot at all.
     const hidden = await turn(vera, "Get Courier's watcher address.", [{ ...ask(webhookId, courier.id), expectError: true }]);
     expect(said(hidden, "list_triggers")).toContain("you may not set up that bot's automations, or it is unavailable");
     expect(JSON.stringify(hidden)).not.toContain(secret);
 
-    // 7. The person's Copy address is that same address.
+    // 6. The person's Copy address is that same address.
     expect((await api("GET", `/api/webhooks/${webhookId}/address`)).credential.url).toBe(address);
   } finally {
     await fixture.close();

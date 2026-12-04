@@ -48,7 +48,7 @@ The figures come from the existing usage ledger and survive restarting the app. 
 
 All your bots form one team. Every bot can talk to every other bot with nothing to set up: ask your Support bot to "check with @Bolt" and it asks Bolt, even when Bolt reports to someone else. Any bots can be in a group chat together.
 
-The Chief of Staff is in charge: it hears about the other bots' problems, can retry their work and can suggest changes to how they're set up. There is one Chief for all your bots. Talking to a bot never gives another bot that kind of say over it.
+Every bot is equal: no bot is in charge of the others. Any bot can retry a teammate's failed work and suggest changes to how a teammate is set up, and those suggestions reach you the same way as its own. When a bot gets stuck or fails, you hear about it directly.
 
 A bot talks to fewer bots only if it was set up with a list of the bots it may talk to, for example from a template. Its **Permissions** page then says so, with **Let it talk to every bot** to open it up again. An archived bot can't be reached, and on a shared workspace a bot only works with bots the same people can see.
 
@@ -58,26 +58,23 @@ On a server several people share, every bot reports to one person: whoever creat
 
 - The face at the end of a bot's row in the sidebar shows who it reports to. Admins, and the person it reports to, can click it to pick someone else.
 - A question or approval in a shared chat says who it is asking.
-- The crowned bot is the Chief of Staff, one for all the bots. Like every bot, it can still talk to any other bot, and any bot can talk to it.
 - In your private chat, a bot can ask any other bot for you. That bot's work stays private to you too, and nothing from your private chat is posted into a group chat.
 - The Team map's **Who reports to whom** shows each person with their bots. Drag a bot onto a person to change who it reports to.
 
 ## Your inbox (teams)
 
-On a server several people share, everything for you arrives in one place: your chat with your own Chief of Staff. Nothing to set up. Each line says who it is from and where it came from, with a link back when you can open that conversation, and you get one notification for it, on your computer and your phone.
+On a server several people share, everything for you arrives in one place: your inbox. Nothing to set up. Each line says who it is from and where it came from, with a link back when you can open that conversation, and you get one notification for it, on your computer and your phone.
 
 - A bot's **"Tell Ben that…"** (the `message_person` tool), from any bot or chat.
 - **@Ben** written by a teammate anywhere, or by a bot in a chat Ben can see.
 - Questions and approvals for you (from the bots that report to you), with the same Approve and Deny buttons as in the chat they came from. Answering here answers there.
 - Work handed between bots that waits on you, failures, and your routines' results.
 
-**Answering is replying.** Use **Reply** on a line, give it a 👍 or 👎, or just tell your Chief ("tell Cleo Friday works"). The answer goes back where the line came from: to the bot that asked, which carries on, or to the teammate's own inbox. Only your answer goes, nothing else from your chat.
+**Answering is replying.** Use **Reply** on a line, give it a 👍 or 👎, or just tell one of your bots ("tell Cleo Friday works"). The answer goes back where the line came from: to the bot that asked, which carries on, or to the teammate's own inbox. Only your answer goes, nothing else from your chat.
 
-**Your inbox at a glance.** In your chat with your Chief, one card keeps what needs you in view: how many things need you and how many are just for your information, the newest few with their answer buttons right there, and **Open inbox**. The whole inbox opens on the right, in three tabs: **Needs you** (questions and approvals), **For your info** (reports, mentions and messages) and **Done**. Click a line to read it in full and answer or reply; mark news done when you need nothing more from it. On a phone it opens as a sheet.
+**Your inbox at a glance.** One card keeps what needs you in view: how many things need you and how many are just for your information, the newest few with their answer buttons right there, and **Open inbox**. The whole inbox opens on the right, in three tabs: **Needs you** (questions and approvals), **For your info** (reports, mentions and messages) and **Done**. Click a line to read it in full and answer or reply; mark news done when you need nothing more from it. On a phone it opens as a sheet.
 
 **What waits on you is counted.** Your own row under People shows how many questions and approvals wait on you in your inbox, and the same number is added to the count on the app's icon and in the browser tab. It drops as soon as you settle one, wherever you do it: in your inbox, in the chat it came from, or on your phone. A message you answer in the chat it came from leaves **Needs you** too.
-
-**Your assistant answers simple facts for you.** When a teammate asks something your shared facts answer, your Chief answers by itself and says it was "Ben's assistant". It only knows when you are busy (from your own Google Calendar, when you connected it: times only, never what the meetings are), the shared notes of your bots, and how their work stands. It never decides, approves, promises or agrees to anything for you, never sends anything outside the team, and never reads your private chats or About you: those questions wait for you. You see every question and every answer it gave in your inbox, and replying corrects it.
 
 **People in the sidebar.** The team's people are listed with their pictures, and they are in the **@** list next to the bots. Click yourself to open your inbox; click a teammate to start a message with @their name in the chat you have open. Everyone in the team sees each teammate's name and picture; your About you and everything else stay private.
 
@@ -91,11 +88,11 @@ Bots can hand work to other bots. Delegated runs carry explicit status back into
 
 ### Creating a specialist with a chosen model
 
-A Chief also adds a specialist on its own when a job needs one: an ongoing area of work, a different skill set, or work to run in parallel. The bot is created at once, the Chief tells you in one line, and the change has an **Undo**. When what you want matches a ready-made team in the library, the Chief reads its roles with `list_team_library` and creates them the same way.
+Any bot can add a specialist when a job needs one: an ongoing area of work, a different skill set, or work to run in parallel. The bot is created at once, the bot that made it tells you in one line, and the change has an **Undo**. When what you want matches a ready-made team in the library, the bot reads its roles with `list_team_library` and creates them the same way.
 
-A Chief of Staff can create a specialist with `create_bot`. On a team, the new specialist reports to the Chief's own person. Ask for a particular engine, model and reasoning effort if you want to choose them. The Chief can look up exact available choices with `list_team_setup` and pass `modelSelection` with `instanceId`, `model`, and optionally `effort` or a supported `variant` (not both).
+A bot creates a specialist with `create_bot`. On a team, the new specialist reports to the creating bot's own person. Ask for a particular engine, model and reasoning effort if you want to choose them. The bot can look up exact available choices with `list_team_setup` and pass `modelSelection` with `instanceId`, `model`, and optionally `effort` or a supported `variant` (not both).
 
-When no model selection is supplied, the new bot uses the workspace's default model selection, including its reasoning effort; it does not copy the Chief's model. An invalid explicit choice is rejected rather than silently replaced. The new bot starts with connected apps disabled and at Full access, like any new bot, and existing bots keep their models. Combined team changes still use the reviewed team-setup flow.
+When no model selection is supplied, the new bot uses the workspace's default model selection, including its reasoning effort; it does not copy the creating bot's model. An invalid explicit choice is rejected rather than silently replaced. The new bot starts with connected apps disabled and at Full access, like any new bot, and existing bots keep their models. Combined team changes still use the reviewed team-setup flow.
 
 ## Rewind and branches
 

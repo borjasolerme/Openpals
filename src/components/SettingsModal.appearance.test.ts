@@ -133,7 +133,7 @@ describe("Settings → Appearance", () => {
     expect(html).not.toContain('aria-label="Show threads"');
     expect(html).toContain('aria-label="Pinned bots as circles"');
     expect(html).toContain('aria-label="Universal pins"');
-    expect(html).toContain("from every group");
+    expect(html).toContain("Keep pinned bots at the top of the sidebar");
     expect(html).toContain("like Grok Bot");
     expect(html).toContain('aria-label="Show tool calls in chat"');
     expect(html).not.toContain("Stop after no progress for");
@@ -326,7 +326,7 @@ describe("Settings → Appearance", () => {
       expect(html).toContain("Appearance");
       expect(html).toContain('aria-label="Pinned bots as circles"');
       expect(html).toContain('aria-label="Universal pins"');
-      expect(html).toContain("from every group");
+      expect(html).toContain("Keep pinned bots at the top of the sidebar");
       expect(html).toContain("like Grok Bot");
     } finally {
       delete locales.zz;

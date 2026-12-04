@@ -303,8 +303,6 @@ function runImport(source: ImportSource, options: PackageImportOptions, deps: Pa
       createdRoutines.push(created);
     }
 
-    // The package's lead becomes the Chief only where there is none: one Chief for all the bots.
-    if (pkg?.team?.leader && !store.bots.some((bot) => bot.chiefOfStaff && !bot.hidden)) store.setChiefOfStaff(botIds.get(pkg.team.leader)!);
     let presets: PackageImportResult["presets"];
     if (source.kind === "package" && deps.presets && pkg?.presets?.length) {
       const registered = deps.presets.register(source.document, installId!);

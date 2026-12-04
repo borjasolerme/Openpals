@@ -18,8 +18,15 @@ export const botDefaultModelSchema = z.object({
 }).strict().refine(value => value.effort === undefined || value.variant === undefined,
   "choose either a model variant or an effort level");
 
+/** Saved defaults and older clients may carry a `chiefOfStaff` mark: it is dropped, never an error. */
+function withoutChiefOfStaff(value: unknown): unknown {
+  if (!value || typeof value !== "object" || !Object.hasOwn(value, "chiefOfStaff")) return value;
+  const { chiefOfStaff: _dropped, ...rest } = value as Record<string, unknown>;
+  return rest;
+}
+
 // Preferences only: consent flags, live grants, bot IDs and execution state can never be replayed as permission grants.
-export const botDefaultsProfileSchema = profilePatchSchema.extend({
+export const botDefaultsProfileSchema = z.preprocess(withoutChiefOfStaff, profilePatchSchema.extend({
   name: z.string({ error: "name must be a string" }).max(100, { error: "name must be at most 100 characters" })
     .refine(fitsOnOneLine, "name must fit on one line").optional(),
   section: z.string({ error: "section must be a string" }).trim().max(60, { error: "section must be at most 60 characters" }).optional(),
@@ -33,7 +40,6 @@ export const botDefaultsProfileSchema = profilePatchSchema.extend({
   cwd: z.string().max(4096).nullable().optional(),
   approvalMode: z.enum(["ask", "auto", "full", "custom"]).optional(),
   alwaysAllow: strings(200, 500).optional(),
-  chiefOfStaff: z.boolean().optional(),
   approvePeerComms: z.boolean().optional(),
   peers: strings(1000, 100).nullable().optional(),
   composio: z.boolean().optional(),
@@ -46,7 +52,7 @@ export const botDefaultsProfileSchema = profilePatchSchema.extend({
   voiceNotes: z.boolean({ error: "voiceNotes must be true or false" }).optional(),
   /** At creation, so a copy of a bot kept off the helper model is off it from its first moment. */
   helperModel: z.boolean().optional(),
-}).strict();
+}).strict());
 
 const scheduleSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("once"), at: timestamp }).strict(),

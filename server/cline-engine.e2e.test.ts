@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { expect, it } from "vitest";
 import { launchVerificationServer, runControlOmb } from "../scripts/control-omb.ts";
 
-it("offers configured Cline to Chief team setup and runs a Cline specialist in the isolated server", async () => {
+it("offers configured Cline to team setup and runs a Cline specialist in the isolated server", async () => {
   const fixture = await launchVerificationServer({}, undefined, undefined, undefined, { scripted: true }, ["cline"]);
   const { url, dataDir } = fixture.info;
   const plan = join(dataDir, "room-plan.json");
@@ -16,11 +16,10 @@ it("offers configured Cline to Chief team setup and runs a Cline specialist in t
   };
   const cli = (...args: string[]) => runControlOmb([...args, "--url", url]) as Promise<any>;
   try {
-    const chief = (await cli("new-bot", "--name", "Fixture Chief")).bot;
-    await api("PATCH", `/api/bots/${chief.id}`, { chiefOfStaff: true });
-    writeFileSync(plan, JSON.stringify({ [chief.id]: { turns: [{ steps: [{ tool: "list_team_setup", arguments: {} }], reply: "Catalog checked" }] } }));
-    await cli("send", "--bot", chief.id, "--task", chief.activeTaskId, "--text", "Check the team catalog");
-    expect((await cli("wait", "--bot", chief.id, "--task", chief.activeTaskId, "--timeout", "25")).status).toBe("settled");
+    const lead = (await cli("new-bot", "--name", "Fixture Lead")).bot;
+    writeFileSync(plan, JSON.stringify({ [lead.id]: { turns: [{ steps: [{ tool: "list_team_setup", arguments: {} }], reply: "Catalog checked" }] } }));
+    await cli("send", "--bot", lead.id, "--task", lead.activeTaskId, "--text", "Check the team catalog");
+    expect((await cli("wait", "--bot", lead.id, "--task", lead.activeTaskId, "--timeout", "25")).status).toBe("settled");
     const turn = JSON.parse(readFileSync(`${plan}.evidence.jsonl`, "utf8").trim().split("\n").at(-1)!);
     const call = turn.evidence.find((entry: any) => entry.step?.tool === "list_team_setup");
     const catalog = JSON.parse(call.response.result.content[0].text);

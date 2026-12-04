@@ -1,20 +1,18 @@
 // A routine's checks: plain code that reads Calendar and Gmail and other routines' runs on each tick, with no AI. What
-// needs no judgement goes to the brief straight away; what needs judgement goes to one run, and the cursors move only
-// once that run's answer is kept. State is ids and times only, one entry per routine, in routine-checks.json.
+// they find goes to one run, and the cursors move only once that run's answer is kept. State is ids and times only, one entry per routine, in routine-checks.json.
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 
 import { writeFileAtomic } from "../atomic.ts";
-import { SourceError, type CalendarEvent, type ConnectedReads, type EmailHeader, type ReadApp, type ReadSession } from "../connected-reads.ts";
+import { SourceError, type CalendarEvent, type ConnectedReads, type ReadApp } from "../connected-reads.ts";
 import type { Routine, RoutineCheckResult, RoutineChecks, RoutineRun } from "../routines.ts";
 import type { CheckHold } from "../routine-check-pacing.ts";
 import {
-  clashes, emailSince, fingerprint, keepNewest, LOOKAHEAD_MS, mergeMeetings, nextMeetingDue, planMail, planMeetings, pruneMeetings, type MeetingRecord,
+  emailSince, fingerprint, keepNewest, LOOKAHEAD_MS, mergeMeetings, nextMeetingDue, planMail, planMeetings, pruneMeetings, type MeetingRecord,
 } from "./check-plan.ts";
-import { checkedPrompt, watchPrompt, type CheckItems } from "./check-prompts.ts";
-import type { InboxTriage } from "./inbox-triage.ts";
+import { checkedPrompt, type CheckItems } from "./check-prompts.ts";
 
 const MINUTE = 60_000;
 const CHECK_MS = 15 * MINUTE;
@@ -40,7 +38,7 @@ const failureSchema = z.object({ since: at, count: z.number().int().min(1), sign
 const routineStateSchema = z.object({
   mailCursor: at.optional(),
   judged: z.array(id).max(MAX_JUDGED).optional(),
-  meetings: z.record(id, z.object({ start: at, fingerprint: z.string().max(64), prepStartedAt: at.optional(), preppedAt: at.optional(), remindedAt: at.optional() })).optional(),
+  meetings: z.record(id, z.object({ start: at, fingerprint: z.string().max(64), prepStartedAt: at.optional(), preppedAt: at.optional() })).optional(),
   runsCursor: at.optional(),
   address: z.string().max(320).optional(),
   pending: z.record(id, pendingSchema).optional(),
@@ -49,33 +47,6 @@ const routineStateSchema = z.object({
 const fileSchema = z.object({ version: z.literal(1), routines: z.record(id, routineStateSchema) });
 type RoutineState = z.infer<typeof routineStateSchema>;
 type Pending = z.infer<typeof pendingSchema>;
-
-/** What a check found that needs no AI, for a routine that delivers to the brief. */
-export interface CheckReport {
-  routine: Routine;
-  at: number;
-  /** The person's meetings in the next 36 hours, each once; undefined when Calendar was not read. */
-  meetings?: CalendarEvent[];
-  clashes?: Array<[CalendarEvent, CalendarEvent]>;
-  /** Meetings starting within 10 minutes, each reported once. */
-  remind?: CalendarEvent[];
-  /** Other routines' runs that finished since the last check. */
-  runs?: RoutineRun[];
-  /** Apps that could not be read, and whether reconnecting fixes it. */
-  trouble?: ReadTrouble[];
-  /** New emails that wait for a later run, or true when there were more than one check reads. */
-  waiting?: number | true;
-  /** Mail and meetings that need an AI this bot's engine cannot fence, so they were not sorted. */
-  unfenced?: boolean;
-  /** The helper models sort the mail here, whatever the engine: only meeting prep needs a fenced AI. */
-  helpersSort?: boolean;
-  /** Whether Gmail is connected, and the person's address once read: the add-a-key suggestion's cue. */
-  gmail?: { connected: boolean; address?: string };
-  /** Emails the helper models picked for the brief, with a why built in plain code. */
-  picked?: Array<{ email: EmailHeader; why: string; needsReply: boolean }>;
-  /** The reads of this check, for the brief's own follow-ups (a reply already sent). */
-  session?: ReadSession;
-}
 
 export interface RoutineChecksDeps {
   dataDir: string;
@@ -88,13 +59,6 @@ export interface RoutineChecksDeps {
   timeZone(): string | undefined;
   /** Every routine's runs, newest last. */
   runs(): RoutineRun[];
-  /** The person's recent dismissals of mail from these senders, newest first. */
-  dismissedFrom(): string[];
-  report(report: CheckReport): void | Promise<void>;
-  /** The helper models' inbox triage (server/host/inbox-triage.ts); absent or not ready means an AI run sorts mail. */
-  inbox?: Pick<InboxTriage, "ready" | "triage">;
-  /** Emails a routine's checks had sorted: by a run whose answer was kept, or by the helper models. */
-  sorted?(routineId: string, count: number): void;
 }
 
 const ACTIVE = new Set(["queued", "running", "waiting"]);
@@ -113,18 +77,11 @@ export function troubleSentence(trouble: ReadonlyArray<ReadTrouble>): string | u
 }
 
 export function createRoutineChecks(deps: RoutineChecksDeps): RoutineChecks & {
-  /** Keeps a run's items: its answer was read, so every email and meeting it was given is settled, sorted or prepared
-   * or not, and none is handed out again. */
-  commit(key: string): void;
   /** The run with this key may write a draft answering this thread, to this address, once. */
   mayDraft(key: string, threadId: string, to: string | undefined): boolean;
   drafted(key: string, threadId: string): void;
-  /** The emails and meetings a run was handed, while it holds them. */
-  items(key: string): { mail: EmailHeader[]; prep: Array<{ key: string; event: CalendarEvent }> } | null;
   pendingKeys(): string[];
   forget(routineId: string): void;
-  /** The person's own Gmail address, once a check has read it. */
-  address(): string | undefined;
 } {
   const file = join(deps.dataDir, CHECKS_FILE);
   const now = deps.now ?? Date.now;
@@ -136,8 +93,6 @@ export function createRoutineChecks(deps: RoutineChecksDeps): RoutineChecks & {
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") console.warn(`checks: ${file} is unreadable; starting fresh`);
   }
-  /** The headers and events a pending run was handed, while this process holds them: the state keeps only their ids. */
-  const handed = new Map<string, { mail: EmailHeader[]; prep: Array<{ key: string; event: CalendarEvent }> }>();
 
   const save = (): void => {
     try {
@@ -157,7 +112,6 @@ export function createRoutineChecks(deps: RoutineChecksDeps): RoutineChecks & {
 
   function release(key: string): void {
     const owner = ownerOf(key);
-    handed.delete(key);
     if (!owner) return;
     const entry = of(owner[0]);
     for (const meeting of owner[1].prep) if (entry.meetings?.[meeting]) delete entry.meetings[meeting]!.prepStartedAt;
@@ -167,11 +121,9 @@ export function createRoutineChecks(deps: RoutineChecksDeps): RoutineChecks & {
 
   function commit(key: string): void {
     const owner = ownerOf(key);
-    handed.delete(key);
     if (!owner) return;
     const [routineId, pending] = owner;
     const entry = of(routineId);
-    if (pending.replies.length) deps.sorted?.(routineId, pending.replies.length);
     if (pending.mailCursor !== undefined) entry.mailCursor = Math.max(entry.mailCursor ?? 0, pending.mailCursor);
     if (pending.runsCursor !== undefined) entry.runsCursor = Math.max(entry.runsCursor ?? 0, pending.runsCursor);
     entry.judged = keepNewest([...new Set([...(entry.judged ?? []), ...pending.mail])], MAX_JUDGED);
@@ -185,7 +137,7 @@ export function createRoutineChecks(deps: RoutineChecksDeps): RoutineChecks & {
     save();
   }
 
-  /** A read that failed counts toward its app's failure streak, so the brief says so once and reads back off. */
+  /** A read that failed counts toward its app's failure streak, so the routine says so and reads back off. */
   function failed(entry: RoutineState, app: ReadApp, error: unknown): ReadTrouble {
     const signedOut = error instanceof SourceError && error.signedOut;
     const severalAccounts = error instanceof SourceError && error.severalAccounts;
@@ -212,9 +164,7 @@ export function createRoutineChecks(deps: RoutineChecksDeps): RoutineChecks & {
     }
     // The first check fixes where mail is watched from, so mail a failed read or run gave back is read again.
     if (checks.includes("mail")) entry.mailCursor ??= emailSince({ now: at });
-    const brief = routine.deliver === "brief";
     const aiAllowed = !context.hold && (routine.access !== "read-and-draft" || deps.fenced(routine.botId));
-    const report: CheckReport = { routine, at };
     const trouble: ReadTrouble[] = [];
     const items: CheckItems = { mail: [], prep: [], runs: [] };
     const pending: Omit<Pending, "at"> = { mail: [], prep: [], replies: [] };
@@ -222,7 +172,6 @@ export function createRoutineChecks(deps: RoutineChecksDeps): RoutineChecks & {
     let wakeAt: number | undefined;
     const apps = checks.includes("calendar") || checks.includes("mail") ? await deps.reads.connected().catch(() => null) : null;
     const session = deps.reads.session();
-    report.session = session;
     const readable = (app: ReadApp): boolean => apps?.[app] === true && deps.mayRead(routine.botId, app) && !trouble.some((one) => one.app === app) &&
       (context.manual || !readsBackOff(entry, app));
     if (readable("gmail") && entry.address === undefined) {
@@ -239,20 +188,10 @@ export function createRoutineChecks(deps: RoutineChecksDeps): RoutineChecks & {
         const record = (event: CalendarEvent): MeetingRecord => (records[event.id] ??= { start: event.start, fingerprint: "" });
         for (const job of jobs) {
           const kept = record(job.event);
-          if (kept.start !== job.event.start) Object.assign(kept, { start: job.event.start, preppedAt: undefined, remindedAt: undefined });
-        }
-        if (brief) {
-          report.meetings = meetings;
-          report.clashes = clashes(meetings, { now: at, timeZone: deps.timeZone() });
-          report.remind = jobs.filter((job) => job.kind === "remind").map((job) => job.event);
-          for (const event of report.remind) record(event).remindedAt = at;
+          if (kept.start !== job.event.start) Object.assign(kept, { start: job.event.start, preppedAt: undefined });
         }
         for (const job of jobs) {
-          if (job.kind !== "prep" || held.has(job.event.id)) continue;
-          if (!aiAllowed) {
-            if (!context.hold) report.unfenced = true;
-            continue;
-          }
+          if (held.has(job.event.id) || !aiAllowed) continue;
           items.prep.push({ key: job.event.id, event: job.event, short: job.short });
           Object.assign(record(job.event), { prepStartedAt: at, fingerprint: fingerprint(job.event), start: job.event.start });
           pending.prep.push(job.event.id);
@@ -270,36 +209,17 @@ export function createRoutineChecks(deps: RoutineChecksDeps): RoutineChecks & {
         succeeded(entry, "gmail");
         const judged = new Set([...(entry.judged ?? []), ...held]);
         const plan = planMail({ now: at, emails, judged });
-        const waiting = plan.waiting.length;
-        const advanced = waiting || more ? undefined : at;
-        const helpers = brief && deps.inbox?.ready() === true;
-        if (helpers) report.helpersSort = true;
-        const picked = helpers && plan.batch.length ? await deps.inbox!.triage(plan.batch, deps.dismissedFrom()) : null;
-        if (picked) {
-          // Sorted with no AI turn: every email of the batch is judged, and the picks become brief rows.
-          report.picked = picked.flatMap((pick) => {
-            const email = plan.batch.find((one) => one.id === pick.id);
-            return email ? [{ email, why: pick.why, needsReply: pick.needsReply }] : [];
-          });
-          entry.judged = keepNewest([...new Set([...(entry.judged ?? []), ...plan.batch.map((email) => email.id), ...plan.quiet.map((email) => email.id)])], MAX_JUDGED);
-          if (plan.batch.length) deps.sorted?.(routine.id, plan.batch.length);
-          // Mail an earlier run still holds keeps the cursor back, so a failed run's mail is read again.
-          const heldMail = Object.values(entry.pending ?? {}).some((one) => one.mail.length > 0);
-          if (advanced !== undefined && !heldMail) entry.mailCursor = advanced;
-        } else if (helpers && plan.batch.length && !aiAllowed) {
-          // The helper models did not answer this time and no fenced AI may sort: the mail waits for the next check.
-        } else if (plan.batch.length && aiAllowed) {
+        const advanced = plan.waiting.length || more ? undefined : at;
+        if (plan.batch.length && aiAllowed) {
           items.mail = plan.batch;
           pending.mail = [...plan.batch.map((email) => email.id), ...plan.quiet.map((email) => email.id)];
           pending.replies = plan.batch.map((email) => ({ threadId: email.threadId, to: addressOf(email.from) }));
           if (advanced !== undefined) pending.mailCursor = advanced;
         } else {
-          if (plan.batch.length && !context.hold) report.unfenced = true;
           const sorted = plan.batch.length && context.hold ? [] : [...plan.batch, ...plan.quiet];
           entry.judged = keepNewest([...new Set([...(entry.judged ?? []), ...sorted.map((email) => email.id)])], MAX_JUDGED);
           if (advanced !== undefined && !(plan.batch.length && context.hold)) entry.mailCursor = advanced;
         }
-        if (brief && (waiting || more)) report.waiting = more ? true : waiting;
       } catch (error) {
         trouble.push(failed(entry, "gmail", error));
       }
@@ -308,32 +228,22 @@ export function createRoutineChecks(deps: RoutineChecksDeps): RoutineChecks & {
     if (checks.includes("runs")) {
       const since = entry.runsCursor ?? routine.createdAt;
       const finished = deps.runs().filter((run) => run.routineId !== routine.id && run.finishedAt !== undefined && run.finishedAt > since && ["completed", "failed", "missed"].includes(run.status));
-      if (brief) {
-        report.runs = finished;
-        entry.runsCursor = at;
-      } else if (finished.length && aiAllowed) {
+      if (finished.length && aiAllowed) {
         items.runs = finished;
         pending.runsCursor = at;
       } else if (!finished.length) entry.runsCursor = at;
     }
 
-    if (apps) report.gmail = { connected: apps.gmail === true, ...(entry.address ? { address: entry.address } : {}) };
-    if (trouble.length) report.trouble = trouble;
     let run: RoutineCheckResult["run"];
-    const work = brief ? items.mail.length + items.prep.length : items.mail.length + items.prep.length + items.runs.length;
-    if (work > 0) {
+    if (items.mail.length + items.prep.length + items.runs.length > 0) {
       const key = `chk-${randomUUID()}`;
       entry.pending = { ...entry.pending, [key]: { at, ...pending } };
-      handed.set(key, { mail: items.mail, prep: items.prep.map(({ key: meeting, event }) => ({ key: meeting, event })) });
       run = {
         key,
-        prompt: brief
-          ? watchPrompt({ instructions: routine.prompt, items, timeZone: deps.timeZone(), dismissedFrom: deps.dismissedFrom() })
-          : checkedPrompt({ instructions: routine.prompt, items, timeZone: deps.timeZone() }),
+        prompt: checkedPrompt({ instructions: routine.prompt, items, timeZone: deps.timeZone() }),
       };
     }
     save();
-    if (brief) await deps.report(report);
     const sentence = troubleSentence(trouble);
     return { ...(run ? { run } : {}), ...(sentence ? { trouble: sentence } : {}), ...(wakeAt !== undefined ? { wakeAt } : {}) };
   }
@@ -342,11 +252,11 @@ export function createRoutineChecks(deps: RoutineChecksDeps): RoutineChecks & {
     const key = run.checkKey;
     if (!key || !ownerOf(key)) return;
     if (run.status !== "completed") release(key);
-    else if (run.deliver !== "brief") commit(key);
+    else commit(key);
   }
 
   return {
-    check, release, settled, commit,
+    check, release, settled,
     mayDraft(key, threadId, to) {
       const pending = ownerOf(key)?.[1];
       const target = pending?.replies.find((reply) => reply.threadId === threadId);
@@ -358,8 +268,6 @@ export function createRoutineChecks(deps: RoutineChecksDeps): RoutineChecks & {
       pending.drafted = [...new Set([...(pending.drafted ?? []), threadId])];
       save();
     },
-    items: (key) => handed.get(key) ?? null,
-    address: () => Object.values(state.routines).find((entry) => entry.address)?.address,
     pendingKeys: () => Object.values(state.routines).flatMap((entry) => Object.keys(entry.pending ?? {})),
     forget(routineId) {
       if (!state.routines[routineId]) return;

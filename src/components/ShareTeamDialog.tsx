@@ -33,7 +33,6 @@ export function ShareTeamContents({ preview, includeMemory, localSkips }: {
 }) {
   const pkg = preview.document.package;
   const counts = preview.summary.counts;
-  const leader = pkg.team?.leader ? pkg.agents.find((agent) => agent.key === pkg.team?.leader)?.name : undefined;
   const pictures = pkg.agents.filter((agent) => agent.appearance.avatar).length;
   const notes = pkg.agents.reduce((total, agent) => total + Object.keys(agent.seed?.memory ?? {}).length, 0);
   const rows: Array<[string, string]> = [
@@ -43,7 +42,6 @@ export function ShareTeamContents({ preview, includeMemory, localSkips }: {
     [t("teamShare.part.rooms"), String(counts.rooms)],
     [t("teamShare.part.routines"), String(counts.routines)],
     [t("teamShare.part.brief"), pkg.team?.brief ? t("teamShare.yes") : t("teamShare.none")],
-    [t("teamShare.part.leader"), leader ?? t("teamShare.none")],
     [t("teamShare.part.connections"), String(counts.connections)],
     [t("teamShare.part.pictures"), String(pictures)],
     [t("teamShare.part.notes"), includeMemory ? String(notes) : t("teamShare.none")],

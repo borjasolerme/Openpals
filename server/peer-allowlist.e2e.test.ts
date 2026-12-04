@@ -160,7 +160,7 @@ const peerNames = async (selfId: string, token: string) => {
   return (listed.body.bots as Array<{ id: string; name: string }>).map((bot) => bot.name).sort();
 };
 
-/** The bots a Chief may set up. */
+/** The bots a bot may set up. */
 const setupScope = async (token: string) => {
   const catalog = await api("GET", "/api/internal/team-setup-catalog", undefined, { authorization: `Bearer ${token}` });
   expect(catalog.status, JSON.stringify(catalog.body)).toBe(200);
@@ -168,7 +168,7 @@ const setupScope = async (token: string) => {
 };
 
 describe("peer allow-list", () => {
-  it("consults a teammate, and a Chief sets up exactly the teammates it may reach", async () => {
+  it("consults a teammate, and sets up exactly the teammates it may reach", async () => {
     const clive = await createBot("Clive", "plain");
     const specialist = await createBot("Engineer", "plain");
     try {
@@ -180,7 +180,6 @@ describe("peer allow-list", () => {
       expect(outcome.body.error).toBeUndefined();
       expect(outcome.body.receipts).toEqual([expect.objectContaining({ botId: specialist.id, outcome: "queued" })]);
       await expect.poll(() => botBusy(specialist.id), { timeout: 15_000 }).toBe(false);
-      await api("PATCH", `/api/bots/${clive.id}`, { chiefOfStaff: true });
       expect(await setupScope(token)).toEqual(expect.arrayContaining([clive.id, specialist.id]));
       expect((await api("PATCH", `/api/bots/${clive.id}`, { peers: [] })).status).toBe(200);
       expect(await setupScope(token)).toEqual([clive.id]);
@@ -188,7 +187,6 @@ describe("peer allow-list", () => {
     } finally {
       for (const bot of [clive, specialist]) {
         await api("POST", `/api/bots/${bot.id}/interrupt`, {}).catch(() => undefined);
-        await api("PATCH", `/api/bots/${bot.id}`, { chiefOfStaff: false }).catch(() => undefined);
         await api("DELETE", `/api/bots/${bot.id}`).catch(() => undefined);
       }
     }
@@ -215,7 +213,7 @@ describe("peer allow-list", () => {
       expect(systemPrompt).toContain("you cannot grant them your access");
       expect(systemPrompt).not.toContain("Use delegate_bot");
       expect(systemPrompt).not.toContain("use ask_bot");
-      expect(systemPrompt).not.toContain("create_bot");
+      expect(systemPrompt).toContain("use your native setup tools (create_bot, list_team_setup, propose_team_setup)");
       expect(systemPrompt).toContain("[/TEAM ROSTER] If a supported API key is missing");
 
       const providerToken = String(dump.mcpConfig?.mcpServers?.agents?.env?.OMB_COMMS_TOKEN ?? "");

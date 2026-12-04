@@ -15,13 +15,13 @@ it("stops the teammates working for a request when the person stops the chat tha
     request(path, body === undefined ? {} : { method, body: JSON.stringify(body) }, session.info.url) as Promise<any>;
   try {
     const post = (await cli("new-bot", "--name", "Post")).bot;
-    const cos = (await cli("new-bot", "--name", "Chief of staff")).bot;
+    const ops = (await cli("new-bot", "--name", "Ops")).bot;
     const research = (await cli("new-bot", "--name", "Research")).bot;
     const planPath = join(session.info.dataDir, "room-plan.json");
     const started = join(session.info.dataDir, "helpers-started");
     writeFileSync(planPath, JSON.stringify({
-      [post.id]: { script: [{ key: "S1", match: ["S1-JOB"], steps: [{ arguments: { bot_ids: [cos.id, research.id], message: "S1-ASK: find the mailbox settings" } }], reply: "S1: asked two teammates." }] },
-      [cos.id]: { script: [{ key: "S1-ASK", match: ["S1-ASK"], readyFile: started, delayMs: 8_000, reply: "S1-ASK late: the settings are in the old notes." }] },
+      [post.id]: { script: [{ key: "S1", match: ["S1-JOB"], steps: [{ arguments: { bot_ids: [ops.id, research.id], message: "S1-ASK: find the mailbox settings" } }], reply: "S1: asked two teammates." }] },
+      [ops.id]: { script: [{ key: "S1-ASK", match: ["S1-ASK"], readyFile: started, delayMs: 8_000, reply: "S1-ASK late: the settings are in the old notes." }] },
       [research.id]: { script: [{ key: "S1-ASK", match: ["S1-ASK"], delayMs: 8_000, reply: "S1-ASK late: the host is imap.example.test." }] },
     }));
     const evidence = (): any[] => existsSync(`${planPath}.evidence.jsonl`)
@@ -36,7 +36,7 @@ it("stops the teammates working for a request when the person stops the chat tha
 
     await cli("interrupt", "--bot", post.id, "--task", post.activeTaskId);
     await expect.poll(() => helpers().map((node) => node.status), { timeout: 5_000 }).toEqual(["cancelled", "cancelled"]);
-    await expect.poll(async () => (await busy(cos.id)) || (await busy(research.id)), { timeout: 10_000 }).toBeFalsy();
+    await expect.poll(async () => (await busy(ops.id)) || (await busy(research.id)), { timeout: 10_000 }).toBeFalsy();
     expect((await messages(post.activeTaskId)).some((row) => /still working; open to stop it too/.test(row.tool?.name ?? "")), "no pill: nothing was left running").toBe(false);
 
     // Past the moment the helpers would have answered: nothing lands, and the asking chat never resumes.

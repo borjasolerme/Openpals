@@ -612,7 +612,6 @@ function projectBot(bot: Record<string, any>) {
     name: bot.name,
     title: bot.title,
     description: bot.description,
-    chiefOfStaff: Boolean(bot.chiefOfStaff),
     modelSelection: bot.modelSelection,
     busy: Boolean(bot.busy),
     waitingForTeammates: Boolean(bot.waitingForTeammates),

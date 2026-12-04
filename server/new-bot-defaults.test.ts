@@ -11,6 +11,11 @@ describe("new-bot templates", () => {
     expect(resolveBotCreationDefaults(defaults, { settings: { toolScope: null } }).profile).toEqual({ toolScope: null });
     expect(newBotDefaultsSchema.safeParse({ profile: { toolScope: { deny: ["mcp:*:read"] } } }).success).toBe(false);
   });
+  it("reads saved defaults and a creation request that still name a Chief of Staff, and drops the mark", () => {
+    const saved = parseConfigPatch({ newBotDefaults: { profile: { title: "Ops", chiefOfStaff: true } } }).newBotDefaults;
+    expect(saved?.profile).toEqual({ title: "Ops" });
+    expect(resolveBotCreationDefaults(saved, { settings: { chiefOfStaff: true, approvalMode: "ask" } }).profile).toEqual({ title: "Ops", approvalMode: "ask" });
+  });
   it("stores Full as a plain preference, with no consent field, and creates new bots with it", () => {
     const defaults = newBotDefaultsSchema.parse({ profile: { name: "", approvalMode: "full" } });
     expect(defaults.profile).toEqual({ name: "", approvalMode: "full" });

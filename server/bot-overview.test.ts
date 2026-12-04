@@ -17,7 +17,6 @@ function baseFacts(overrides: Partial<OverviewFacts> = {}): OverviewFacts {
       peers: [],
       composio: undefined,
       browser: undefined,
-      chiefOfStaff: undefined,
     },
     routines: [],
     runs: [],
@@ -42,13 +41,6 @@ const WONT_ORDER = [
 ];
 
 describe("buildBotOverview", () => {
-  it("names a Chief's role", () => {
-    const facts = baseFacts({ bot: { ...baseFacts().bot, chiefOfStaff: true, peers: undefined }, engine: { agentsMcp: true }, peers: 3 });
-    expect(buildBotOverview(facts).reaches).toContain("Coordinates the other bots as Chief of Staff.");
-    facts.bot.chiefOfStaff = false;
-    expect(buildBotOverview(facts).reaches.join(" ")).not.toContain("Chief of Staff");
-  });
-
   it("says a bot can talk to every other bot unless a peers list narrows it", () => {
     const open = baseFacts({ bot: { ...baseFacts().bot, peers: undefined }, engine: { agentsMcp: true }, peers: 3 });
     expect(buildBotOverview(open).reaches).toContain("Can talk to all 3 other bots.");

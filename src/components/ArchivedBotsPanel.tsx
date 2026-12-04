@@ -6,15 +6,13 @@ import { t } from "@/lib/i18n";
 import { api, openBot, useStore, type Bot } from "@/state/store";
 
 import { BotAvatar } from "./Avatar";
-import { archivableChief } from "./bot-archive";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Button } from "./ui/Button";
 import { IconButton } from "./ui/IconButton";
 
 export type BotConfirmKind = "archive" | "delete";
 
-/** `chief`: deleting a Chief of Staff, whose chats hold the team's whole setup, which archiving it would keep. */
-export function botConfirmCopy(kind: BotConfirmKind, name: string, chief = false) {
+export function botConfirmCopy(kind: BotConfirmKind, name: string) {
   return kind === "archive"
     ? {
         title: t("sidebar.confirm.archiveTitle", { name }),
@@ -24,24 +22,21 @@ export function botConfirmCopy(kind: BotConfirmKind, name: string, chief = false
       }
     : {
         title: t("sidebar.confirm.deleteTitle", { name }),
-        body: t(chief ? "sidebar.confirm.deleteChiefBody" : "sidebar.confirm.deleteBody", { name }),
+        body: t("sidebar.confirm.deleteBody", { name }),
         confirmLabel: t("common.delete"),
         tone: "danger" as const,
       };
 }
 
-/** The dialog that asks before a bot is archived or deleted; deleting a Chief of Staff offers to archive it instead. */
-export function botConfirmProps(confirm: { kind: BotConfirmKind; bot: Bot } | null, bots: readonly Bot[], act: {
+/** The dialog that asks before a bot is archived or deleted. */
+export function botConfirmProps(confirm: { kind: BotConfirmKind; bot: Bot } | null, act: {
   archive: (bot: Bot) => void;
   remove: (bot: Bot) => void;
-  archiveInstead: (chief: Bot) => void;
 }) {
-  const chief = confirm?.kind === "delete" ? archivableChief(bots, confirm.bot.id) : undefined;
   return {
     open: confirm !== null,
-    ...(confirm ? botConfirmCopy(confirm.kind, confirm.bot.name, Boolean(chief)) : botConfirmCopy("archive", "")),
+    ...(confirm ? botConfirmCopy(confirm.kind, confirm.bot.name) : botConfirmCopy("archive", "")),
     icon: confirm?.kind === "delete" ? <Trash2 size={18} /> : <Archive size={18} />,
-    alternative: chief ? { label: t("sidebar.confirm.archiveInstead"), onClick: () => act.archiveInstead(chief) } : undefined,
     onConfirm: () => {
       if (!confirm) return;
       if (confirm.kind === "archive") act.archive(confirm.bot);

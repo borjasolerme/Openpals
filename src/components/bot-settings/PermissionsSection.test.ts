@@ -25,7 +25,7 @@ function render(bot: Bot, trustedModesAvailable = false, others: Bot[] = []) {
     patch: (patch: object) => dispatch({ type: "updateBot", botId: bot.id, patch }),
     engine: { instanceId: "claude", driverKind: "claudeAgent", displayName: "Claude" },
     canCoordinate: true, approvalMode: bot.approvalMode ?? "ask", trustedModesAvailable,
-    sectionName: "General", currentChief: undefined,
+    sectionName: "General",
   } as unknown as Derived;
   flushSync(() => root.render(createElement(BotEditorStore, {
     value: { state: { ...initialState, bots: [bot, ...others] }, dispatch,
@@ -85,10 +85,10 @@ describe("Full access in bot settings", () => {
 });
 
 describe("PermissionsSection parts", () => {
-  it("leaves Chief of Staff and peer checks out of a page that asks only for approvals", () => {
+  it("leaves peer checks out of a page that asks only for approvals", () => {
     const derived = {
       patch: vi.fn(), engine: { instanceId: "claude", driverKind: "claudeAgent", displayName: "Claude" },
-      canCoordinate: true, approvalMode: "ask", trustedModesAvailable: false, sectionName: "General", currentChief: undefined,
+      canCoordinate: true, approvalMode: "ask", trustedModesAvailable: false, sectionName: "General",
     } as unknown as Derived;
     flushSync(() => root.render(createElement(BotEditorStore, {
       value: { state: { ...initialState, bots: [base] }, dispatch,
@@ -97,10 +97,8 @@ describe("PermissionsSection parts", () => {
     })));
     expect(host.textContent).toContain("Approval level");
     expect(host.textContent).toContain("Sending on your behalf");
-    expect(host.textContent).not.toContain("Chief of Staff");
     expect(host.textContent).not.toContain("Ask me before contacting other bots");
     render(base);
-    expect(host.textContent).toContain("Chief of Staff");
     expect(host.textContent).toContain("Ask me before contacting other bots");
   });
 });

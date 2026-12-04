@@ -2,18 +2,21 @@ import { t } from "@/lib/i18n";
 import { useStore, type Bot } from "@/state/store";
 import { useBotEditor } from "./BotEditorContext";
 
-/** Another bot is the Chief of Staff, who may propose changes to this one. */
-function chiefCovers(bot: Bot, bots: ReadonlyArray<Bot>): boolean {
-  return bots.some((candidate) => candidate.id !== bot.id && Boolean(candidate.chiefOfStaff));
+/** `teammate`: another bot may propose this change, which arrives as a card the person confirms. `owner`: only the
+ * person changes it. */
+export type ProposalKind = "teammate" | "owner";
+
+function hasTeammate(bot: Bot, bots: ReadonlyArray<Bot>): boolean {
+  return bots.some((candidate) => candidate.id !== bot.id && !candidate.hidden);
 }
 
-export function ProposalStatus({ bot, kind }: { bot: Bot; kind: "chief" | "owner" }) {
+export function ProposalStatus({ bot, kind }: { bot: Bot; kind: ProposalKind }) {
   const { draft } = useBotEditor();
   const { state } = useStore();
-  if (draft || !chiefCovers(bot, state.bots)) return null;
+  if (draft || !hasTeammate(bot, state.bots)) return null;
   return (
     <div className="mt-1 text-sm leading-snug text-ink-secondary">
-      {t(kind === "chief" ? "botSettings.proposal.chief" : "botSettings.proposal.owner")}
+      {t(kind === "teammate" ? "botSettings.proposal.teammate" : "botSettings.proposal.owner")}
     </div>
   );
 }

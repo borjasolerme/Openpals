@@ -195,7 +195,7 @@ test("production wiring: main answers this computer's page and the server's own 
     path: { join: (...parts) => parts.join("/") }, app: { getPath: () => "/user-data" }, desktopDataDir: () => "/home/.openmausbot",
     senderIsLocal: localOrigin.isLocalSender, workspaceSenderAllowed: environments.workspaceSenderAllowed,
     mainWindow: { webContents: contents }, placeState: environments.withServer(environments.LOCAL_PLACE, { origin: VPS, name: "VPS" }),
-    appWindows: () => windows, BrowserWindow: { getAllWindows: () => windows },
+    BrowserWindow: { getAllWindows: () => windows },
     rendererOrigin: () => LOCAL,
     process: { platform: "win32" }, windowFrameMade: false, broadcastDesktopCapabilities: async () => { broadcasts++; },
   });
@@ -217,34 +217,6 @@ test("production wiring: main answers this computer's page and the server's own 
   const load = vm.runInNewContext(`${navigate}; navigateMainWindow`, { mainWindow: { isDestroyed: () => false, loadURL: async url => { if (url.endsWith("fail")) throw new Error("ERR_CONNECTION_REFUSED"); } } });
   assert.equal(await load(`${LOCAL}/ok`), true); assert.equal(await load(`${LOCAL}/fail`), false, "a failed load answers false, never throws");
   assert.equal(await vm.runInNewContext(`${navigate}; navigateMainWindow`, { mainWindow: null })(`${LOCAL}/`), false, "no window");
-});
-
-test("the talk shortcut is on with ⌃⌥Space until changed, and the choice survives a restart", () => {
-  let saved = null;
-  const prefs = createDesktopPrefs({ read: () => saved, write: value => { saved = structuredClone(value); } });
-  assert.equal(prefs.talkShortcut(), true);
-  assert.equal(prefs.talkKey(), "ctrl-opt-space");
-  prefs.setTalkShortcut(false);
-  assert.equal(prefs.setTalkKey("opt-shift-space"), true);
-  for (const key of ["cmd-space", "__proto__", "toString", 7]) assert.equal(prefs.setTalkKey(key), false);
-  const restarted = createDesktopPrefs({ read: () => saved, write: () => {} });
-  assert.equal(restarted.talkShortcut(), false);
-  assert.equal(restarted.talkKey(), "opt-shift-space");
-  const junk = createDesktopPrefs({ read: () => ({ talkShortcut: "off", talkKey: "toString" }), write: () => {} });
-  assert.equal(junk.talkShortcut(), true);
-  assert.equal(junk.talkKey(), "ctrl-opt-space");
-});
-
-test("each server keeps its own Quick asks chat; nothing malformed is read back", () => {
-  let saved = null;
-  const prefs = createDesktopPrefs({ read: () => saved, write: value => { saved = structuredClone(value); } });
-  prefs.setQuickAsksChat("/Users/a/.openmausbot", { botId: "bot-1", threadId: "t-1" });
-  assert.deepEqual(createDesktopPrefs({ read: () => saved, write: () => {} }).quickAsksChat("/Users/a/.openmausbot"), { botId: "bot-1", threadId: "t-1" });
-  assert.equal(prefs.quickAsksChat("/Users/a/.openmausbot-aprs"), null);
-  const broken = createDesktopPrefs({ read: () => ({ quickAsks: { a: { botId: "../x", threadId: "t" }, b: "t-1", c: { botId: "b", threadId: "t", extra: 1 } } }), write: () => {} });
-  assert.equal(broken.quickAsksChat("a"), null);
-  assert.equal(broken.quickAsksChat("b"), null);
-  assert.deepEqual(broken.quickAsksChat("c"), { botId: "b", threadId: "t" });
 });
 
 test("the window draws its own frame until the person turns it off, and the choice survives a restart", () => {

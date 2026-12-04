@@ -63,7 +63,7 @@ describe("wait tools", () => {
 });
 
 const waitNames = (env: Record<string, string>) =>
-  availableTools(catalogProfileFromEnv({ OMB_BOT_ID: "scout", OMB_CHIEF_OF_STAFF: "1", ...env })).map((tool) => tool.name).filter((name) => WAIT_TOOL_NAMES.has(name));
+  availableTools(catalogProfileFromEnv({ OMB_BOT_ID: "scout", ...env })).map((tool) => tool.name).filter((name) => WAIT_TOOL_NAMES.has(name));
 
 describe("which wait tools a conversation is listed", () => {
   // The list is the same on every turn of a chat, so the provider's cached prompt carries over whether a wait is open or not.

@@ -11,8 +11,8 @@ place of its `NEEDS INPUT:` line. An answer, by tap or in the person's own words
 pnpm exec vitest run server/teammate-follow-ups.e2e.test.ts
 ```
 
-One server of the person's own with the scripted fake engine: Clive, a Chief of
-Staff, hands Mira work. Expected:
+One server of the person's own with the scripted fake engine: Clive hands Mira
+work. Expected:
 
 - On "Ask me first", Mira's `NEEDS INPUT:` question resumes Clive with it. Clive's reply to her thread in a later turn,
   without `answers`, answers it: Mira's next turn reads `@Clive answered: "…"`, her card says Clive answered, no second
@@ -24,12 +24,8 @@ Staff, hands Mira work. Expected:
   him; the id of a thread he did not open on her is refused with where thread ids come from.
 - Two assignments Clive hands Mira in one turn stay two jobs, though the first is already running when he sends the
   second.
-- A question Mira's ask tool puts to the person in their own chat with her is listed in Clive's next turn (thread id and
-  question). As her Chief, Clive sends the answer with that thread id: it answers the card for the person (receipt
-  `injected`), her turn carries on with `@Clive answered for the person: …`, the card says Clive answered, and no work is
-  handed out. When Clive is not her Chief, the same thread id is refused as above and the question stays the person's.
-  When a webhook starts Clive's turn, the question is not listed either. The person can still change Clive's
-  answer on the card, and Mira gets a new turn with it.
+- A question Mira's ask tool puts to the person in their own chat with her stays the person's: it is not listed in
+  Clive's turns, and Clive sending to that thread id is refused as above.
 
 Unit tests for the relay's rules (which thread, which sender, sign-ins, work handed out this turn, an engine that cannot
 take a message mid-turn) are in `server/host/question-routing.test.ts`.

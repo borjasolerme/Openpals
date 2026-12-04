@@ -27,7 +27,7 @@ async function fixture(server: RestartableServer) {
     return parsed;
   };
   const bot = (await api("/api/bots", { name: "Postie" })).bot;
-  const chief = (await api("/api/bots", { name: "Clive" })).bot;
+  const lead = (await api("/api/bots", { name: "Clive" })).bot;
   const owner = async (botId = bot.id) => (await api("/api/bots?messages=0")).bots.find((one: any) => one.id === botId);
   const task = async (threadId: string) => (await owner()).tasks.find((row: any) => row.threadId === threadId);
   const messages = async (threadId: string) => (await api(`/api/threads/${threadId}/messages`)).messages as any[];
@@ -44,20 +44,20 @@ async function fixture(server: RestartableServer) {
   };
   const turns = () => existsSync(`${planPath}.evidence.jsonl`) ? readFileSync(`${planPath}.evidence.jsonl`, "utf8").trim().split("\n").filter(Boolean).map((line) => JSON.parse(line)) : [];
   const handOff = async () => {
-    await say(chief.threadId, "GET-MAIL please", chief.id);
+    await say(lead.threadId, "GET-MAIL please", lead.id);
     let work: any;
     await expect.poll(async () => {
-      work = (await owner()).tasks.find((row: any) => row.openedBy?.botId === chief.id);
+      work = (await owner()).tasks.find((row: any) => row.openedBy?.botId === lead.id);
       return Boolean(work) && (await cards(work.threadId)).length === 1;
     }, { timeout: 20_000 }).toBe(true);
     await expect.poll(() => nodes().find((node) => node.assignee.botId === bot.id)?.status, { timeout: 20_000 }).toBe("needs_input");
     return work.threadId as string;
   };
-  return { server, api, bot, chief, owner, task, messages, cards, say, said, nodes, turns, handOff, dataDir, plan: (plan: unknown) => writeFileSync(planPath, JSON.stringify(plan)) };
+  return { server, api, bot, lead, owner, task, messages, cards, say, said, nodes, turns, handOff, dataDir, plan: (plan: unknown) => writeFileSync(planPath, JSON.stringify(plan)) };
 }
 
 const plans = (f: Awaited<ReturnType<typeof fixture>>) => ({
-  [f.chief.id]: { script: [
+  [f.lead.id]: { script: [
     { key: "hand", match: ["GET-MAIL"], steps: [{ arguments: { bot_ids: [f.bot.id], message: "WORK: read the mail", thread: "new" } }], reply: "HANDED: Postie is on it." },
     { key: "any", match: [], repeat: true, reply: "BACK: noted." },
   ] },

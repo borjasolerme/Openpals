@@ -3,7 +3,7 @@
 // the default connected account. Launch the server with `env` so the project key only ever reaches this fake.
 import { createServer } from "node:http";
 
-import { CALENDAR_LIST_TOOL, CALENDARS_TOOL, GMAIL_FETCH_TOOL, GMAIL_MESSAGE_TOOL, GMAIL_PROFILE_TOOL, GMAIL_THREAD_TOOL } from "../connected-reads.ts";
+import { CALENDAR_LIST_TOOL, CALENDARS_TOOL, GMAIL_FETCH_TOOL, GMAIL_PROFILE_TOOL } from "../connected-reads.ts";
 
 export interface FakeConnectedApps {
   apiKey: string;
@@ -16,8 +16,6 @@ export interface FakeConnectedApps {
   /** Composio GMAIL_FETCH_EMAILS messages. */
   emails: unknown[];
   calendars: unknown[];
-  /** A thread's messages by thread id; unset, the inbox entries with that thread id. */
-  threads: Record<string, unknown[]>;
   /** While set, every Gmail tool answers with this error, as Composio passes Google's on. */
   gmailError?: string;
   /** Every tool call that reached the Session, with its arguments and the whole multi-execute item. */
@@ -29,7 +27,6 @@ type Frame = { id?: unknown; method?: string; params?: { name?: string; argument
 
 class ToolFailure extends Error {}
 // Google's own answer for a message that is gone, as Composio passes it on.
-const NOT_FOUND = "Requested entity was not found.";
 const API_KEY = "ak_fake_connected_apps";
 const SESSION_ID = "trs_fake_connected_apps";
 const SESSION = `/api/v3.1/tool_router/session/${SESSION_ID}`;
@@ -38,7 +35,7 @@ const field = (value: unknown, name: string): unknown => (value && typeof value 
 
 export async function startFakeConnectedApps(): Promise<FakeConnectedApps> {
   const fake: Omit<FakeConnectedApps, "apiKey" | "env" | "close"> = {
-    connected: { gmail: true, googlecalendar: true }, address: "me@example.test", events: [], emails: [], calls: [], threads: {},
+    connected: { gmail: true, googlecalendar: true }, address: "me@example.test", events: [], emails: [], calls: [],
     calendars: [{ id: "me@example.test", primary: true, accessRole: "owner", selected: true }],
   };
   let origin = "";
@@ -53,15 +50,6 @@ export async function startFakeConnectedApps(): Promise<FakeConnectedApps> {
       return { messages: fake.emails.filter((message) => Date.parse(String(field(message, "messageTimestamp"))) >= after) };
     }
     if (slug === GMAIL_PROFILE_TOOL) return { emailAddress: fake.address };
-    if (slug === GMAIL_MESSAGE_TOOL) {
-      const message = fake.emails.find((one) => field(one, "messageId") === field(args, "message_id"));
-      if (!message) throw new ToolFailure(NOT_FOUND);
-      return message;
-    }
-    if (slug === GMAIL_THREAD_TOOL) {
-      const threadId = field(args, "thread_id");
-      return { messages: fake.threads[String(threadId)] ?? fake.emails.filter((message) => field(message, "threadId") === threadId) };
-    }
     return { id: `fake-${slug.toLowerCase()}` };
   }
 

@@ -6,7 +6,7 @@ import { createRoomTurnLevels } from "./room-turn-level.ts";
 const own = () => "ask" as const;
 
 describe("room turn level", () => {
-  it("auto-approves a request from a room turn a Chief ran on Full access", () => {
+  it("auto-approves a request from a room turn sent on Full access", () => {
     const levels = createRoomTurnLevels();
     levels.dispatched("room-1", "dev", "full");
     expect(autoVerdict(levels.forRequest("room-1", "dev", own), "shell")).toEqual({ approve: "approved shell (full access)", source: "full-access" });

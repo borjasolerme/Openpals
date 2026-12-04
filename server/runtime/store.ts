@@ -34,7 +34,6 @@ const assignmentSchema = z.object({
     botId: z.string().optional(),
     threadId: z.string().optional(),
     runId: z.string().optional(),
-    chief: z.boolean().optional(),
   }),
   assignee: z.object({
     botId: z.string().min(1),
@@ -54,7 +53,6 @@ const assignmentSchema = z.object({
     "expired", "stopped", "refused", "duplicate"]).optional(),
   outcomeDetail: z.string().optional(),
   level: z.enum(APPROVAL_MODES),
-  levelSource: z.enum(["own", "chief", "engine_cap"]),
   executions: z.number().int().nonnegative(),
   restarts: z.number().int().nonnegative(),
   restart: z.enum(["rerun", "cut", "teammates"]).optional(),

@@ -65,14 +65,22 @@ describe("package fixtures", () => {
     expect(actual, JSON.stringify(actual)).toEqual(expected);
   });
 
-  it("reads v1 JSON and BotMRR Markdown as the same v2 document", () => {
+  it("reads v1 JSON and BotMRR Markdown as the same v2 document, leaving their Chief of Staff behind", () => {
     const json = parsePackageDocument(fixture("legacy-team.v1.json"));
     const markdown = parsePackageDocument(fixture("legacy-botmrr.v1.md"));
     expect(markdown).toEqual(json);
     expect(json.version).toBe(2);
-    expect(json.package.team).toEqual({ name: "Signal Desk", leader: "scout" });
+    expect(json.package.team).toEqual({ name: "Signal Desk" });
     expect(json.package).not.toHaveProperty("chiefOfStaff");
     expect(json.package.routines?.[0]?.enabledAfterInstall).toBe(false);
+  });
+
+  it("reads a v2 file whose team names a leader, even a dangling one, as a team without one", () => {
+    const document = fixture("full-team.v2.json");
+    expect(document.package.team.leader).toBe("lead");
+    expect(parsePackageDocument(document).package.team).not.toHaveProperty("leader");
+    document.package.team.leader = "ghost";
+    expect(parsePackageDocument(document).package.team).not.toHaveProperty("leader");
   });
 
   it("normalizes a v1 release and names the team after a long package name", () => {
@@ -144,7 +152,6 @@ describe("package v2 reader", () => {
     ["an unknown room member", (doc: any) => { doc.package.rooms[0].members.push("ghost"); }, "Room desk references unknown agent: ghost"],
     ["an unknown skill on a preset", (doc: any) => { doc.package.presets[0].skills = ["missing"]; }, "Preset support references unknown skill: missing"],
     ["an unknown connection", (doc: any) => { doc.package.agents[1].connections = ["erp"]; }, "Agent scout references unknown connection: erp"],
-    ["an unknown leader", (doc: any) => { doc.package.team.leader = "ghost"; }, "Unknown team leader: ghost"],
     ["a group chat goal in the cloud", (doc: any) => { doc.package.routines[1].runOn = "cloud"; }, "Routine weekly-review is a group chat goal"],
     ["a group chat goal led by an outsider", (doc: any) => { doc.package.rooms[0].members = ["scout", "writer"]; doc.package.rooms[0].defaultResponder = { kind: "mentions" }; }, "led by lead, who is not a member of group chat desk"],
     ["bots without a team", (doc: any) => { delete doc.package.team; }, "A package with bots needs a team"],
@@ -242,7 +249,7 @@ describe("files for older apps", () => {
     const result = downgradeToV1(parsePackageDocument(fixture("full-team.v2.json")));
     if ("error" in result) throw new Error(result.error);
     const v1 = parsePackageV1(result.document);
-    expect(v1.package.chiefOfStaff).toBe("lead");
+    expect(JSON.stringify(v1)).not.toMatch(/chiefOfStaff|leader/);
     expect(v1.package.routines).toEqual([expect.objectContaining({ key: "daily-digest", enabledAfterInstall: false })]);
     expect(v1.package.skills?.entries.map((skill) => skill.name)).toEqual(["pricing-policy", "research-brief"]);
     expect(JSON.stringify(v1)).not.toMatch(/"avatar"|"seed"|"approval"|"connections"|"presets"|"brief"/);

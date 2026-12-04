@@ -63,7 +63,7 @@ export interface ProfileRequestServiceOptions {
   /** Server-owned, never request input. */
   autoApply?: DirectApplyCheck;
   canPersist?: (botId: string, threadId: string, opensCard: boolean) => { ok: true } | { ok: false; status: number; error: string };
-  /** Chief targeting another bot: returns a refusal sentence or null. Checked at propose AND confirm. */
+  /** A bot targeting another bot: returns a refusal sentence or null. Checked at propose AND confirm. */
   validateTarget?: (proposerBotId: string, targetBotId: string) => string | null;
 }
 

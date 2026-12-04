@@ -31,7 +31,6 @@ export type BotUpdatePatch = Partial<
     | "pinned"
     | "hidden"
     | "pinnedMessageId"
-    | "chiefOfStaff"
     | "approvePeerComms"
     | "composio"
     | "browser"

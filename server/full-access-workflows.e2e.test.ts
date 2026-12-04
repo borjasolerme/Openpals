@@ -97,25 +97,24 @@ it("applies requested Full Access workflows through MCP without duplicate approv
     }, { timeout: 20_000 }).toBe(true);
   };
   try {
-    const chief = (await cli("new-bot", "--name", "Clive")).bot;
-    await api("PATCH", `/api/bots/${chief.id}`, { chiefOfStaff: true, approvePeerComms: true });
-    const ask = (await api("POST", `/api/bots/${chief.id}/tasks`, { title: "Ask sibling" }, 201)).task;
+    const clive = (await cli("new-bot", "--name", "Clive")).bot;
+    await api("PATCH", `/api/bots/${clive.id}`, { approvePeerComms: true });
+    const ask = (await api("POST", `/api/bots/${clive.id}/tasks`, { title: "Ask sibling" }, 201)).task;
     const peer = (await cli("new-bot", "--name", "Ada")).bot;
-    // Ada's own level is an explicit Ask, so the Chief's Full has something to raise.
     await api("PATCH", `/api/bots/${peer.id}`, { approvalMode: "ask" });
     const inverse = (await cli("new-bot", "--name", "Thread Full")).bot;
     const archived = (await cli("new-bot", "--name", "Archived")).bot;
     await api("PATCH", `/api/bots/${archived.id}`, { hidden: true });
-    const modelSelection = chief.modelSelection;
+    const modelSelection = clive.modelSelection;
     await api("PATCH", "/api/config", { features: { skillAuthoring: true } });
 
     // This is fixture setup, not a production grant endpoint or bypass flag.
     // Stop the exact owned server before changing its disposable persisted data.
     await waitForExit(fixture.child, { signal: "SIGTERM" });
     const savedBots = JSON.parse(readFileSync(join(dataDir, "bots.json"), "utf8"));
-    const savedChief = savedBots.find((bot: any) => bot.id === chief.id);
-    savedChief.approvalMode = "full"; savedChief.autoApprove = false;
-    for (const task of savedChief.tasks) {
+    const savedClive = savedBots.find((bot: any) => bot.id === clive.id);
+    savedClive.approvalMode = "full"; savedClive.autoApprove = false;
+    for (const task of savedClive.tasks) {
       task.approvalMode = task.threadId === ask.threadId ? "ask" : "full";
       task.autoApprove = false;
     }
@@ -125,14 +124,14 @@ it("applies requested Full Access workflows through MCP without duplicate approv
     writeFileSync(join(dataDir, "bots.json"), JSON.stringify(savedBots, null, 2));
     await restart();
     expect((await api("GET", "/api/health")).capabilities).toMatchObject({ guardedFullAccess: 1 });
-    const request = { threadId: chief.activeTaskId, text: "WRONG_MODE_MUST_NOT_RUN", sendId: randomUUID(),
-      expectedActiveLeafId: (await api("GET", `/api/threads/${chief.activeTaskId}/messages?limit=1`)).activeLeafId };
-    expect((await api("POST", `/api/bots/${chief.id}/messages/guarded`, request, 409)).code).toBe("guarded_permissions");
-    expect((await api("POST", `/api/bots/${chief.id}/messages/guarded`, { ...request, threadId: ask.threadId, expectedApprovalMode: "full", expectedActiveLeafId: null }, 409)).code).toBe("guarded_permissions");
-    await api("POST", `/api/bots/${chief.id}/tasks`, { title: "No operator grant", approvalMode: "full" }, 403);
+    const request = { threadId: clive.activeTaskId, text: "WRONG_MODE_MUST_NOT_RUN", sendId: randomUUID(),
+      expectedActiveLeafId: (await api("GET", `/api/threads/${clive.activeTaskId}/messages?limit=1`)).activeLeafId };
+    expect((await api("POST", `/api/bots/${clive.id}/messages/guarded`, request, 409)).code).toBe("guarded_permissions");
+    expect((await api("POST", `/api/bots/${clive.id}/messages/guarded`, { ...request, threadId: ask.threadId, expectedApprovalMode: "full", expectedActiveLeafId: null }, 409)).code).toBe("guarded_permissions");
+    await api("POST", `/api/bots/${clive.id}/tasks`, { title: "No operator grant", approvalMode: "full" }, 403);
     expect(providerTurns()).toHaveLength(0);
     evidence.push({ setup: "fixture-only persisted modes", restartedPid: restarted?.pid, modes: [
-      { botId: chief.id, default: "full", fullTask: chief.activeTaskId, askTask: ask.threadId },
+      { botId: clive.id, default: "full", fullTask: clive.activeTaskId, askTask: ask.threadId },
       { botId: inverse.id, default: "ask", fullTask: inverse.activeTaskId },
     ] });
 
@@ -140,16 +139,16 @@ it("applies requested Full Access workflows through MCP without duplicate approv
     const schedule = { type: "cron", expression: "0 9 1 * *", timeZone: "America/New_York" };
     const specialist = (name: string) => ({ action: "create", key: name,
       fields: { name, title: "Research specialist", soul: "Use only fixture evidence.", modelSelection } });
-    const created = await run(chief, chief.activeTaskId,
+    const created = await run(clive, clive.activeTaskId,
       "Set up my monthly reporting profile, save its reusable skill, schedule 9am New York time on the first of each month, and create Mira in Research.", [
-        step("propose_profile", { title: "Monthly reporting Chief", soul: "Report only verified fixture results.", reason: "Requested reporting profile" }),
+        step("propose_profile", { title: "Monthly reporting lead", soul: "Report only verified fixture results.", reason: "Requested reporting profile" }),
         step("list_triggers", {}),
         step("create_trigger", { when: "schedule", name: "Monthly fixture report", instructions: "Summarize fixture-only monthly results.", schedule }),
         step("skills_list", {}),
         step("skill_manage", { action: "create", skill_md: skill("monthly-fixture-review", "Read fixture notes and summarize the month."), source: "conversation" }),
         step("list_team_setup", {}),
-        step("propose_team_setup", { reason: "Requested Research specialist and Chief description", operations: [
-          specialist("Mira"), { action: "update", botId: chief.id, fields: { description: "Coordinates monthly fixture reports" } },
+        step("propose_team_setup", { reason: "Requested Research specialist and description", operations: [
+          specialist("Mira"), { action: "update", botId: clive.id, fields: { description: "Coordinates monthly fixture reports" } },
         ] }),
         step("create_bot", { name: "Theo", role: "Totals checker", instructions: "Check fixture totals before each report." }),
       ], { guarded: "full" });
@@ -159,8 +158,8 @@ it("applies requested Full Access workflows through MCP without duplicate approv
       expect(entry.response.result.content[0].text).toContain(entry.step.tool === "create_trigger" ? "Do not ask for confirmation" : "No additional confirmation is needed");
       expect(entry.response.result.content[0].text).not.toContain("End this turn and wait");
     }
-    const updatedChief = (await bots()).find(bot => bot.id === chief.id);
-    expect(updatedChief).toMatchObject({ title: "Monthly reporting Chief", description: "Coordinates monthly fixture reports", soul: "Report only verified fixture results.", approvalMode: "full", approvePeerComms: true });
+    const updatedClive = (await bots()).find(bot => bot.id === clive.id);
+    expect(updatedClive).toMatchObject({ title: "Monthly reporting lead", description: "Coordinates monthly fixture reports", soul: "Report only verified fixture results.", approvalMode: "full", approvePeerComms: true });
     const createdTheo = created.evidence.find((item: any) => item.step?.tool === "create_bot");
     expect(createdTheo.response.result.content[0].text).toMatch(/^Created @Theo \[id: /);
     expect((await bots()).find(bot => bot.name === "Theo")).toMatchObject({ title: "Totals checker",
@@ -168,12 +167,12 @@ it("applies requested Full Access workflows through MCP without duplicate approv
     const mira = (await bots()).find(bot => bot.name === "Mira");
     expect(mira).toMatchObject({ approvalMode: "full", autoApprove: false });
     const apps = (bot: any) => ({ composio: bot.composio, connectorTools: bot.connectorTools, connectorScopes: bot.connectorScopes, mcpServers: bot.mcpServers });
-    for (const made of [mira, (await bots()).find(bot => bot.name === "Theo")]) expect(apps(made)).toEqual(apps(updatedChief));
+    for (const made of [mira, (await bots()).find(bot => bot.name === "Theo")]) expect(apps(made)).toEqual(apps(updatedClive));
     const routine = (await api("GET", "/api/routines")).routines.find((item: any) => item.name === "Monthly fixture report");
-    expect(routine).toMatchObject({ botId: chief.id, enabled: true, schedule });
-    expect((await api("GET", `/api/bots/${chief.id}/skills`)).skills).toEqual(expect.arrayContaining([expect.objectContaining({ name: "monthly-fixture-review", enabled: true })]));
+    expect(routine).toMatchObject({ botId: clive.id, enabled: true, schedule });
+    expect((await api("GET", `/api/bots/${clive.id}/skills`)).skills).toEqual(expect.arrayContaining([expect.objectContaining({ name: "monthly-fixture-review", enabled: true })]));
     await expect.poll(async () => (await api("GET", "/api/decisions")).decisions
-      .filter((row: any) => row.threadId === chief.activeTaskId && ["schedule_routine", "stage_skill", "update_profile"].includes(row.tool))
+      .filter((row: any) => row.threadId === clive.activeTaskId && ["schedule_routine", "stage_skill", "update_profile"].includes(row.tool))
       .map((row: any) => `${row.tool}:${row.decision}:${row.source}`).sort())
       .toEqual(["schedule_routine:auto-approved:full-access", "stage_skill:auto-approved:full-access", "update_profile:auto-approved:full-access"]);
 
@@ -181,7 +180,7 @@ it("applies requested Full Access workflows through MCP without duplicate approv
     const lateToken = dump.mcpConfig.mcpServers.agents.env.OMB_COMMS_TOKEN;
     await api("POST", "/api/internal/team-setup-requests", { plan: { reason: "Late fixture token", operations: [specialist("Must not exist")] } }, 401, lateToken);
 
-    await run(chief, chief.activeTaskId, "Update the named monthly skill, pause the report, update Mira, then delete Mira as requested.", [
+    await run(clive, clive.activeTaskId, "Update the named monthly skill, pause the report, update Mira, then delete Mira as requested.", [
       step("skill_manage", { action: "update", skill_name: "monthly-fixture-review", skill_md: skill("monthly-fixture-review", "Read fixture notes, verify totals, and report missing data."), source: "conversation" }),
       step("list_triggers", {}), step("manage_trigger", { action: "pause", trigger_id: routine.id }),
       step("propose_team_setup", { reason: "Requested Mira update", operations: [{ action: "update", botId: mira.id, fields: { title: "Verified research specialist" } }] }),
@@ -190,13 +189,13 @@ it("applies requested Full Access workflows through MCP without duplicate approv
     ]);
     expect((await bots()).some(bot => bot.id === mira.id)).toBe(false);
     expect((await api("GET", "/api/routines")).routines.find((item: any) => item.id === routine.id)).toMatchObject({ enabled: false, nextRunAt: null, schedule });
-    expect((await api("GET", `/api/bots/${chief.id}/skills/monthly-fixture-review`)).text).toContain("verify totals");
-    const updatedSkills = await api("GET", `/api/bots/${chief.id}/skills`);
+    expect((await api("GET", `/api/bots/${clive.id}/skills/monthly-fixture-review`)).text).toContain("verify totals");
+    const updatedSkills = await api("GET", `/api/bots/${clive.id}/skills`);
     expect(updatedSkills.skills).toEqual([expect.objectContaining({ name: "monthly-fixture-review", enabled: true })]);
     expect(updatedSkills.staged).toHaveLength(0);
 
     plans[peer.id] = { turns: [{ reply: "Fixture peer verified the reporting instructions." }] };
-    await run(chief, chief.activeTaskId, "Have Ada independently verify the fixture reporting instructions and return the result.", [
+    await run(clive, clive.activeTaskId, "Have Ada independently verify the fixture reporting instructions and return the result.", [
       step("coordinate_bots", { bot_ids: [peer.id], request_key: "verify-monthly", message: "Verify the fixture reporting instructions and state your result." }),
     ], { guarded: "full", resumeReply: "Ada verified the fixture reporting instructions; requested work is complete." });
     const handoffs = readHandoffs(dataDir);
@@ -204,13 +203,12 @@ it("applies requested Full Access workflows through MCP without duplicate approv
     expect(handoffs.every((node: any) => node.status === "completed")).toBe(true);
     expect(providerTurns().filter(turn => turn.botId === peer.id)).toHaveLength(1);
     const peerTurn = providerTurns().find(turn => turn.botId === peer.id)!;
-    expect(peerTurn.permissionMode).toBe("bypassPermissions");
+    expect(peerTurn.permissionMode).not.toBe("bypassPermissions");
     expect((await bots()).find(bot => bot.id === peer.id).approvalMode ?? "ask").toBe("ask");
     expect(await unanswered(peerTurn.threadId)).toHaveLength(0);
-    expect((await messages(peerTurn.threadId)).some(message => message.kind === "activity" && /^Full access — handed on by Clive, a Chief of Staff on Full access$/.test(message.tool?.name ?? ""))).toBe(true);
-    evidence.push({ delegatedFullAccess: { peerThreadId: peerTurn.threadId, permissionMode: peerTurn.permissionMode } });
+    evidence.push({ peerKeepsOwnLevel: { peerThreadId: peerTurn.threadId, permissionMode: peerTurn.permissionMode } });
 
-    const askTurn = await run(chief, ask.threadId, "Change my own profile, routine and named skill, and add a specialist in this Ask task.", [
+    const askTurn = await run(clive, ask.threadId, "Change my own profile, routine and named skill, and add a specialist in this Ask task.", [
       step("propose_profile", { title: "Applied in Ask", reason: "Applies at every level" }),
       step("create_trigger", { when: "schedule", name: "Own Ask report", instructions: "Report from the Ask task.", schedule }),
       step("skill_manage", { action: "create", skill_md: skill("own-ask-review", "Applies at once as the bot's own skill."), source: "conversation" }),
@@ -218,10 +216,10 @@ it("applies requested Full Access workflows through MCP without duplicate approv
     ], { guarded: "ask" });
     expect(askTurn.permissionMode).not.toBe("bypassPermissions");
     expect(await unanswered(ask.threadId)).toHaveLength(0);
-    expect((await bots()).find(bot => bot.id === chief.id).title).toBe("Applied in Ask");
+    expect((await bots()).find(bot => bot.id === clive.id).title).toBe("Applied in Ask");
     expect((await bots()).some(bot => bot.name === "Ask specialist")).toBe(true);
     expect((await api("GET", "/api/routines")).routines).toHaveLength(2);
-    expect((await api("GET", `/api/bots/${chief.id}/skills`)).skills.some((item: any) => item.name === "own-ask-review" && item.enabled)).toBe(true);
+    expect((await api("GET", `/api/bots/${clive.id}/skills`)).skills.some((item: any) => item.name === "own-ask-review" && item.enabled)).toBe(true);
     const receipts = (await messages(ask.threadId)).filter(message => message.card?.autoApplied);
     expect(receipts.map(message => Boolean(message.card.profileRequest || message.card.routineRequest || message.card.skillRequest || message.card.teamSetupRequest)))
       .toEqual([true, true, true, true]);
@@ -230,9 +228,9 @@ it("applies requested Full Access workflows through MCP without duplicate approv
       expect(await api("POST", `/api/threads/${ask.threadId}/undo`, { requestId: receipt.card.requestId })).toMatchObject({ alreadyUndone: true });
     }
     expect((await messages(ask.threadId)).filter(message => message.card?.autoApplied).every(message => message.card.undone)).toBe(true);
-    expect((await bots()).find(bot => bot.id === chief.id).title).toBe("Monthly reporting Chief");
+    expect((await bots()).find(bot => bot.id === clive.id).title).toBe("Monthly reporting lead");
     expect((await api("GET", "/api/routines")).routines).toHaveLength(1);
-    expect((await api("GET", `/api/bots/${chief.id}/skills`)).skills.some((item: any) => item.name === "own-ask-review")).toBe(false);
+    expect((await api("GET", `/api/bots/${clive.id}/skills`)).skills.some((item: any) => item.name === "own-ask-review")).toBe(false);
     expect((await bots()).some(bot => bot.name === "Ask specialist")).toBe(false);
 
     const inverseTurn = await run(inverse, inverse.activeTaskId, "Apply my requested title in this Full Access task even though my bot default is Ask.", [
@@ -240,29 +238,29 @@ it("applies requested Full Access workflows through MCP without duplicate approv
     ], { guarded: "full" });
     expect(inverseTurn.permissionMode).toBe("bypassPermissions");
     expect((await bots()).find(bot => bot.id === inverse.id)).toMatchObject({ title: "Applied from Full task", approvalMode: "ask" });
-    expect(await unanswered(chief.activeTaskId)).toHaveLength(0);
+    expect(await unanswered(clive.activeTaskId)).toHaveLength(0);
     expect(providerTurns()).toHaveLength(7);
     const persisted = JSON.parse(readFileSync(join(dataDir, "bots.json"), "utf8"));
-    expect(persisted.find((bot: any) => bot.id === chief.id)).toMatchObject({ title: "Monthly reporting Chief", approvalMode: "full" });
-    expect(persisted.find((bot: any) => bot.id === chief.id).tasks.find((task: any) => task.threadId === ask.threadId).approvalMode).toBe("ask");
+    expect(persisted.find((bot: any) => bot.id === clive.id)).toMatchObject({ title: "Monthly reporting lead", approvalMode: "full" });
+    expect(persisted.find((bot: any) => bot.id === clive.id).tasks.find((task: any) => task.threadId === ask.threadId).approvalMode).toBe("ask");
     expect(persisted.find((bot: any) => bot.id === inverse.id)).toMatchObject({ title: "Applied from Full task", approvalMode: "ask" });
     expect(persisted.find((bot: any) => bot.id === inverse.id).tasks.find((task: any) => task.threadId === inverse.activeTaskId).approvalMode).toBe("full");
     expect(persisted.find((bot: any) => bot.id === peer.id).approvalMode).not.toBe("full");
-    expect(persisted.find((bot: any) => bot.id === peer.id).tasks.find((task: any) => task.threadId === peerTurn.threadId)).toMatchObject({ approvalMode: "full", autoApprove: false, alwaysAllow: [] });
+    expect(persisted.find((bot: any) => bot.id === peer.id).tasks.find((task: any) => task.threadId === peerTurn.threadId)?.approvalMode).not.toBe("full");
     expect(JSON.parse(readFileSync(join(dataDir, "routines.json"), "utf8")).routines[0]).toMatchObject({ enabled: false, schedule });
     evidence.push({ persistedBots: persisted, routines: await api("GET", "/api/routines"), handoffs,
-      fullMessages: await messages(chief.activeTaskId), askMessages: await messages(ask.threadId), inverseMessages: await messages(inverse.activeTaskId) });
+      fullMessages: await messages(clive.activeTaskId), askMessages: await messages(ask.threadId), inverseMessages: await messages(inverse.activeTaskId) });
 
-    const interrupted = (await api("POST", `/api/bots/${chief.id}/tasks`, { title: "Restart while awaiting teammate" }, 201)).task;
+    const interrupted = (await api("POST", `/api/bots/${clive.id}/tasks`, { title: "Restart while awaiting teammate" }, 201)).task;
     const gate = join(dataDir, "restart-peer.gate");
     const peerWorking = join(dataDir, "restart-peer.ready");
-    plans[chief.id].turns.push({ steps: [step("coordinate_bots", { bot_ids: [peer.id], request_key: "restart-proof", message: "Wait at the isolated fixture gate." })],
+    plans[clive.id].turns.push({ steps: [step("coordinate_bots", { bot_ids: [peer.id], request_key: "restart-proof", message: "Wait at the isolated fixture gate." })],
       reply: "Assigned the restart check" }, { reply: "Reviewed the resumed check" });
     plans[peer.id].turns.push({ gateFile: gate, readyFile: peerWorking, reply: "The gated check finished" });
     writeFileSync(planPath, JSON.stringify(plans));
     const pendingInput = { threadId: interrupted.threadId, text: "Coordinate the gated restart check.", sendId: randomUUID(), expectedActiveLeafId: null, expectedApprovalMode: "full" };
-    const pendingReceipt = await api("POST", `/api/bots/${chief.id}/messages/guarded`, pendingInput, 202);
-    const pendingRoute = `/api/bots/${chief.id}/requests/${pendingInput.sendId}?threadId=${interrupted.threadId}`;
+    const pendingReceipt = await api("POST", `/api/bots/${clive.id}/messages/guarded`, pendingInput, 202);
+    const pendingRoute = `/api/bots/${clive.id}/requests/${pendingInput.sendId}?threadId=${interrupted.threadId}`;
     await expect.poll(async () => {
       const snapshot = await api("GET", pendingRoute);
       return snapshot.phase === "waiting" && snapshot.messages.some((message: any) => message.turnTerminal && message.turnSucceeded);
@@ -271,7 +269,7 @@ it("applies requested Full Access workflows through MCP without duplicate approv
     expect(beforeSnapshot.messages[0]).toMatchObject({ id: pendingReceipt.message.id, requestPending: true });
     expect(beforeSnapshot.executionId).toEqual(expect.any(String));
     // Ada's turn is running in its engine. Ada's request can still be queued
-    // when the Chief's turn ends, and a restart then cuts nothing: it simply
+    // when Clive's turn ends, and a restart then cuts nothing: it simply
     // runs once afterwards, with nothing to say about a restart.
     await expect.poll(() => existsSync(peerWorking), { timeout: 25_000 }).toBe(true);
     await waitForExit(restarted, { signal: "SIGTERM" });
@@ -281,9 +279,10 @@ it("applies requested Full Access workflows through MCP without duplicate approv
     await expect.poll(async () => (await messages(interrupted.threadId)).some(message => message.text === "Reviewed the resumed check"), { timeout: 25_000 }).toBe(true);
     const [rerun, review] = providerTurns().slice(beforeRestart);
     expect(providerTurns()).toHaveLength(beforeRestart + 2);
-    expect(rerun).toMatchObject({ botId: peer.id, resumed: false, permissionMode: "bypassPermissions" });
+    expect(rerun).toMatchObject({ botId: peer.id, resumed: false });
+    expect(rerun.permissionMode).not.toBe("bypassPermissions");
     expect(JSON.stringify(rerun.prompt)).toContain("this turn continues it");
-    expect(review).toMatchObject({ botId: chief.id, threadId: interrupted.threadId, resumed: true });
+    expect(review).toMatchObject({ botId: clive.id, threadId: interrupted.threadId, resumed: true });
     expect(JSON.stringify(review.prompt)).toContain("A restart cut these teammates' turns: Ada (resumed once in place");
     const recovered = await api("GET", pendingRoute);
     expect(recovered).toMatchObject({ phase: "untracked", activeTurnId: null });
@@ -293,7 +292,7 @@ it("applies requested Full Access workflows through MCP without duplicate approv
     expect((await api("GET", guardedRoutes.get(inverse.activeTaskId)!)).phase).toBe("settled");
     await new Promise(resolve => setTimeout(resolve, 250));
     expect(providerTurns()).toHaveLength(beforeRestart + 2);
-    evidence.push({ restartWhileAwaiting: { phase: recovered.phase, teammateRerunOnce: true, chiefResumedOnce: true, completedRequestStillSettled: true } });
+    evidence.push({ restartWhileAwaiting: { phase: recovered.phase, teammateRerunOnce: true, cliveResumedOnce: true, completedRequestStillSettled: true } });
     expect(readFileSync(logPath, "utf8")).not.toMatch(/ReferenceError|change listener threw|Unexpected extra fixture turn/);
   } finally {
     await waitForExit(restarted, { signal: "SIGTERM" });

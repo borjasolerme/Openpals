@@ -23,9 +23,9 @@ of a real provider's planning quality or authentication.
 
 ## What it checks
 
-- One Full Access turn updates the Chief's profile, creates a monthly cron
+- One Full Access turn updates the bot's own profile, creates a monthly cron
   routine with an explicit timezone, saves an enabled skill, creates a named
-  Research team and specialist, and updates the active Chief's own setup.
+  Research team and specialist, and updates the bot's own setup.
 - A later turn updates the named skill, pauses the routine, updates the
   specialist, and deletes that exact specialist through the normal lifecycle.
   Saved profiles, routines, skill content, scope grants, and deletion are
@@ -39,7 +39,7 @@ of a real provider's planning quality or authentication.
   default is Full. Conversely, an explicit Full thread applies its profile
   change while the bot default remains Ask.
 - An expired turn token is refused, and Full does not authorize changes to
-  an existing bot outside the Chief's team scope.
+  an existing bot outside the bot's team scope.
 
 Connected-app sends follow **Sending on your behalf** at Full access:
 **Ask every time** waits for consent, and **Send without asking** or no

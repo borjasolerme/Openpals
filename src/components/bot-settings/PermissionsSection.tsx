@@ -1,8 +1,6 @@
 // LocalComputerAutoWarning remembers its bot, so a bot switch while it is up never applies the choice to the new bot.
 import { useState } from "react";
-import { Crown } from "lucide-react";
 
-import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
 import { useStore, type Bot } from "@/state/store";
@@ -17,7 +15,7 @@ import type { useBotSettingsDerived } from "./useBotSettingsDerived";
 import { useBotEditor } from "./BotEditorContext";
 import { Chip } from "../ui/Chip";
 
-export type PermissionsPart = "chief" | "peers" | "approval" | "outbound";
+export type PermissionsPart = "peers" | "approval" | "outbound";
 
 export function PermissionsSection({
   bot,
@@ -28,7 +26,7 @@ export function PermissionsSection({
   derived: ReturnType<typeof useBotSettingsDerived>;
   parts?: readonly PermissionsPart[];
 }) {
-  const { patch, engine, canCoordinate, approvalMode, trustedModesAvailable, currentChief } = derived;
+  const { patch, engine, canCoordinate, approvalMode, trustedModesAvailable } = derived;
   const { state, dispatch } = useStore();
   const ownerOrAdmin = useOwnerOrAdmin();
   const { draft } = useBotEditor();
@@ -52,49 +50,6 @@ export function PermissionsSection({
 
   return (
     <div className="flex flex-col gap-4">
-      {shows("chief") && <div
-        className={cn(
-          "rounded-xl border p-4",
-          bot.chiefOfStaff ? "border-accent/40 bg-accent/10" : "border-hairline/40 bg-card",
-        )}
-      >
-        <div className="flex items-center gap-3">
-          <span
-            className={cn(
-              "flex size-8 shrink-0 items-center justify-center rounded-lg",
-              bot.chiefOfStaff ? "bg-accent text-white" : "bg-control text-ink-secondary",
-            )}
-          >
-            <Crown size={17} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="text-lg font-medium text-ink">{t("permissions.chief.title")}</div>
-            <div className="text-sm text-ink-secondary">{t("permissions.chief.oneFor")}</div>
-          </div>
-          <Switch
-            checked={Boolean(bot.chiefOfStaff)}
-            aria-label={t("permissions.chief.title")}
-            disabled={!bot.chiefOfStaff && !canCoordinate}
-            onClick={() => patch({ chiefOfStaff: !bot.chiefOfStaff })}
-            title={!bot.chiefOfStaff && !canCoordinate ? t("permissions.cannotCoordinate") : undefined}
-            className="disabled:cursor-not-allowed"
-          />
-        </div>
-        <div className="mt-3 text-base leading-relaxed text-ink-secondary">
-          {bot.chiefOfStaff && !canCoordinate
-            ? t("permissions.chief.unsupportedCurrent")
-            : bot.chiefOfStaff
-              ? t("permissions.chief.active")
-              : !canCoordinate
-                ? t("permissions.chief.unsupported")
-                : currentChief
-                  ? t("permissions.chief.replace", { current: currentChief.name })
-                  : t("permissions.chief.make")}
-        </div>
-        <ProposalStatus bot={bot} kind="chief" />
-        {bot.chiefOfStaff && <ProposalStatus bot={bot} kind="owner" />}
-      </div>}
-
       {shows("peers") && <div className="rounded-xl bg-card p-4">
         <div className="flex items-center justify-between gap-4">
           <div>

@@ -63,7 +63,6 @@ async function scenario(test: (f: any) => Promise<void>) {
     const bot = async (name: string) => (await cli("new-bot", "--name", name)).bot;
     const clive = await bot("Clive");
     const mira = await bot("Mira");
-    expect((await api("PATCH", `/api/bots/${clive.id}`, { chiefOfStaff: true })).status).toBe(200);
     const planPath = join(dataDir, "room-plan.json");
     const plan: Record<string, { script: unknown[] }> = { [clive.id]: { script: [] }, [mira.id]: { script: [] } };
     const script = (botId: string, ...entries: unknown[]) => {
@@ -123,7 +122,7 @@ async function scenario(test: (f: any) => Promise<void>) {
         assignments: db().assignments.map(({ id, parentId, status, outcome, outcomeDetail, executions, restarts, restart, result, question, answer, reportedAt }) =>
           ({ id, parentId, status, outcome, outcomeDetail, executions, restarts, restart, result, question, answer, reported: reportedAt !== undefined })),
         events: db().events,
-        chief: (await messages(clive.activeTaskId).catch(() => [])).map((message) => ({ role: message.role, kind: message.kind, text: message.text, tool: message.tool?.name })),
+        clive: (await messages(clive.activeTaskId).catch(() => [])).map((message) => ({ role: message.role, kind: message.kind, text: message.text, tool: message.tool?.name })),
       };
       console.error(`runtime coordination fixture state:\n${JSON.stringify(summary, null, 1)}`);
       throw error;
@@ -135,7 +134,7 @@ async function scenario(test: (f: any) => Promise<void>) {
   }
 }
 
-it("S1 assigns a teammate under the envelope and resumes the Chief once with the report", () => scenario(async (f) => {
+it("S1 assigns a teammate under the envelope and resumes Clive once with the report", () => scenario(async (f) => {
   const request = "S1-JOB: have Mira export the invoices to CSV and own the result.";
   const brief = "S1-BRIEF: export the invoices to CSV and report the row count.";
   f.script(f.clive.id,
@@ -173,12 +172,11 @@ it("S1 assigns a teammate under the envelope and resumes the Chief once with the
   expect(f.eventsOf(child.id).map((event: any) => event.kind)).toEqual(expect.arrayContaining(["enqueued", "started", "settled", "reported"]));
 }), hostTimeout(60_000));
 
-/** A question reaches the person on "Ask me first"; at Full access, the default, the Chief answers it instead. */
 const askMeFirst = async (f: any) => {
   for (const id of [f.clive.id, f.mira.id]) expect((await f.api("PATCH", `/api/bots/${id}`, { approvalMode: "ask", applyToAllThreads: true })).status).toBe(200);
 };
 
-it("S2 parks a teammate on NEEDS INPUT, passes her question to the Chief once, carries the person's answer into her next turn, and resumes the Chief with the result", () => scenario(async (f) => {
+it("S2 parks a teammate on NEEDS INPUT, passes her question to Clive once, carries the person's answer into her next turn, and resumes Clive with the result", () => scenario(async (f) => {
   await askMeFirst(f);
   const brief = "S2-BRIEF: tag the release in the repository and report the tag.";
   f.script(f.clive.id,
@@ -200,8 +198,8 @@ it("S2 parks a teammate on NEEDS INPUT, passes her question to the Chief once, c
   await expect.poll(async () => (await f.chips(job, "needs your input")).length, { timeout: 15_000 }).toBeGreaterThanOrEqual(1);
   expect((await f.chips(job, "needs your input")).some((message: any) => chipText(message).includes("which repository?"))).toBe(true);
   await expect.poll(async () => await f.said(job, "C-ASKED: Mira needs the repository.") === 1 && f.roots()[0]?.status === "waiting", { timeout: 30_000 }).toBe(true);
-  const chiefTurns = () => (f.turns(f.clive.id) as Array<{ planKey?: string; resumed?: boolean }>).map((record) => [record.planKey, record.resumed]);
-  expect(chiefTurns()).toEqual([["C0", false], ["C-ASKED", false]]);
+  const cliveTurns = () => (f.turns(f.clive.id) as Array<{ planKey?: string; resumed?: boolean }>).map((record) => [record.planKey, record.resumed]);
+  expect(cliveTurns()).toEqual([["C0", false], ["C-ASKED", false]]);
 
   await f.say(f.mira.id, work, "the main one");
   await expect.poll(() => f.turns(f.mira.id).map((record: any) => record.planKey), { timeout: 30_000 }).toEqual(["M1", "M2"]);
@@ -212,7 +210,7 @@ it("S2 parks a teammate on NEEDS INPUT, passes her question to the Chief once, c
   await f.final(job, "S2-FINAL", 45_000);
   await expect.poll(() => f.roots()[0]?.status, { timeout: 15_000 }).toBe("completed");
   expect(f.turns(f.mira.id).map((record: any) => record.planKey)).toEqual(["M1", "M2"]);
-  expect(chiefTurns()).toEqual([["C0", false], ["C-ASKED", false], ["C1", true]]);
+  expect(cliveTurns()).toEqual([["C0", false], ["C-ASKED", false], ["C1", true]]);
   expect(f.told(f.turn("C1"))).not.toContain("[From @Mira (bot) · question on assignment");
   expect(f.told(f.turn("C1"))).toContain(REPORT_FROM_MIRA);
   expect(f.told(f.turn("C1"))).toContain("S2-RESULT: tagged v1.2.0");
@@ -223,7 +221,7 @@ it("S2 parks a teammate on NEEDS INPUT, passes her question to the Chief once, c
   expect((await f.messages(job)).filter((message: any) => message.tool?.name === "Mira replied")).toHaveLength(1);
 }), hostTimeout(60_000));
 
-it("S2b resumes the Chief once with a parked question, keeps one question chip across a restart and names the parked thread as waiting on the person", () => scenario(async (f) => {
+it("S2b resumes Clive once with a parked question, keeps one question chip across a restart and names the parked thread as waiting on the person", () => scenario(async (f) => {
   await askMeFirst(f);
   const brief = "S2B-BRIEF: tag the release in the repository and report the tag.";
   f.script(f.clive.id,
@@ -265,7 +263,7 @@ it("S2b resumes the Chief once with a parked question, keeps one question chip a
   expect(refused).toContain("waiting on the person's answer");
 }), hostTimeout(90_000));
 
-it("S3 runs a cut teammate turn again once after a restart and resumes the Chief with the report", () => scenario(async (f) => {
+it("S3 runs a cut teammate turn again once after a restart and resumes Clive with the report", () => scenario(async (f) => {
   const brief = "S3-BRIEF: run the migration and report.";
   f.script(f.clive.id,
     { key: "C0", match: ["S3-JOB"], steps: [{ arguments: { bot_ids: [f.mira.id], message: brief } }], reply: "C0: Mira is migrating." },
@@ -309,7 +307,7 @@ it("S3 runs a cut teammate turn again once after a restart and resumes the Chief
   expect((await f.messages(job)).filter((message: any) => message.tool?.name === "Mira replied")).toHaveLength(1);
 }), hostTimeout(90_000));
 
-it("S4 cancels queued work and the Chief's record when the person stops the conversation, and resumes nothing", () => scenario(async (f) => {
+it("S4 cancels queued work and Clive's record when the person stops the conversation, and resumes nothing", () => scenario(async (f) => {
   expect((await f.api("PATCH", "/api/config", { threads: { maxConcurrentPerBot: 1 } })).status).toBe(200);
   f.script(f.clive.id,
     { key: "C0", match: ["S4-JOB"], steps: [{ arguments: { bot_ids: [f.mira.id], message: "S4-BRIEF: audit the dependencies and report." } }], reply: "C0: Mira will audit." },

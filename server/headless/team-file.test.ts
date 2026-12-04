@@ -58,14 +58,14 @@ rooms:
   - { name: Rehearsal, members: [Room Lead, Priya], responder: Room Lead }
 `));
     expect(team.bots[0]).toEqual({
-      name: "Room Lead", chief: true, soul: "Lead the rehearsal.\n",
+      name: "Room Lead", soul: "Lead the rehearsal.\n",
       model: { instanceId: "claude", model: "claude-sonnet-5-5" }, effort: "medium", approval: "full", computer: "local",
       cwd: "/work/visitors", browser: { enabled: false }, tools: null,
       skills: [{ name: "launch-report", description: "Write the report.", text: expect.stringContaining("Body."), enabled: true, file: "skills/launch-report/SKILL.md" }],
     });
     expect(team.bots[1]).toMatchObject({ name: "Priya", model: { instanceId: "claude", model: "claude-haiku-5-5" },
       browser: { enabled: true, profile: "guest" }, tools: { deny: ["native:Bash"] }, soul: "You are Priya.", skills: [] });
-    expect(team.bots[1]).not.toHaveProperty("chief");
+    for (const bot of team.bots) expect(bot).not.toHaveProperty("chief");
     expect(team.prune).toBe(true);
     expect(team.rooms).toEqual([{ name: "Rehearsal", members: ["Room Lead", "Priya"], responder: "Room Lead" }]);
     expect(team.engines).toEqual([
@@ -107,12 +107,16 @@ rooms:
     expect(team.warnings).toEqual([expect.stringContaining('bot "Solo" has no computer set')]);
   });
 
+  it("reads an older file that names Chiefs of Staff, one or several, as ordinary bots", () => {
+    const team = loadTeamFile(file(JSON.stringify({ version: 1, bots: [{ name: "A", chief: true, computer: "off" }, { name: "B", chief: true, computer: "off" }] }), "team.json"));
+    expect(team.bots).toEqual([{ name: "A", computer: "off", skills: [] }, { name: "B", computer: "off", skills: [] }]);
+  });
+
   it.each([
     ["a literal key", "engines: { claude: { key: sk-ant-abcdefghijklmnopqrstuvwx } }\nbots: [{ name: A }]", "put the key in an environment variable or a file"],
     ["an unknown field", "bots: [{ name: A, colour: blue }]", 'bots[0]: unknown field "colour"'],
     ["no bots", "bots: []", "list at least one bot"],
     ["a duplicate name", "bots: [{ name: Priya }, { name: priya }]", '"priya" is listed twice'],
-    ["two chiefs", "bots: [{ name: A, chief: true }, { name: B, chief: true }]", "two chiefs: A and B (there is one Chief of Staff)"],
     ["a model without its engine", "bots: [{ name: A, model: sonnet }]", "must be INSTANCE/MODEL"],
     ["a relative folder", "bots: [{ name: A, cwd: work/a }]", "cwd must be an absolute path on the server"],
     ["a home folder", "bots: [{ name: A, cwd: ~/work }]", "~ is not expanded the same way on the server"],

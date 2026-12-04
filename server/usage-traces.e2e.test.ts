@@ -9,20 +9,19 @@ const turnsOf = (node: TraceNode): TraceTurn[] => node.kind === "turn" ? [node, 
 const toolsOf = (turn: TraceTurn): TraceTool[] => turn.children.flatMap((child) =>
   child.kind === "tool" ? [child] : child.kind === "group" ? child.children.filter((inner): inner is TraceTool => inner.kind === "tool") : []);
 
-it("traces a person's message to the Chief through the teammate it delegated to and the tools that teammate used", async () => {
+it("traces a person's message to Clive through the teammate it delegated to and the tools that teammate used", async () => {
   const session = await launchVerificationServer({ ...process.env }, undefined, undefined, undefined, { scripted: true });
   const cli = (...args: string[]) => runControlOmb(args, { env: { OPENMAUSBOT_URL: session.info.url } }) as Promise<any>;
   const api = (path: string, body?: unknown, method = "POST") => request(path, body === undefined ? {} : { method, body: JSON.stringify(body) }, session.info.url) as Promise<any>;
   try {
-    const chief = (await cli("new-bot", "--name", "Clive")).bot;
+    const lead = (await cli("new-bot", "--name", "Clive")).bot;
     const researcher = (await cli("new-bot", "--name", "Researcher")).bot;
-    await api(`/api/bots/${chief.id}`, { chiefOfStaff: true }, "PATCH");
     writeFileSync(join(session.info.dataDir, "room-plan.json"), JSON.stringify({
-      [chief.id]: { steps: [{ arguments: { bot_ids: [researcher.id], message: "Compare the pricing pages" } }], reply: "Assigned", resumeReply: "Pricing compared" },
+      [lead.id]: { steps: [{ arguments: { bot_ids: [researcher.id], message: "Compare the pricing pages" } }], reply: "Assigned", resumeReply: "Pricing compared" },
       [researcher.id]: { steps: [{ tool: "list_bots", arguments: {} }, { tool: "list_rooms", arguments: {} }], reply: "Two pages compared" },
     }));
-    await cli("send", "--bot", chief.id, "--task", chief.activeTaskId, "--text", "Launch the new pricing page by Friday");
-    expect((await cli("wait", "--bot", chief.id, "--task", chief.activeTaskId, "--timeout", "30")).status).toBe("settled");
+    await cli("send", "--bot", lead.id, "--task", lead.activeTaskId, "--text", "Launch the new pricing page by Friday");
+    expect((await cli("wait", "--bot", lead.id, "--task", lead.activeTaskId, "--timeout", "30")).status).toBe("settled");
     const today = new Date().toISOString().slice(0, 10);
     const settled = async () => {
       const list: TraceList = await api(`/api/usage/traces?from=${today}&to=${today}`, undefined, "GET");
@@ -40,16 +39,16 @@ it("traces a person's message to the Chief through the teammate it delegated to 
     const { list, root, detail } = (await settled())!;
     expect(root).toMatchObject({
       title: "Launch the new pricing page by Friday", source: "owner", timed: true, running: false, errors: 0,
-      bots: [{ id: chief.id, name: "Clive" }, { id: researcher.id, name: "Researcher" }],
+      bots: [{ id: lead.id, name: "Clive" }, { id: researcher.id, name: "Researcher" }],
     });
-    for (const other of list.roots.filter((one) => one.id !== root.id)) expect(other).toMatchObject({ source: "bot", tools: 0, bots: [{ id: chief.id, name: "Clive" }] });
+    for (const other of list.roots.filter((one) => one.id !== root.id)) expect(other).toMatchObject({ source: "bot", tools: 0, bots: [{ id: lead.id, name: "Clive" }] });
     const sum = (key: "tools" | "steps" | "input" | "output") => list.roots.reduce((total, one) => total + one[key], 0);
     expect(list.totals).toMatchObject({ tools: sum("tools"), steps: sum("steps"), input: sum("input"), output: sum("output") });
 
     const [first] = detail.turns;
-    expect(first).toMatchObject({ kind: "turn", botId: chief.id, threadId: chief.activeTaskId, timed: true, status: "ok" });
+    expect(first).toMatchObject({ kind: "turn", botId: lead.id, threadId: lead.activeTaskId, timed: true, status: "ok" });
     const nested = first!.children.filter((child): child is TraceTurn => child.kind === "turn");
-    expect(nested.map((turn) => turn.botId).sort()).toEqual([chief.id, researcher.id].sort());
+    expect(nested.map((turn) => turn.botId).sort()).toEqual([lead.id, researcher.id].sort());
     const research = nested.find((turn) => turn.botId === researcher.id)!;
     expect(research.threadId).not.toBe(researcher.activeTaskId);
     expect(toolsOf(research).map((tool) => tool.name)).toEqual(["list_room_targets", "list_bots", "list_rooms"]);
