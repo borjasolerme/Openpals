@@ -4,6 +4,7 @@ import { configDefaults, defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { hostTimeout } from "./server/testing/host-timeout.ts";
+import { pdfjsAssets } from "./scripts/vite-pdfjs-assets.ts";
 
 // The About dialog's version, inlined at build time: the preload bridge is
 // absent in dev.
@@ -27,7 +28,7 @@ const include = [
 ];
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), pdfjsAssets()],
   define: {
     __APP_VERSION__: JSON.stringify(version),
   },
