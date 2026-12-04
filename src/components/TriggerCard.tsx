@@ -12,6 +12,7 @@ import { useAutomationActions } from "./automations/actions";
 // The editors live with the Automations page; a chat only loads one when Edit is pressed.
 const RoutineEditor = lazy(async () => ({ default: (await import("./RoutinesPage")).RoutineEditor }));
 const WebhookEditor = lazy(async () => ({ default: (await import("./WebhookTrigger")).WebhookEditor }));
+const AppEventEditor = lazy(async () => ({ default: (await import("./automations/AppEventEditor")).AppEventEditor }));
 
 const ACTION = "rounded-md px-1.5 py-0.5 font-medium hover:bg-inset focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-50";
 
@@ -83,7 +84,9 @@ export function TriggerCard({ card, threadId }: { card: OptionCardData; threadId
       {/* On the page, not in the transcript: the transcript's scroller would clip it and the composer would cover Save. */}
       {editing && createPortal(
         <Suspense fallback={null}>
-          {automation.kind === "schedule"
+          {automation.kind === "event"
+            ? <AppEventEditor routine={state.routines.find((routine) => routine.id === automation.id)} bots={visibleBots} onClose={() => setEditing(false)} />
+            : automation.kind === "schedule"
             ? <RoutineEditor routine={state.routines.find((routine) => routine.id === automation.id)} bots={visibleBots} plain onClose={() => setEditing(false)} />
             : <WebhookEditor webhook={state.webhooks.find((webhook) => webhook.id === automation.id)} bots={visibleBots} onClose={() => setEditing(false)} onCredential={(credential, id) => saveWebhookCredential(webhookCredentialStore(), id, credential)} />}
         </Suspense>,

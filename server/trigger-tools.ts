@@ -51,6 +51,7 @@ function agentSchedule(schedule: Routine["schedule"]) {
       ...(schedule.endsAt === undefined ? {} : { endsAt: new Date(schedule.endsAt).toISOString() }),
     };
   }
+  if (schedule.type === "app_event") return { type: "app_event" as const, app: schedule.toolkit, event: schedule.eventName ?? schedule.trigger, ...(schedule.config ? { filters: { ...schedule.config } } : {}) };
   return { type: "weekly" as const, time: schedule.time, weekdays: schedule.weekdays.map((day) => WEEKDAY_NAMES[day]) };
 }
 

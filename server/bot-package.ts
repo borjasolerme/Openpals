@@ -89,6 +89,8 @@ export function renderBotPackageMarkdown(document: ParsedBotPackage): string {
           ? `${cronScheduleLabel(routine.schedule)} (\`${routine.schedule.expression}\`)`
         : routine.schedule.type === "interval"
           ? intervalScheduleText(routine.schedule)
+        : routine.schedule.type === "app_event"
+          ? `when ${routine.schedule.toolkit} reports ${routine.schedule.eventName ?? routine.schedule.trigger}`
           : `once at ${routine.schedule.at}`
     }  `,
     `**Run limit:** ${routine.timeoutMinutes === undefined ? "none" : `${routine.timeoutMinutes} minutes`}  `,

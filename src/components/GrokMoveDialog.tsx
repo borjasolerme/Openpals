@@ -3,7 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { cn } from "@/lib/cn";
 import { useCopyFeedback } from "@/lib/copy-text";
-import { foundExports, grokErrorText, lookForGrokBot, NOTHING_FOUND, previewGrokMove, runGrokMove, type GrokLook, type GrokPreview, type GrokReport } from "@/lib/grok-move";
+import { GrokMoveApps } from "@/components/GrokMoveApps";
+import { foundExports, grokApps, grokErrorText, lookForGrokBot, NOTHING_FOUND, previewGrokMove, runGrokMove, type GrokLook, type GrokPreview, type GrokReport } from "@/lib/grok-move";
 import { t } from "@/lib/i18n";
 import { localSetupImport } from "@/lib/setup-import";
 import { api, useStore } from "@/state/store";
@@ -14,8 +15,8 @@ const SECONDARY = "ui-button min-h-9 px-4 text-lg";
 const LINE = "text-base leading-relaxed text-ink-secondary";
 
 /** A Bot as one heading and a count per kind; a kind it has none of is left out. */
-export function BotCounts({ heading, skills, routines, memories, notes, skillsOff }: {
-  heading: string; skills: number; routines: number; memories: number; notes: number; skillsOff: readonly string[];
+export function BotCounts({ heading, skills, routines, memories, notes, skillsOff, noInstructions = false }: {
+  heading: string; skills: number; routines: number; memories: number; notes: number; skillsOff: readonly string[]; noInstructions?: boolean;
 }) {
   const rows = [
     [t("grokMove.count.skills"), skills], [t("grokMove.count.routines"), routines], [t("grokMove.count.memories"), memories], [t("grokMove.count.notes"), notes],
@@ -31,16 +32,17 @@ export function BotCounts({ heading, skills, routines, memories, notes, skillsOf
           </div>
         ))}
       </dl>
+      {noInstructions && <p data-grok-move-no-instructions role="note" className="text-base leading-relaxed text-warning">{t("grokMove.noInstructions")}</p>}
       {skillsOff.length > 0 && <p className={LINE}>{t("grokMove.skillsOff", { names: skillsOff.join(", ") })}</p>}
     </section>
   );
 }
 
-export function GrokMoveLines({ paused, files = null, apps, moved, unreadable, failed = [] }: { paused: string | null; files?: string | null; apps: number; moved: readonly string[]; unreadable: readonly string[]; failed?: readonly string[] }) {
+export function GrokMoveLines({ paused, files = null, facts = null, moved, unreadable, failed = [] }: { paused: string | null; files?: string | null; facts?: string | null; moved: readonly string[]; unreadable: readonly string[]; failed?: readonly string[] }) {
   const lines = [
     paused,
     files,
-    apps === 1 ? t("grokMove.appsOne") : apps > 1 ? t("grokMove.appsMany", { count: apps }) : null,
+    facts,
     moved.length ? t("grokMove.alreadyHere", { names: moved.join(", ") }) : null,
     unreadable.length ? t("grokMove.unreadable", { names: unreadable.join(", ") }) : null,
     failed.length ? t("grokMove.notAdded", { names: failed.join(", ") }) : null,
@@ -195,16 +197,20 @@ export function GrokMoveDialog({ onClose, inline = false }: { onClose: () => voi
           {report ? (
             <>
               {report.bots.map((bot) => <BotCounts key={bot.name} heading={t("grokMove.isHere", { name: bot.name })} {...bot} />)}
-              <GrokMoveLines paused={report.bots.some((bot) => bot.routines > 0) ? t("grokMove.pausedReport") : null} files={t("grokMove.filesStay")} apps={report.bots.reduce((total, bot) => total + bot.apps, 0)}
+              <GrokMoveApps apps={grokApps(report.bots)} />
+              <GrokMoveLines paused={report.bots.some((bot) => bot.routines > 0) ? t("grokMove.pausedReport") : null} files={t("grokMove.filesStay")}
+                facts={[report.teamFacts ? t("grokMove.teamFactsAdded", { count: report.teamFacts }) : "", report.teamFactsFailed ? t("grokMove.teamFactsFailed", { count: report.teamFactsFailed }) : ""].filter(Boolean).join(" ") || null}
                 moved={report.moved} unreadable={report.unreadable} failed={report.failed} />
             </>
           ) : preview ? (
             <>
               {preview.plans.map((plan) => (
                 <BotCounts key={plan.packageId} heading={plan.addedAs} skills={plan.skills.length} routines={plan.routines} memories={plan.memories} notes={plan.notes}
-                  skillsOff={plan.skills.filter((skill) => !skill.on).map((skill) => skill.name)} />
+                  skillsOff={plan.skills.filter((skill) => !skill.on).map((skill) => skill.name)} noInstructions={plan.noInstructions} />
               ))}
-              <GrokMoveLines paused={preview.plans.some((plan) => plan.routines > 0) ? t("grokMove.pausedPreview") : null} apps={preview.plans.reduce((total, plan) => total + plan.apps, 0)}
+              <GrokMoveApps apps={grokApps(preview.plans)} />
+              <GrokMoveLines paused={preview.plans.some((plan) => plan.routines > 0) ? t("grokMove.pausedPreview") : null}
+                facts={preview.teamFacts.length ? t("grokMove.teamFactsPreview", { count: preview.teamFacts.length }) : null}
                 moved={preview.moved} unreadable={preview.unreadable} />
             </>
           ) : (

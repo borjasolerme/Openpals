@@ -124,7 +124,7 @@ export function createAutomationReports(deps: AutomationReportDeps) {
   };
 
   const lineOf = (run: RoutineRun, extra: Pick<AutomationLine, "needsYou" | "failed" | "partial" | "recovered" | "copyOf">): AutomationLine => ({
-    routineId: run.routineId, runId: run.id, name: run.routineName, trigger: run.eventSource ?? run.triggerSource ?? (run.manual ? "manual" : "schedule"),
+    routineId: run.routineId, runId: run.id, name: run.routineName, trigger: run.eventSource === "wait" ? "wait" : run.triggerSource ?? (run.manual ? "manual" : "schedule"),
     executionThreadId: run.threadId!, scheduledFor: run.scheduledFor, ...extra,
   });
 

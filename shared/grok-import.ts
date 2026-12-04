@@ -9,9 +9,12 @@ import {
   AGENT_MAX_SKILLS, PACKAGE_FORMAT, PACKAGE_MAX_CONNECTIONS, PACKAGE_VERSION, SEED_FILE_MAX_BYTES,
   parsePackageDocument, utf8Bytes, type PackageDocument, type PackageRoutineSchedule,
 } from "./package-format.ts";
+import { grokEventSchedule } from "./app-events.ts";
+import { grokPlanApps, type GrokPlanApp } from "./grok-apps.ts";
+export type { GrokPlanApp } from "./grok-apps.ts";
 import { BOT_PROFILE_LIMITS } from "./bot-profile.ts";
 import { redactSecretsInText } from "./redact.ts";
-import { normalizeCronSchedule } from "./routine-schedule.ts";
+import { nextCronRuns, normalizeCronSchedule } from "./routine-schedule.ts";
 import { parseSkillMd, scanSkillText, SKILL_FILE_MAX_BYTES, yamlFrontmatterValue } from "./skill-md.ts";
 
 export const GROK_EXPORT_FORMAT = "grok-bot-export";
@@ -313,12 +316,63 @@ function fitBytes(text: string, max: number): string {
   return text.slice(0, end);
 }
 
-const CLOCK_TRIGGERS = new Set(["", "schedule", "scheduled", "time", "cron", "interval"]);
+const CLOCK_TRIGGERS = new Set(["", "schedule", "scheduled", "time", "cron", "interval", "once", "one_time", "reminder"]);
+const ONE_TIME_HINT = /\b(?:once|one[- ]?time|one[- ]?off)\b/i;
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const YEAR_MS = 366 * 24 * 60 * 60 * 1000;
+
+/** "Once October 29[, 2027] at 10:00 AM" as the cron Grok Bot would have written, and the year when the words name one. */
+function oneTimeWords(when: string): { cron: string; year?: number } | null {
+  const words = /^once\s+(?:on\s+)?(?:[a-z]+day,?\s+)?([a-z]{3,})\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?\s+at\s+(\d{1,2})(?::(\d{2}))?\s*([ap])?\.?m?\.?/i.exec(when.trim());
+  const month = words ? MONTHS.indexOf(words[1]!.slice(0, 3).toLowerCase()) + 1 : 0;
+  if (!words || !month) return null;
+  let hour = Number(words[4]);
+  const half = words[6]?.toLowerCase();
+  if (half === "p" && hour < 12) hour += 12;
+  if (half === "a" && hour === 12) hour = 0;
+  return { cron: `${Number(words[5] ?? 0)} ${hour} ${Number(words[2])} ${month} *`, ...(words[3] ? { year: Number(words[3]) } : {}) };
+}
+
+const yearIn = (at: number, timeZone: string) => Number(new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric" }).format(at));
+
+/** When a one-time routine runs: that date in the year its words name, or else the run of its fixed-date cron nearest to
+ * now, so a date a few weeks gone means it already ran. Null for a routine that repeats. */
+function oneTimeRun(routine: GrokRoutine, timeZone: string, now: number): number | null {
+  const fromWords = oneTimeWords(routine.when);
+  const fixedDate = /^\s*\d+\s+\d+\s+\d+\s+\d+\s+\*\s*$/.test(routine.cron);
+  const oneTime = /^\s*once\b/i.test(routine.when) || (fixedDate && ONE_TIME_HINT.test(`${routine.when} ${routine.name} ${routine.trigger}`));
+  const expression = fixedDate ? routine.cron : fromWords?.cron;
+  if (!oneTime || !expression) return null;
+  for (const zone of [routine.timeZone || timeZone, timeZone]) {
+    let schedule: ReturnType<typeof normalizeCronSchedule>;
+    try {
+      schedule = normalizeCronSchedule({ type: "cron", expression, timeZone: zone }, now - YEAR_MS);
+    } catch {
+      continue;
+    }
+    const year = fromWords?.year;
+    if (year) return nextCronRuns(schedule, Date.UTC(year - 1, 11, 1), 3).find((run) => yearIn(run, zone) === year) ?? null;
+    const runs = nextCronRuns(schedule, now - YEAR_MS, 3);
+    const past = runs.filter((run) => run <= now).at(-1);
+    const next = runs.find((run) => run > now);
+    return past !== undefined && (next === undefined || now - past < next - now) ? past : next ?? null;
+  }
+  return null;
+}
 
 /** The schedule in the routine's own zone, or the person's when it names one nothing here can read, from its cron or its
- * words when those are a cron. Null for anything else: a routine with no readable clock. */
-function routineSchedule(routine: GrokRoutine, timeZone: string): PackageRoutineSchedule | null {
-  if (!CLOCK_TRIGGERS.has(routine.trigger)) return null;
+ * words when those are a cron; a one-time routine once, or "passed" when its time has gone; for an event, the connected
+ * app's matching trigger. Null for anything else: a routine with no readable clock, or an event no connected app reports. */
+function routineSchedule(routine: GrokRoutine, timeZone: string, now: number): PackageRoutineSchedule | "passed" | null {
+  if (!CLOCK_TRIGGERS.has(routine.trigger)) {
+    const event = grokEventSchedule(routine.trigger, [routine.details, routine.when].filter(Boolean).join(" "));
+    if (!event) return null;
+    const { accountId: _accountId, ...portable } = event;
+    return portable;
+  }
+  const once = oneTimeRun(routine, timeZone, now);
+  if (once !== null) return once > now ? { type: "once", at: once } : "passed";
+  if (/^\s*once\b/i.test(routine.when)) return null;
   for (const expression of [routine.cron, routine.when].filter(Boolean)) {
     for (const zone of [routine.timeZone || timeZone, timeZone]) {
       try {
@@ -378,11 +432,19 @@ export interface GrokMovePlan {
   /** `folder` is the skill's name here. `on`: the skill scan passed it, so the move switches it on. */
   skills: Array<{ folder: string; name: string; on: boolean }>;
   routines: number;
-  /** Routines not created, saved in GROK_NOTES_FILE: on an event, or with a schedule that can't be read. */
+  /** Of `routines`, those that start on a connected app's event. */
+  events: number;
+  /** Routines not created, saved in GROK_NOTES_FILE: on an event no connected app reports, with a schedule that can't be
+   * read, or a one-time routine whose time has passed. */
   notes: number;
+  /** What the Bot remembers about the work, in its own memory. */
   memories: number;
+  /** What it knows about the person: shared by every bot, so they go to team memory once (grokTeamFacts), not here. */
+  userFacts: string[];
   /** Apps to connect again here: all but those whose server name is already here. */
-  apps: number;
+  apps: GrokPlanApp[];
+  /** The Bot wrote no role or instructions. */
+  noInstructions: boolean;
 }
 
 const sameFact = (value: string) => value.replace(/\s+/g, " ").trim().toLowerCase();
@@ -394,13 +456,20 @@ const dedupe = (lines: string[], seen: Set<string>) => lines.filter((line) => {
 });
 
 function memoryNotes(bot: GrokBot): { count: number; text: string | null } {
-  const seen = new Set<string>();
-  const facts = dedupe(bot.memories.map((line) => line.replace(/\s*\n\s*/g, " ")), seen);
-  const about = dedupe(bot.userFacts.map((line) => line.replace(/\s*\n\s*/g, " ")), seen);
-  const count = facts.length + about.length;
-  if (!count) return { count, text: null };
-  const part = (heading: string, items: string[]) => (items.length ? `## ${heading}\n\n${items.map((item) => `- ${item}`).join("\n")}\n\n` : "");
-  return { count, text: `# Notes from Grok Bot\n\n${part("What I remember", facts)}${part("About the person", about)}`.trimEnd() + "\n" };
+  const facts = dedupe(bot.memories.map((line) => line.replace(/\s*\n\s*/g, " ")), new Set());
+  if (!facts.length) return { count: 0, text: null };
+  return { count: facts.length, text: `# Notes from Grok Bot\n\n## What I remember\n\n${facts.map((item) => `- ${item}`).join("\n")}\n` };
+}
+
+/** Team memory entries for what the Bots know about the person: each fact once, however many Bots knew it. The key
+ * comes from the fact, so moving the same Bots again adds nothing. */
+export function grokTeamFacts(facts: readonly string[]): Array<{ kind: "person"; name: string; detail: string; key: string }> {
+  return dedupe(facts.map((line) => oneLine(line)).filter(Boolean), new Set()).map((fact) => ({
+    kind: "person",
+    name: "The person you work for",
+    detail: clip(fact, 600),
+    key: `grok-person:${shortHash(sameFact(fact)).toString(16)}`,
+  }));
 }
 
 function eventNotes(name: string, routines: readonly GrokRoutine[]): string {
@@ -411,14 +480,15 @@ function eventNotes(name: string, routines: readonly GrokRoutine[]): string {
     routine.instruction, "",
   ]);
   return [`# ${name}: Grok Bot routines that run on an event`, "",
-    "These start on something happening instead of a schedule, so they were not turned into routines. Set up each one again here.", "",
+    "These start on something happening that Openpals can't listen for, on a schedule it couldn't read, or were one-time routines whose time had already passed, so they were not turned into routines. Set up again here any you still need.", "",
     ...sections].join("\n");
 }
 
 /** One Grok Bot as one bot in an openmaus.package v2 file, and how much of it comes over. `takenServers` holds server names
  * already here: one of those is skipped, never overwritten or shared. */
-export function grokMovePlan(bot: GrokBot, options: { timeZone?: string; takenServers?: ReadonlySet<string> } = {}): GrokMovePlan {
+export function grokMovePlan(bot: GrokBot, options: { timeZone?: string; takenServers?: ReadonlySet<string>; now?: number } = {}): GrokMovePlan {
   const timeZone = options.timeZone?.trim() || "UTC";
+  const now = options.now ?? Date.now();
   const name = clip(bot.name || "Grok Bot", 100);
   const agentKey = slug(name, 60) || "grok-bot";
   const soul = fitBytes(bot.instructions.trim(), BOT_PROFILE_LIMITS.soul);
@@ -442,8 +512,8 @@ export function grokMovePlan(bot: GrokBot, options: { timeZone?: string; takenSe
   const unscheduled: GrokRoutine[] = [];
   for (const [index, routine] of bot.routines.entries()) {
     if (!routine.instruction) continue;
-    const schedule = routineSchedule(routine, timeZone);
-    if (!schedule) {
+    const schedule = routineSchedule(routine, timeZone, now);
+    if (!schedule || schedule === "passed") {
       unscheduled.push(routine);
       continue;
     }
@@ -476,13 +546,15 @@ export function grokMovePlan(bot: GrokBot, options: { timeZone?: string; takenSe
 
   const connectionKeys = new Set<string>();
   const connections: NonNullable<PackageDocument["package"]["connections"]> = [];
-  let apps = 0;
+  const appNames: string[] = [];
+  const servers: GrokPlanApp[] = [];
   for (const app of bot.apps) {
     const label = clip(app.name, 100);
     const address = app.mcpUrl ? serverAddress(app.mcpUrl) : null;
     const proposed = slug(`${/^[a-z]/i.test(label) ? "" : "server-"}${label}`, 25) || `server-${connections.length + 1}`;
     if (address && options.takenServers?.has(proposed)) continue;
-    apps += 1;
+    if (address) servers.push({ name: label });
+    else appNames.push(label);
     if (!address || connections.length >= PACKAGE_MAX_CONNECTIONS) continue;
     connections.push({
       key: uniqueSlug(proposed, proposed, connectionKeys, 28),
@@ -536,8 +608,11 @@ export function grokMovePlan(bot: GrokBot, options: { timeZone?: string; takenSe
   }
   return {
     name, packageId, document, skills: planned, routines: routines.length,
+    events: routines.filter((routine) => routine.schedule.type === "app_event").length,
     notes: seed[GROK_NOTES_FILE] ? unscheduled.length : 0,
     memories: seed["MEMORY.md"] ? memory.count : 0,
-    apps,
+    userFacts: dedupe(bot.userFacts.map((line) => oneLine(line)).filter(Boolean), new Set()),
+    apps: [...servers, ...grokPlanApps(appNames)],
+    noInstructions: !soul,
   };
 }
