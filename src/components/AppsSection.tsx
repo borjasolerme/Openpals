@@ -9,8 +9,8 @@ export function AppsSection({ id, title, note, viewAll, after, children }: {
 }) {
   return (
     <section aria-labelledby={id} data-apps-section={id}>
-      <div className="mb-1.5 flex min-h-7 items-center justify-between gap-3 px-2">
-        <h3 id={id} className="min-w-0 truncate text-lg font-semibold leading-5 text-ink">
+      <div className="mb-1 flex min-h-7 items-center justify-between gap-3 px-3">
+        <h3 id={id} className="min-w-0 truncate text-base font-medium leading-5 text-ink">
           {title}
           {note && <span className="ms-2 text-sm font-normal text-ink-secondary">{note}</span>}
         </h3>
@@ -18,13 +18,13 @@ export function AppsSection({ id, title, note, viewAll, after, children }: {
           <button
             type="button"
             onClick={viewAll.onClick}
-            className="shrink-0 rounded-full px-2 text-base font-medium leading-5 text-ink-secondary transition-colors hover:text-ink"
+            className="shrink-0 rounded-full px-2 py-0.5 text-sm leading-5 text-ink-secondary transition-colors hover:bg-fill hover:text-ink"
           >
             {viewAll.label}
           </button>
         )}
       </div>
-      <div className="grid grid-cols-1 items-start gap-x-6 gap-y-1 @xl:grid-cols-2">{children}</div>
+      <div className="grid grid-cols-1 items-start gap-x-2 gap-y-0.5 @xl:grid-cols-2">{children}</div>
       {after}
     </section>
   );

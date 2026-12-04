@@ -437,14 +437,15 @@ export function PluginsPanel() {
     : search
       ? t("connectors.section.results")
       : category ? appCategoryLabel(category) : (sections.length > 1 ? t("apps.section.all") : t("connectors.section.available"));
-  const pill = "inline-flex h-7 shrink-0 items-center justify-center gap-2 rounded-full px-3 text-base font-medium leading-5 transition-colors";
+  const pill = "inline-flex h-7 shrink-0 items-center justify-center gap-2 rounded-full px-3 text-base leading-5 transition-colors";
   const pillTone = (selected: boolean) => selected
     ? "bg-ink text-app"
-    : "bg-control/70 text-ink-secondary hover:bg-raised-hover hover:text-ink";
+    : "bg-fill text-ink hover:bg-fill-strong";
 
   return (
     <div
       className="glass-popup-frame"
+      data-settings-look="simple"
       style={glassPopupFrameStyle()}
       onMouseDown={(event) => event.target === event.currentTarget && close()}
     >
@@ -462,7 +463,7 @@ export function PluginsPanel() {
         <header className="flex flex-col gap-4 px-5 pb-4 pt-5 sm:px-7 sm:pt-6">
           <div>
           <div className="flex items-center justify-between gap-3">
-            <h2 id="plugins-title" className="min-w-0 truncate text-2xl font-semibold leading-7 tracking-tight text-ink">{t("apps.title")}</h2>
+            <h2 id="plugins-title" className="min-w-0 truncate text-xl font-medium leading-7 text-ink">{t("apps.title")}</h2>
             <div className="flex shrink-0 items-center gap-1">
               <button
                 type="button"
@@ -509,14 +510,14 @@ export function PluginsPanel() {
           <p className="mt-0.5 text-base leading-5 text-ink-secondary">{t("apps.subtitle")}</p>
           </div>
           <div className="flex items-center gap-2">
-            <label className="flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-control/70 px-3.5 focus-within:ring-1 focus-within:ring-accent">
+            <label className="flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-composer px-3.5 ring-[0.5px] ring-line focus-within:ring-1 focus-within:ring-accent">
               <Search size={15} className="shrink-0 text-ink-secondary" />
               <input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder={t("connectors.searchPlaceholder")}
                 aria-label={t("connectors.searchPlaceholder")}
-                className="min-w-0 flex-1 bg-transparent text-lg text-ink placeholder:text-ink-secondary focus:outline-none"
+                className="min-w-0 flex-1 bg-transparent text-lg text-ink placeholder:text-ink-tertiary focus:outline-none"
               />
             </label>
             <button
@@ -524,7 +525,7 @@ export function PluginsPanel() {
               data-apps-filter="mcp"
               aria-pressed={filter === "mcp"}
               onClick={() => chooseFilter(filter === "mcp" ? "all" : "mcp")}
-              className={cn(pill, "h-9 border border-hairline/40 px-3.5", filter === "mcp" ? "bg-ink text-app" : "text-ink hover:bg-raised")}
+              className={cn(pill, "h-9 px-3.5", pillTone(filter === "mcp"))}
             >
               <Server size={14} aria-hidden="true" />
               <span className="hidden sm:inline">{t("apps.filter.mcp")}</span>
@@ -558,7 +559,7 @@ export function PluginsPanel() {
                 ariaLabel={t("apps.moreCategories")}
                 items={moreCategories.map((name) => ({ key: name, label: appCategoryLabel(name), active: category === name, onSelect: () => pickCategory(name) }))}
                 renderTrigger={({ open }) => (
-                  <span className={cn(pill, pillTone(filter === "all" && categoryInMore), open && !categoryInMore && "bg-raised-hover text-ink")}>
+                  <span className={cn(pill, pillTone(filter === "all" && categoryInMore), open && !categoryInMore && "bg-fill-strong")}>
                     {categoryInMore ? appCategoryLabel(category) : t("apps.more")}
                     <ChevronDown size={14} aria-hidden="true" />
                   </span>
@@ -581,7 +582,7 @@ export function PluginsPanel() {
             <SavedKeysReset notice />
           )}
           {setupNotice && filter !== "mcp" && (
-            <div className="mb-3 rounded-xl bg-control/50 px-4 py-3 text-base text-ink-secondary">
+            <div className="mb-3 rounded-xl bg-composer px-4 py-3 text-base text-ink-secondary ring-[0.5px] ring-line">
               {connectedHosted.length > 0
                 ? t("hostedMcp.otherAppsSetup", { services: new Intl.ListFormat(activeLocale(), { style: "long", type: "conjunction" }).format(connectedHosted.map((app) => app.label)) })
                 : t(setupNotice)}{" "}
@@ -594,7 +595,7 @@ export function PluginsPanel() {
             </div>
           )}
           {botsWithoutApps.length > 0 && (
-            <div className="mb-3 rounded-xl bg-control/50 px-4 py-3 text-base leading-relaxed text-ink-secondary">
+            <div className="mb-3 rounded-xl bg-composer px-4 py-3 text-base leading-relaxed text-ink-secondary ring-[0.5px] ring-line">
               <span className="font-medium text-ink">{t("connectors.perBot.title")}</span>{" "}
               {t("connectors.perBot.body")}
               <div className="mt-2 flex flex-wrap gap-2">
@@ -603,7 +604,7 @@ export function PluginsPanel() {
                     key={candidate.id}
                     type="button"
                     onClick={() => dispatch({ type: "updateBot", botId: candidate.id, patch: { composio: true } })}
-                    className={cn(pill, "bg-control text-ink hover:bg-raised-hover")}
+                    className={cn(pill, "bg-fill text-ink hover:bg-fill-strong")}
                   >
                     {t("connectors.perBot.allow", { name: candidate.name })}
                   </button>
@@ -676,7 +677,7 @@ export function PluginsPanel() {
                         <button
                           type="button"
                           onClick={() => setShowAllApps(true)}
-                          className={cn(pill, "bg-control/70 px-4 text-ink hover:bg-raised-hover")}
+                          className={cn(pill, "bg-fill px-4 text-ink hover:bg-fill-strong")}
                         >
                           {t("apps.showAll", { count: allCards.length.toLocaleString() })}
                         </button>
@@ -695,7 +696,7 @@ export function PluginsPanel() {
                             type="button"
                             disabled={refreshing}
                             onClick={() => void loadConnectionInventory(true)}
-                            className={cn(pill, "mt-4 bg-raised text-ink hover:bg-raised-hover disabled:opacity-50")}
+                            className={cn(pill, "mt-4 bg-fill text-ink hover:bg-fill-strong disabled:opacity-50")}
                           >
                             <RefreshCw size={14} className={cn(refreshing && "animate-spin")} />
                             {t("connectors.action.retry")}
@@ -754,13 +755,13 @@ export function PluginsPanel() {
       <div
         key={card.slug}
         data-app-tile={card.slug}
-        className="flex min-w-0 flex-col rounded-xl px-2 py-2 transition-colors hover:bg-raised/40"
+        className="flex min-w-0 flex-col rounded-2xl p-3 transition-colors hover:bg-fill-subtle"
       >
         <div className="flex items-center gap-3">
-          <ServiceIcon card={card} className="size-10 shrink-0 rounded-lg" />
+          <ServiceIcon card={card} className="size-10 shrink-0 rounded-xl bg-white p-1.5 ring-[0.5px] ring-line" />
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 items-center gap-1.5">
-              <span className="truncate text-lg font-semibold leading-5 text-ink">{card.label}</span>
+              <span className="truncate text-base font-medium leading-5 text-ink">{card.label}</span>
               {connected && !pending && (
                 <Check size={13} strokeWidth={2.5} className="shrink-0 text-success" aria-label={t("apps.connected")} />
               )}
@@ -806,7 +807,7 @@ export function PluginsPanel() {
                 setAliasDraft("");
               }
             }}
-            className="inline-flex h-7 min-w-16 shrink-0 items-center justify-center gap-2 rounded-full bg-control/80 px-3 text-base font-medium leading-5 text-ink transition-colors hover:bg-raised-hover disabled:opacity-40"
+            className="inline-flex h-7 min-w-16 shrink-0 items-center justify-center gap-2 rounded-full bg-fill px-3 text-sm leading-5 text-ink transition-colors hover:bg-fill-strong disabled:opacity-50"
           >
             {busy ? (
               <Loader2 size={14} className="animate-spin" />
