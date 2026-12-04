@@ -18,9 +18,9 @@
 > silicon), or build it from source for Linux. Some translations are still incomplete. Everything below that is marked
 > as working runs today.
 
-<img src="docs/assets/screenshots/chat.png" alt="Openpals: a Chief of Staff bot posts a morning brief after checking the calendar, the inbox and a teammate's chat" width="100%">
+<img src="docs/assets/screenshots/chat.png" alt="Openpals in light mode: a sidebar of seven bots, each a coloured space mascot (a sun, a ringed planet, a comet, a rocket, a saucer, a moon and a nebula), and the Chief of Staff's chat, where it answers &quot;What do I need to know before my 10:00?&quot; with a morning brief: today's meetings, two things that need you, and what it already handled" width="100%">
 
-<p align="center"><sub><em>A Chief of Staff bot checks the calendar, the inbox and another bot's chat, then writes the morning brief.</em></sub></p>
+<p align="center"><sub><em>Each bot has its own chat and its own little mascot. The Chief of Staff answers with the morning brief.</em></sub></p>
 
 ---
 
@@ -29,8 +29,10 @@
 Openpals is a chat app where every contact is an AI bot. You make a Researcher, a Writer, an Inbox helper, a
 Developer, whatever you need, and you talk to each one in its own chat, like messaging a person.
 
-Each bot has its own personality, memory, skills, routines and connected apps. It runs on the AI subscriptions you
-already pay for, like Claude Code or Codex, so there is no new bill and no new account.
+Each bot has its own personality, memory, skills, automations and connected apps, and its own mascot: one of ten
+simple space shapes (a planet, a ringed planet, a moon, a star, a comet, a sun, an asteroid, a saucer, a rocket or a
+nebula) in the bot's colour, with a face that moves. It runs on the AI subscriptions you already pay for, like Claude
+Code or Codex, so there is no new bill and no new account.
 
 Your bots live on this computer or on an always-on server you own. Nothing goes through a hosted cloud of ours,
 because there isn't one.
@@ -67,14 +69,20 @@ bots that should use the same logged-in browser.
 
 - **Chat with a bot like a contact.** One chat per bot and a flat list of bots, with no built-in bot you can't
   remove.
-- **Hand off routines.** "Every weekday at 8, check my calendar and inbox and send me a brief." The result lands in
-  the bot's chat.
+- **Hand off work that repeats.** "Every weekday at 8, check my calendar and inbox and send me a brief." An automation
+  can run on a schedule (daily, weekly, every few hours, or cron in a time zone you pick), when another app calls its
+  webhook, or when something happens in a connected app: a new pull request on GitHub, a Slack message, a Gmail email,
+  a Linear issue. App events arrive through Composio's live channel, so your server needs no public address. The
+  result lands in the bot's chat.
+- **Open what bots make.** PDF, Word and Excel files open right in the chat, next to tables, code and pictures.
 - **Connect your apps.** Gmail, Calendar, Slack, GitHub, Notion and hundreds more through Composio, or any MCP
   server you run yourself. You choose which bots may use which app.
 - **Keep bots working while your laptop sleeps.** Move them to an always-on server in one step, then use them from
   the desktop app, a browser or your phone.
-- **Bring your bots over.** Move the bots you made in Grok Bot. Each one writes down its own setup, and Openpals
-  rebuilds it here.
+- **Bring your bots over.** **Move from Grok Bot** brings the bots you made there. Each one writes down its own setup
+  (instructions, skills, routines and memories), and Openpals rebuilds it here. Routines arrive paused and one-time
+  routines stay one-time. One that started on a GitHub, Slack, Linear or email event comes back as an app-event
+  automation. What the bots knew about you goes into team memory once, and you see which apps to connect again.
 - **Teach a task once.** The first time a bot does a computer task it is recorded; ask the same thing again and it
   repeats it without the AI, finding each button by what it is, not where it was. Built on
   **[agent-steps](https://github.com/Legalcap/agent-steps)**, our open-source package for any agent.
@@ -84,14 +92,26 @@ bots that should use the same logged-in browser.
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/assets/screenshots/bots.png" alt="A Researcher bot answers with a comparison table of three venues" width="100%">
+      <img src="docs/assets/screenshots/bots.png" alt="The Researcher's chat: it answers a request for offsite venues near Lisbon with a table of three venues and a link to offsite-venues.xlsx" width="100%">
       <br>
       <sub><b>A flat list of bots.</b> Each bot keeps one chat, and replies can carry tables, files and code.</sub>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/assets/screenshots/automations.png" alt="The Automations page with four routines and their schedules" width="100%">
+      <img src="docs/assets/screenshots/file-viewer.png" alt="offsite-venues.xlsx open in the app's preview, with Shortlist and Costs (EUR) sheet tabs, a search box and the venue rows" width="100%">
       <br>
-      <sub><b>Routines in plain words.</b> Daily, weekly, every few hours, or on a cron schedule, each with a bot that runs it.</sub>
+      <sub><b>Files open in the app.</b> Spreadsheets with their sheet tabs, PDFs with zoom, and Word pages.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/assets/screenshots/automations.png" alt="The Automations page: a weekly cron automation at 16:00 Portugal time, a weekday morning brief, a New signup webhook, and a paused automation that runs when a pull request event happens in GitHub" width="100%">
+      <br>
+      <sub><b>Automations in plain words.</b> A schedule, a webhook, or an event in a connected app, each with a bot that runs it.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/assets/screenshots/model-picker.png" alt="The model menu open in the Developer's chat, with Claude models and thinking levels from Low to Max" width="100%">
+      <br>
+      <sub><b>Any model you already pay for.</b> Each bot picks its own engine, model and thinking level.</sub>
     </td>
   </tr>
   <tr>
@@ -101,22 +121,22 @@ bots that should use the same logged-in browser.
       <sub><b>Pick where your bots live.</b> This computer, or a server the app sets up for you with a Boat key or SSH.</sub>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/assets/screenshots/model-picker.png" alt="The model picker with Claude models and thinking levels" width="100%">
+      <img src="docs/assets/screenshots/phone.png" alt="Two phone screens in dark mode: the bot list with the Chief of Staff on top and six bots below, and the Chief of Staff's chat with the morning brief across the full width" width="100%">
       <br>
-      <sub><b>Any model you already pay for.</b> Each bot picks its own engine, model and thinking level.</sub>
+      <sub><b>On your phone too.</b> The same bots in a browser or the paired phone app, in light or dark.</sub>
     </td>
   </tr>
 </table>
 
-<img src="docs/assets/screenshots/connect-apps.png" alt="The Apps window with Google Calendar, Notion, GitHub, Slack, Gmail and more" width="100%">
+<img src="docs/assets/screenshots/connect-apps.png" alt="The Apps window: a search box, MCP servers, categories, and Google Calendar, Google Sheets, Google Docs, Notion, GitHub, Linear, Sentry, Jira, Slack, Gmail and Discord, each with Connect" width="100%">
 
 <p align="center"><sub><b>Connect an app once,</b> then choose which bots may use it. Your own MCP servers sit next to the catalog.</sub></p>
 
 ## Why Openpals
 
-Grok Bot, Meta Muse, OpenAI dots and Cue by Manus showed that a personal team of AI helpers is useful. They also
-live on someone else's servers, on someone else's plan, with your data in someone else's account. Openpals is the
-open-source take: the same idea, on machines you control, with your own keys.
+Hosted AI helper apps have shown that a personal team of AI helpers is useful. They also live on someone else's
+servers, on someone else's plan, with your data in someone else's account. Openpals is the open-source take: the same
+idea, on machines you control, with your own keys.
 
 It runs on the agent CLIs you already use. Claude Code and Codex are the main engines, and Cursor, OpenCode, Gemini,
 GitHub Copilot and several others plug in the same way. When a better model ships, your bots can switch to it
@@ -124,8 +144,9 @@ without moving anywhere.
 
 It stays simple on purpose. Openpals is a fork of [OpenMausBot](https://github.com/milind-soni/OpenMausBot) by
 Milind Soni, cut down to feel like a messaging app: no thread lists, no departments, no places switcher, no hosted
-cloud, plans, promos, telemetry or private desktops. Updates come from this repository's releases, from the app's own
-**Check for updates**. Removed features are deleted from the code, not hidden.
+cloud, plans, promos, telemetry or private desktops. Updates come only from this repository's releases: the Mac app
+looks for one soon after it opens and every 6 hours (you can turn that off in Settings), and nothing downloads until you
+choose **Update and restart**. Removed features are deleted from the code, not hidden.
 
 ## Three little stories
 
@@ -144,7 +165,7 @@ waiting. (That last hop is a personal setup, not a built-in feature. Bots can ru
 
 | ✅ Works today | 🚧 Being wired up | 💭 Ideas |
 | --- | --- | --- |
-| • One chat per bot, a flat bot list<br>• Engines: Claude Code, Codex, Cursor, OpenCode, Gemini, GitHub Copilot and more<br>• Routines on daily, weekly, interval or cron schedules<br>• Memory and skills per bot<br>• Apps through Composio (project or personal key) and your own MCP servers<br>• Group chats with several bots<br>• Approvals before risky actions<br>• Always-on server set up from the app (Boat or SSH) or with a one-line installer<br>• A cloud desktop and browser per bot on Boat<br>• A work computer per bot: your server, or any computer of yours lent from anywhere<br>• Shared sign-ins between bots with one switch<br>• A Mac at home as the always-on brain, reached from your laptop and phone through Tailscale<br>• Phone pairing with a one-time link, and notifications<br>• Voice calls and dictation<br>• Moving bots over from Grok Bot<br>• 16 interface languages | • Finishing translations: German, French, Hindi and Ukrainian are under half done<br>• A new Openpals mascot and logo<br>• Renaming the documentation site | • Image generation in chat<br>• Email on any mail host, not only Gmail<br>• Meeting notes<br>• More voices |
+| • One chat per bot, a flat bot list<br>• Engines: Claude Code, Codex, Cursor, OpenCode, Gemini, GitHub Copilot and more<br>• Automations on daily, weekly, interval or cron schedules (with a time zone), on a webhook, or on an event in a connected app<br>• Memory and skills per bot<br>• Apps through Composio (project or personal key) and your own MCP servers<br>• Group chats with several bots<br>• PDF, Word and Excel files open in the app<br>• Approvals before risky actions<br>• Always-on server set up from the app (Boat or SSH) or with a one-line installer<br>• A cloud desktop and browser per bot on Boat<br>• A work computer per bot: your server, or any computer of yours lent from anywhere<br>• Shared sign-ins between bots with one switch<br>• A Mac at home as the always-on brain, reached from your laptop and phone through Tailscale<br>• Phone pairing with a one-time link, and notifications<br>• Voice calls and dictation<br>• Ten space-shaped bot mascots with moving faces, light and dark looks<br>• A signed Mac app that checks for updates by itself<br>• Server keys kept outside the data folder (environment, a secrets file, systemd credentials or Docker secrets)<br>• Moving bots over from Grok Bot: instructions, skills, routines and memories<br>• 16 interface languages | • Finishing translations: German, French, Hindi and Ukrainian are under half done<br>• Notarized Mac releases (the release script is ready; it needs an Apple Developer ID)<br>• Finishing the rename: some deeper docs and the headless command's install steps still say OpenMausBot | • Image generation in chat<br>• Email on any mail host, not only Gmail<br>• Meeting notes<br>• More voices |
 
 <sub>Translation coverage comes from <code>pnpm i18n:check</code>. Ideas are things worth considering, not promises.</sub>
 
@@ -157,13 +178,14 @@ On a Mac with Apple silicon:
 1. [Download **Openpals-mac-arm64.zip**](https://github.com/borjasolerme/Openpals/releases/latest), open it and drag
    **Openpals** to **Applications**. Run it from Applications, not from Downloads: macOS keeps a downloaded app that runs
    elsewhere in a hidden temporary copy, and its screen permissions don't stick.
-2. The first time, right-click Openpals → **Open**. The app is signed but not notarized (that needs a paid Apple
-   Developer account), so macOS asks once; if it still refuses, choose **Open Anyway** in System Settings → Privacy &
-   Security. If you open it from somewhere else, Openpals offers to move itself to Applications.
+2. The first time, right-click Openpals → **Open**. The app is signed but not yet notarized by Apple, so macOS asks
+   once; if it still refuses, choose **Open Anyway** in System Settings → Privacy & Security. If you open it from
+   somewhere else, Openpals offers to move itself to Applications.
 3. To let bots use this Mac's screen, allow **Accessibility** and **Screen Recording** for Openpals in System Settings →
    Privacy & Security. After replacing the app by hand, remove the old Openpals entries there and turn the new one on.
-4. From then on, update with **Settings → General → Check for updates** (or Openpals → Check for Updates…). It checks
-   the download is signed by the same developer before it replaces the app.
+4. Openpals looks for a new version soon after it opens and every 6 hours, and asks before it installs anything
+   (**Settings → General → Check for updates automatically** turns that off). **Check for updates** in the same place,
+   or Openpals → Check for Updates…, checks by hand. It installs a download only if it is signed by the same developer.
 
 To build it yourself instead:
 
@@ -177,7 +199,9 @@ corepack pnpm@10.33.0 install
 pnpm package:mac        # or: pnpm package:linux
 ```
 
-The app lands in `release/`. Open it, keep **This computer**, sign in to your AI, and create your first bot.
+The app lands in `release/`. Open it, keep **This computer**, sign in to your AI, and create your first bot. A Mac
+build is notarized when Apple credentials are set in the environment; [docs/releasing-mac.md](docs/releasing-mac.md)
+explains `pnpm release:mac`, which refuses to finish without notarization.
 
 ### I want my bots always on
 
@@ -196,8 +220,9 @@ curl -fsSL https://raw.githubusercontent.com/borjasolerme/Openpals/main/scripts/
 
 Without `--public-url` it serves `https://<public-ip>.sslip.io` through Caddy (ports 80 and 443 must be open). With
 `--public-url https://your-address` it uses an HTTPS address you already have, and `--label "My server"` names it.
-Either way it installs Openpals as a service and prints a one-time pairing link to paste into the app. For
-Tailscale and other options, see [docs/deploy-vps.md](docs/deploy-vps.md).
+Either way it installs Openpals as the `openpals` service, creates `/etc/openpals/secrets.env` for API keys you'd
+rather keep outside the data folder, and prints a one-time pairing link to paste into the app. For Tailscale and other
+options, see [docs/deploy-vps.md](docs/deploy-vps.md).
 
 ### I want to hack on it
 
@@ -282,23 +307,33 @@ The server owns the bots and their state; every screen, on any device, is a wind
 ## Going further
 
 - **[Self-hosting on a VPS](docs/deploy-vps.md)**: the one-command install, Docker, Tailscale, updates and backups.
+- **[Keeping server keys out of the data folder](docs/self-hosting.md#keeping-keys-out-of-the-data-folder)**:
+  environment variables, a secrets file, systemd credentials or Docker secrets, and `openpals secrets move` for a
+  server that has keys in `config.json`.
 - **[Routine schedules](docs/routine-schedules.md)**: how daily, interval and cron routines run.
 - **[Memory](docs/memory.md)**: what bots remember, and how to edit it or make them forget.
 - **[Composio](docs/composio.md)** and **[custom MCP servers](docs/custom-mcp-servers.md)**: connecting apps.
 - **[Custom engines](docs/custom-engines.md)**: plugging in another agent CLI.
 - **[Phone web app](docs/phone-web-app.md)**: using your bots from your phone.
 - **[Localization](docs/localization.md)**: adding or finishing a language.
+- **[Releasing the Mac app](docs/releasing-mac.md)**: signing, notarization and the release workflow.
 - **[agent-steps](https://github.com/Legalcap/agent-steps)**: the open-source package behind saved steps, as an MCP
   server or npm library for Claude Code, Codex, Cursor or your own agent.
 
 <details>
 <summary>Configuration</summary>
 
-- Everything lives in one data folder on the machine the server runs on: bots, chats, memory, routines and
-  `config.json`. Back up that folder and you've backed up your bots.
+- Everything lives in one data folder on the machine the server runs on, `~/.openpals`: bots, chats, memory,
+  routines and `config.json`. Back up that folder and you've backed up your bots.
+- A server can keep its API keys outside that folder: environment variables come first, then the file named by
+  `OPENPALS_SECRETS_FILE`, systemd credentials and Docker secrets, then `config.json`. Keys set that way show as
+  **Set outside the app** in Settings.
+- Coming from an OpenMausBot build? The old names keep working: `~/.openmausbot` stays the data folder as long as
+  `~/.openpals` doesn't exist, `OMB_` settings work next to `OPENPALS_` ones, and `openmausbot://` links open like
+  `openpals://` links.
 - Engines sign in with their own CLIs (`claude`, `codex`, …), so your bots run on the plans you already have.
 - Composio takes a project key (`ak_…`) in **Settings → API keys**, or a personal key (`ck_…`) during the first run.
-  MCP servers are added in **Apps → MCP servers**.
+  Automations that start on an app event need the project key. MCP servers are added in **Apps → MCP servers**.
 - The installer takes `--public-url https://…` for an address you already have and `--label "…"` for the name the
   app shows.
 
@@ -336,7 +371,7 @@ security problems privately as described in [SECURITY.md](SECURITY.md).
 - Not a new AI model. Your bots think with the engines you already use.
 - Not a workflow builder. You talk to bots; there is no canvas of boxes and arrows.
 - Not a team chat for people. It's your bots and you.
-- Not finished. Some languages are half translated and you build it yourself for now.
+- Not finished. Some languages are half translated, and on Linux you build it yourself for now.
 
 **What it is:** a small, open-source chat app that gives you a team of AI bots that keep working on your own
 computer or server.
