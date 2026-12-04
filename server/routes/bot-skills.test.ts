@@ -10,7 +10,7 @@ import { json, readBody } from "../harness/http.ts";
 import type { RequestAuth } from "../request-auth.ts";
 import { installLibrarySkill, readLibrarySkillFile, setLibrarySkillEveryBot } from "../skill-library.ts";
 import type { Store } from "../store.ts";
-import { applyStagedSkillWrite, installSkill, listSkills, readSkillFile, resolveBotSkills, setSkillEnabled, stageSkillWrite } from "../skills.ts";
+import { applyStagedSkillWrite, installSkill, listSkills, readSkillFile, resolveBotSkills, reviewedSkillFiles, setSkillEnabled, stageSkillWrite } from "../skills.ts";
 import { fakeGitHub } from "../testing/fake-github.ts";
 import { workspaceDir } from "../workspace.ts";
 import { extractZip } from "../zip-archive.ts";
@@ -32,6 +32,7 @@ async function serve(botId: string) {
     cfg: {} as AppConfig,
     listBotSkills: () => [],
     readBotSkillFile: (bot, name) => readSkillFile(bot.id, name),
+    readBotSkillFolder: (bot, name) => reviewedSkillFiles(bot.id, name),
     stagedSkillListing: (staged) => staged,
   })];
   const server = createServer(async (req, res) => {
@@ -118,6 +119,7 @@ describe("removing a skill from one bot", () => {
         { name: "engine-notes", origin: "native" },
       ] as never,
       readBotSkillFile: () => null,
+      readBotSkillFolder: () => null,
       stagedSkillListing: (staged) => staged,
     })];
     const server = createServer(async (req, res) => {

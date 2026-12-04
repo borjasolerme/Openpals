@@ -8,12 +8,13 @@ import { DATA_DIR, type AppConfig } from "../config.ts";
 import { appendDecision } from "../decision-log.ts";
 import { UNDO_STALE, type DirectApply } from "../direct-apply.ts";
 import {
-  importedSkillListings, importedSkillsFor, importedSkillsPrompt, nativeSkillFolders, readImportedSkillFile, readImportedSkills,
+  IMPORTED_SKILLS_DIR, importedSkillListings, importedSkillsFor, importedSkillsPrompt, nativeSkillFolders, readImportedSkillFile, readImportedSkills,
   type ImportedSkillView, type SkillTurnEngine,
 } from "../imported-skills.ts";
-import { nativeSkillListing, nativeSkills, readNativeSkillFile } from "../native-skills.ts";
+import { nativeSkillListing, nativeSkills, readNativeSkillFile, type NativeSkill } from "../native-skills.ts";
 import { redactSecretsInText } from "../redact.ts";
-import { librarySkillOptOuts, listLibrarySkills, readLibrarySkillFile, readSkillLibraryIndex, skillsLibraryEnabled } from "../skill-library.ts";
+import { skillFolderFiles, type SkillDownloadFile } from "../skill-download.ts";
+import { librarySkillDirectory, librarySkillOptOuts, listLibrarySkills, readLibrarySkillFile, readSkillLibraryIndex, skillsLibraryEnabled, skillsLibraryRoot } from "../skill-library.ts";
 import {
   conversationAssignedSkills,
   prepareShareNote,
@@ -25,7 +26,7 @@ import {
   updateSharedLearnedSkill,
   type ShareBot,
 } from "../skill-share.ts";
-import { enabledSkillFiles, listSkills, readSkillFile, resolveBotSkills, skillsSystemPrompt, type SkillListing } from "../skills.ts";
+import { enabledSkillFiles, listSkills, readSkillFile, resolveBotSkills, reviewedSkillFiles, skillsSystemPrompt, type SkillListing } from "../skills.ts";
 import type { BotRecord, Message, Store } from "../store.ts";
 import { claudeUserSkillsEnabled } from "../turn-settings.ts";
 import { typedWords } from "../typed-sends.ts";
@@ -49,6 +50,8 @@ type ReceiptArgs = {
     warnings: string[];
   };
 };
+
+type BotSkillSource = { kind: "own" | "library" | "imported" } | { kind: "native"; skill: NativeSkill };
 
 export interface SkillsLibraryHostDeps {
   store: Store;
@@ -88,16 +91,35 @@ export function createSkillsLibraryHost(deps: SkillsLibraryHostDeps) {
     const names = new Set(listed.map((skill) => skill.name));
     return [...listed, ...nativesFor(bot, threadId).filter((skill) => !names.has(skill.name)).map(nativeSkillListing)];
   };
-  const readBotSkillFile = (bot: BotRecord, name: string): string | null => {
-    const own = readSkillFile(bot.id, name);
-    if (own !== null) return own;
+  const botSkillSource = (bot: BotRecord, name: string): BotSkillSource | null => {
+    if (readSkillFile(bot.id, name) !== null) return { kind: "own" };
     // Private wins collisions: a private skill that no longer verifies must not fall through to a same-named shared one.
     if (listSkills(bot.id).some((skill) => skill.name === name)) return null;
     // The library fallback is by assignment only, never by name alone.
-    if (skillsLibraryEnabled(cfg) && listLibrarySkills().some((skill) => skill.name === name && (bot.assignedSkills?.includes(name) || (skill.everyBot && !librarySkillOptOuts(bot.id).has(name))))) return readLibrarySkillFile(name);
-    if (readImportedSkills()[name]) return readImportedSkillFile(name);
+    if (skillsLibraryEnabled(cfg) && listLibrarySkills().some((skill) => skill.name === name && (bot.assignedSkills?.includes(name) || (skill.everyBot && !librarySkillOptOuts(bot.id).has(name))))) return { kind: "library" };
+    if (readImportedSkills()[name]) return { kind: "imported" };
     const native = nativesFor(bot).find((skill) => skill.name === name);
-    return native ? readNativeSkillFile(native) : null;
+    return native ? { kind: "native", skill: native } : null;
+  };
+  const readBotSkillFile = (bot: BotRecord, name: string): string | null => {
+    const source = botSkillSource(bot, name);
+    switch (source?.kind) {
+      case "own": return readSkillFile(bot.id, name);
+      case "library": return readLibrarySkillFile(name);
+      case "imported": return readImportedSkillFile(name);
+      case "native": return readNativeSkillFile(source.skill);
+      default: return null;
+    }
+  };
+  const readBotSkillFolder = (bot: BotRecord, name: string): SkillDownloadFile[] | null => {
+    const source = botSkillSource(bot, name);
+    switch (source?.kind) {
+      case "own": return reviewedSkillFiles(bot.id, name);
+      case "library": return readLibrarySkillFile(name) === null ? null : skillFolderFiles(librarySkillDirectory(skillsLibraryRoot(), name));
+      case "imported": return readImportedSkillFile(name) === null ? null : skillFolderFiles(join(IMPORTED_SKILLS_DIR, name));
+      case "native": return readNativeSkillFile(source.skill) === null ? null : skillFolderFiles(source.skill.folder);
+      default: return null;
+    }
   };
 
   const shareBotsNow = (): ShareBot[] =>
@@ -236,6 +258,7 @@ export function createSkillsLibraryHost(deps: SkillsLibraryHostDeps) {
   return {
     listBotSkills,
     readBotSkillFile,
+    readBotSkillFolder,
 
     mode,
 

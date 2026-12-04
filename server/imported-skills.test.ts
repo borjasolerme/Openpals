@@ -166,6 +166,31 @@ describe("skills brought in from this computer", () => {
     expect(existsSync(join(DATA_DIR, "decoy", "skills"))).toBe(false);
   });
 
+  it("downloads as its whole folder, and not at all once its files change", () => {
+    store([input("deck-builder", { files: [
+      { path: "scripts/run.sh", content: "echo run\n", executable: true },
+      { path: "references/layouts.md", content: "# Layouts\n", executable: false },
+    ] })]);
+    const host = createSkillsLibraryHost({
+      store: { bot: () => undefined, messagesFor: () => [], taskByThread: () => undefined } as unknown as Store,
+      cfg: {} as AppConfig,
+      appendSkillRequestCard: () => ({ requestId: "", summary: "" }),
+    });
+    const record = { id: newBot() } as BotRecord;
+    const files = host.readBotSkillFolder(record, "deck-builder");
+    expect(files?.map(({ path, executable }) => ({ path, executable }))).toEqual([
+      { path: "SKILL.md", executable: false },
+      { path: "references/layouts.md", executable: false },
+      { path: "scripts/run.sh", executable: true },
+    ]);
+    expect(files?.find((file) => file.path === "references/layouts.md")?.content.toString("utf8")).toBe("# Layouts\n");
+
+    const copied = join(IMPORTED_SKILLS_DIR, "deck-builder", "references", "layouts.md");
+    chmodSync(copied, 0o600);
+    writeFileSync(copied, "# Changed\n");
+    expect(host.readBotSkillFolder(record, "deck-builder")).toBeNull();
+  });
+
   it("lists after the bot's own skills with a budget of its own, so many brought in never push the bot's own out", () => {
     const many = Array.from({ length: 40 }, (_, i) => input(`skill-${String(i).padStart(2, "0")}`, { files: [] }));
     store(many);

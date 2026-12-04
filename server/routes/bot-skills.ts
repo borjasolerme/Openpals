@@ -5,10 +5,11 @@ import type { AppConfig } from "../config.ts";
 import { setImportedSkillEnabled } from "../imported-skills.ts";
 import { botSkillTemplateSchema } from "../new-bot-defaults.ts";
 import { fetchSkillFromSource } from "../skill-fetch.ts";
+import type { SkillDownloadFile } from "../skill-download.ts";
 import { skillImportSummary } from "../skill-folder.ts";
 import { installLibrarySkill, librarySkillOptOuts, listLibrarySkills, readLibrarySkillFile, readSkillLibraryIndex, setLibrarySkillEveryBot, setLibrarySkillOptOut, setLibrarySkillReviewState, skillsLibraryEnabled, unassignLibrarySkill } from "../skill-library.ts";
 import {
-  changedSkillForReview, enableReviewedSkillChange, installSkill, listBotSkillsWithOrigin, reviewedSkillFiles, listStagedSkillWrites, parseSkillMd, removeSkill, scanSkillText, setSkillEnabled,
+  changedSkillForReview, enableReviewedSkillChange, installSkill, listBotSkillsWithOrigin, listStagedSkillWrites, parseSkillMd, removeSkill, scanSkillText, setSkillEnabled,
   type SkillListing, type StagedSkillWrite,
 } from "../skills.ts";
 import type { BotRecord, Store } from "../store.ts";
@@ -20,11 +21,13 @@ export interface BotSkillsRouteDeps {
   cfg: AppConfig;
   listBotSkills(bot: BotRecord, threadId?: string): SkillListing[];
   readBotSkillFile(bot: BotRecord, name: string): string | null;
+  /** Every file of the skill `readBotSkillFile` reads, paths relative to its folder; null when that read would be null. */
+  readBotSkillFolder(bot: BotRecord, name: string): SkillDownloadFile[] | null;
   stagedSkillListing(staged: StagedSkillWrite): Omit<StagedSkillWrite, "files" | "baseSha256" | "baseAppliedStageId">;
 }
 
 export function createBotSkillsRoutes(deps: BotSkillsRouteDeps): RouteHandler {
-  const { store, cfg, listBotSkills, readBotSkillFile, stagedSkillListing } = deps;
+  const { store, cfg, listBotSkills, readBotSkillFile, readBotSkillFolder, stagedSkillListing } = deps;
   return async ({ req, res, url, path, method, json, readBody }) => {
     let m: RegExpMatchArray | null = null;
     // Imports land DISABLED: a person enables one after reading SKILL.md and its scan warnings.
@@ -84,10 +87,8 @@ export function createBotSkillsRoutes(deps: BotSkillsRouteDeps): RouteHandler {
       const bot = store.bot(m[1]);
       if (!bot) return json(res, 404, { error: "no such bot" });
       const name = m[2]!;
-      const own = reviewedSkillFiles(bot.id, name);
-      const skillMd = own ? null : readBotSkillFile(bot, name);
-      if (!own && skillMd === null) return json(res, 404, { error: "this skill changed after review or is unavailable — review it before downloading" });
-      const files = own ?? [{ path: "SKILL.md", content: Buffer.from(skillMd!, "utf8"), executable: false }];
+      const files = readBotSkillFolder(bot, name);
+      if (!files) return json(res, 404, { error: "this skill changed after review or is unavailable — review it before downloading" });
       const zipped = files.length > 1;
       const body = zipped ? zipEntries(files.map((file) => ({ ...file, path: `${name}/${file.path}`, data: file.content }))) : files[0]!.content;
       res.writeHead(200, {
