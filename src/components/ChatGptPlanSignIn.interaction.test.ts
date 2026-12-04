@@ -20,6 +20,7 @@ vi.mock("@/state/store", async (original) => ({
   useStore: () => ({ dispatch: fixture.dispatch, refreshInstances: fixture.refreshInstances, refreshModels: fixture.refreshModels }),
 }));
 const { DeviceSignIn } = await import("./DeviceSignIn");
+const { Button } = await import("./ui/Button");
 const { AddAccount } = await import("./EngineAccounts");
 
 type Node = ReactElement<{ children?: ReactNode; onClick?: () => Promise<void> }>;
@@ -31,7 +32,7 @@ function render() {
   fixture.effects = [];
   return nodes(DeviceSignIn({ instanceId: "chatgpt", browserPkce: true }));
 }
-function click() { render().find((node) => node.type === "button")!.props.onClick!(); }
+function click() { render().find((node) => node.type === "button" || node.type === Button)!.props.onClick!(); }
 const flush = async () => { for (let i = 0; i < 15; i++) await Promise.resolve(); };
 const waiting = {
   phase: "waiting", flowId: "flow-one", authorizationUrl: "https://auth.openai.com/api/accounts/authorize?state=fixture",
@@ -84,7 +85,7 @@ it.each([undefined, "google-original"])("adds a named account, then hands its id
     ...(antigravityInstanceId ? { extra: { sourceInstanceId: antigravityInstanceId } } : {}) };
   fixture.api.mockResolvedValueOnce({ instanceId: "chatgpt-second", instances: accounts });
   fixture.index = 0;
-  nodes(AddAccount(props)).find((node) => node.type === "button")!.props.onClick!();
+  nodes(AddAccount(props)).find((node) => node.type === "button" || node.type === Button)!.props.onClick!();
   fixture.index = 0;
   const input = nodes(AddAccount(props)).find((node) => node.type === "input") as ReactElement<{ onChange: (event: { target: { value: string } }) => void }>;
   input.props.onChange({ target: { value: " Work " } });

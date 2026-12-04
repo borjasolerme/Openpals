@@ -10,6 +10,7 @@ import { threadUpdatedLabel } from "./SidebarThreadRow";
 import type { NotificationLogEntry, NotifyKind } from "../../shared/notification";
 import { plainPreviewText } from "../../shared/plain-preview";
 import { Select } from "./Select";
+import { IconButton, iconButtonClass } from "./ui/IconButton";
 
 const KIND_LOOK: Record<NotifyKind, { Icon: LucideIcon; className: string; status: LocaleKey }> = {
   done: { Icon: CheckCircle2, className: "text-success", status: "notifications.status.done" },
@@ -77,7 +78,7 @@ export function NotificationBell({ bar }: { bar?: string }) {
       aria-label={unread > 0 ? t("notifications.railUnread", { count: unread }) : t("notifications.title")}
       title={t("notifications.title")}
       aria-pressed={state.notificationsOpen}
-      className={cn("relative", bar ?? "flex size-8 items-center justify-center rounded-md text-ink-secondary hover:bg-raised hover:text-ink", bar && state.notificationsOpen && "text-accent hover:text-accent")}
+      className={cn("relative", bar ?? iconButtonClass("lg"), bar && state.notificationsOpen && "text-accent hover:text-accent")}
     >
       <Bell size={bar ? 15 : 17} strokeWidth={bar ? 1.75 : undefined} aria-hidden="true" />
       {unread > 0 && (
@@ -162,28 +163,20 @@ export function NotificationsPanel() {
         <button type="button" onClick={markAllRead} className="shrink-0 whitespace-nowrap text-sm text-accent hover:underline">
           {t("notifications.markAllRead")}
         </button>
-        <button
-          type="button"
+        <IconButton
           onClick={togglePinned}
-          aria-label={state.notificationsPinned ? t("notifications.unpin") : t("notifications.pin")}
+          label={state.notificationsPinned ? t("notifications.unpin") : t("notifications.pin")}
           aria-pressed={state.notificationsPinned}
-          title={state.notificationsPinned ? t("notifications.unpin") : t("notifications.pin")}
-          className={cn(
-            "flex size-6.5 shrink-0 items-center justify-center rounded-md text-ink-secondary hover:bg-raised hover:text-ink",
-            state.notificationsPinned && "text-accent",
-          )}
-        >
-          <Pin size={14} />
-        </button>
-        <button
-          type="button"
+          active={state.notificationsPinned}
+          icon={<Pin size={14} />}
+          className="shrink-0"
+        />
+        <IconButton
           onClick={() => dispatch({ type: "toggleNotifications", open: false })}
-          aria-label={t("notifications.close")}
-          title={t("notifications.close")}
-          className="flex size-6.5 shrink-0 items-center justify-center rounded-md text-ink-secondary hover:bg-raised hover:text-ink"
-        >
-          <X size={14} />
-        </button>
+          label={t("notifications.close")}
+          icon={<X size={14} />}
+          className="shrink-0"
+        />
       </div>
       <div className="border-b border-hairline/40 px-3.5 py-2">
         <Select size="sm" className="w-full"
@@ -220,7 +213,7 @@ function NotificationRow({ entry, now, bot, threadName, onOpen }: { entry: Notif
       onClick={onOpen}
       title={entry.title}
       className={cn(
-        "flex w-full gap-2.5 border-b border-hairline/20 px-3.5 py-2.5 text-left hover:bg-raised/60",
+        "flex w-full gap-2.5 border-b border-hairline/20 px-3.5 py-2.5 text-left hover:bg-fill",
         !entry.read && "bg-accent/5",
       )}
     >

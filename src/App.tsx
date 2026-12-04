@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeft, Loader2, Menu } from "lucide-react";
+import { ChevronLeft, Loader2 } from "lucide-react";
 import { openBot, StoreProvider, useStore } from "@/state/store";
 import { nextShortcutBot, shortcutBots, shownBotIds } from "@/lib/sidebar-shortcut-order";
 import { useWelcomeViewer, WelcomeGate } from "@/components/onboarding/WelcomeGate";
@@ -27,6 +27,7 @@ import { LiveConnectionStrip } from "@/components/LiveConnectionStrip";
 import { DesktopCapabilitiesProvider, useCaptionChrome, useDesktopCapabilities, WindowDragStrip, windowFramed } from "@/components/DesktopCapabilities";
 import { WindowCaptionButtons } from "@/components/WindowCaptionButtons";
 import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
 import { WindowFrameBar } from "@/components/WindowFrameBar";
 import { cn } from "@/lib/cn";
 import { NoEngines } from "@/components/NoEngines";
@@ -204,17 +205,17 @@ function Shell({ viewer }: { viewer: WelcomeViewer | null }) {
       <WindowFrameBar notifications={notificationTray} />
       {!framed && strips}
       <div className="relative flex min-h-0 flex-1">
-      {!calendarFocus && <button
-        type="button"
-        ref={menuButtonRef}
-        aria-label={t("app.openBotList")}
-        aria-expanded={drawerOpen}
-        onClick={() => setDrawerOpen(true)}
-        className="absolute left-3 top-3 z-30 rounded-md p-1.5 text-ink-secondary hover:bg-raised hover:text-ink max-md:flex max-md:size-9 max-md:items-center max-md:justify-center max-md:rounded-full max-md:border max-md:border-hairline max-md:bg-card max-md:p-0 max-md:text-ink md:hidden"
-      >
-        <Menu size={18} className="max-md:hidden" />
-        <ChevronLeft size={20} aria-hidden="true" className="hidden max-md:block" />
-      </button>}
+      {!calendarFocus && <div className="absolute left-3 top-3 z-30 rounded-full border border-hairline bg-card md:hidden">
+        <IconButton
+          ref={menuButtonRef}
+          size="lg"
+          label={t("app.openBotList")}
+          aria-expanded={drawerOpen}
+          onClick={() => setDrawerOpen(true)}
+          className="text-ink"
+          icon={<ChevronLeft size={20} aria-hidden="true" />}
+        />
+      </div>}
       {drawerOpen && !calendarFocus && (
         <div
           aria-hidden

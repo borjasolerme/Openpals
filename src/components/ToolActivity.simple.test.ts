@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -95,7 +96,8 @@ describe("ActivityRun at narrow widths", () => {
       { id: "b", at: 2, role: "bot" as const, kind: "activity" as const, tool: { name: "mcp__omb__screenshot", ok: true } },
     ];
     const html = renderToStaticMarkup(createElement(ActivityRun, { messages: steps, children: null }));
-    expect(html).toMatch(/<button[^>]*class="flex min-w-0 max-w-full /);
+    expect(html).toMatch(/<button[^>]*class="ui-pill"/);
+    expect(readFileSync(new URL("../styles.css", import.meta.url), "utf8")).toMatch(/\.ui-pill \{[^}]*max-width: 100%;[^}]*min-width: 0;/);
     expect(html).toContain('class="min-w-0 max-w-120 truncate font-medium leading-5"');
   });
 });

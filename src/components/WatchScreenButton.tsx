@@ -4,8 +4,8 @@ import { rememberComputerPanelOpen } from "@/lib/computer-panel-focus";
 import { writeComputerPanelView } from "@/lib/computer-panel-view";
 import { liveScreenPlace, type EffectivePlace } from "@/lib/work-place";
 import { COMPACT_BUBBLE } from "@/lib/compact-chip";
-import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
+import { Button } from "./ui/Button";
 
 /** A "Watch" pill in the chat header while a running tool call is using the bot's screen and the Screen panel is
  * closed, so the person can see what the bot is doing without hunting for the monitor button. It opens the panel on
@@ -15,14 +15,14 @@ export function WatchScreenButton({ botId, messages, liveTools, place }: { botId
   const screen = state.computerOpen ? null : liveScreenPlace(messages, liveTools, place);
   if (!screen) return null;
   return (
-    <button
+    <Button
       data-testid="watch-screen"
       onClick={(event) => { writeComputerPanelView(botId, screen === "browser" ? "browser" : "computer"); rememberComputerPanelOpen({ botId, opener: event.currentTarget, tabs: event.detail === 0 }); dispatch({ type: "toggleComputer", open: true }); }}
-      className={cn("flex items-center gap-1.5 rounded-full border border-hairline/40 bg-raised/60 px-2.5 py-1 text-base text-ink-secondary hover:bg-raised hover:text-ink", COMPACT_BUBBLE)}
+      className={COMPACT_BUBBLE}
       title={t("chat.watchScreenHint")}
     >
       <Monitor size={13} aria-hidden="true" />
       <span>{t("chat.watchScreen")}</span>
-    </button>
+    </Button>
   );
 }

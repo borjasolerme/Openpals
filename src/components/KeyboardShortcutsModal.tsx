@@ -9,6 +9,8 @@ import {
   type ShortcutItem,
 } from "@/lib/keyboard-shortcuts";
 import { useSendKey } from "@/lib/send-key";
+import { Button } from "./ui/Button";
+import { IconButton } from "./ui/IconButton";
 
 export interface KeyboardShortcutsModalProps {
   open: boolean;
@@ -82,14 +84,7 @@ export function KeyboardShortcutsModal({ open, onClose }: KeyboardShortcutsModal
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close keyboard shortcuts"
-            className="rounded-lg p-1.5 text-ink-secondary hover:bg-raised hover:text-ink"
-          >
-            <X size={18} />
-          </button>
+          <IconButton size="lg" onClick={onClose} label="Close keyboard shortcuts" icon={<X size={18} />} />
         </div>
 
         <div className="border-b border-hairline/30 px-5 py-2.5">
@@ -131,13 +126,7 @@ export function KeyboardShortcutsModal({ open, onClose }: KeyboardShortcutsModal
           <span>
             Press <kbd className="rounded bg-control px-1 py-0.5 font-mono text-xs">?</kbd> when not typing to open
           </span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="ui-button"
-          >
-            Done
-          </button>
+          <Button onClick={onClose}>Done</Button>
         </div>
       </div>
     </dialog>

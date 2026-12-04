@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import { BOT_PROFILE_LIMITS } from "../../../shared/bot-profile";
 import { BotProfileAvatarCard } from "../BotProfileAvatarCard";
 import { BotInstructionsDialog } from "../BotInstructionsDialog";
+import { Button } from "../ui/Button";
 import { Field, inputCls } from "./field";
 import type { BotPatch } from "./useBotSettingsDerived";
 import { useBotEditor } from "./BotEditorContext";
@@ -44,12 +45,12 @@ export function IdentitySection({
         <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <label htmlFor={`bot-name-${bot.id}`} className="text-base text-ink-secondary">{t("botSettings.identity.name")}</label>
           {draft && <div className="flex flex-wrap gap-1">
-            {(["female", "male"] as const).map(kind => <button
+            {(["female", "male"] as const).map(kind => <Button
               key={kind}
-              type="button"
-              className="rounded-md px-2 py-1 text-sm text-ink-secondary hover:bg-control hover:text-ink"
+              variant="ghost"
+              size="sm"
               onClick={() => patch({ name: randomBotName(kind, bot.name, state.bots.map(existing => existing.name)) })}
-            >{t(kind === "female" ? "newBot.randomFemaleName" : "newBot.randomMaleName")}</button>)}
+            >{t(kind === "female" ? "newBot.randomFemaleName" : "newBot.randomMaleName")}</Button>)}
           </div>}
         </div>
         <ProposalStatus bot={bot} kind="chief" />
@@ -77,13 +78,9 @@ export function IdentitySection({
           <label htmlFor={`bot-instructions-${bot.id}`} className="text-base text-ink-secondary">
             {t("botSettings.identity.blurb")}
           </label>
-          <button
-            type="button"
-            onClick={() => setInstructionsOpen(true)}
-            className="flex items-center gap-1.5 rounded-md px-1.5 py-1 text-sm font-medium text-accent-text hover:bg-accent/10"
-          >
+          <Button variant="ghost" size="sm" onClick={() => setInstructionsOpen(true)} className="text-accent-text">
             <BookOpen size={12} /> {t("botSettings.identity.viewFull")}
-          </button>
+          </Button>
         </div>
         <ProposalStatus bot={bot} kind="chief" />
         <textarea

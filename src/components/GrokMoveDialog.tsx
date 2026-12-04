@@ -1,17 +1,16 @@
 import { Check, Copy, FileUp, Loader2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { cn } from "@/lib/cn";
 import { useCopyFeedback } from "@/lib/copy-text";
 import { GrokMoveApps } from "@/components/GrokMoveApps";
 import { foundExports, grokApps, grokErrorText, lookForGrokBot, NOTHING_FOUND, previewGrokMove, runGrokMove, type GrokLook, type GrokPreview, type GrokReport } from "@/lib/grok-move";
 import { t } from "@/lib/i18n";
 import { localSetupImport } from "@/lib/setup-import";
 import { api, useStore } from "@/state/store";
+import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
 import { GROK_EXPORT_MAX_CHARS, GROK_EXPORT_PROMPT, parseGrokExport, type GrokBot } from "../../shared/grok-import";
 
-const PRIMARY = "ui-button ui-button-primary min-h-9 px-4 text-lg";
-const SECONDARY = "ui-button min-h-9 px-4 text-lg";
 const LINE = "text-base leading-relaxed text-ink-secondary";
 
 /** A Bot as one heading and a count per kind; a kind it has none of is left out. */
@@ -69,10 +68,10 @@ function BringBack({ local, look, found, reply, error, onReply, onFile, onFound 
         <h3 className="text-lg font-medium text-ink">{t("grokMove.step1")}</h3>
         <p className="text-base leading-relaxed text-ink-secondary">{t("grokMove.step1Hint")}</p>
         {local && look.bots.length > 0 && <p data-grok-move-roster className="text-base text-ink-secondary">{t("grokMove.roster", { names: look.bots.join(", ") })}</p>}
-        <button type="button" data-grok-move-copy onClick={copy} className={cn(SECONDARY, "mt-1 inline-flex items-center gap-2")}>
+        <Button size="lg" data-grok-move-copy onClick={copy} className="mt-1">
           {copied === "copied" ? <Check size={15} /> : <Copy size={15} />}
           {copied === "copied" ? t("grokMove.copied") : copied === "failed" ? t("grokMove.copyFailed") : t("grokMove.copy")}
-        </button>
+        </Button>
       </section>
       <section className="flex flex-col gap-1.5">
         <h3 className="text-lg font-medium text-ink">{t("grokMove.step2")}</h3>
@@ -80,7 +79,7 @@ function BringBack({ local, look, found, reply, error, onReply, onFile, onFound 
         {found.bots.length > 0 && (
           <div data-grok-move-found className="mt-1 flex items-center justify-between gap-3 rounded-xl border border-accent/40 bg-accent/6 px-3 py-2">
             <span className="min-w-0 break-words text-base text-ink">{t("grokMove.found", { names: found.bots.map((bot) => bot.name).join(", ") })}</span>
-            <button type="button" data-grok-move-use-found onClick={onFound} className={cn(PRIMARY, "shrink-0")}>{t("grokMove.useFound")}</button>
+            <Button variant="primary" size="lg" data-grok-move-use-found onClick={onFound} className="shrink-0">{t("grokMove.useFound")}</Button>
           </div>
         )}
         {found.refused.map((item) => <p key={item.file} role="alert" className="text-base leading-relaxed text-danger">{t("grokMove.refused", { file: item.file, reason: item.error })}</p>)}
@@ -89,7 +88,7 @@ function BringBack({ local, look, found, reply, error, onReply, onFile, onFound 
           className="mt-1 w-full resize-y rounded-xl border border-hairline/40 bg-inset px-3 py-2.5 text-base text-ink placeholder:text-ink-secondary focus:outline-none" />
         {error && <p role="alert" className="text-base leading-relaxed text-danger">{error}</p>}
         <div>
-          <button type="button" onClick={() => picker.current?.click()} className={cn(SECONDARY, "inline-flex items-center gap-2")}><FileUp size={15} />{t("grokMove.chooseFile")}</button>
+          <Button size="lg" onClick={() => picker.current?.click()}><FileUp size={15} />{t("grokMove.chooseFile")}</Button>
           <input ref={picker} type="file" accept=".json,.md,.txt,application/json,text/plain,text/markdown" className="hidden" onChange={(event) => { onFile(event.target.files?.[0]); event.target.value = ""; }} />
         </div>
       </section>
@@ -187,10 +186,7 @@ export function GrokMoveDialog({ onClose, inline = false }: { onClose: () => voi
           <h2 id="grok-move-title" className="text-lg font-semibold text-ink">
             {preview ? t("grokMove.previewTitle") : t("settings.import.grokTitle")}
           </h2>
-          {!inline && <button type="button" disabled={importing} onClick={onClose} aria-label={t("common.close")} title={t("common.close")}
-            className="flex size-7 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-fill hover:text-ink disabled:opacity-40">
-            <X size={16} />
-          </button>}
+          {!inline && <IconButton disabled={importing} onClick={onClose} label={t("common.close")} icon={<X size={16} />} />}
         </div>
         <div className="ui-modal-divider shrink-0" /></>}
         <div key={report ? "report" : preview ? "preview" : "start"} data-grok-move-body className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 [scrollbar-width:thin]">
@@ -222,19 +218,19 @@ export function GrokMoveDialog({ onClose, inline = false }: { onClose: () => voi
         <div className="flex shrink-0 justify-end gap-2 p-3">
           {report ? (
             <>
-              <button type="button" data-grok-move-another onClick={another} className={SECONDARY}>{t("grokMove.another")}</button>
-              <button type="button" data-grok-move-done onClick={onClose} className={PRIMARY}>{t("common.done")}</button>
+              <Button size="lg" data-grok-move-another onClick={another}>{t("grokMove.another")}</Button>
+              <Button variant="primary" size="lg" data-grok-move-done onClick={onClose}>{t("common.done")}</Button>
             </>
           ) : preview ? (
             <>
-              <button type="button" disabled={importing} onClick={() => setPreview(null)} className={SECONDARY}>{t("grokMove.back")}</button>
-              <button type="button" data-grok-move-import disabled={importing || !preview.plans.length} onClick={() => void start()} className={cn(PRIMARY, "inline-flex items-center gap-2")}>
+              <Button size="lg" disabled={importing} onClick={() => setPreview(null)}>{t("grokMove.back")}</Button>
+              <Button variant="primary" size="lg" data-grok-move-import disabled={importing || !preview.plans.length} onClick={() => void start()}>
                 {importing && <Loader2 size={15} className="animate-spin" />}
                 {importing ? t("grokMove.importing") : t("grokMove.import")}
-              </button>
+              </Button>
             </>
           ) : (
-            <button type="button" data-grok-move-continue disabled={!reply.trim()} onClick={() => void show(() => parseGrokExport(reply))} className={PRIMARY}>{t("onboarding.continue")}</button>
+            <Button variant="primary" size="lg" data-grok-move-continue disabled={!reply.trim()} onClick={() => void show(() => parseGrokExport(reply))}>{t("onboarding.continue")}</Button>
           )}
         </div>
       </div>

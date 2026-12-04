@@ -1,5 +1,5 @@
 import type { CloudBackend } from "../../shared/wire";
-import { cn } from "@/lib/cn";
+import { Chip } from "./ui/Chip";
 import { t } from "@/lib/i18n";
 
 export function CloudBackendPicker({
@@ -21,19 +21,11 @@ export function CloudBackendPicker({
           ? t("botAccess.cloud.vpsAutoDescription")
           : t("botAccess.cloud.hostedBackendDescription")}
       </div>
-      <div className="mt-2 flex overflow-hidden rounded-lg border border-hairline/40">
-        {(["box", "vps"] as const).map((backend, i) => (
-          <button
-            key={backend}
-            onClick={() => onChange(backend)}
-            className={cn(
-              "flex-1 py-1.5 text-sm",
-              i > 0 && "border-l border-hairline/40",
-              value === backend ? "bg-raised text-ink" : "text-ink-secondary hover:bg-raised/60 hover:text-ink",
-            )}
-          >
+      <div className="mt-2 flex gap-1.5">
+        {(["box", "vps"] as const).map((backend) => (
+          <Chip key={backend} selected={value === backend} onClick={() => onChange(backend)} className="flex-1">
             {backend === "vps" ? t("botAccess.cloud.selfHostedVps") : t("botAccess.cloud.boat")}
-          </button>
+          </Chip>
         ))}
       </div>
     </div>

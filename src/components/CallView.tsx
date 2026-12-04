@@ -24,6 +24,8 @@ import { callCapabilityHelp, type CallCapabilityHelp } from "@/lib/call-capabili
 import { onCallStartRequest } from "@/lib/call-start-request";
 import { VoiceSetupDialog } from "./VoiceSetupDialog";
 import { MENU_SHEET, navigateMenu } from "./menu-recipe";
+import { Button } from "./ui/Button";
+import { IconButton } from "./ui/IconButton";
 
 type Phase = "listening" | "sending" | "working" | "speaking";
 const CALL_ENDPOINT_MS = 850;
@@ -253,11 +255,11 @@ export function CallTargetButton({
               ? unavailable ? "bg-fill text-ink-tertiary hover:text-ink-secondary" : "bg-fill text-ink hover:bg-fill-strong"
             : composer
               ? unavailable
-                ? "bg-control text-ink-tertiary hover:text-ink-secondary"
-                : "bg-control text-ink hover:bg-raised-hover"
+                ? "bg-fill text-ink-tertiary hover:text-ink-secondary"
+                : "bg-fill text-ink hover:bg-fill-strong"
               : unavailable
-                ? "text-ink-tertiary hover:bg-raised-hover hover:text-ink-secondary"
-                : "text-ink-secondary hover:bg-raised-hover hover:text-ink",
+                ? "text-ink-tertiary hover:bg-fill hover:text-ink-secondary"
+                : "text-ink-secondary hover:bg-fill hover:text-ink",
         )}
       >
         {active
@@ -284,7 +286,7 @@ export function CallTargetButton({
           title={t("call.mode.menu")}
           className={cn(
               "grid place-content-center",
-              "bg-control w-8 hover:bg-raised-hover text-ink-secondary hover:text-ink disabled:opacity-40 transition-colors",
+              "bg-fill w-8 hover:bg-fill-strong text-ink-secondary hover:text-ink disabled:opacity-40 transition-colors",
               "rounded-l-lg rounded-r-3xl active:rounded-3xl transition-[color,background,border-radius]",
               composer ? "h-8" : "h-9"
             )}
@@ -327,17 +329,16 @@ export function CallTargetButton({
           <div className="text-base font-medium text-ink">Call unavailable</div>
           <div className="mt-1 text-sm leading-normal text-ink-secondary">{reason}</div>
           {canLive && (
-            <button
-              type="button"
+            <Button
               onClick={() => {
                 setCallMode("live");
                 start("live");
               }}
-              className="mt-2.5 mr-2 rounded-lg border border-hairline px-3 py-1.5 text-sm font-medium text-ink hover:bg-raised"
+              className="mt-2.5 mr-2"
               title={callModeHint("live")}
             >
               {t("call.live.startInstead")}
-            </button>
+            </Button>
           )}
           {voiceSetupRequired && setupBot && (
             <button
@@ -751,13 +752,13 @@ function Call({ bot }: { bot: Bot }) {
 
   return (
     <>
-      <button
+      <IconButton
         onClick={() => endCall(bot.id)}
-        aria-label="Hang up"
-        className="absolute right-5 top-5 rounded-md p-2 text-ink-secondary hover:bg-raised hover:text-ink"
-      >
-        <X size={18} />
-      </button>
+        label="Hang up"
+        icon={<X size={18} />}
+        size="lg"
+        className="absolute right-5 top-5"
+      />
 
       <BotAvatar bot={bot} state={mascotState} size={220} animated trackPointer />
 
@@ -796,23 +797,20 @@ function Call({ bot }: { bot: Bot }) {
 
       <div className="flex items-center gap-3">
         {speaker.isSpeaking() && (
-          <button
+          <Button
+            size="lg"
             onClick={() => {
               sayGeneration.current += 1;
               speaker.stop();
               listen();
             }}
-            className="rounded-full border border-hairline/50 px-4 py-2 text-lg text-ink hover:bg-raised"
           >
             Interrupt
-          </button>
+          </Button>
         )}
-        <button
-          onClick={() => endCall(bot.id)}
-          className="flex items-center gap-2 rounded-full bg-danger px-5 py-2.5 text-lg font-medium text-white hover:brightness-110"
-        >
+        <Button variant="danger" size="lg" onClick={() => endCall(bot.id)}>
           <PhoneOff size={16} /> Hang up
-        </button>
+        </Button>
       </div>
 
       <div className="text-sm text-ink-tertiary">

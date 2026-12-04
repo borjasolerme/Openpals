@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { SettingsModal } from "../components/SettingsModal";
 import { BotSettingsDialog } from "../components/BotSettingsDialog";
 import { DefaultBotSettings } from "../components/NewBotDialog";
+import { Button } from "../components/ui/Button";
 import { StoreProvider, api, useStore, type Bot } from "../state/store";
 import { applySkin } from "../lib/skins";
 import { setLocale } from "../lib/i18n";
@@ -62,21 +63,21 @@ function Fixture() {
     <label><input type="checkbox" checked={delayReads} onChange={toggleDelay} /> Delay profile reads</label>
     <label className="ml-3">Read delay (ms) <input type="number" defaultValue={1500} min={0} className="w-24 bg-control" onChange={(event) => { readDelayMs = Number(event.target.value); }} /></label>
     <div className="my-4 flex flex-wrap gap-3">
-      {state.bots.map((candidate, index) => <button key={candidate.id} className="rounded bg-control px-3 py-2" onClick={() => dispatch({ type: "select", id: candidate.id })}>
+      {state.bots.map((candidate, index) => <Button key={candidate.id} size="lg" onClick={() => dispatch({ type: "select", id: candidate.id })}>
         {index + 1}: {candidate.name}
-      </button>)}
+      </Button>)}
     </div>
     {bot && <div className="flex flex-wrap gap-3">
-      <button className="rounded bg-control px-3 py-2" onClick={() => dispatch({ type: "toggleSettings", open: true })}>Open settings</button>
-      <button className="rounded bg-control px-3 py-2" onClick={() => dispatch({ type: "duplicateBot", botId: bot.id })}>Duplicate selected bot</button>
-      <button className="rounded bg-control px-3 py-2" onClick={() => void api(`/__fixture/drift/${bot.id}`, { method: "POST" })}>Edit SOUL file outside app</button>
-      <button className="rounded bg-control px-3 py-2" onClick={() => void readSaved()}>Read saved profiles</button>
+      <Button size="lg" onClick={() => dispatch({ type: "toggleSettings", open: true })}>Open settings</Button>
+      <Button size="lg" onClick={() => dispatch({ type: "duplicateBot", botId: bot.id })}>Duplicate selected bot</Button>
+      <Button size="lg" onClick={() => void api(`/__fixture/drift/${bot.id}`, { method: "POST" })}>Edit SOUL file outside app</Button>
+      <Button size="lg" onClick={() => void readSaved()}>Read saved profiles</Button>
     </div>}
     <p className="my-3">Selected: {bot?.name ?? "Loading…"}</p>
     <button onClick={() => dispatch({ type: "toggleAppSettings", open: true, section: "general" })}>Open app settings</button>
     {state.appSettingsOpen && <SettingsModal />}
     <DefaultBotSettings />
-    <button className="rounded bg-control px-3 py-2" onClick={() => dispatch({ type: "newBot" })}>New bot</button>
+    <Button size="lg" onClick={() => dispatch({ type: "newBot" })}>New bot</Button>
     {state.error && <p role="alert" className="text-danger">{state.error}</p>}
     <pre aria-label="Saved profiles" className="my-4 whitespace-pre-wrap">{JSON.stringify(saved.map(({ id, name, description, soul }) => ({ id, name, description, soul })), null, 2)}</pre>
     {state.settingsOpen && bot && <BotSettingsDialog key={bot.id} bot={bot} />}

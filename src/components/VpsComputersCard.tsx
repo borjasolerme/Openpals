@@ -1,6 +1,7 @@
 import { AlertTriangle, Loader2, RefreshCw, Server, Trash2 } from "lucide-react";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
+import { Button } from "./ui/Button";
 import { Card } from "./ui/Card";
 import { KeysLink } from "./keys/KeysLink";
 import {
@@ -45,15 +46,14 @@ export function VpsComputersCard({
               ? <>{t("vm.vps.needsAlias")} <KeysLink id="vps" /></>
               : t("vm.vps.refreshHint")}
         </div>
-        <button
-          type="button"
+        <Button
           onClick={onRefresh}
           disabled={loading || removingName !== null}
           aria-label={t("vm.vps.refreshAria")}
-          className="flex shrink-0 items-center gap-1.5 rounded-lg border border-hairline/40 px-2.5 py-1.5 text-sm text-ink-secondary hover:bg-control hover:text-ink disabled:opacity-40"
+          className="shrink-0"
         >
           <RefreshCw size={12} className={cn(loading && "animate-spin")} /> {t("vm.refresh")}
-        </button>
+        </Button>
       </div>
 
       {error && <div role="alert" className="mt-3 rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">{error}</div>}
@@ -136,17 +136,16 @@ export function VpsComputersCard({
                   <div className="mt-1 text-sm text-ink-secondary">{t("vm.vps.stopFirst")}</div>
                 )}
               </div>
-              <button
-                type="button"
+              <Button
                 onClick={() => onRemove(instance)}
                 disabled={loading || instance.inUse || removingName !== null}
                 aria-busy={removing || undefined}
                 title={t("vm.vps.removeTitle")}
-                className="flex shrink-0 items-center gap-1.5 rounded-lg bg-danger/10 px-2.5 py-1.5 text-sm font-medium text-danger hover:bg-danger/15 disabled:cursor-not-allowed disabled:opacity-40"
+                className="shrink-0 text-danger"
               >
                 {removing ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
                 {t("vm.vps.remove")}
-              </button>
+              </Button>
             </div>
           );
         })}

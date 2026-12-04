@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { IconButton } from "@/components/ui/IconButton";
 
 const WEEKDAY_LABELS = ["M", "T", "W", "T", "F", "S", "S"];
 
@@ -56,22 +57,16 @@ export function MiniMonth({ anchor, onSelect }: MiniMonthProps) {
       <div className="mb-2 flex items-center justify-between px-1">
         <div className="text-base font-semibold text-ink">{monthLabel}</div>
         <div className="flex items-center gap-0.5">
-          <button
-            type="button"
+          <IconButton
             onClick={() => setVisibleMonth((month) => moveMonth(month, -1))}
-            className="flex size-7 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-raised hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
-            aria-label="Previous month"
-          >
-            <ChevronLeft size={15} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
+            label="Previous month"
+            icon={<ChevronLeft size={15} aria-hidden="true" />}
+          />
+          <IconButton
             onClick={() => setVisibleMonth((month) => moveMonth(month, 1))}
-            className="flex size-7 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-raised hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
-            aria-label="Next month"
-          >
-            <ChevronRight size={15} aria-hidden="true" />
-          </button>
+            label="Next month"
+            icon={<ChevronRight size={15} aria-hidden="true" />}
+          />
         </div>
       </div>
 

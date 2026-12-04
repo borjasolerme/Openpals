@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { Check, Loader2 } from "lucide-react";
 
 import { api, useStore, type Bot } from "@/state/store";
-import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import type { BotVisibility } from "../../../shared/wire";
+import { Button } from "../ui/Button";
 
 export type VisibilityMode = "everyone" | "admins" | "people";
 
@@ -133,29 +133,18 @@ export function VisibilitySection({ bot }: { bot: Bot }) {
           <p>{t("botSettings.visibility.mixedRooms", { rooms: mixed.map((room) => JSON.stringify(room.name)).join(", ") })}</p>
           <div className="flex flex-wrap gap-2">
             {mixed.map((room) => (
-              <button
-                key={room.id}
-                type="button"
-                disabled={busy}
-                onClick={() => void resetRoom(room.id)}
-                className="rounded-md bg-control px-2 py-1 text-sm text-ink hover:bg-control/70 disabled:opacity-50"
-              >
+              <Button key={room.id} size="sm" disabled={busy} onClick={() => void resetRoom(room.id)}>
                 {t("botSettings.visibility.resetRoom", { room: JSON.stringify(room.name) })}
-              </button>
+              </Button>
             ))}
           </div>
         </div>
       )}
       <div className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={() => void save()}
-          disabled={busy || !dirty}
-          className={cn("flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-base font-semibold text-white hover:brightness-110 disabled:opacity-50")}
-        >
+        <Button variant="primary" onClick={() => void save()} disabled={busy || !dirty}>
           {busy && <Loader2 size={13} className="animate-spin" />}
           {busy ? t("botSettings.visibility.saving") : t("botSettings.visibility.save")}
-        </button>
+        </Button>
         {status === "saved" && !dirty && (
           <span role="status" className="flex items-center gap-1 text-sm text-success"><Check size={13} />{t("botSettings.visibility.saved")}</span>
         )}

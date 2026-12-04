@@ -5,6 +5,8 @@ import { createPortal } from "react-dom";
 import { t, tFromServer } from "@/lib/i18n";
 import { describePart, describeSkip, preparePictures, saveShareFile, type ShareSkip } from "@/lib/team-share";
 import { api } from "@/state/store";
+import { Button } from "./ui/Button";
+import { IconButton } from "./ui/IconButton";
 import type { NewBotDefaults } from "../../shared/new-bot-defaults";
 import type { PackageDocument, PackageSummary } from "../../shared/package-format";
 
@@ -188,7 +190,7 @@ export function SharePresetDialog({ onClose }: { onClose: () => void }) {
             <h2 id="share-preset-title" className="text-xl font-semibold">{t("presetShare.title")}</h2>
             <p className="mt-1 text-base leading-relaxed text-ink-secondary">{t("presetShare.intro")}</p>
           </div>
-          <button aria-label={t("presetShare.close")} disabled={saving} onClick={onClose} className="rounded-lg p-1.5 text-ink-secondary hover:bg-raised"><X size={18} /></button>
+          <IconButton label={t("presetShare.close")} disabled={saving} onClick={onClose} icon={<X size={18} />} />
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-4 pt-2">
@@ -234,15 +236,14 @@ export function SharePresetDialog({ onClose }: { onClose: () => void }) {
         {error && <p role="alert" className="mx-6 mb-2 rounded-lg bg-danger/10 px-3 py-2 text-base text-danger">{error}</p>}
         <footer className="flex justify-end gap-2 border-t border-hairline/35 px-6 py-3">
           {saved ? (
-            <button onClick={onClose} className="rounded-lg bg-accent px-4 py-2 text-base font-medium text-white">{t("teamShare.done")}</button>
+            <Button variant="primary" size="lg" onClick={onClose}>{t("teamShare.done")}</Button>
           ) : (
             <>
-              <button disabled={saving} onClick={onClose} className="rounded-lg px-3 py-2 text-base text-ink-secondary hover:bg-raised">{t("common.cancel")}</button>
-              <button disabled={saving || !preview} onClick={() => void save()}
-                className="flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-base font-medium text-white disabled:opacity-40">
+              <Button variant="ghost" size="lg" disabled={saving} onClick={onClose}>{t("common.cancel")}</Button>
+              <Button variant="primary" size="lg" disabled={saving || !preview} onClick={() => void save()}>
                 {saving && <Loader2 size={14} className="animate-spin" />}
                 {saving ? t("teamShare.saving") : t("teamShare.save")}
-              </button>
+              </Button>
             </>
           )}
         </footer>

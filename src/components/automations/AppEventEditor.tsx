@@ -11,6 +11,7 @@ import { Select } from "../Select";
 import { loadAppCards } from "../bot-settings/useBotApps";
 import { Button } from "../ui/Button";
 import { Dialog, DialogPanel } from "../ui/Dialog";
+import { IconButton } from "../ui/IconButton";
 import { Input, TextArea } from "../ui/Input";
 
 type Events = { state: "loading" } | { state: "ready"; triggers: AppEventTriggerType[] } | { state: "failed"; error: string };
@@ -121,7 +122,7 @@ export function AppEventEditor({ routine, bots, initialBotId, onClose }: {
         <DialogPanel ref={panelRef} aria-label={t(routine ? "automations.event.editTitle" : "automations.event.title")} data-app-event-editor className="max-w-140">
           <div className="flex items-start justify-between gap-3">
             <h2 className="flex items-center gap-2 text-xl font-semibold text-ink"><PlugZap size={18} className="text-accent" aria-hidden="true" />{t(routine ? "automations.event.editTitle" : "automations.event.title")}</h2>
-            <button type="button" onClick={close} aria-label={t("automations.event.cancel")} className="rounded-full p-1.5 text-ink-secondary hover:bg-raised hover:text-ink"><X size={16} /></button>
+            <IconButton onClick={close} label={t("automations.event.cancel")} icon={<X size={16} />} />
           </div>
 
           <div className="mt-4 space-y-4">

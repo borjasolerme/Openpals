@@ -35,6 +35,7 @@ vi.mock("../DesktopCapabilities", () => ({
 }));
 
 const { AccessSection } = await import("./AccessSection");
+const { Button } = await import("../ui/Button");
 
 // WorkingFolder reads window.ogb?.pickFolder at render time, so window is stubbed per test.
 beforeEach(() => {
@@ -135,7 +136,7 @@ describe("AccessSection always-allowed list", () => {
     const markup = render(makeBot({ busy: true, mcpServers: ["notes"] }));
     expect(markup).toContain('disabled="" aria-label="Let this bot use notes"');
     expect(markup).toContain('disabled="" aria-label="Let this bot use offline"');
-    expect(markup).toMatch(/<button type="button" disabled=""[^>]*>Use every enabled server<\/button>/);
+    expect(markup).toMatch(/<button type="button"[^>]* disabled=""[^>]*>Use every enabled server<\/button>/);
     expect(markup).toContain("finishes all active tasks");
     expect(markup).toContain("Individual tool approvals depend on the model provider and approval mode.");
     const idle = render(makeBot({ mcpServers: ["notes"] }));
@@ -154,7 +155,7 @@ describe("AccessSection always-allowed list", () => {
       const node = value as Node;
       return [node, ...Children.toArray(node.props.children).flatMap(nodes)];
     };
-    const connect = nodes(tree).find((node) => node.type === "button" && renderToStaticMarkup(node).includes("Connect an app"))!;
+    const connect = nodes(tree).find((node) => (node.type === "button" || node.type === Button) && renderToStaticMarkup(node).includes("Connect an app"))!;
     connect.props.onClick!();
     expect(fixture.dispatch.mock.calls).toEqual([
       [{ type: "toggleSettings", open: false }],
@@ -205,7 +206,7 @@ describe("AccessSection Works on", () => {
     let tree!: ReturnType<typeof AccessSection>;
     function Capture() { tree = AccessSection({ bot: makeBot(), derived: makeDerived() }); return tree; }
     renderToStaticMarkup(createElement(StoreProvider, null, createElement(Capture)));
-    const open = nodes(tree).find((node) => node.type === "button" && renderToStaticMarkup(node).includes("Open the Screen panel"))!;
+    const open = nodes(tree).find((node) => (node.type === "button" || node.type === Button) && renderToStaticMarkup(node).includes("Open the Screen panel"))!;
     open.props.onClick!();
     expect(fixture.dispatch.mock.calls).toEqual([
       [{ type: "toggleSettings", open: false }],
@@ -299,7 +300,7 @@ describe("Research (treg) card", () => {
     expect(html).toContain("Add your treg key in Settings → API keys to let bots research X, companies, people and more.");
     expect(html).toMatch(new RegExp(`${SWITCH}[^>]* disabled=""`));
     expect(html).toMatch(new RegExp(`${SWITCH}[^>]*aria-checked="false"`));
-    const open = capture(makeBot()).card.find((node) => node.type === "button" && typeof node.props.onClick === "function")!;
+    const open = capture(makeBot()).card.find((node) => (node.type === "button" || node.type === Button) && typeof node.props.onClick === "function")!;
     (open.props.onClick as () => void)();
     expect(fixture.dispatch).toHaveBeenCalledWith({ type: "toggleAppSettings", open: true, section: "connections" });
   });

@@ -23,6 +23,7 @@ import { useMenuMotion } from "./MenuMotion";
 import { nextMenuIndex, SidebarPopoverMenu, type SidebarMenuItem } from "./SidebarPopoverMenu";
 import type { ApprovalChoice } from "./thread-approval";
 import { SIMPLE_CONTROL } from "./composer-simple";
+import { Chip } from "./ui/Chip";
 import { IconButton } from "./ui/IconButton";
 import { MenuItem } from "./ui/MenuItem";
 
@@ -46,23 +47,15 @@ export function GoalToggle({ on, onToggle, solo = false, compact = false }: { on
     );
   }
   return (
-    <button
-      type="button"
-      aria-pressed={on}
+    <Chip
+      selected={on}
       aria-label={t(solo ? "composer.goal.soloAria" : "composer.goal.aria")}
       title={t(solo ? "composer.goal.soloTitle" : "composer.goal.title")}
       onClick={onToggle}
-      className={cn(
-        "flex items-center gap-1.5 whitespace-nowrap rounded-full border text-base transition-colors",
-        compact ? "h-7 px-2.5" : "h-8 px-3",
-        on
-          ? "border-accent/35 bg-accent/10 text-accent"
-          : "border-hairline/20 bg-transparent text-ink-secondary hover:bg-raised hover:text-ink",
-      )}
     >
       <Target size={14} aria-hidden="true" />
       {on ? "/goal" : t("composer.goal.chip")}
-    </button>
+    </Chip>
   );
 }
 

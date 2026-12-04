@@ -6,6 +6,7 @@ import { t } from "@/lib/i18n";
 import { imeComposing } from "@/lib/send-key";
 import type { SearchHit } from "@/lib/search-hit";
 import { api, useStore } from "@/state/store";
+import { IconButton } from "./ui/IconButton";
 
 export function ChatFindBar({ threadId, onClose }: { threadId: string; onClose: () => void }) {
   const { state, dispatch } = useStore();
@@ -100,32 +101,9 @@ export function ChatFindBar({ threadId, onClose }: { threadId: string; onClose: 
                 : t("chat.find.noResults")
               : ""}
         </span>
-        <button
-          type="button"
-          onClick={() => move(-1)}
-          disabled={!hits.length}
-          aria-label={t("chat.find.previous")}
-          className="rounded-md p-1 text-ink-secondary hover:bg-raised hover:text-ink disabled:opacity-30"
-        >
-          <ChevronUp size={15} />
-        </button>
-        <button
-          type="button"
-          onClick={() => move(1)}
-          disabled={!hits.length}
-          aria-label={t("chat.find.next")}
-          className="rounded-md p-1 text-ink-secondary hover:bg-raised hover:text-ink disabled:opacity-30"
-        >
-          <ChevronDown size={15} />
-        </button>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={t("chat.find.close")}
-          className="rounded-md p-1 text-ink-secondary hover:bg-raised hover:text-ink"
-        >
-          <X size={15} />
-        </button>
+        <IconButton size="sm" onClick={() => move(-1)} disabled={!hits.length} label={t("chat.find.previous")} icon={<ChevronUp size={15} />} />
+        <IconButton size="sm" onClick={() => move(1)} disabled={!hits.length} label={t("chat.find.next")} icon={<ChevronDown size={15} />} />
+        <IconButton size="sm" onClick={onClose} label={t("chat.find.close")} icon={<X size={15} />} />
       </div>
     </div>
   );

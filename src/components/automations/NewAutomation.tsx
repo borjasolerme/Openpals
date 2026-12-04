@@ -6,7 +6,9 @@ import { t } from "@/lib/i18n";
 import { imeComposing } from "@/lib/send-key";
 import { useStore, type Bot } from "@/state/store";
 import { Select } from "../Select";
+import { Button } from "../ui/Button";
 import { Dialog, DialogPanel } from "../ui/Dialog";
+import { IconButton } from "../ui/IconButton";
 
 export type SetUpKind = "schedule" | "webhook" | "event";
 
@@ -44,7 +46,7 @@ export function NewAutomation({ initialText = "", onClose, onSetUpYourself }: {
   };
   const choice = (value: SetUpKind, label: string, Icon: typeof CalendarClock) => (
     <button type="button" role="radio" aria-checked={kind === value} autoFocus={kind === value} onClick={() => setKind(value)}
-      className={cn("flex w-full items-center gap-3 rounded-xl border px-3.5 py-3 text-left text-lg", kind === value ? "border-accent/70 bg-accent/10 text-ink" : "border-hairline/50 text-ink-secondary hover:bg-raised")}>
+      className={cn("flex w-full items-center gap-3 rounded-xl border px-3.5 py-3 text-left text-lg", kind === value ? "border-accent/70 bg-accent/10 text-ink" : "border-hairline/50 text-ink-secondary hover:bg-fill")}>
       <Icon size={16} className="shrink-0 text-accent" />{label}
     </button>
   );
@@ -55,7 +57,7 @@ export function NewAutomation({ initialText = "", onClose, onSetUpYourself }: {
         <DialogPanel ref={panelRef} aria-label={t("automations.newBox.title")} data-new-automation className="max-w-140">
           <div className="flex items-start justify-between gap-3">
             <h2 className="text-xl font-semibold text-ink">{yourself ? t("automations.newBox.when") : t("automations.newBox.title")}</h2>
-            <button type="button" onClick={close} aria-label={t("automations.newBox.cancel")} className="rounded-full p-1.5 text-ink-secondary hover:bg-raised hover:text-ink"><X size={16} /></button>
+            <IconButton onClick={close} label={t("automations.newBox.cancel")} icon={<X size={16} />} />
           </div>
           {yourself ? (
             <>
@@ -65,8 +67,8 @@ export function NewAutomation({ initialText = "", onClose, onSetUpYourself }: {
                 {choice("webhook", t("automations.newBox.whenApp"), Share2)}
               </div>
               <div className="mt-5 flex items-center justify-between gap-2">
-                <button type="button" onClick={() => setYourself(false)} className="rounded-lg px-2 py-1.5 text-base text-ink-secondary hover:bg-raised hover:text-ink">{t("automations.newBox.back")}</button>
-                <button type="button" onClick={() => onSetUpYourself(kind, bot?.id ?? "")} className="rounded-xl bg-accent px-4 py-2 text-base font-medium text-accent-ink hover:brightness-110">{t("automations.newBox.continue")}</button>
+                <Button variant="ghost" size="lg" onClick={() => setYourself(false)}>{t("automations.newBox.back")}</Button>
+                <Button variant="primary" size="lg" onClick={() => onSetUpYourself(kind, bot?.id ?? "")}>{t("automations.newBox.continue")}</Button>
               </div>
             </>
           ) : (
@@ -85,7 +87,7 @@ export function NewAutomation({ initialText = "", onClose, onSetUpYourself }: {
               )}
               <div className="mt-4 flex items-center justify-between gap-2">
                 <button type="button" onClick={() => setYourself(true)} className="rounded-lg px-2 py-1.5 text-base text-ink-secondary underline-offset-2 hover:text-ink hover:underline">{t("automations.newBox.yourself")}</button>
-                <button type="button" disabled={!text.trim() || !bot} onClick={send} className="flex items-center gap-2 rounded-xl bg-accent px-4 py-2 text-base font-medium text-accent-ink hover:brightness-110 disabled:opacity-40"><Send size={14} />{t("automations.newBox.send")}</button>
+                <Button variant="primary" size="lg" disabled={!text.trim() || !bot} onClick={send}><Send size={14} />{t("automations.newBox.send")}</Button>
               </div>
             </>
           )}

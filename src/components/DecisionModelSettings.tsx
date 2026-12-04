@@ -6,6 +6,7 @@ import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
 import { SettingRow, Switch } from "./SettingsPrimitives";
+import { Button } from "./ui/Button";
 import { Card } from "./ui/Card";
 import { Select } from "./Select";
 import { WorkersAiKeyCard } from "./WorkersAiKeyCard";
@@ -292,28 +293,26 @@ export function DecisionModelSettings() {
             spellCheck={false}
             className="w-full rounded-lg border border-hairline/40 bg-inset px-3 py-2 text-base text-ink placeholder:text-ink-secondary focus:outline-none"
           />
-          <button
-            type="button"
+          <Button
+            size="lg"
             data-testid="decider-save"
             onClick={() => void save()}
             disabled={saving || (!draft && !ownKey)}
             title={clearing ? t("keys.removeKey") : t("common.save")}
-            className={cn(
-              "flex w-18 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-control py-2 text-base hover:bg-raised-hover disabled:cursor-not-allowed disabled:opacity-50",
-              clearing ? "text-danger" : "text-ink",
-            )}
+            className={cn("w-18 shrink-0", clearing && "text-danger")}
           >
             {saving ? <Loader2 size={13} className="animate-spin" /> : clearing ? t("keys.clear") : <><Check size={13} />{t("common.save")}</>}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="ghost"
+            size="lg"
             data-testid="decider-test"
             onClick={() => void test()}
             disabled={testing || saving || (!draft && !configured)}
-            className="flex shrink-0 cursor-pointer items-center justify-center rounded-lg border border-hairline/40 px-3 py-2 text-base text-ink-secondary hover:bg-raised/50 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+            className="shrink-0"
           >
             {testing ? t("keys.testing") : t("keys.test")}
-          </button>
+          </Button>
         </div>
         {error && <p role="alert" className="mt-1 text-sm text-danger">{error}</p>}
         {verdict && <p role="status" className={cn("mt-1 text-sm", verdict.ok ? "text-success" : "text-danger")}>{verdict.text}</p>}

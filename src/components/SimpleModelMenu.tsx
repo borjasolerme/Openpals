@@ -10,6 +10,8 @@ import { BotAvatar } from "./Avatar";
 import { InstanceProviderMark } from "./ProviderIcons";
 import { MENU_GUTTER, MENU_ICON, MENU_LABEL, MENU_LINE, MENU_NOTE, MENU_ROW, MENU_SEPARATOR, MENU_STROKE, MENU_TRAILING, SIMPLE_MENU_META, SIMPLE_MENU_ROW } from "./menu-recipe";
 import { effortLabel } from "./ModelPicker";
+import { Button } from "./ui/Button";
+import { IconButton } from "./ui/IconButton";
 
 export type SimpleThinking =
   | { levels: readonly EffortLevel[]; current?: EffortLevel; onPick: (level: EffortLevel) => void; onReset: () => void }
@@ -158,10 +160,10 @@ function Thinking({ thinking, labelId }: { thinking: SimpleThinking; labelId: st
         {(levels.current === undefined
           ? <span title={t("model.simple.thinkingDefault")} className="text-sm text-ink-tertiary">{t("model.effort.default")}</span>
           : (
-            <button type="button" data-simple-effort-default onClick={levels.onReset} title={t("model.simple.thinkingDefault")}
-              className="-mr-1 rounded-sm px-1 text-sm text-ink-secondary hover:bg-fill hover:text-ink">
+            <Button variant="ghost" size="sm" data-simple-effort-default onClick={levels.onReset} title={t("model.simple.thinkingDefault")}
+              className="-me-2.5">
               {t("model.simple.useDefault")}
-            </button>
+            </Button>
           ))}
       </div>
       <div data-simple-effort role="group" aria-labelledby={labelId} className="m-1 grid rounded-full bg-fill-subtle p-0.75"
@@ -206,10 +208,8 @@ export function SimpleModelMenu(props: SimpleModelMenuProps) {
             className="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-ink-tertiary"
           />
           {query && (
-            <button type="button" aria-label={t("model.simple.clearSearch")} onClick={() => props.onQuery("")}
-              className="flex size-5 shrink-0 items-center justify-center rounded-full text-ink-tertiary hover:bg-fill hover:text-ink">
-              <X size={14} strokeWidth={MENU_STROKE} aria-hidden="true" />
-            </button>
+            <IconButton size="sm" label={t("model.simple.clearSearch")} onClick={() => props.onQuery("")} className="shrink-0"
+              icon={<X size={14} strokeWidth={MENU_STROKE} aria-hidden="true" />} />
           )}
           {menu.results !== null && <span role="status" className="sr-only">{t("model.results", { count: menu.results })}</span>}
         </div>

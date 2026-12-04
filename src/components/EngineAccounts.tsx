@@ -6,6 +6,8 @@ import { cn } from "@/lib/cn";
 import type { LocaleKey } from "@/locales";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { MenuItem } from "./ui/MenuItem";
+import { Button } from "./ui/Button";
+import { IconButton } from "./ui/IconButton";
 import { ClaudeSignIn } from "./ClaudeSignIn";
 import { DeviceSignIn, deviceSignInProvider } from "./DeviceSignIn";
 import { ChatGptPlanStatus } from "./ChatGptPlanStatus";
@@ -108,16 +110,14 @@ function AccountMenu({ group, instance, onRename }: { group: AccountGroup; insta
 
   return (
     <div ref={menuRef} className="relative flex items-center gap-1">
-      {canRemove && <button type="button" disabled={busy || usedBy > 0} onClick={() => setConfirm("remove")}
+      {canRemove && <Button variant="ghost" disabled={busy || usedBy > 0} onClick={() => setConfirm("remove")}
         title={usedBy > 0 ? t("accounts.inUse", { count: String(usedBy) }) : undefined}
-        className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-danger hover:bg-danger/10 disabled:cursor-not-allowed disabled:opacity-50">
+        className="text-danger">
         {t("accounts.remove")}
-      </button>}
-      <button type="button" onClick={() => setOpen((value) => !value)} disabled={busy} aria-haspopup="menu" aria-expanded={open}
-        aria-label={t("accounts.menu", { name: instance.displayName })}
-        className="flex size-8 items-center justify-center rounded-lg text-ink-secondary outline-none hover:bg-control hover:text-ink focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50">
-        {busy ? <Loader2 size={14} className="animate-spin" /> : <MoreHorizontal size={16} />}
-      </button>
+      </Button>}
+      <IconButton size="lg" onClick={() => setOpen((value) => !value)} disabled={busy} aria-haspopup="menu" aria-expanded={open}
+        label={t("accounts.menu", { name: instance.displayName })}
+        icon={busy ? <Loader2 size={14} className="animate-spin" /> : <MoreHorizontal size={16} />} />
       {open && (
         <div role="menu" className={cn("absolute right-0 top-full z-40 mt-1 w-55 overflow-hidden text-base", MENU_SHEET)}>
           <MenuItem onClick={() => { setOpen(false); onRename(); }} label={t("accounts.rename")} />
@@ -174,10 +174,10 @@ function RenameForm({ instance, onDone }: { instance: InstanceInfo; onDone: () =
           aria-label={t("accounts.nameLabel")}
           onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); onDone(); } }}
           className="min-w-0 flex-1 rounded-lg border border-hairline/40 bg-inset px-2.5 py-1.5 text-base text-ink outline-none focus:border-accent-border disabled:opacity-50" />
-        <button type="submit" disabled={saving || !name.trim()} className="rounded-lg bg-raised px-3 py-1.5 text-sm font-medium text-ink hover:bg-raised-hover disabled:opacity-50">
+        <Button type="submit" disabled={saving || !name.trim()}>
           {saving ? <Loader2 size={13} className="animate-spin" /> : t("common.save")}
-        </button>
-        <button type="button" onClick={onDone} disabled={saving} className="rounded-lg px-2.5 py-1.5 text-sm text-ink-secondary hover:bg-control">{t("common.cancel")}</button>
+        </Button>
+        <Button variant="ghost" onClick={onDone} disabled={saving}>{t("common.cancel")}</Button>
       </div>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
     </form>
@@ -216,10 +216,9 @@ function AccountRow({ group, instance, signingIn, onSignIn, onSignInDone }: {
               <div className="truncate text-sm text-ink-secondary" title={detail}>{detail}</div>
             </div>
             {state !== "signedIn" && state !== "unavailable" && !blocked && !signingIn && (
-              <button type="button" onClick={onSignIn} className={cn("shrink-0 rounded-lg px-3 py-1.5 text-sm font-semibold",
-                state === "signedOut" ? "bg-accent text-white hover:brightness-110" : "bg-control text-ink hover:bg-raised-hover")}>
+              <Button variant={state === "signedOut" ? "primary" : "secondary"} onClick={onSignIn} className="shrink-0">
                 {t("accounts.signIn")}
-              </button>
+              </Button>
             )}
             <AccountMenu group={group} instance={instance} onRename={() => setRenaming(true)} />
           </>
@@ -284,9 +283,9 @@ export function AddAccount({ label, endpoint, extra, folder: offerFolder = false
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} aria-describedby={describedBy} className="flex min-h-8 w-fit items-center gap-1.5 rounded-lg px-2 py-1.5 text-base font-medium text-ink-secondary outline-none hover:bg-control hover:text-ink focus-visible:ring-2 focus-visible:ring-accent">
+      <Button variant="ghost" size="lg" onClick={() => setOpen(true)} aria-describedby={describedBy} className="w-fit">
         <Plus size={14} />{label}
-      </button>
+      </Button>
     );
   }
   return (
@@ -307,10 +306,10 @@ export function AddAccount({ label, endpoint, extra, folder: offerFolder = false
       )}
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <div className="flex justify-end gap-2">
-        <button type="button" onClick={() => { setOpen(false); setError(null); }} disabled={saving} className="rounded-lg px-3 py-1.5 text-sm text-ink-secondary hover:bg-control disabled:opacity-50">{t("common.cancel")}</button>
-        <button type="submit" disabled={saving || !name.trim()} className="flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50">
+        <Button variant="ghost" onClick={() => { setOpen(false); setError(null); }} disabled={saving}>{t("common.cancel")}</Button>
+        <Button variant="primary" type="submit" disabled={saving || !name.trim()}>
           {saving && <Loader2 size={13} className="animate-spin" />}{t("accounts.addSubmit")}
-        </button>
+        </Button>
       </div>
     </form>
   );

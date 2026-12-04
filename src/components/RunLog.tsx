@@ -5,6 +5,7 @@ import { t } from "@/lib/i18n";
 import { copyText } from "@/lib/copy-text";
 import { runLogText, type TimelineEvent } from "@/lib/taskTimeline";
 import { formatTime } from "@/state/store";
+import { IconButton } from "./ui/IconButton";
 
 const STATUS = {
   running: "inspector.run.running",
@@ -25,15 +26,11 @@ export function RunLog({ events }: { events: TimelineEvent[] }) {
     <div className="min-h-0 flex-1 overflow-y-auto">
       <div className="flex items-start gap-3 px-4 py-3">
         <p className="min-w-0 flex-1 text-sm leading-relaxed text-ink-secondary">{t("inspector.run.hint")}</p>
-        {recent.length > 0 && <button
-          type="button"
+        {recent.length > 0 && <IconButton
           onClick={() => void copy()}
-          aria-label={t("inspector.run.copy")}
-          title={t("inspector.run.copy")}
-          className="rounded-md p-1.5 text-ink-secondary hover:bg-raised hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
-        >
-          {copyState === "copied" ? <Check size={14} /> : <Copy size={14} />}
-        </button>}
+          label={t("inspector.run.copy")}
+          icon={copyState === "copied" ? <Check size={14} /> : <Copy size={14} />}
+        />}
       </div>
       {copyState !== "idle" && <p role="status" className="px-4 pb-2 text-sm text-ink-secondary">
         {t(copyState === "copied" ? "inspector.run.copied" : "inspector.run.copyFailed")}

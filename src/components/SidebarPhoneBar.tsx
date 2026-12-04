@@ -5,6 +5,7 @@ import { useStore } from "@/state/store";
 
 import { useAutomationsNeedYou } from "./SidebarFooterNav";
 import { SidebarPopoverMenu, type SidebarMenuItem } from "./SidebarPopoverMenu";
+import { IconButton } from "./ui/IconButton";
 
 /** The phone's bottom bar: a round button for the tools that are rows in the desktop sidebar, and a search pill. */
 export function SidebarPhoneBar({ query, onQuery }: { query: string; onQuery: (query: string) => void }) {
@@ -54,14 +55,12 @@ export function SidebarPhoneBar({ query, onQuery }: { query: string; onQuery: (q
             className="min-w-0 flex-1 bg-transparent text-lg text-ink placeholder:text-ink-secondary focus:outline-none"
           />
           {query !== "" && (
-            <button
-              type="button"
+            <IconButton
               onClick={() => onQuery("")}
-              aria-label={t("sidebar.searchClose")}
-              className="flex size-7 shrink-0 items-center justify-center rounded-full text-ink-secondary hover:bg-raised hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
-            >
-              <X size={15} aria-hidden="true" />
-            </button>
+              label={t("sidebar.searchClose")}
+              className="shrink-0"
+              icon={<X size={15} aria-hidden="true" />}
+            />
           )}
         </div>
       </div>

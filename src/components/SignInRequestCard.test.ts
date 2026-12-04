@@ -30,6 +30,7 @@ vi.mock("@/lib/logins", () => ({
 
 import { LoginForm } from "./LoginForm";
 import { SignInBanner, SignInRequestCard } from "./SignInRequestCard";
+import { Button } from "./ui/Button";
 
 const card = (signIn: Record<string, unknown> = {}): Message => ({
   id: "card-1",
@@ -216,7 +217,7 @@ describe("SignInBanner", () => {
     const { html, nodes } = banner();
     expect(html).toContain("<b>Pepper</b> needs you to sign in to example.com");
     expect(html).not.toContain("Take control");
-    button(nodes, "Done").props.onClick!();
+    nodes.find((node) => node.type === Button && Children.toArray(node.props.children).includes("Done"))!.props.onClick!();
     await settle();
     expect(answerSignIn).toHaveBeenCalledExactlyOnceWith(help, "done");
   });
@@ -225,7 +226,7 @@ describe("SignInBanner", () => {
     const takeControl = { onClick: vi.fn() };
     const { html, nodes } = banner(takeControl);
     expect(html).toContain("Take control");
-    nodes.find((node) => node.type === "button" && node.props.onClick === takeControl.onClick)!.props.onClick!();
+    nodes.find((node) => node.type === Button && node.props.onClick === takeControl.onClick)!.props.onClick!();
     expect(takeControl.onClick).toHaveBeenCalledOnce();
   });
 });

@@ -19,6 +19,8 @@ import {
   type PreviewImage,
 } from "./AttachmentPreview";
 import { useRevealOriginalMenu } from "./RevealOriginalMenu";
+import { Button } from "./ui/Button";
+import { IconButton, iconButtonClass } from "./ui/IconButton";
 
 export interface GalleryFile extends TranscriptFileAttachment {
   linked?: boolean;
@@ -310,7 +312,7 @@ function VideoAttachment({ file, message }: { file: GalleryFile; message: Messag
             disabled={loading || tooLarge}
             onClick={() => void load()}
             aria-label={t("attach.previewVideo", { name: file.name })}
-            className={`flex size-full flex-col items-center justify-center gap-2 p-3 text-center text-ink-secondary transition-colors hover:bg-raised/60 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/60 ${tooLarge ? "disabled:cursor-default" : "disabled:cursor-wait"} disabled:hover:bg-transparent`}
+            className={`flex size-full flex-col items-center justify-center gap-2 p-3 text-center text-ink-secondary transition-colors hover:bg-fill hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/60 ${tooLarge ? "disabled:cursor-default" : "disabled:cursor-wait"} disabled:hover:bg-transparent`}
           >
             {loading ? <LoaderCircle size={24} className="animate-spin" /> : <Play size={24} />}
             <span className="text-sm">{loading ? t("attach.videoLoading") : error && !tooLarge ? t("chat.retry") : t("attach.loadVideo")}</span>
@@ -318,9 +320,9 @@ function VideoAttachment({ file, message }: { file: GalleryFile; message: Messag
           </button>
         )}
         {(preview || loading || error) && (
-          <button type="button" aria-label={t("attach.closeVideo")} onClick={close} className="absolute right-2 top-2 flex size-7 items-center justify-center rounded-full bg-panel/90 text-ink-secondary hover:bg-raised hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60">
-            <X size={14} />
-          </button>
+          <div className="absolute right-2 top-2 rounded-full bg-panel/90">
+            <IconButton label={t("attach.closeVideo")} icon={<X size={14} />} onClick={close} />
+          </div>
         )}
         {!preview && !loading && <Film size={13} className="pointer-events-none absolute left-2 top-2 text-ink-secondary/50" />}
       </div>
@@ -416,7 +418,7 @@ function AudioAttachment({ file, message }: { file: GalleryFile; message: Messag
           )}
         <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink" title={file.name}>{file.name}</span>
         {src && <a href={src} download={file.name} aria-label={t("attach.saveAria", { name: file.name })} title={t("attach.saveAria", { name: file.name })}
-          className="shrink-0 rounded-lg p-1 text-ink-secondary hover:bg-raised hover:text-ink"><Download size={14} /></a>}
+          className={iconButtonClass("sm", "shrink-0")}><Download size={14} /></a>}
       </div>
       {src && !error && <audio src={src} controls autoPlay preload="metadata" aria-label={t("attach.previewAudio", { name: file.name })} onError={() => { setSrc(null); setError(t("attach.audioUnavailable")); }} className="h-9 w-full" />}
       {error && <p role="alert" className="text-xs text-danger">{error}</p>}
@@ -508,9 +510,9 @@ export function AttachmentGallery({ images = [], files = [], originals, message,
               ? <span key={`${message.threadId}:${message.messageId}:${item.key}`} className="contents" {...reveal.targetProps(item.source)}><AudioAttachment file={item.file} message={message} /></span>
               : item.kind === "file" && <span key={item.key} className="contents" {...reveal.targetProps(item.source)}><AttachedFileChip file={item.file} linked={item.file.linked} message={message} compact /></span>)}
             {items.length > limit && (
-              <button type="button" onClick={() => setExpanded(!expanded)} aria-expanded={expanded} className="inline-flex h-7 items-center rounded-full px-2.5 text-base leading-none text-ink-secondary transition-colors hover:bg-fill hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+              <Button variant="ghost" onClick={() => setExpanded(!expanded)} aria-expanded={expanded}>
                 {expanded ? t("attach.showLess") : t("attach.moreCount", { count: items.length - limit })}
-              </button>
+              </Button>
             )}
           </div>
         )}

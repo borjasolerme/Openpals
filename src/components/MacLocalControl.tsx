@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { AlertTriangle, Loader2, Shield } from "lucide-react";
+import { Button } from "./ui/Button";
 import { useDesktopCapabilities } from "./DesktopCapabilities";
 import { macCuaPermissionMessage, missingMacCuaPermissions } from "@/lib/mac-cua-permissions";
 import { MacCuaRecoveryActions } from "./MacCuaRecoveryActions";
@@ -96,24 +97,14 @@ export function MacLocalControl() {
           <div className="mt-3 flex flex-wrap gap-2">
             {permissionMessage && reason && <MacCuaRecoveryActions reason={reason} />}
             {!permissionMessage && (
-              <button
-                type="button"
-                onClick={() => void openSettings()}
-                disabled={pending}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-base font-medium text-white hover:brightness-110 disabled:opacity-50"
-              >
+              <Button variant="primary" onClick={() => void openSettings()} disabled={pending}>
                 Open System Settings
-              </button>
+              </Button>
             )}
-            <button
-              type="button"
-              onClick={() => void retry()}
-              disabled={pending}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-hairline/50 px-3 py-1.5 text-base font-medium text-ink hover:bg-raised disabled:opacity-50"
-            >
+            <Button onClick={() => void retry()} disabled={pending}>
               {pending && <Loader2 size={13} className="animate-spin" />}
               Retry
-            </button>
+            </Button>
             {!pending && <NotNowButton onClick={hideMacLocalControlUntilRelaunch} />}
           </div>
         </div>

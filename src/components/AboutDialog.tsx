@@ -13,6 +13,7 @@ import {
 import { productName } from "@/lib/brand";
 import { t } from "@/lib/i18n";
 import { useOtherServerName } from "@/lib/other-server";
+import { Button } from "./ui/Button";
 
 /** The app's own version first; `server` (useOtherServerName: set only when the app's window shows another server) adds a
  * line naming it with the version its page runs. A browser, or an app too old to say, keeps the page's version on one line. */
@@ -74,14 +75,9 @@ export function AboutDialog({ open, onClose }: { open: boolean; onClose: () => v
           <AboutLink href={RELEASES_URL} label="Releases" />
           <AboutLink href={LICENSE_URL} label="License" />
         </div>
-        <button
-          ref={closeRef}
-          type="button"
-          onClick={onClose}
-          className="mt-5 w-full rounded-xl bg-raised px-4 py-2 text-base font-medium text-ink hover:brightness-110"
-        >
+        <Button ref={closeRef} size="lg" onClick={onClose} className="mt-5 w-full">
           Close
-        </button>
+        </Button>
       </div>
     </div>
   );

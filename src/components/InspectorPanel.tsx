@@ -9,6 +9,8 @@ import type { RuntimeEvent } from "../../shared/runtime-events";
 import { RunLog } from "./RunLog";
 import { timelineEvents } from "@/lib/taskTimeline";
 import { t } from "@/lib/i18n";
+import { chipClass } from "./ui/Chip";
+import { IconButton } from "./ui/IconButton";
 import { appendInspectorRuntime, mergeInspectorSnapshot, INSPECTOR_WINDOW_LIMIT } from "@/lib/inspector-window";
 
 type Lens = "run" | "events" | "raw";
@@ -165,18 +167,11 @@ export function InspectorPanel({ bot }: { bot: Bot }) {
         <span className="flex items-center gap-2 text-lg font-semibold text-ink">
           <Bug size={16} className="text-ink-secondary" /> Inspector
         </span>
-        <button
-          onClick={() => dispatch({ type: "toggleInspector", open: false })}
-          aria-label="Close the Inspector"
-          title="Close the Inspector"
-          className="rounded-md p-1 text-ink-secondary hover:bg-raised hover:text-ink"
-        >
-          <X size={18} />
-        </button>
+        <IconButton onClick={() => dispatch({ type: "toggleInspector", open: false })} label="Close the Inspector" icon={<X size={18} />} />
       </div>
 
       <div className="flex items-center gap-2 border-b border-hairline/40 px-4 pb-3">
-        <div role="tablist" aria-label={t("inspector.views")} className="flex rounded-lg bg-inset p-0.5" onKeyDown={(event) => {
+        <div role="tablist" aria-label={t("inspector.views")} className="flex gap-1" onKeyDown={(event) => {
           const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
           const current = tabs.indexOf(document.activeElement as HTMLButtonElement);
           const next = event.key === "ArrowRight" ? (current + 1) % tabs.length
@@ -197,10 +192,7 @@ export function InspectorPanel({ bot }: { bot: Bot }) {
               aria-controls={`inspector-panel-${l}`}
               tabIndex={lens === l ? 0 : -1}
               onClick={() => setLens(l)}
-              className={cn(
-                "rounded-md px-2.5 py-1 text-sm font-medium capitalize",
-                lens === l ? "bg-raised text-ink" : "text-ink-secondary hover:text-ink",
-              )}
+              className={chipClass("sm", "capitalize")}
             >
               {l === "run" ? t("inspector.run.title") : l}
             </button>
@@ -209,9 +201,7 @@ export function InspectorPanel({ bot }: { bot: Bot }) {
         {lens !== "run" && <span className="ml-auto text-xs text-ink-secondary">
           {page ? (shown < total ? `last ${shown} of ${total}` : `${shown} entries`) : "loading…"}
         </span>}
-        {lens !== "run" && <button onClick={() => managedRefresh.current()} className="rounded-md p-1 text-ink-secondary hover:bg-raised hover:text-ink" title="Reload from disk">
-          <RefreshCw size={14} />
-        </button>}
+        {lens !== "run" && <IconButton size="sm" onClick={() => managedRefresh.current()} label="Reload from disk" icon={<RefreshCw size={14} />} />}
       </div>
 
       <div role="tabpanel" id={`inspector-panel-${lens}`} aria-labelledby={`inspector-tab-${lens}`} tabIndex={0} className="flex min-h-0 flex-1 flex-col outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/60">
@@ -240,7 +230,7 @@ function Row({ row, open, onToggle }: { row: InspectorRow; open: boolean; onTogg
         row.tone === "error" && "bg-danger/10",
       )}
     >
-      <button onClick={onToggle} className="flex w-full items-start gap-2 px-3 py-1.5 text-left hover:bg-raised/60">
+      <button onClick={onToggle} className="flex w-full items-start gap-2 px-3 py-1.5 text-left hover:bg-fill">
         <span className="mt-0.25 shrink-0 text-ink-secondary">{open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}</span>
         <span className="shrink-0 tabular-nums text-ink-secondary">{formatTime(row.at)}</span>
         <span

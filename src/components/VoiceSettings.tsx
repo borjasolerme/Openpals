@@ -13,6 +13,8 @@ import { VoicePicker, type PickerVoice } from "./VoicePicker";
 import { Select } from "./Select";
 import { Switch } from "./SettingsPrimitives";
 import { KeysLink } from "./keys/KeysLink";
+import { Button } from "./ui/Button";
+import { Chip } from "./ui/Chip";
 
 const SAMPLE = "Morning. Overnight the tests went green, and I left two notes for you in the thread.";
 const FISH_MODELS = [
@@ -236,7 +238,7 @@ export function VoiceSettings({
         <div className="mt-4">
           <div className="mb-2 text-base text-ink-secondary">{t("voice.engine")}</div>
           {/* Six columns: the three online services share the top row, the two on this computer the bottom one. */}
-          <div className="grid grid-cols-6 gap-1 rounded-xl bg-inset p-1" role="radiogroup" aria-label={t("voice.engine")}>
+          <div className="grid grid-cols-6 gap-1.5" role="radiogroup" aria-label={t("voice.engine")}>
             {([
               { value: "elevenlabs", label: t("voice.elevenlabs.label"), available: true, span: "col-span-2" },
               { value: "fish", label: t("voice.fish.label"), available: true, span: "col-span-2" },
@@ -244,22 +246,17 @@ export function VoiceSettings({
               { value: "system", label: t("voice.macBuiltIn"), available: systemVoicesAvailable, span: "col-span-3" },
               { value: "chatterbox", label: t("voice.chatterboxLocal"), available: true, span: "col-span-3" },
             ] as const).map((option) => (
-              <button
+              <Chip
                 key={option.value}
-                type="button"
                 role="radio"
                 aria-checked={provider === option.value}
                 disabled={switching || !option.available}
                 title={!option.available ? t("voice.macOnly") : undefined}
                 onClick={() => setProvider(option.value)}
-                className={cn(
-                  "min-w-0 rounded-lg px-2 py-1.5 text-base leading-tight transition-colors disabled:opacity-50",
-                  option.span,
-                  provider === option.value ? "bg-raised text-ink shadow" : "text-ink-secondary hover:text-ink",
-                )}
+                className={cn("min-w-0", option.span)}
               >
-                {option.label}
-              </button>
+                <span className="truncate">{option.label}</span>
+              </Chip>
             ))}
           </div>
         </div>
@@ -283,13 +280,9 @@ export function VoiceSettings({
             autoComplete="off"
             className="w-full rounded-lg border border-hairline/40 bg-inset px-3 py-2 text-base text-ink placeholder:text-ink-secondary focus:outline-none"
           />
-          <button
-            onClick={() => void saveKey()}
-            disabled={saving || !key.trim()}
-            className="flex w-18 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-control py-2 text-base text-ink hover:bg-raised-hover disabled:cursor-not-allowed disabled:opacity-50"
-          >
+          <Button size="lg" onClick={() => void saveKey()} disabled={saving || !key.trim()} className="w-18 shrink-0">
             {saving ? <Loader2 size={13} className="animate-spin" /> : <><Check size={13} />{t("common.save")}</>}
-          </button>
+          </Button>
         </div>
         {!configured && (
           <a
@@ -349,13 +342,9 @@ export function VoiceSettings({
             spellCheck={false}
             className="w-full rounded-lg border border-hairline/40 bg-inset px-3 py-2 text-base text-ink placeholder:text-ink-secondary focus:outline-none"
           />
-          <button
-            onClick={() => void saveServer()}
-            disabled={savingServer || !serverUrl.trim()}
-            className="flex w-18 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-control py-2 text-base text-ink hover:bg-raised-hover disabled:cursor-not-allowed disabled:opacity-50"
-          >
+          <Button size="lg" onClick={() => void saveServer()} disabled={savingServer || !serverUrl.trim()} className="w-18 shrink-0">
             {savingServer ? <Loader2 size={13} className="animate-spin" /> : <><Check size={13} />{t("common.save")}</>}
-          </button>
+          </Button>
         </div>
         <input
           type="text"
@@ -424,16 +413,17 @@ export function VoiceSettings({
                 ))}
               </Select>
             )}
-            <button
+            <Button
+              size="lg"
               onClick={() => void speaker.speak(SAMPLE, { voiceId: bot.voice, botId: bot.id })}
               disabled={!ready || preparingSample}
               aria-busy={preparingSample}
               title={ready ? t("voice.hear") : t("voice.pickFirst")}
               aria-label={t("voice.hear")}
-              className="flex w-18 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-control py-2 text-base text-ink hover:bg-raised-hover disabled:cursor-not-allowed disabled:opacity-50"
+              className="w-18 shrink-0"
             >
               {preparingSample ? <Loader2 size={14} className="animate-spin" /> : <Volume2 size={14} />} {t("voice.try")}
-            </button>
+            </Button>
           </div>
           {addError && <div role="alert" className="mt-1.5 text-sm text-danger">{addError}</div>}
           {!searchable && selectedDescription && (

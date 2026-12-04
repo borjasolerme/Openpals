@@ -252,7 +252,7 @@ export function TraceWaterfall({ detail, now, actions }: { detail: TraceDetail; 
                     <button
                       type="button"
                       onClick={() => toggle(row.node.id)}
-                      className="flex size-5 shrink-0 items-center justify-center rounded text-ink-secondary hover:bg-raised hover:text-ink"
+                      className="flex size-5 shrink-0 items-center justify-center rounded text-ink-secondary hover:bg-fill hover:text-ink"
                       aria-label={t(row.open ? "trace.collapse" : "trace.expand")}
                     >
                       {row.open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}

@@ -3,6 +3,7 @@ import { t } from "@/lib/i18n";
 import { archivedIds, chunkIds, clearSelection, clickRow, isTickable, olderThanIds, selectAll, summarizeDelete, type DeleteResponse, type SelectableRow } from "@/lib/bulk-select";
 import { api, type Action, type Group } from "@/state/store";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { Button } from "./ui/Button";
 
 export type BulkDeleteResult = { responses: DeleteResponse[]; error?: string };
 type Selection = ReadonlySet<string>;
@@ -115,12 +116,10 @@ export function BulkSelectBar({ rows, selected, maxDeletable, onChange, onDelete
     </span>
     <div className="flex items-center gap-2">
       <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink">{t("task.bulk.selected", { count })}</span>
-      <button type="button" disabled={count === 0 || pending} onClick={() => onChange(clearSelection())}
-        className="rounded-md px-2.5 py-1 text-sm text-ink-secondary hover:bg-raised hover:text-ink disabled:opacity-40">{t("task.bulk.cancel")}</button>
-      <button type="button" disabled={count === 0 || overLimit || pending} aria-busy={pending || undefined} onClick={() => setConfirming(true)}
-        className="rounded-md bg-danger px-2.5 py-1 text-sm font-medium text-white hover:brightness-110 disabled:opacity-40">
+      <Button variant="ghost" size="sm" disabled={count === 0 || pending} onClick={() => onChange(clearSelection())}>{t("task.bulk.cancel")}</Button>
+      <Button variant="danger" size="sm" disabled={count === 0 || overLimit || pending} aria-busy={pending || undefined} onClick={() => setConfirming(true)}>
         {pending ? t("task.bulk.deleting") : t("task.bulk.delete", { count })}
-      </button>
+      </Button>
     </div>
     <ConfirmDialog open={confirming} title={t("task.bulk.confirmTitle", { count })} body={body} confirmLabel={t("task.bulk.delete", { count })}
       pending={pending} onCancel={() => { if (!pending) setConfirming(false); }} onConfirm={run} />

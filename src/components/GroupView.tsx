@@ -12,6 +12,8 @@ import {
   type Message,
 } from "@/state/store";
 import { BotAvatar } from "./Avatar";
+import { Button } from "./ui/Button";
+import { IconButton } from "./ui/IconButton";
 import { ScreenFrame } from "./ScreenFrame";
 import { RoomHoldsBanner } from "./RoomHoldsBanner";
 import { ThreadChip } from "./ThreadChip";
@@ -630,14 +632,14 @@ function RoomSetup({ group, members }: { group: Group; members: Bot[] }) {
               className="min-w-0 flex-1 rounded-xl border border-hairline/50 bg-inset px-3 py-2.5 font-mono text-base text-ink placeholder:text-ink-secondary focus:border-accent focus:outline-none"
             />
             {window.ogb?.pickFolder && (
-              <button
-                type="button"
+              <Button
+                size="lg"
                 onClick={() => void pickFolder()}
                 disabled={saving}
-                className="flex shrink-0 items-center gap-1.5 rounded-xl border border-hairline/50 bg-raised px-3 py-2 text-base font-medium text-ink hover:bg-raised-hover disabled:opacity-50"
+                className="shrink-0"
               >
                 <FolderOpen size={14} /> Choose
-              </button>
+              </Button>
             )}
           </div>
         </label>
@@ -659,7 +661,7 @@ function RoomSetup({ group, members }: { group: Group; members: Bot[] }) {
                 "flex min-h-18 w-full cursor-pointer flex-col items-start justify-between rounded-2xl border px-3 py-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-50",
                 behavior === "auto"
                   ? "border-accent bg-accent/10 text-ink ring-1 ring-accent/30"
-                  : "border-hairline/50 bg-inset text-ink-secondary hover:border-hairline hover:bg-raised",
+                  : "border-hairline/50 bg-fill-subtle text-ink-secondary hover:border-hairline hover:bg-fill",
               )}
             >
               <span className="flex items-center gap-2 text-base font-semibold">
@@ -694,7 +696,7 @@ function RoomSetup({ group, members }: { group: Group; members: Bot[] }) {
                   "flex min-h-18 w-full flex-col items-start justify-between rounded-2xl border px-3 py-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-50",
                   behavior === "lead"
                     ? "border-accent bg-accent/10 text-ink ring-1 ring-accent/30"
-                    : "border-hairline/50 bg-inset text-ink-secondary hover:border-hairline hover:bg-raised",
+                    : "border-hairline/50 bg-fill-subtle text-ink-secondary hover:border-hairline hover:bg-fill",
                 )}
               >
                 <span className="flex w-full items-center justify-between gap-2">
@@ -744,7 +746,7 @@ function RoomSetup({ group, members }: { group: Group; members: Bot[] }) {
                           }}
                           className={cn(
                             "flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left transition",
-                            selected ? "bg-accent/10" : "hover:bg-raised",
+                            selected ? "bg-accent/10" : "hover:bg-fill",
                           )}
                         >
                           <BotAvatar
@@ -779,7 +781,7 @@ function RoomSetup({ group, members }: { group: Group; members: Bot[] }) {
                 "flex min-h-18 w-full flex-col items-start justify-between rounded-2xl border px-3 py-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-50",
                 behavior === "everyone"
                   ? "border-accent bg-accent/10 text-ink ring-1 ring-accent/30"
-                  : "border-hairline/50 bg-inset text-ink-secondary hover:border-hairline hover:bg-raised",
+                  : "border-hairline/50 bg-fill-subtle text-ink-secondary hover:border-hairline hover:bg-fill",
               )}
             >
               <span className="flex items-center gap-2 text-base font-semibold">
@@ -809,7 +811,7 @@ function RoomSetup({ group, members }: { group: Group; members: Bot[] }) {
                 "flex min-h-18 w-full flex-col items-start justify-between rounded-2xl border px-3 py-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-50",
                 behavior === "mentions"
                   ? "border-accent bg-accent/10 text-ink ring-1 ring-accent/30"
-                  : "border-hairline/50 bg-inset text-ink-secondary hover:border-hairline hover:bg-raised",
+                  : "border-hairline/50 bg-fill-subtle text-ink-secondary hover:border-hairline hover:bg-fill",
               )}
             >
               <span className="flex items-center gap-2 text-base font-semibold">
@@ -842,22 +844,23 @@ function RoomSetup({ group, members }: { group: Group; members: Bot[] }) {
 
         {error && <div role="alert" className="rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-base text-danger">{error}</div>}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="lg"
             onClick={() => void finish("skip")}
             disabled={saving}
-            className="rounded-xl px-3 py-2 text-left text-base text-ink-secondary hover:bg-raised hover:text-ink disabled:opacity-50"
           >
             {t("room.setup.skip")}
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
+            variant="primary"
+            size="lg"
             disabled={saving}
-            className="flex items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-base font-semibold text-white hover:brightness-110 disabled:opacity-50"
           >
             {saving && <Loader2 size={14} className="animate-spin" />}
             {t("room.setup.save")}
-          </button>
+          </Button>
         </div>
       </form>
     </section>
@@ -1054,14 +1057,14 @@ export function GroupView({ group }: { group: Group }) {
                 <span className="shrink-0 text-sm font-medium text-accent">{sender}</span>
                 <span dir="auto" className="truncate text-base text-ink-secondary">{text}</span>
               </button>
-              <button
+              <IconButton
+                size="sm"
                 onClick={() => dispatch({ type: "patchGroup", groupId: group.id, patch: { pinnedMessageId: "" } })}
-                aria-label={t("chat.unpinMessage")}
+                label={t("chat.unpinMessage")}
                 title={t("chat.unpin")}
-                className="shrink-0 rounded p-0.5 text-ink-secondary hover:bg-raised hover:text-ink"
-              >
-                <X size={13} />
-              </button>
+                className="shrink-0"
+                icon={<X size={13} />}
+              />
             </div>
           </div>
         );
@@ -1129,8 +1132,9 @@ export function GroupView({ group }: { group: Group }) {
           {laterCount > 0 && (
             <div className="flex justify-center">
               <button
+                type="button"
                 onClick={showLater}
-                className="rounded-full border border-hairline/40 bg-panel px-3 py-1 text-base text-ink-secondary hover:bg-raised hover:text-ink"
+                className="ui-pill"
               >
                 {t("chat.showLater", { count: laterCount })}
               </button>

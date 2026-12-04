@@ -1,5 +1,6 @@
 import { LockKeyhole } from "lucide-react";
 import type { FormEvent } from "react";
+import { Button } from "../ui/Button";
 
 /**
  * A site's HTTP sign-in (basic or digest), which a page cannot draw itself. Security: the password goes only to that
@@ -26,8 +27,8 @@ export function AuthPrompt({ origin, realm, onAnswer }: {
       <input name="username" aria-label="Username" autoComplete="off" spellCheck={false} maxLength={1024} placeholder="Username" className="rounded-lg bg-inset px-3 py-2 text-base outline-none focus:ring-1 focus:ring-accent" />
       <input name="password" type="password" aria-label="Password" autoComplete="new-password" maxLength={1024} placeholder="Password" className="rounded-lg bg-inset px-3 py-2 text-base outline-none focus:ring-1 focus:ring-accent" />
       <div className="flex justify-end gap-2">
-        <button type="button" onClick={() => onAnswer(null)} className="rounded-lg px-3 py-1.5 text-sm text-ink-secondary hover:bg-inset">Cancel</button>
-        <button type="submit" className="rounded-lg bg-accent px-3 py-1.5 text-sm text-accent-ink">Sign in</button>
+        <Button variant="ghost" onClick={() => onAnswer(null)}>Cancel</Button>
+        <Button variant="primary" type="submit">Sign in</Button>
       </div>
     </form>
   );

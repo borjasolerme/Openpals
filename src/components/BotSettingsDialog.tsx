@@ -3,6 +3,7 @@ import { ChevronDown, Search, X } from "lucide-react";
 
 import { useStore, type Bot, type BotSettingsSection } from "@/state/store";
 import { cn } from "@/lib/cn";
+import { IconButton } from "./ui/IconButton";
 import { useCaptionChrome } from "./DesktopCapabilities";
 import { BOT_SECTIONS, searchEmptyText, sectionLabel, sectionMatches } from "./bot-settings/sections";
 import { useBotApps } from "./bot-settings/useBotApps";
@@ -181,14 +182,11 @@ export function BotSettingsDialog({ bot, overlay = false }: {
             {bot.name}
           </span>
           <span className="flex shrink-0 items-center gap-1">
-            <button
-              type="button"
+            <IconButton
               onClick={() => dispatch({ type: "toggleSettings", open: false })}
-              aria-label="Close settings"
-              className="rounded-md p-1 text-ink-secondary hover:bg-control hover:text-ink"
-            >
-              <X size={18} className="pointer-events-none" />
-            </button>
+              label="Close settings"
+              icon={<X size={18} className="pointer-events-none" />}
+            />
           </span>
         </div>
 
@@ -243,7 +241,7 @@ export function BotSettingsDialog({ bot, overlay = false }: {
                   aria-expanded={open}
                   className={cn(
                     "flex w-full shrink-0 items-center gap-2.5 px-4 py-2.5 text-left text-lg",
-                    open ? "bg-control/60 text-ink" : "text-ink-secondary hover:bg-control/40 hover:text-ink",
+                    open ? "bg-fill-strong text-ink" : "text-ink-secondary hover:bg-fill hover:text-ink",
                   )}
                 >
                   <Icon size={15} className="shrink-0" />

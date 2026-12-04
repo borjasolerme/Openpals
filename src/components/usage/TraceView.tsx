@@ -5,6 +5,7 @@ import { t } from "@/lib/i18n";
 import { listenLiveFrames } from "@/lib/live-events";
 import { fetchTrace } from "@/lib/usage-trace";
 import type { TraceDetail } from "../../../shared/usage-trace";
+import { IconButton } from "../ui/IconButton";
 import { TraceWaterfall } from "./TraceWaterfall";
 
 /** Refetches at most this often while the run is live; the now-line ticks in between. */
@@ -90,15 +91,7 @@ export function TraceDialog({ id, at, onClose }: { id: string; at?: number; onCl
     >
       <div role="dialog" aria-modal="true" aria-label={t("trace.title")} className="w-full max-w-275 animate-pop-in shadow-lg">
         <TraceView id={id} at={at} actions={(
-          <button
-            ref={closeRef}
-            type="button"
-            onClick={onClose}
-            aria-label={t("trace.close")}
-            className="-mr-1.5 flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-secondary hover:bg-raised hover:text-ink"
-          >
-            <X size={16} />
-          </button>
+          <IconButton ref={closeRef} size="lg" onClick={onClose} label={t("trace.close")} icon={<X size={16} />} className="-mr-1.5 shrink-0" />
         )} />
       </div>
     </div>,

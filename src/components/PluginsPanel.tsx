@@ -37,6 +37,9 @@ import { openBotSettings } from "./bot-panel/panel-link";
 import { openKeySettings } from "./keys/key-focus";
 import { lacksAdminScope } from "@/lib/admin-scope";
 import { SavedKeysReset } from "./SavedKeysReset";
+import { Button } from "./ui/Button";
+import { Chip, chipClass } from "./ui/Chip";
+import { IconButton } from "./ui/IconButton";
 import { ServiceIcon, type ToolkitCard } from "./ServiceIcon"; import { AppsSection } from "./AppsSection";
 export { ServiceIcon, type ToolkitCard } from "./ServiceIcon";
 
@@ -437,10 +440,6 @@ export function PluginsPanel() {
     : search
       ? t("connectors.section.results")
       : category ? appCategoryLabel(category) : (sections.length > 1 ? t("apps.section.all") : t("connectors.section.available"));
-  const pill = "inline-flex h-7 shrink-0 items-center justify-center gap-2 rounded-full px-3 text-base leading-5 transition-colors";
-  const pillTone = (selected: boolean) => selected
-    ? "bg-ink text-app"
-    : "bg-fill text-ink hover:bg-fill-strong";
 
   return (
     <div
@@ -465,15 +464,11 @@ export function PluginsPanel() {
           <div className="flex items-center justify-between gap-3">
             <h2 id="plugins-title" className="min-w-0 truncate text-xl font-medium leading-7 text-ink">{t("apps.title")}</h2>
             <div className="flex shrink-0 items-center gap-1">
-              <button
-                type="button"
+              <Chip
                 data-apps-filter="connected"
-                aria-pressed={filter === "connected"}
+                selected={filter === "connected"}
                 onClick={() => chooseFilter(filter === "connected" ? "all" : "connected")}
-                className={cn(
-                  "inline-flex h-8 items-center gap-2 rounded-full ps-1.5 pe-2 text-base font-medium leading-5 transition-colors",
-                  filter === "connected" ? "bg-raised text-ink" : "text-ink-secondary hover:bg-raised/60 hover:text-ink",
-                )}
+                className={cn(connectedCards.length > 0 && "ps-1.5")}
               >
                 {connectedCards.length > 0 && (
                   <span aria-hidden="true" className="flex -space-x-1.5 rtl:space-x-reverse">
@@ -488,23 +483,20 @@ export function PluginsPanel() {
                   {connectedCount > 0 ? t("apps.connectedCount", { count: connectedCount }) : t("apps.filter.connected")}
                 </span>
                 <ChevronRight size={14} aria-hidden="true" className="shrink-0 rtl:-scale-x-100" />
-              </button>
-              <button
+              </Chip>
+              <IconButton
+                size="lg"
                 onClick={() => { setCardsRefresh((value) => value + 1); void loadConnectionInventory(true); }}
                 disabled={refreshing}
-                className="flex size-8 items-center justify-center rounded-full text-ink-secondary hover:bg-raised hover:text-ink disabled:opacity-50"
-                title={t("connectors.refreshTitle")}
-                aria-label={t("connectors.refreshTitle")}
-              >
-                <RefreshCw size={16} className={cn(refreshing && "animate-spin")} />
-              </button>
-              <button data-tour="apps-close"
+                label={t("connectors.refreshTitle")}
+                icon={<RefreshCw size={16} className={cn(refreshing && "animate-spin")} />}
+              />
+              <IconButton data-tour="apps-close"
+                size="lg"
                 onClick={close}
-                aria-label={t("connectors.closeAria")}
-                className="flex size-8 items-center justify-center rounded-full text-ink-secondary hover:bg-raised hover:text-ink"
-              >
-                <X size={18} />
-              </button>
+                label={t("connectors.closeAria")}
+                icon={<X size={18} />}
+              />
             </div>
           </div>
           <p className="mt-0.5 text-base leading-5 text-ink-secondary">{t("apps.subtitle")}</p>
@@ -520,46 +512,42 @@ export function PluginsPanel() {
                 className="min-w-0 flex-1 bg-transparent text-lg text-ink placeholder:text-ink-tertiary focus:outline-none"
               />
             </label>
-            <button
-              type="button"
+            <Chip
               data-apps-filter="mcp"
-              aria-pressed={filter === "mcp"}
+              selected={filter === "mcp"}
               onClick={() => chooseFilter(filter === "mcp" ? "all" : "mcp")}
-              className={cn(pill, "h-9 px-3.5", pillTone(filter === "mcp"))}
+              className="h-9"
             >
               <Server size={14} aria-hidden="true" />
               <span className="hidden sm:inline">{t("apps.filter.mcp")}</span>
               <span className="sr-only sm:hidden">{t("apps.filter.mcp")}</span>
-            </button>
+            </Chip>
           </div>
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("apps.categoriesAria")}>
-            <button
-              type="button"
+            <Chip
               data-apps-filter="all"
-              aria-pressed={filter === "all" && category === null}
+              selected={filter === "all" && category === null}
               onClick={() => { chooseFilter("all"); setCategory(null); }}
-              className={cn(pill, pillTone(filter === "all" && category === null))}
             >
               {t("apps.filter.all")}
-            </button>
+            </Chip>
             {ranked.inline.map((name) => (
-              <button
+              <Chip
                 key={name}
-                type="button"
                 data-apps-category={name}
-                aria-pressed={filter === "all" && category === name}
+                selected={filter === "all" && category === name}
                 onClick={() => pickCategory(category === name ? null : name)}
-                className={cn(pill, pillTone(filter === "all" && category === name))}
               >
                 {appCategoryLabel(name)}
-              </button>
+              </Chip>
             ))}
             {moreCategories.length > 0 && (
               <SidebarPopoverMenu
                 ariaLabel={t("apps.moreCategories")}
                 items={moreCategories.map((name) => ({ key: name, label: appCategoryLabel(name), active: category === name, onSelect: () => pickCategory(name) }))}
                 renderTrigger={({ open }) => (
-                  <span className={cn(pill, pillTone(filter === "all" && categoryInMore), open && !categoryInMore && "bg-fill-strong")}>
+                  <span data-selected={(filter === "all" && categoryInMore) || undefined}
+                    className={chipClass("md", cn(!categoryInMore && "hover:bg-fill-strong", open && !categoryInMore && "bg-fill-strong"))}>
                     {categoryInMore ? appCategoryLabel(category) : t("apps.more")}
                     <ChevronDown size={14} aria-hidden="true" />
                   </span>
@@ -600,14 +588,12 @@ export function PluginsPanel() {
               {t("connectors.perBot.body")}
               <div className="mt-2 flex flex-wrap gap-2">
                 {botsWithoutApps.map((candidate) => (
-                  <button
+                  <Button
                     key={candidate.id}
-                    type="button"
                     onClick={() => dispatch({ type: "updateBot", botId: candidate.id, patch: { composio: true } })}
-                    className={cn(pill, "bg-fill text-ink hover:bg-fill-strong")}
                   >
                     {t("connectors.perBot.allow", { name: candidate.name })}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>
@@ -674,13 +660,9 @@ export function PluginsPanel() {
                     )}
                     {allCapped && (
                       <div className="mt-4 flex justify-center">
-                        <button
-                          type="button"
-                          onClick={() => setShowAllApps(true)}
-                          className={cn(pill, "bg-fill px-4 text-ink hover:bg-fill-strong")}
-                        >
+                        <Button onClick={() => setShowAllApps(true)}>
                           {t("apps.showAll", { count: allCards.length.toLocaleString() })}
-                        </button>
+                        </Button>
                       </div>
                     )}
                     {cards !== null && allShown.length === 0 && !nativeCardsShown && sections.length <= 1 && (
@@ -692,15 +674,14 @@ export function PluginsPanel() {
                           {filter === "connected" ? connectedEmptyCopy.description : t("connectors.tryDifferentSearch")}
                         </div>
                         {filter === "connected" && inventoryPhase === "error" && (
-                          <button
-                            type="button"
+                          <Button
                             disabled={refreshing}
                             onClick={() => void loadConnectionInventory(true)}
-                            className={cn(pill, "mt-4 bg-fill text-ink hover:bg-fill-strong disabled:opacity-50")}
+                            className="mt-4"
                           >
                             <RefreshCw size={14} className={cn(refreshing && "animate-spin")} />
                             {t("connectors.action.retry")}
-                          </button>
+                          </Button>
                         )}
                       </div>
                     )}
@@ -788,8 +769,7 @@ export function PluginsPanel() {
               {description}
             </div>
           </div>
-          <button
-            type="button"
+          <Button
             disabled={!configured || inventoryPhase !== "ready" || busy || included}
             onClick={() => {
               if (pending && !failed) {
@@ -807,7 +787,7 @@ export function PluginsPanel() {
                 setAliasDraft("");
               }
             }}
-            className="inline-flex h-7 min-w-16 shrink-0 items-center justify-center gap-2 rounded-full bg-fill px-3 text-sm leading-5 text-ink transition-colors hover:bg-fill-strong disabled:opacity-50"
+            className="min-w-16 shrink-0"
           >
             {busy ? (
               <Loader2 size={14} className="animate-spin" />
@@ -822,7 +802,7 @@ export function PluginsPanel() {
                 failed: Boolean(failed),
               })
             )}
-          </button>
+          </Button>
         </div>
         <div className="ps-13">
           {authorizationUrl && (
@@ -848,31 +828,33 @@ export function PluginsPanel() {
                       <span className="text-ink-secondary"> · {account.status.toLowerCase()}</span>
                     </span>
                     {reconnectable && (
-                      <button
-                        type="button"
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         disabled={busy}
                         onClick={() => void connect(card.slug, account.alias, account)}
-                        className="ms-auto shrink-0 rounded-full px-2 text-sm font-medium leading-5 text-accent-text transition-colors hover:bg-raised-hover disabled:opacity-40"
+                        className="ms-auto shrink-0 text-accent-text"
                         aria-label={t("connectors.reconnectAria", { account: account.alias || account.id, service: card.label })}
                       >
                         {t("connectors.action.reconnect")}
-                      </button>
+                      </Button>
                     )}
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       disabled={busy}
                       onClick={() => {
                         if (!window.confirm(disconnectAccountConfirmation(card.label, account))) return;
                         disconnectAccount(card.slug, account.id);
                       }}
-                      className={cn("shrink-0 rounded-full px-2 text-sm font-medium leading-5 text-ink-secondary transition-colors hover:bg-danger/10 hover:text-danger disabled:opacity-40", !reconnectable && "ms-auto")}
+                      className={cn("shrink-0 enabled:hover:bg-danger/10 enabled:hover:text-danger", !reconnectable && "ms-auto")}
                       aria-label={t("connectors.disconnectAria", {
                         account: account.alias || account.id,
                         service: card.label,
                       })}
                     >
                       {t("connectors.disconnect")}
-                    </button>
+                    </Button>
                   </div>
                 );
               })}
@@ -925,13 +907,14 @@ export function PluginsPanel() {
                   : t("connectors.aliasAriaNew", { service: card.label })}
                 className="h-8 min-w-0 flex-1 rounded-full bg-inset px-3 text-base text-ink placeholder:text-ink-secondary focus:outline-none focus:ring-1 focus:ring-accent"
               />
-              <button
+              <Button
                 type="submit"
+                variant="primary"
                 disabled={busy || !aliasDraft.trim()}
-                className="inline-flex h-7 shrink-0 items-center rounded-full bg-accent px-3 text-base font-medium leading-5 text-accent-ink disabled:opacity-40"
+                className="shrink-0"
               >
                 {t("connectors.action.continue")}
-              </button>
+              </Button>
             </form>
           )}
         </div>

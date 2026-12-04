@@ -44,10 +44,10 @@ export function WorksOnGrid({ options, onSelect }: { options: readonly WorksOnOp
             "min-w-0 rounded-lg border px-2.5 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card",
             selected
               ? "border-accent/60 bg-accent/10 text-ink"
-              : "border-hairline/50 bg-panel/30 text-ink-secondary",
+              : "border-hairline/50 bg-fill-subtle text-ink-secondary",
             disabled
               ? "cursor-not-allowed"
-              : "hover:border-accent/40 hover:bg-control/60",
+              : "hover:border-accent/40 hover:bg-fill",
           )}
         >
           <span className="flex items-center gap-2 text-sm font-medium">

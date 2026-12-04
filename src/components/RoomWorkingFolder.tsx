@@ -5,6 +5,8 @@ import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { shortPath } from "@/lib/short-path";
 import { useDesktopCapabilities } from "./DesktopCapabilities";
+import { Button } from "./ui/Button";
+import { IconButton } from "./ui/IconButton";
 
 /**
  * PATCHed directly, not via patchGroup: the server validates the path, and a rejected folder must not stick in local
@@ -58,13 +60,13 @@ export function RoomWorkingFolder({ group, heading = true }: { group: Group; hea
           <div className="min-w-0 flex-1 truncate rounded-lg border border-hairline/40 bg-inset px-3 py-2 font-mono text-base text-ink" title={group.cwd}>
             {group.cwd ? shortPath(group.cwd, home) : <span className="text-ink-secondary">{t("room.folder.own")}</span>}
           </div>
-          <button onClick={() => void pick()} disabled={saving} className="flex shrink-0 items-center gap-1.5 rounded-lg bg-raised px-3 py-2 text-base text-ink hover:bg-raised-hover disabled:opacity-50">
+          <Button size="lg" onClick={() => void pick()} disabled={saving} className="shrink-0">
             <FolderOpen size={14} /> {t("room.folder.choose")}
-          </button>
+          </Button>
           {group.cwd && (
-            <button onClick={() => void save(null)} disabled={saving} className="shrink-0 rounded-lg px-2 py-2 text-base text-ink-secondary hover:text-ink disabled:opacity-50">
+            <Button variant="ghost" size="lg" onClick={() => void save(null)} disabled={saving} className="shrink-0">
               {t("keys.clear")}
-            </button>
+            </Button>
           )}
         </div>
       ) : (
@@ -82,9 +84,9 @@ export function RoomWorkingFolder({ group, heading = true }: { group: Group; hea
             value={draft ?? group.cwd ?? ""}
             onChange={(e) => setDraft(e.target.value)}
           />
-          <button type="submit" disabled={saving || draft === null} className="shrink-0 rounded-lg bg-raised px-3 py-2 text-base text-ink hover:bg-raised-hover disabled:opacity-50">
+          <Button type="submit" size="lg" disabled={saving || draft === null} className="shrink-0">
             {t("common.save")}
-          </button>
+          </Button>
         </form>
       )}
       {error && <div className="mt-2 text-sm text-danger">{error}</div>}
@@ -102,23 +104,17 @@ export function RoomWorkingFolderChip({ group, onToggle }: { group: Group; onTog
   const folder = roomWorkingFolder(group);
   if (!folder) {
     return (
-      <button
-        onClick={onToggle}
-        className="rounded-md p-1.5 text-ink-secondary hover:bg-raised hover:text-ink"
-        title={t("room.folder.chipTitle")}
-      >
-        <Folder size={14} />
-      </button>
+      <IconButton onClick={onToggle} label={t("room.folder.chipTitle")} icon={<Folder size={14} />} />
     );
   }
   return (
-    <button
+    <Button
       onClick={onToggle}
-      className="flex max-w-45 items-center gap-1.5 rounded-full border border-hairline/40 bg-raised/60 px-2.5 py-1 text-base text-ink-secondary hover:bg-raised hover:text-ink"
+      className="max-w-45"
       title={t("chat.workingFolder", { folder: folder.path })}
     >
-      <Folder size={12} />
+      <Folder size={12} className="shrink-0" />
       <span className="truncate font-mono">{folder.name}</span>
-    </button>
+    </Button>
   );
 }

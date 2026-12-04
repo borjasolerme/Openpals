@@ -7,6 +7,7 @@ import { useMenuMotion } from "./MenuMotion";
 import { MENU_ITEM_SEPARATOR, MENU_SHEET } from "./menu-recipe";
 import { APPROVAL_LEVELS_URL, openExternalLink } from "@/lib/app-links";
 import { t } from "@/lib/i18n";
+import { fieldClass } from "./ui/Input";
 import {
   approvalModeOptions,
   approvalModeOptionsFor,
@@ -107,11 +108,11 @@ export function ApprovalModeSelector({
         aria-label={t("approvalMode.triggerAria", { mode: current.label, provider: providerName })}
         title={wide ? undefined : current.chip}
         onClick={() => setOpen((value) => !value)}
-        className={cn(
+        className={
           wide
-            ? "flex h-10 w-full items-center justify-between rounded-lg border border-hairline/40 bg-inset px-3.5 text-base text-ink hover:bg-raised"
-            : "flex size-8 shrink-0 items-center justify-center rounded-full text-ink-secondary hover:bg-control hover:text-ink",
-        )}
+            ? fieldClass("md", "flex h-10 items-center justify-between px-3.5 text-left")
+            : "flex size-8 shrink-0 items-center justify-center rounded-full text-ink-secondary hover:bg-fill-strong hover:text-ink"
+        }
       >
         {wide ? (
           <span className="flex min-w-0 items-center gap-2">

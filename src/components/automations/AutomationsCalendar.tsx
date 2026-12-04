@@ -3,7 +3,6 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { CalendarSidebar } from "@/components/routines/CalendarSidebar";
 import type { CalendarCall } from "@/lib/calendar-calls";
-import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { addDays, calendarRangeLabel, projectCalls, projectedRoutineItems, scheduleAt, startOfDay, startOfWeek } from "@/lib/routine-calendar";
 import { resetMarkers, useEngineLimits, type ResetMarker } from "@/lib/limit-resets";
@@ -13,6 +12,9 @@ import { api, useStore } from "@/state/store";
 import { useRoutineRunsFrom } from "@/state/older-routine-runs";
 import { CalendarGrid, EventDetails, EventEditor, QuickComposer, type CalendarEventItem, type EventKind, type EventSeed } from "../RoutineCalendarPage";
 import type { ResetDrop } from "../routines/LimitResetMarkers";
+import { Button } from "../ui/Button";
+import { IconButton } from "../ui/IconButton";
+import { SegmentedControl } from "../ui/SegmentedControl";
 
 /** The schedules (and scheduled calls) on a week or day grid. An automation opens the same panel as the list; a call
  * keeps its own details. */
@@ -121,19 +123,21 @@ export function AutomationsCalendar({ botFilter, selectedAutomationId, onOpenAut
     setEditor({ kind: "call", at: liveSelected.at, durationMinutes: liveSelected.call.durationMinutes, botIds: liveSelected.call.botIds, call: liveSelected.call });
     setSelected(null);
   };
-  const segment = (active: boolean) => cn("rounded-md px-3 py-1 text-sm font-medium", active ? "bg-raised text-ink shadow-sm" : "text-ink-secondary hover:text-ink");
-
   return (
     <div className="@container/routines relative flex min-h-0 flex-1 flex-col">
       <div className="flex flex-wrap items-center gap-2 border-b border-hairline/30 px-4 py-2">
-        <button type="button" onClick={() => setAnchor((current) => addDays(current, -days))} className="rounded-md p-1.5 text-ink-secondary hover:bg-raised hover:text-ink" aria-label={t("routines.previous")}><ChevronLeft size={16} /></button>
-        <button type="button" onClick={() => setAnchor((current) => addDays(current, days))} className="rounded-md p-1.5 text-ink-secondary hover:bg-raised hover:text-ink" aria-label={t("routines.next")}><ChevronRight size={16} /></button>
+        <IconButton onClick={() => setAnchor((current) => addDays(current, -days))} label={t("routines.previous")} icon={<ChevronLeft size={16} />} />
+        <IconButton onClick={() => setAnchor((current) => addDays(current, days))} label={t("routines.next")} icon={<ChevronRight size={16} />} />
         <div className="min-w-0 truncate px-1 text-lg font-medium text-ink" aria-live="polite">{calendarRangeLabel(rangeStart, days)}</div>
-        <button type="button" onClick={() => setAnchor(startOfDay(Date.now()))} className="rounded-lg border border-hairline/50 px-2.5 py-1 text-sm font-medium text-ink hover:bg-raised">{t("routines.today")}</button>
-        <div role="group" className="ml-auto flex items-center rounded-lg border border-hairline/50 bg-panel p-0.5" aria-label={t("routines.view.label")}>
-          <button type="button" aria-pressed={days === 1} onClick={() => setDays(1)} className={segment(days === 1)}>{t("routines.view.day")}</button>
-          <button type="button" aria-pressed={days === 7} onClick={() => setDays(7)} className={segment(days === 7)}>{t("routines.view.week")}</button>
-        </div>
+        <Button size="sm" onClick={() => setAnchor(startOfDay(Date.now()))}>{t("routines.today")}</Button>
+        <SegmentedControl
+          label={t("routines.view.label")}
+          size="sm"
+          className="ml-auto"
+          options={[{ value: "1", label: t("routines.view.day") }, { value: "7", label: t("routines.view.week") }]}
+          value={days === 1 ? "1" : "7"}
+          onChange={(value) => setDays(value === "1" ? 1 : 7)}
+        />
         {error && <button type="button" onClick={() => setError("")} className="w-full text-left text-sm text-danger">{error}</button>}
       </div>
       <div className="relative flex min-h-0 flex-1">

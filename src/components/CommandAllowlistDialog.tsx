@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { Loader2, Trash2, X } from "lucide-react";
+import { IconButton } from "./ui/IconButton";
 import type { CommandAllowRule, CommandAllowlistResponse } from "../../shared/command-allowlist";
 import { api, useStore } from "@/state/store";
 import { t } from "@/lib/i18n";
@@ -140,8 +141,8 @@ export function CommandAllowlistDialog({ botId, botName, threadId, onClose }: {
             <h2 id={titleId} className="text-xl font-semibold text-ink">{t("commandAllowlist.title")}</h2>
             <p className="mt-1 text-sm text-ink-secondary">{t("commandAllowlist.forBot", { name: botName })}</p>
           </div>
-          <button ref={closeRef} type="button" onMouseDown={(event) => event.stopPropagation()} onClick={onClose} aria-label={t("commandAllowlist.close")}
-            className="shrink-0 rounded-md p-1.5 text-ink-secondary hover:bg-raised hover:text-ink"><X size={17} className="pointer-events-none" /></button>
+          <IconButton ref={closeRef} onMouseDown={(event) => event.stopPropagation()} onClick={onClose} label={t("commandAllowlist.close")}
+            icon={<X size={17} className="pointer-events-none" />} className="shrink-0" />
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">
           <p id={scopeId} className="mt-3 text-sm leading-relaxed text-ink-secondary">{t("commandAllowlist.scope")}</p>

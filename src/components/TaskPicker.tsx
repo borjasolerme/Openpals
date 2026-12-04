@@ -5,6 +5,7 @@ import { cn } from "@/lib/cn";
 import { MENU_ITEM_SEPARATOR, MENU_SHEET } from "./menu-recipe";
 import { roomThreadsWorkingElsewhere } from "@/lib/room-threads";
 import { useMenuMotion } from "./MenuMotion";
+import { Button } from "./ui/Button";
 import { t } from "@/lib/i18n";
 import { localizedTaskTitle } from "@/lib/task-title";
 import { COMPACT_BUBBLE } from "@/lib/compact-chip";
@@ -195,18 +196,14 @@ function ConversationTaskPicker({
 
   return (
     <div className="relative" ref={ref}>
-      <button
-        type="button"
+      <Button
         onClick={() => {
           if (open) closeMenu();
           else setOpen(true);
         }}
         title={switchTitle}
         aria-label={t("task.switch")}
-        className={cn(
-          "flex max-w-55 items-center gap-1.5 rounded-full border border-hairline/40 px-2.5 py-1 text-base text-ink-secondary hover:bg-raised hover:text-ink",
-          COMPACT_BUBBLE,
-        )}
+        className={cn("max-w-55", COMPACT_BUBBLE)}
       >
         <span className="truncate @max-4xl/chathead:hidden">{t("task.switch")}</span>
         <span className="shrink-0 tabular-nums opacity-60 @max-4xl/chathead:opacity-100">{tasks.length}</span>
@@ -220,7 +217,7 @@ function ConversationTaskPicker({
           />
         )}
         <ChevronDown size={12} className="shrink-0 @max-4xl/chathead:hidden" />
-      </button>
+      </Button>
 
       {motion.shown && (
         <div className={cn("absolute right-0 top-full z-40 mt-1 w-75 overflow-hidden", MENU_SHEET, motion.className)} {...motion.exitProps}>

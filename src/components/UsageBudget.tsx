@@ -5,6 +5,8 @@ import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { formatUsd } from "@/lib/usage";
 import { Card } from "./ui/Card";
+import { Button } from "./ui/Button";
+import { IconButton } from "./ui/IconButton";
 
 export interface BudgetState {
   month: string;
@@ -86,9 +88,9 @@ export function BudgetCard({ budget }: { budget: BudgetState | null }) {
           {t("usage.budget.warnAt")}
           <input value={warnAt} onChange={(e) => setWarnAt(e.target.value)} inputMode="numeric" aria-label={t("usage.budget.warnAt")} disabled={saving} className="w-20 rounded-lg border border-hairline/40 bg-inset px-3 py-2 text-base tabular-nums text-ink focus:outline-none disabled:opacity-50" />
         </label>
-        <button type="submit" disabled={saving} className="flex items-center gap-1.5 rounded-lg bg-raised px-3 py-2 text-base text-ink hover:bg-raised-hover disabled:opacity-50">
+        <Button type="submit" size="lg" disabled={saving}>
           {saving && <Loader2 size={13} className="animate-spin" />}{t("common.save")}
-        </button>
+        </Button>
       </form>
       <p className="mt-2 text-sm leading-relaxed text-ink-secondary">{t("usage.budget.hint")}</p>
       {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
@@ -172,15 +174,15 @@ export function PricesCard() {
             <input value={row.input} onChange={(e) => update(index, { input: e.target.value })} inputMode="decimal" aria-label={t("usage.prices.colInput")} disabled={saving} className={cell} />
             <input value={row.output} onChange={(e) => update(index, { output: e.target.value })} inputMode="decimal" aria-label={t("usage.prices.colOutput")} disabled={saving} className={cell} />
             <input value={row.cached} onChange={(e) => update(index, { cached: e.target.value })} inputMode="decimal" placeholder="—" aria-label={t("usage.prices.colCached")} disabled={saving} className={cell} />
-            <button type="button" onClick={() => setRows((current) => current.filter((_, i) => i !== index))} aria-label={t("usage.prices.remove")} disabled={saving} className="rounded-md p-1.5 text-ink-secondary hover:bg-control hover:text-danger disabled:opacity-50"><Trash2 size={13} /></button>
+            <IconButton onClick={() => setRows((current) => current.filter((_, i) => i !== index))} label={t("usage.prices.remove")} disabled={saving} className="enabled:hover:text-danger" icon={<Trash2 size={13} />} />
           </div>
         ))}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => setRows((current) => [...current, { key: "", input: "", output: "", cached: "" }])} disabled={saving} className="flex items-center gap-1.5 rounded-lg border border-hairline/40 px-3 py-1.5 text-sm text-ink-secondary hover:bg-raised/50 hover:text-ink disabled:opacity-50"><Plus size={13} />{t("usage.prices.add")}</button>
-        <button type="button" onClick={() => void save()} disabled={saving} className="ml-auto flex items-center gap-1.5 rounded-lg bg-raised px-3 py-1.5 text-base text-ink hover:bg-raised-hover disabled:opacity-50">
+        <Button onClick={() => setRows((current) => [...current, { key: "", input: "", output: "", cached: "" }])} disabled={saving}><Plus size={13} />{t("usage.prices.add")}</Button>
+        <Button onClick={() => void save()} disabled={saving} className="ml-auto">
           {saving && <Loader2 size={13} className="animate-spin" />}{t("common.save")}
-        </button>
+        </Button>
       </div>
       <p className="mt-2 text-sm leading-relaxed text-ink-secondary">{t("usage.prices.hint")}</p>
       {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}

@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Check, Copy, X } from "lucide-react";
 import { useCopyFeedback } from "@/lib/copy-text";
 import { t } from "@/lib/i18n";
+import { Button } from "./ui/Button";
+import { IconButton } from "./ui/IconButton";
 
 export const addressPreview = (value: string): string => {
   if (value.length <= 3) return "…";
@@ -22,19 +24,15 @@ export function ConnectionDetail({ label, value }: { label: string; value: strin
           {revealed ? value : addressPreview(value)}
         </div>
       </div>
-      <button
-        onClick={() => setRevealed((current) => !current)}
-        className="shrink-0 rounded px-2 py-1 text-xs text-ink-secondary hover:bg-control hover:text-ink"
-      >
+      <Button variant="ghost" size="sm" onClick={() => setRevealed((current) => !current)} className="shrink-0">
         {revealed ? "Hide" : "Reveal"}
-      </button>
-      <button
+      </Button>
+      <IconButton
         onClick={copy}
-        aria-label={copyState === "failed" ? t("common.copyFailed") : `Copy ${label}`}
-        className="shrink-0 rounded p-1.5 text-ink-secondary hover:bg-control hover:text-ink"
-      >
-        {copyState === "copied" ? <Check size={13} className="text-success" /> : copyState === "failed" ? <X size={13} className="text-danger" /> : <Copy size={13} />}
-      </button>
+        label={copyState === "failed" ? t("common.copyFailed") : `Copy ${label}`}
+        className="shrink-0"
+        icon={copyState === "copied" ? <Check size={13} className="text-success" /> : copyState === "failed" ? <X size={13} className="text-danger" /> : <Copy size={13} />}
+      />
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { Check, ChevronRight, Copy, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useCopyFeedback } from "@/lib/copy-text";
 import { t } from "@/lib/i18n";
+import { IconButton } from "./ui/IconButton";
 
 export const SIMPLE_CARD = "rounded-xl border-[0.5px] border-(--settings-edge) bg-menu py-2";
 export const SIMPLE_BUTTONS = cn(
@@ -25,7 +26,7 @@ export function Switch({
       className={cn(
         "relative cursor-pointer h-6 w-11 shrink-0 rounded-full transition-colors enabled:hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
         "in-data-[settings-look=simple]:h-5 in-data-[settings-look=simple]:w-8",
-        checked ? "bg-accent" : "bg-control in-data-[settings-look=simple]:bg-fill-strong in-data-[settings-look=simple]:ring-1 in-data-[settings-look=simple]:ring-inset in-data-[settings-look=simple]:ring-ink/45",
+        checked ? "bg-accent" : "bg-fill-bold in-data-[settings-look=simple]:bg-fill-strong in-data-[settings-look=simple]:ring-1 in-data-[settings-look=simple]:ring-inset in-data-[settings-look=simple]:ring-ink/45",
         className,
       )}
     >
@@ -143,14 +144,12 @@ export function CommandLine({ command, copyLabel = "Copy command", wrap = false 
       <code className={cn("min-w-0 flex-1 select-all font-mono text-sm text-ink", wrap ? "whitespace-pre-wrap [overflow-wrap:anywhere]" : "overflow-x-auto whitespace-nowrap")}>
         {command}
       </code>
-      <button
-        type="button"
+      <IconButton
         onClick={copy}
-        aria-label={state === "failed" ? t("common.copyFailed") : copyLabel}
-        className="ui-icon-button shrink-0"
-      >
-        {state === "copied" ? <Check size={13} className="text-success" /> : state === "failed" ? <X size={13} className="text-danger" /> : <Copy size={13} />}
-      </button>
+        label={state === "failed" ? t("common.copyFailed") : copyLabel}
+        className="shrink-0"
+        icon={state === "copied" ? <Check size={13} className="text-success" /> : state === "failed" ? <X size={13} className="text-danger" /> : <Copy size={13} />}
+      />
     </div>
   );
 }

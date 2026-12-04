@@ -11,6 +11,7 @@ import { answerSignIn, signInHostIsHere } from "@/lib/sign-in";
 import { useStore, type Bot, type Message } from "@/state/store";
 import { ASK_CHIP, ASK_CHIP_IDLE, askPrimary, ASK_QUIET_BUTTON, AskCard, AskSettledLine, returnFocusToComposer } from "./AskCard";
 import { LoginForm } from "./LoginForm";
+import { Button } from "./ui/Button";
 
 // Security: a saved login is encrypted on the server and filled by fill_login; neither the bot nor any screen ever gets
 // it back.
@@ -222,34 +223,24 @@ export function SignInBanner({
       )}
       <div className="mt-2 flex gap-2">
         {takeControl && (
-          <button
-            type="button"
-            onClick={takeControl.onClick}
-            disabled={takeControl.disabled}
-            className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-accent py-2 text-base font-medium text-accent-ink hover:brightness-110 disabled:opacity-50"
-          >
+          <Button variant="primary" size="lg" onClick={takeControl.onClick} disabled={takeControl.disabled} className="flex-1">
             {takeControl.pending ? <Loader2 size={14} className="animate-spin" /> : <Hand size={14} />}
             {t("computer.takeControl")}
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
+        <Button
+          variant={takeControl ? "secondary" : "primary"}
+          size="lg"
           onClick={() => void answer("done")}
           disabled={pending !== null}
-          className={cn("flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-base font-medium disabled:opacity-50",
-            takeControl ? "bg-control text-ink hover:bg-raised-hover" : "flex-1 bg-accent text-accent-ink hover:brightness-110")}
+          className={cn(!takeControl && "flex-1")}
         >
           {pending === "done" ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
           {t("signIn.done")}
-        </button>
-        <button
-          type="button"
-          onClick={() => void answer("cancel")}
-          disabled={pending !== null}
-          className="rounded-lg bg-control px-3 py-2 text-base text-ink hover:bg-raised-hover disabled:opacity-50"
-        >
+        </Button>
+        <Button size="lg" onClick={() => void answer("cancel")} disabled={pending !== null}>
           {t("signIn.cancel")}
-        </button>
+        </Button>
       </div>
     </div>
   );

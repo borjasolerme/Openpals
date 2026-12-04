@@ -4,6 +4,7 @@ import type { Ref } from "react";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { ELEVATED_CONTROL, ELEVATED_HOVER, ELEVATED_TINT } from "./elevated";
+import { IconButton } from "./ui/IconButton";
 
 /** Keyboard focus on a Simple row or tile: the focus ring drawn inside its edge. */
 export const SIMPLE_ROW_FOCUS = "focus-visible:outline-2 focus-visible:-outline-offset-2! focus-visible:outline-focus";
@@ -20,8 +21,6 @@ export const SIMPLE_CORNER_BUTTON = `flex size-6.5 shrink-0 items-center justify
 
 /** The round control at either end of the phone bot list's top row. */
 export const PHONE_TOP_BUTTON = "flex size-10 shrink-0 items-center justify-center rounded-full border border-hairline bg-card text-ink hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
-
-export const SIMPLE_RAIL_BUTTON = "flex size-9 shrink-0 items-center justify-center rounded-xl text-ink-secondary hover:bg-raised/60 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 export function SidebarSearchToggle({ open, onToggle, corner = false, ref }: { open: boolean; onToggle: () => void; corner?: boolean; ref?: Ref<HTMLButtonElement> }) {
   return (
@@ -58,15 +57,7 @@ export function SidebarSearchPill({ query, onQuery, onClose }: { query: string; 
           aria-label={t("sidebar.searchAria")}
           className="min-w-0 flex-1 bg-transparent text-base text-ink placeholder:text-ink-tertiary focus:outline-none"
         />
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={t("sidebar.searchClose")}
-          title={t("sidebar.searchClose")}
-          className="flex size-6 shrink-0 items-center justify-center rounded-full text-ink-tertiary hover:bg-raised hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
-        >
-          <X size={14} aria-hidden="true" />
-        </button>
+        <IconButton size="sm" onClick={onClose} label={t("sidebar.searchClose")} icon={<X size={14} aria-hidden="true" />} className="shrink-0" />
       </div>
     </div>
   );

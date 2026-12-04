@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useStore, type Group } from "@/state/store";
 import { BotPickerList } from "./BotPickerList";
+import { Button } from "./ui/Button";
 import { nextMemberIds } from "@/lib/room-members";
 
 export function ManageMembersPanel({
@@ -110,19 +111,12 @@ export function ManageMembersPanel({
           </div>
         )}
         <div className="mt-3 flex gap-2">
-          <button
-            onClick={onClose}
-            className="flex-1 rounded-lg bg-raised py-2 text-lg font-medium text-ink hover:brightness-110"
-          >
+          <Button size="lg" onClick={onClose} className="flex-1">
             Cancel
-          </button>
-          <button
-            onClick={save}
-            disabled={!memberIds.length}
-            className="flex-1 rounded-lg bg-accent py-2 text-lg font-medium text-white hover:brightness-110 disabled:opacity-40"
-          >
+          </Button>
+          <Button variant="primary" size="lg" onClick={save} disabled={!memberIds.length} className="flex-1">
             Save{memberIds.length ? ` · ${memberIds.length} ${memberIds.length === 1 ? "bot" : "bots"}` : ""}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

@@ -58,7 +58,7 @@ export function RoomBulletin({ group }: { group: Group }) {
       ) : (
         <button
           onClick={bulletin.start}
-          className="mb-1 flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-raised/40"
+          className="mb-1 flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-fill"
           title={t("room.bulletin.title")}
         >
           <Pin size={12} className="shrink-0 text-ink-secondary" />

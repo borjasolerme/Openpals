@@ -21,6 +21,7 @@ vi.mock("@/state/store", async (original) => ({
   useStore: () => ({ refreshInstances: fixture.refreshInstances, refreshModels: fixture.refreshModels }),
 }));
 const { DeviceSignIn } = await import("./DeviceSignIn");
+const { Button } = await import("./ui/Button");
 
 type Node = ReactElement<{ children?: ReactNode; onClick?: () => Promise<void>; "data-device-sign-in"?: string }>;
 function nodes(tree: ReactNode): Node[] {
@@ -33,7 +34,8 @@ function render() {
   fixture.effects = [];
   return nodes(DeviceSignIn({ instanceId: "grok", provider: "grok" }));
 }
-const button = () => render().find((node) => node.type === "button")!;
+const isButton = (node: Node) => node.type === "button" || node.type === Button;
+const button = () => render().find(isButton)!;
 const flush = async () => { for (let i = 0; i < 15; i++) await Promise.resolve(); };
 const waiting = {
   phase: "waiting", flowId: "grok-flow", authorizationUrl: "https://accounts.x.ai/device", userCode: "WDJB-MJHT",
@@ -78,7 +80,7 @@ it("cancels the same flow, then offers one action: try again", async () => {
   await flush();
   expect(fixture.api).toHaveBeenLastCalledWith("/api/instances/grok/auth/cancel", { method: "POST", body: JSON.stringify({ flowId: "grok-flow" }) });
   expect(fixture.values[0]).toMatchObject({ phase: "cancelled", flowId: null });
-  const buttons = render().filter((node) => node.type === "button");
+  const buttons = render().filter(isButton);
   expect(buttons).toHaveLength(1);
   expect(text(buttons[0])).toContain("Try again");
 });
@@ -88,7 +90,7 @@ it("shows a failed start in one line and offers to try again", async () => {
   await button().props.onClick!();
   await flush();
   const tree = render();
-  expect(tree.filter((node) => node.type === "button").map(text)).toEqual([expect.stringContaining("Try again")]);
+  expect(tree.filter(isButton).map(text)).toEqual([expect.stringContaining("Try again")]);
   expect(text(tree.find((node) => (node.props as { role?: string }).role === "alert"))).toContain("Grok is not installed on this server.");
   fixture.api.mockResolvedValueOnce({ auth: waiting });
   await button().props.onClick!();

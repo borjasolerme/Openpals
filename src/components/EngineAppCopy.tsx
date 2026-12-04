@@ -8,6 +8,8 @@ import { t } from "@/lib/i18n";
 import { RefreshEngines } from "./EngineLibrary";
 import { keyForInstance } from "./keys/key-catalog";
 import { openKeySettings } from "./keys/key-focus";
+import { Button } from "./ui/Button";
+import { IconButton } from "./ui/IconButton";
 
 /** After an install pointed this engine at the app's own copy: says so on its card, Ready or not, until dismissed. */
 export function AppCopyNotice({ instance, className }: { instance: InstanceInfo; className?: string }) {
@@ -17,14 +19,13 @@ export function AppCopyNotice({ instance, className }: { instance: InstanceInfo;
       <p role="status" className="min-w-0 flex-1 text-sm leading-relaxed text-ink-secondary">
         {t("engineSetup.usingAppCopy", { name: instance.displayName })}
       </p>
-      <button
-        type="button"
-        aria-label={t("engineSetup.usingAppCopyDismiss")}
+      <IconButton
+        size="sm"
+        label={t("engineSetup.usingAppCopyDismiss")}
         onClick={() => dismissAppCopySwitch(instance.instanceId)}
-        className="shrink-0 rounded-md p-1 text-ink-tertiary hover:bg-control hover:text-ink"
-      >
-        <X size={12} aria-hidden="true" />
-      </button>
+        className="shrink-0"
+        icon={<X size={12} aria-hidden="true" />}
+      />
     </div>
   );
 }
@@ -47,14 +48,10 @@ export function AppCopySetup({ instance, className, unframed }: { instance: Inst
       </div>
       <AppCopyNotice instance={instance} className="mt-2" />
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => dispatch(openKeySettings(keyForInstance(instance.instanceId)))}
-          className="flex items-center gap-1.5 rounded-lg bg-raised px-3 py-1.5 text-base font-medium text-ink hover:bg-raised-hover"
-        >
+        <Button onClick={() => dispatch(openKeySettings(keyForInstance(instance.instanceId)))}>
           <KeyRound size={13} aria-hidden="true" />
           {t("engineSetup.apiKey.open")}
-        </button>
+        </Button>
         <RefreshEngines key={instance.instanceId} />
       </div>
     </div>

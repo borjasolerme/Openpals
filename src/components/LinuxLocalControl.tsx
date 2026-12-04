@@ -12,6 +12,7 @@ import {
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { useDesktopCapabilities } from "./DesktopCapabilities";
+import { Button } from "./ui/Button";
 
 const LINUX_GUIDE_URL =
   "https://github.com/borjasolerme/Openpals/blob/main/docs/linux-desktop.md#enable-local-control";
@@ -135,49 +136,51 @@ export function LinuxLocalControl() {
 
       {!waylandSafetyBlocked && <div className="mt-3 flex gap-2">
         {!local.enabled ? (
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="lg"
             disabled={busy}
             onClick={() => void run("enable")}
-            className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-accent py-2 text-base font-medium text-white hover:opacity-90 disabled:opacity-50"
+            className="flex-1"
           >
             {pending === "enable" ? <Loader2 size={14} className="animate-spin" /> : <Power size={14} />}
             {t("computer.linux.enable")}
-          </button>
+          </Button>
         ) : (
           <>
             {!ready && (
-              <button
-                type="button"
+              <Button
+                size="lg"
                 disabled={busy}
                 onClick={() => void run("retry")}
-                className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-raised py-2 text-base text-ink hover:bg-raised-hover disabled:opacity-50"
+                className="flex-1"
               >
                 {pending === "retry" ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />}
                 {t("computer.linux.tryAgain")}
-              </button>
+              </Button>
             )}
-            <button
-              type="button"
+            <Button
+              size="lg"
               disabled={pending !== null}
               onClick={() => void run("disable")}
-              className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-raised py-2 text-base text-ink hover:bg-raised-hover disabled:opacity-50"
+              className="flex-1"
             >
               {pending === "disable" ? <Loader2 size={14} className="animate-spin" /> : <Power size={14} />}
               {t("computer.linux.disable")}
-            </button>
+            </Button>
           </>
         )}
       </div>}
 
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="sm"
         onClick={() => window.open(LINUX_GUIDE_URL, "_blank", "noopener,noreferrer")}
-        className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs text-ink-secondary hover:bg-raised hover:text-ink"
+        className="mt-2 w-full"
       >
         {capabilities.host.packaged ? t("computer.linux.guide") : t("computer.linux.driverSetup")}{" "}
         <ExternalLink size={11} />
-      </button>
+      </Button>
     </section>
   );
 }

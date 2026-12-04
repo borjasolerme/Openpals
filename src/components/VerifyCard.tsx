@@ -4,6 +4,8 @@ import { useState } from "react";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { runSummary, type RunSkill, type RunStep } from "@/lib/verify-steps";
+import { Button } from "./ui/Button";
+import { IconButton } from "./ui/IconButton";
 
 function StatusIcon({ status }: { status: RunStep["status"] }) {
   const className = "size-4 shrink-0";
@@ -18,9 +20,6 @@ function StatusIcon({ status }: { status: RunStep["status"] }) {
       return <Circle aria-hidden="true" className={cn(className, "text-ink-secondary")} />;
   }
 }
-
-const ICON_BUTTON =
-  "flex size-7 shrink-0 items-center justify-center rounded-lg text-ink-secondary outline-none hover:bg-raised-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-accent/60";
 
 export function VerifyCard({
   steps,
@@ -52,19 +51,14 @@ export function VerifyCard({
             {runSummary(steps).label}
           </span>
         </div>
-        <button
-          type="button"
+        <IconButton
           onClick={() => setCollapsed((current) => !current)}
           aria-expanded={!collapsed}
-          aria-label={toggleLabel}
-          title={toggleLabel}
-          className={ICON_BUTTON}
-        >
-          {collapsed ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
-        </button>
-        <button type="button" onClick={onDismiss} aria-label={t("chat.verify.dismiss")} title={t("chat.verify.dismiss")} className={ICON_BUTTON}>
-          <X size={14} aria-hidden="true" />
-        </button>
+          label={toggleLabel}
+          className="shrink-0"
+          icon={collapsed ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
+        />
+        <IconButton onClick={onDismiss} label={t("chat.verify.dismiss")} className="shrink-0" icon={<X size={14} aria-hidden="true" />} />
       </div>
       {!collapsed && (
         <>
@@ -92,14 +86,10 @@ export function VerifyCard({
             </div>
           ) : canSave && (
             <div className="flex flex-col items-end gap-1 border-t border-hairline/25 px-3 py-2">
-              <button
-                type="button"
-                onClick={onSave}
-                className="flex h-7 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-base font-medium text-ink-secondary outline-none hover:bg-raised-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-accent/60"
-              >
+              <Button variant="ghost" onClick={onSave} className="shrink-0">
                 <BookmarkPlus size={13} aria-hidden="true" />
                 {t("chat.verify.save")}
-              </button>
+              </Button>
               <span className="text-sm text-ink-secondary">{t("chat.verify.saveHint")}</span>
             </div>
           )}

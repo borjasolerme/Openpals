@@ -95,6 +95,7 @@ import {
   type ComposerSlashCommand,
 } from "@/lib/composer-commands";
 import { useSlashSkills } from "@/lib/use-slash-skills";
+import { Button } from "./ui/Button";
 import { IconButton } from "./ui/IconButton";
 import { randomUuid } from "@/lib/random-uuid";
 
@@ -698,22 +699,17 @@ export function Composer({
                 text: failed.text.trim() || t("composer.failed.attachment"),
               })}
             </span>
-            <button
-              type="button"
-              onClick={() => retryFailedSend(failed)}
-              className="shrink-0 rounded px-2 py-1 font-medium hover:bg-danger/10"
-            >
+            <Button variant="ghost" onClick={() => retryFailedSend(failed)} className="-my-1 shrink-0 text-danger">
               {t("chat.retry")}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <IconButton
+              size="sm"
               onClick={() => forgetFailedComposerSend(draftId, failed.id)}
-              aria-label={t("composer.failed.dismissAria")}
+              label={t("composer.failed.dismissAria")}
               title={t("composer.failed.dismiss")}
-              className="flex size-5 shrink-0 items-center justify-center rounded hover:bg-danger/10"
-            >
-              <X size={13} strokeWidth={2.5} />
-            </button>
+              icon={<X size={13} strokeWidth={2.5} />}
+              className="shrink-0 text-danger"
+            />
           </div>
         ))}
         <SlashCommandMenu listRef={commandListRef} motion={commandMotion} commands={commandCandidates} highlight={highlight}
@@ -933,7 +929,7 @@ export function Composer({
             data-composer-stop={simpleDock ? (stopInSlot ? "slot" : "beside") : undefined}
             className={cn(
               "flex shrink-0 items-center justify-center rounded-full",
-              !simpleDock ? "size-8 text-ink-secondary hover:bg-raised hover:text-ink"
+              !simpleDock ? "size-8 text-ink-secondary hover:bg-fill-strong hover:text-ink"
                 : stopInSlot ? cn("size-7", slot.button.className)
                 : SIMPLE_CONTROL,
             )}
@@ -952,7 +948,7 @@ export function Composer({
               simpleDock ? "size-7" : "size-8",
               recording
                 ? "animate-pulse bg-danger/20 text-danger"
-                : advanced || singleRow ? "text-ink-secondary hover:bg-raised hover:text-ink" : SIMPLE_CONTROL,
+                : advanced || singleRow ? "text-ink-secondary hover:bg-fill-strong hover:text-ink" : SIMPLE_CONTROL,
             )}
             title={recording ? t("composer.dictation.stopHint") : t("composer.dictation.hint")}
           >

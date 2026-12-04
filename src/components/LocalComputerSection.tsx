@@ -3,6 +3,7 @@ import { t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
 import { AlertTriangle, Cloud, Loader2, Moon, RefreshCw, Trash2 } from "lucide-react";
 import { Card } from "./ui/Card";
+import { Button } from "./ui/Button";
 import { MacLocalControl } from "./MacLocalControl";
 import { cn } from "@/lib/cn";
 import { VpsComputersCard } from "./VpsComputersCard"; import { KeysLink } from "./keys/KeysLink";
@@ -280,15 +281,14 @@ export function CloudComputersCard({
               ? <>{t("vm.cloud.needsKey")} <KeysLink id="box" /></>
               : t("vm.cloud.refreshHint")}
         </div>
-        <button
-          type="button"
+        <Button
           onClick={onRefresh}
           disabled={loading || pending !== null}
           aria-label={t("vm.cloud.refreshAria")}
-          className="flex shrink-0 items-center gap-1.5 rounded-lg border border-hairline/40 px-2.5 py-1.5 text-sm text-ink-secondary hover:bg-control hover:text-ink disabled:opacity-40"
+          className="shrink-0"
         >
           <RefreshCw size={12} className={cn(loading && "animate-spin")} /> {t("vm.refresh")}
-        </button>
+        </Button>
       </div>
 
       {error && <div role="alert" className="mt-3 rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">{error}</div>}
@@ -363,28 +363,25 @@ export function CloudComputersCard({
                 )}
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
-                <button
-                  type="button"
+                <Button
                   onClick={() => onSleep(instance)}
                   disabled={loading || instance.inUse || pending !== null || !canSleep}
                   aria-busy={isPending && pending?.action === "sleep" ? true : undefined}
                   title={canSleep ? t("vm.cloud.sleepTitle") : t("vm.cloud.sleepBlocked", { state: state.toLowerCase() })}
-                  className="flex items-center gap-1.5 rounded-lg border border-hairline/40 px-2.5 py-1.5 text-sm text-ink-secondary hover:bg-control hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {isPending && pending?.action === "sleep" ? <Loader2 size={12} className="animate-spin" /> : <Moon size={12} />}
                   {t("vm.cloud.sleep")}
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
                   onClick={() => onDelete(instance)}
                   disabled={loading || instance.inUse || pending !== null || isRemoving}
                   aria-busy={isPending && pending?.action === "delete" ? true : undefined}
                   title={t("vm.cloud.deleteTitle")}
-                  className="flex items-center gap-1.5 rounded-lg bg-danger/10 px-2.5 py-1.5 text-sm font-medium text-danger hover:bg-danger/15 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="text-danger"
                 >
                   {isPending && pending?.action === "delete" ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
                   {t("common.delete")}
-                </button>
+                </Button>
               </div>
             </div>
           );

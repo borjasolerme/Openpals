@@ -3,6 +3,8 @@ import { Check, ChevronDown, LoaderCircle, RefreshCw, X } from "lucide-react";
 import { EngineSetup } from "@/components/EngineSetup";
 import { engineReady } from "@/components/EngineLibrary";
 import { InstanceProviderMark } from "@/components/ProviderIcons";
+import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { aiChoices, aiWorks, plainSignIn } from "@/lib/onboarding";
@@ -46,14 +48,10 @@ export function SilentAi({ tested, className }: { tested: WelcomeAiNow; classNam
       {/* The check's own plain reason (signed out, a used-up limit…) when it gave one. */}
       <p data-ai-reason>{tested.error ?? t("onboarding.engines.noAnswer", { name: tested.instance.displayName })}</p>
       {tested.error && <p className="mt-1 text-ink-secondary">{t("onboarding.engines.orAnother")}</p>}
-      <button
-        type="button"
-        onClick={tested.retry}
-        className="-mx-2 mt-1.5 flex items-center gap-1.5 rounded-full px-2 py-1 text-base font-medium text-ink transition-colors hover:bg-fill"
-      >
+      <Button variant="ghost" onClick={tested.retry} className="-mx-3 mt-1.5">
         <RefreshCw size={12} aria-hidden="true" />
         {t("common.checkAgain")}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -169,10 +167,7 @@ export function ConnectAiDialog({ tested, onClose }: { tested: WelcomeAiNow | nu
       >
         <div className="flex h-13 shrink-0 items-center justify-between pl-4 pr-3">
           <h2 id="connect-ai-title" className="text-lg font-semibold text-ink">{t("onboarding.ai.connectAi")}</h2>
-          <button type="button" autoFocus onClick={onClose} aria-label={t("common.close")} title={t("common.close")}
-            className="flex size-7 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-fill hover:text-ink">
-            <X size={16} />
-          </button>
+          <IconButton autoFocus onClick={onClose} label={t("common.close")} icon={<X size={16} />} />
         </div>
         <div className="ui-modal-divider shrink-0" />
         <div className="min-h-0 overflow-y-auto p-4 [scrollbar-width:thin]">

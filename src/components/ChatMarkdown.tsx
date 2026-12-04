@@ -30,6 +30,8 @@ export { CodeBlock, HIGHLIGHT_CACHE_MAX, HIGHLIGHT_CACHE_MAX_CHARS, HIGHLIGHT_MA
 import { FilePreviewButton } from "./FilePreviewButton";
 import { SaveIconButton, useHtmlPreview } from "./HtmlFilePreview";
 import { useRevealOriginalMenu } from "./RevealOriginalMenu";
+import { Button } from "./ui/Button";
+import { Chip } from "./ui/Chip";
 
 const mermaidCache = new Map<string, string>();
 const MERMAID_CACHE_MAX = 50;
@@ -302,25 +304,20 @@ export function MermaidDiagram({ code }: MermaidDiagramProps) {
           Mermaid diagram
         </span>
         <div className="flex shrink-0 items-center gap-1 whitespace-nowrap">
-          <button
-            type="button"
+          <Chip
+            size="sm"
+            selected={showSource}
             onClick={() => setShowSource((visible) => !visible)}
-            className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs transition-colors ${
-              showSource
-                ? "bg-accent/15 text-accent font-medium"
-                : "text-ink-secondary hover:bg-raised hover:text-ink"
-            }`}
             title={showSource ? "Hide diagram source" : "Show diagram source"}
             aria-label={showSource ? "Hide diagram source" : "Show diagram source"}
-            aria-pressed={showSource}
           >
             <WrapText size={12} aria-hidden="true" />
             <span className="hidden sm:inline">{showSource ? "Hide source" : "Show source"}</span>
-          </button>
-          <button
-            type="button"
+          </Chip>
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={copy}
-            className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs text-ink-secondary hover:bg-raised hover:text-ink transition-colors"
             title={copied === "copied" ? "Copied to clipboard" : copied === "failed" ? t("common.copyFailed") : "Copy diagram source"}
             aria-label={copied === "copied" ? "Diagram source copied to clipboard" : copied === "failed" ? t("common.copyFailed") : "Copy diagram source to clipboard"}
           >
@@ -340,7 +337,7 @@ export function MermaidDiagram({ code }: MermaidDiagramProps) {
                 <span className="hidden sm:inline">Copy</span>
               </>
             )}
-          </button>
+          </Button>
         </div>
       </div>
       {diagram}
@@ -416,10 +413,10 @@ function Spoiler({ children }: { children?: ReactNode }) {
   const [revealed, setRevealed] = useState(false);
   if (!revealed) {
     return (
-      <span className="relative mx-px inline-block rounded px-1 py-px">
+      <span className="relative mx-px inline-block rounded bg-raised px-1 py-px">
         <span
           aria-hidden="true"
-          className="pointer-events-none select-none bg-raised text-transparent [&_*]:!text-transparent [&_a]:!no-underline"
+          className="pointer-events-none select-none text-transparent [&_*]:!text-transparent [&_a]:!no-underline"
         >
           {children}
         </span>
@@ -428,7 +425,7 @@ function Spoiler({ children }: { children?: ReactNode }) {
           aria-label="Reveal spoiler"
           title="Reveal spoiler"
           onClick={() => setRevealed(true)}
-          className="absolute inset-0 rounded bg-raised/90"
+          className="absolute inset-0 rounded"
         />
       </span>
     );

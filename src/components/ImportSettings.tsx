@@ -10,6 +10,7 @@ import { detectionCount, detectionSources, type SetupDetection, type SetupImport
 import { GrokBotMark } from "./GrokBotMark";
 import { GrokMoveDialog } from "./lazy-screens";
 import { ClaudeMark, CodexMark, CursorMark, PresetProviderMark } from "./ProviderIcons";
+import { Button } from "./ui/Button";
 
 function SourceMarks({ sources }: { sources: readonly SetupSource[] }) {
   const marks = [...new Set(sources.map((source) => (source === "claudeDesktop" ? "claudeCode" : source)))];
@@ -38,7 +39,7 @@ export function ImportRow({ icon, label, summary, hint, sources, checked, disabl
   onChange: (checked: boolean) => void;
 }) {
   return (
-    <label className={cn("flex items-start gap-3 px-3.5 py-3 transition-colors", disabled ? "cursor-default" : "cursor-pointer hover:bg-raised/40")}>
+    <label className={cn("flex items-start gap-3 px-3.5 py-3 transition-colors", disabled ? "cursor-default" : "cursor-pointer hover:bg-fill")}>
       <input
         type="checkbox"
         checked={checked}
@@ -59,8 +60,6 @@ export function ImportRow({ icon, label, summary, hint, sources, checked, disabl
     </label>
   );
 }
-
-const buttonClass = "inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-3 py-2 text-base font-medium text-accent-ink disabled:opacity-40";
 
 export interface AiAppsImportViewProps {
   local: boolean;
@@ -110,10 +109,10 @@ export function AiAppsImportView({ local, detection, chosen, status, result, onC
           )}
         </div>
         {status === "failed" && <p role="alert" className="mt-3 text-base text-danger">{t("onboarding.import.error")}</p>}
-        <button onClick={onBring} disabled={working || !(chosen.skills || chosen.tools)} className={cn(buttonClass, "mt-3")}>
+        <Button variant="primary" size="lg" onClick={onBring} disabled={working || !(chosen.skills || chosen.tools)} className="mt-3">
           {working && <Loader2 size={14} className="animate-spin" />}
           {working ? t("onboarding.import.bringing") : t("onboarding.import.bring")}
-        </button>
+        </Button>
       </>
     );
   }
@@ -164,10 +163,10 @@ export function GrokImportSection() {
     <section data-import-section="grok" className="rounded-xl bg-card p-4">
       <div className="flex items-center gap-2 text-lg font-medium text-ink"><GrokBotMark size={16} />{t("settings.import.grokTitle")}</div>
       <div className="mt-0.5 text-base leading-relaxed text-ink-secondary">{t("settings.import.grokSubtitle")}</div>
-      <button type="button" data-grok-move-open aria-expanded={open} onClick={() => { setStarted(true); setOpen(!open); }} className={cn(buttonClass, "mt-3")}>
+      <Button variant="primary" size="lg" data-grok-move-open aria-expanded={open} onClick={() => { setStarted(true); setOpen(!open); }} className="mt-3">
         {t("settings.import.grokTitle")}
         <ChevronDown size={14} aria-hidden="true" className={cn("transition-transform", open && "rotate-180")} />
-      </button>
+      </Button>
       {started && <div className={open ? undefined : "hidden"}><GrokMoveDialog inline onClose={() => { setStarted(false); setOpen(false); }} /></div>}
     </section>
   );

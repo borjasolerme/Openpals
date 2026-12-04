@@ -523,7 +523,7 @@ describe("the avatar editor", () => {
     expect(find(open, "data-avatar-more").props["aria-expanded"]).toBe(true);
     expect(open.html.match(/aria-label="Use the [^"]+ body"/g)).toHaveLength(10);
     expect(open.html).not.toContain(">Halloween<");
-    expect(find(open, "data-avatar-face", "idle").props["aria-pressed"]).toBe(true);
+    expect(find(open, "data-avatar-face", "idle").props.selected).toBe(true);
     click(find(open, "data-avatar-face", "proud"));
     expect(patch).toHaveBeenLastCalledWith({ mascotExpression: "proud" });
     expect(open.html).toContain(">Proud<");
@@ -579,7 +579,7 @@ describe("the avatar editor", () => {
     expect(segment(withImage, "data-avatar-crop").value).toBe("circle");
     segment(withImage, "data-avatar-crop").onChange("square");
     expect(patch).toHaveBeenLastCalledWith({ avatarCrop: "square" });
-    click(find(withImage, "aria-label", "Remove custom avatar image"));
+    click(find(withImage, "label", "Remove custom avatar image"));
     expect(patch).toHaveBeenLastCalledWith({ avatarUrl: null, avatarCrop: "mascot", avatarZoom: AVATAR_ZOOM_MIN, avatarFocusX: AVATAR_FOCUS_CENTER, avatarFocusY: AVATAR_FOCUS_CENTER });
   });
 

@@ -69,6 +69,9 @@ import { limitResetWhen, type ResetMarker } from "@/lib/limit-resets";
 import { LimitResetFields, type LimitResetChoice } from "./routines/LimitResetFields";
 import { DAY_NAMES, durationLabel, niceDate, niceTime, scheduleLabel } from "@/lib/schedule-label";
 import { Select } from "./Select";
+import { Button } from "./ui/Button";
+import { Chip } from "./ui/Chip";
+import { IconButton } from "./ui/IconButton";
 import {
   isRoutineProblemRun,
   type Routine,
@@ -220,7 +223,7 @@ function AttachmentChips({
         <div key={attachment.id} className="flex max-w-65 items-center gap-2 rounded-lg border border-hairline/50 bg-inset px-2.5 py-2 text-sm text-ink">
           <FileText size={14} className="shrink-0 text-accent" />
           <span className="min-w-0 flex-1 truncate">{attachment.name}</span>
-          {onRemove && <button type="button" onClick={() => onRemove(attachment.id)} className="rounded p-0.5 text-ink-secondary hover:bg-raised hover:text-ink" aria-label={`Remove ${attachment.name}`}><X size={12} /></button>}
+          {onRemove && <IconButton size="sm" onClick={() => onRemove(attachment.id)} label={`Remove ${attachment.name}`} icon={<X size={12} />} />}
         </div>
       ))}
     </div>
@@ -245,10 +248,12 @@ function BotPicker({
   return (
     <div className="rounded-xl border border-hairline/50 bg-inset/60 p-2">
       {!locked && bots.length > 5 && (
-        <label className="mb-2 flex items-center gap-2 rounded-lg border border-transparent bg-panel px-2.5 py-2 text-ink-secondary focus-within:border-focus">
-          <Search size={14} />
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("routines.findBot")} className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-tertiary" />
-        </label>
+        <div className="mb-2 rounded-lg border border-transparent bg-panel focus-within:border-focus">
+          <label className="flex items-center gap-2 px-2.5 py-2 text-ink-secondary">
+            <Search size={14} />
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("routines.findBot")} className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-tertiary" />
+          </label>
+        </div>
       )}
       <div className="grid max-h-48 grid-cols-1 gap-1 overflow-y-auto sm:grid-cols-2">
         {filtered.map((bot) => {
@@ -259,7 +264,7 @@ function BotPicker({
               type="button"
               disabled={locked}
               onClick={() => onChange(multiple ? (active ? selected.filter((id) => id !== bot.id) : [...selected, bot.id]) : [bot.id])}
-              className={cn("flex min-w-0 items-center gap-2 rounded-lg px-2 py-2 text-left transition", active ? "bg-accent/12 ring-1 ring-accent/50" : "hover:bg-raised", locked && "cursor-default")}
+              className={cn("flex min-w-0 items-center gap-2 rounded-lg px-2 py-2 text-left transition", active ? "bg-accent/12 ring-1 ring-accent/50" : "hover:bg-fill", locked && "cursor-default")}
             >
               <BotAvatar bot={bot} state={active ? "happy" : "idle"} size={32} animated={false} />
               <span className="min-w-0 flex-1 truncate text-base font-medium text-ink">{bot.name}</span>
@@ -554,9 +559,9 @@ export function EventEditor({
   useModalDialog(dialogRef, onClose);
 
   const kindSwitchControl = canSwitchKind && (
-            <div className={cn(advanced && "ml-10", "inline-flex rounded-lg bg-inset p-1")}>
-              <button type="button" onClick={() => { setKind("routine"); setBotIds((ids) => ids.slice(0, 1)); }} className={cn("rounded-md px-4 py-1.5 text-base font-medium", kind === "routine" ? "bg-raised text-ink shadow" : "text-ink-secondary")}>{t("routines.kind.routine")}</button>
-              <button type="button" onClick={() => { setKind("call"); if (recurrence === "interval" || recurrence === "limit_reset" || isCronChoice(recurrence)) setRecurrence("none"); }} className={cn("rounded-md px-4 py-1.5 text-base font-medium", kind === "call" ? "bg-raised text-ink shadow" : "text-ink-secondary")}>{t("routines.kind.call")}</button>
+            <div className={cn(advanced && "ml-10", "inline-flex gap-1")}>
+              <Chip selected={kind === "routine"} onClick={() => { setKind("routine"); setBotIds((ids) => ids.slice(0, 1)); }}>{t("routines.kind.routine")}</Chip>
+              <Chip selected={kind === "call"} onClick={() => { setKind("call"); if (recurrence === "interval" || recurrence === "limit_reset" || isCronChoice(recurrence)) setRecurrence("none"); }}>{t("routines.kind.call")}</Chip>
             </div>
           );
   const routineTypeControl = kind === "routine" && !lockedBotId && (
@@ -566,7 +571,7 @@ export function EventEditor({
                 <button
                   type="button"
                   onClick={() => selectRoutineTarget("bot")}
-                  className={cn("flex items-start gap-3 rounded-xl border p-3 text-left transition", routineTarget === "bot" ? "border-accent/60 bg-accent/10" : "border-hairline/50 bg-inset hover:bg-raised")}
+                  className={cn("flex items-start gap-3 rounded-xl border p-3 text-left transition", routineTarget === "bot" ? "border-accent/60 bg-accent/10" : "border-hairline/50 bg-fill-subtle hover:bg-fill")}
                 >
                   <UserRoundPlus size={17} className={cn("mt-0.5 shrink-0", routineTarget === "bot" ? "text-accent" : "text-ink-secondary")} />
                   <span><span className="block text-base font-medium text-ink">{t("routines.editor.botTask")}</span><span className="mt-1 block text-xs leading-relaxed text-ink-secondary">{t("routines.editor.botTaskHelp")}</span></span>
@@ -574,7 +579,7 @@ export function EventEditor({
                 <button
                   type="button"
                   onClick={() => selectRoutineTarget("room-goal")}
-                  className={cn("flex items-start gap-3 rounded-xl border p-3 text-left transition", routineTarget === "room-goal" ? "border-accent/60 bg-accent/10" : "border-hairline/50 bg-inset hover:bg-raised")}
+                  className={cn("flex items-start gap-3 rounded-xl border p-3 text-left transition", routineTarget === "room-goal" ? "border-accent/60 bg-accent/10" : "border-hairline/50 bg-fill-subtle hover:bg-fill")}
                 >
                   <Target size={17} className={cn("mt-0.5 shrink-0", routineTarget === "room-goal" ? "text-accent" : "text-ink-secondary")} />
                   <span><span className="block text-base font-medium text-ink">{t("routines.editor.teamGoal")}</span><span className="mt-1 block text-xs leading-relaxed text-ink-secondary">{t("routines.editor.teamGoalHelp")}</span></span>
@@ -619,7 +624,7 @@ export function EventEditor({
               {isCronChoice(recurrence) && kind === "routine" && cron && <CronScheduleFields choice={recurrence} value={cronDraft} onChange={(draft) => { setCronDraft(draft); setCronChanged(true); }} runs={cron.runs} error={cron.error} />}
               {recurrence === "custom" && (
                 <div className="flex flex-wrap gap-1.5">
-                  {DAY_NAMES.map((label, day) => <button key={label} type="button" onClick={() => setWeekdays((current) => current.includes(day) ? (current.length === 1 ? current : current.filter((value) => value !== day)) : [...current, day].sort())} className={cn("size-8 rounded-full text-xs font-semibold", weekdays.includes(day) ? "bg-accent text-white" : "bg-inset text-ink-secondary hover:bg-raised hover:text-ink")}>{label[0]}</button>)}
+                  {DAY_NAMES.map((label, day) => <Chip key={label} selected={weekdays.includes(day)} aria-label={label} onClick={() => setWeekdays((current) => current.includes(day) ? (current.length === 1 ? current : current.filter((value) => value !== day)) : [...current, day].sort())} className="size-8 px-0">{label[0]}</Chip>)}
                 </div>
               )}
               {recurrence === "interval" && kind === "routine" && (
@@ -708,18 +713,17 @@ export function EventEditor({
                         className="flex flex-wrap gap-1.5"
                       >
                         {DAY_NAMES.map((label, day) => (
-                          <button
+                          <Chip
                             key={label}
-                            type="button"
+                            selected={intervalWeekdays.includes(day)}
                             onClick={() => setIntervalWeekdays((current) => current.includes(day)
                               ? current.filter((value) => value !== day)
                               : [...current, day].sort())}
                             aria-label={`${label}, ${intervalWeekdays.includes(day) ? "selected" : "not selected"}`}
-                            aria-pressed={intervalWeekdays.includes(day)}
-                            className={cn("size-8 rounded-full text-xs font-semibold", intervalWeekdays.includes(day) ? "bg-accent text-white" : "bg-inset text-ink-secondary hover:bg-raised hover:text-ink")}
+                            className="size-8 px-0"
                           >
                             {DAY_CHIP_LABELS[day]}
-                          </button>
+                          </Chip>
                         ))}
                       </div>
                     </div>
@@ -793,7 +797,7 @@ export function EventEditor({
                 </details>
               );
   const continuityControl = kind === "routine" && !isRoomGoal && recurrence !== "none" && (
-          <label className={cn("flex items-start gap-3 rounded-xl border border-hairline/40 bg-inset/40 px-3.5 py-3", advanced && "ml-8")}>
+          <label className={cn("flex items-start gap-3 rounded-xl border border-hairline/40 bg-fill-subtle px-3.5 py-3", advanced && "ml-8")}>
             <input type="checkbox" aria-label={t("routines.continuityLabel")} checked={continuity} onChange={(event) => setContinuity(event.target.checked)} className="mt-0.5 accent-accent" />
             <span>
               <span className="block text-base font-medium text-ink">{t("routines.continuityLabel")}</span>
@@ -811,7 +815,7 @@ export function EventEditor({
               </div>
             ) : <div className="min-w-0 flex-1 space-y-2">
               <input ref={fileInput} type="file" multiple className="hidden" onChange={(event) => { void pickFiles(event.target.files); event.target.value = ""; }} />
-              <button type="button" onClick={() => fileInput.current?.click()} className="rounded-lg border border-hairline/50 px-3 py-2 text-base font-medium text-ink hover:bg-raised">Add attachment</button>
+              <Button size="lg" onClick={() => fileInput.current?.click()}>Add attachment</Button>
               <AttachmentChips attachments={attachments} onRemove={(id) => setAttachments((current) => current.filter((attachment) => attachment.id !== id))} />
               <div className="text-xs leading-relaxed text-ink-secondary">
                 {kind === "routine"
@@ -834,8 +838,8 @@ export function EventEditor({
                     <div className="mt-1 text-xs leading-relaxed text-ink-secondary">{t("routines.editor.roomGoalKept")}</div>
                   </div>
                 ) : <div className="grid grid-cols-2 gap-2">
-                  <button type="button" onClick={() => setRunOn("maus")} className={cn("rounded-xl border p-3 text-left", runOn === "maus" ? "border-accent/60 bg-accent/10" : "border-hairline/50 bg-inset hover:bg-raised")}><div className="text-base font-medium text-ink">Bot’s current setup</div><div className="mt-1 text-xs text-ink-secondary">Keeps its model and configured computer, including a self-hosted VPS.</div></button>
-                  <button type="button" disabled={!cloudReady || attachments.length > 0} onClick={() => setRunOn("cloud")} className={cn("rounded-xl border p-3 text-left disabled:cursor-not-allowed disabled:opacity-45", runOn === "cloud" ? "border-accent/60 bg-accent/10" : "border-hairline/50 bg-inset hover:bg-raised")}><div className="text-base font-medium text-ink">{t("routines.runsOn.boat")}</div><div className="mt-1 text-xs text-ink-secondary">{t("routines.runsOn.boatHint")}</div></button>
+                  <button type="button" onClick={() => setRunOn("maus")} className={cn("rounded-xl border p-3 text-left", runOn === "maus" ? "border-accent/60 bg-accent/10" : "border-hairline/50 bg-fill-subtle hover:bg-fill")}><div className="text-base font-medium text-ink">Bot’s current setup</div><div className="mt-1 text-xs text-ink-secondary">Keeps its model and configured computer, including a self-hosted VPS.</div></button>
+                  <button type="button" disabled={!cloudReady || attachments.length > 0} onClick={() => setRunOn("cloud")} className={cn("rounded-xl border p-3 text-left disabled:cursor-not-allowed disabled:opacity-45", runOn === "cloud" ? "border-accent/60 bg-accent/10" : "border-hairline/50 bg-fill-subtle hover:bg-fill")}><div className="text-base font-medium text-ink">{t("routines.runsOn.boat")}</div><div className="mt-1 text-xs text-ink-secondary">{t("routines.runsOn.boatHint")}</div></button>
                 </div>}
               </div>
             </div>
@@ -855,7 +859,7 @@ export function EventEditor({
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={existingRoutine || existingCall ? "Edit calendar event" : "Create calendar event"} tabIndex={-1} className="sheet max-h-[94vh] w-full max-w-190 overflow-y-auto rounded-2xl border border-hairline/60 bg-panel shadow-lg [--sheet-pad-end:0px]">
         <div className="sticky top-0 z-20 flex items-center justify-between border-b border-hairline/40 bg-panel/95 px-5 py-3.5 backdrop-blur">
           <div className="text-lg font-semibold text-ink">{headerTitle}</div>
-          <button onClick={onClose} className="rounded-full p-2 text-ink-secondary hover:bg-raised hover:text-ink" aria-label={t("common.close")}><X size={18} /></button>
+          <IconButton size="lg" onClick={onClose} label={t("common.close")} icon={<X size={18} />} />
         </div>
 
         <div className="space-y-5 px-5 py-5 sm:px-8">
@@ -887,15 +891,9 @@ export function EventEditor({
                 {whenControls}
                 <div role="group" aria-label={t("routines.editor.repeat")} className="flex flex-wrap gap-1.5">
                   {repeatChoices.map(([choice, label]) => (
-                    <button
-                      key={choice}
-                      type="button"
-                      aria-pressed={recurrence === choice}
-                      onClick={() => selectRecurrence(choice)}
-                      className={cn("rounded-full border px-3 py-1.5 text-sm font-medium transition", recurrence === choice ? "border-accent-border bg-accent/15 text-accent-text" : "border-hairline/50 bg-inset text-ink-secondary hover:bg-raised hover:text-ink")}
-                    >
+                    <Chip key={choice} selected={recurrence === choice} onClick={() => selectRecurrence(choice)}>
                       {t(label)}
-                    </button>
+                    </Chip>
                   ))}
                 </div>
                 {!repeatChoices.some(([choice]) => choice === recurrence) && <div className="text-sm text-ink-secondary">{t("routines.editor.customRepeat")}</div>}
@@ -958,16 +956,15 @@ export function EventEditor({
 
           {!advanced && (
             <div>
-              <button
-                type="button"
+              <Button
+                variant="ghost"
                 aria-expanded={moreOpen}
                 aria-controls="routine-more-options"
                 onClick={() => setMoreOpen((open) => !open)}
-                className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-base font-medium text-accent-text hover:bg-raised"
               >
                 <ChevronRight size={14} className={cn("transition-transform", moreOpen && "rotate-90")} />
                 {t(moreOpen ? "routines.editor.fewer" : "routines.editor.more")}
-              </button>
+              </Button>
               {moreOpen && (
                 <div id="routine-more-options" className="mt-3 space-y-5 rounded-xl border border-hairline/40 bg-inset/30 p-4">
                   {kindSwitchControl}
@@ -990,8 +987,8 @@ export function EventEditor({
 
 
         <div className="sticky bottom-0 flex items-center justify-end gap-2 border-t border-hairline/40 bg-panel/95 px-5 py-3.5 backdrop-blur">
-          <button onClick={onClose} className="rounded-lg px-4 py-2 text-base text-ink-secondary hover:bg-raised hover:text-ink">{t("common.cancel")}</button>
-          <button onClick={save} disabled={saving || attachmentPending || !valid} className="flex items-center gap-2 rounded-lg bg-accent px-5 py-2 text-base font-semibold text-white hover:brightness-110 disabled:opacity-40">{(saving || attachmentPending) && <Loader2 size={14} className="animate-spin" />}{attachmentPending ? "Attaching…" : existingRoutine || existingCall || (kind === "routine" && !isRoomGoal) ? t("automations.editor.app.save") : kind === "call" ? "Schedule call" : "Schedule team goal"}</button>
+          <Button variant="ghost" size="lg" onClick={onClose}>{t("common.cancel")}</Button>
+          <Button variant="primary" size="lg" onClick={save} disabled={saving || attachmentPending || !valid}>{(saving || attachmentPending) && <Loader2 size={14} className="animate-spin" />}{attachmentPending ? "Attaching…" : existingRoutine || existingCall || (kind === "routine" && !isRoomGoal) ? t("automations.editor.app.save") : kind === "call" ? "Schedule call" : "Schedule team goal"}</Button>
         </div>
       </div>
     </div>
@@ -1093,14 +1090,14 @@ export function QuickComposer({
     <div ref={dialogRef} role="dialog" aria-label="Quick create" style={dialogPosition ?? undefined} className={cn("fixed z-50 max-h-[calc(100vh-24px)] w-[min(430px,calc(100vw-24px))] overflow-y-auto rounded-2xl border border-hairline/60 bg-panel shadow-lg", !dialogPosition && "left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2")}>
       <div className="flex items-center justify-between bg-raised/70 px-4 py-2.5">
         <div className="text-sm font-medium text-ink-secondary">New calendar event</div>
-        <button onClick={onClose} className="rounded-full p-1.5 text-ink-secondary hover:bg-inset hover:text-ink" aria-label={t("common.close")}><X size={16} /></button>
+        <IconButton onClick={onClose} label={t("common.close")} icon={<X size={16} />} />
       </div>
       <div className="space-y-3 p-4">
         <input autoFocus value={name} onChange={(event) => setName(event.target.value)} aria-label={t("routines.editor.titleLabel")} placeholder="Add title" onKeyDown={(event) => { if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return; if (event.key === "Enter" && valid) void save(); }} className="w-full border-b border-hairline/60 bg-transparent pb-2 text-2xl font-medium text-ink outline-none placeholder:text-ink-tertiary focus:border-accent" />
         {!seed.limitReset && (
           <div className="flex items-center gap-1 border-b border-hairline/35 pb-2">
-            <button type="button" onClick={() => { setKind("routine"); setBotIds((ids) => ids.slice(0, 1)); }} className={cn("rounded-lg px-3 py-1.5 text-sm font-medium", kind === "routine" ? "bg-accent/15 text-accent" : "text-ink-secondary hover:bg-raised hover:text-ink")}>{t("routines.kind.routine")}</button>
-            <button type="button" onClick={() => setKind("call")} className={cn("rounded-lg px-3 py-1.5 text-sm font-medium", kind === "call" ? "bg-accent/15 text-accent" : "text-ink-secondary hover:bg-raised hover:text-ink")}>{t("routines.kind.call")}</button>
+            <Chip selected={kind === "routine"} onClick={() => { setKind("routine"); setBotIds((ids) => ids.slice(0, 1)); }}>{t("routines.kind.routine")}</Chip>
+            <Chip selected={kind === "call"} onClick={() => setKind("call")}>{t("routines.kind.call")}</Chip>
           </div>
         )}
         <div className="flex items-start gap-3 text-base text-ink">
@@ -1130,8 +1127,8 @@ export function QuickComposer({
         {error && <div className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">{error}</div>}
       </div>
       <div className="flex items-center justify-end gap-2 border-t border-hairline/40 px-4 py-3">
-        <button onClick={() => onMore({ ...seed, kind, botIds, name, description, durationMinutes })} title="Choose repeating schedules and other options" className="rounded-lg px-3 py-2 text-sm font-medium text-accent hover:bg-accent/10">More options</button>
-        <button onClick={save} disabled={!valid || working} className="flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-40">{working && <Loader2 size={13} className="animate-spin" />}Save</button>
+        <Button variant="ghost" size="lg" onClick={() => onMore({ ...seed, kind, botIds, name, description, durationMinutes })} title="Choose repeating schedules and other options">More options</Button>
+        <Button variant="primary" size="lg" onClick={save} disabled={!valid || working}>{working && <Loader2 size={13} className="animate-spin" />}Save</Button>
       </div>
     </div>
   );
@@ -1401,7 +1398,7 @@ export function EventDetails({
             <span className="text-xs text-ink-secondary">{niceDate(item.at)} · {niceTime(item.at)}{isCall ? ` – ${niceTime(item.at + item.durationMinutes * 60_000)}` : ""}</span>
           </div>
         </div>
-        <button type="button" onClick={onClose} className="rounded-full p-1.5 text-ink-secondary hover:bg-raised hover:text-ink" aria-label={t("routines.drawer.close")}><X size={16} /></button>
+        <IconButton onClick={onClose} label={t("routines.drawer.close")} icon={<X size={16} />} />
       </div>
 
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
@@ -1432,7 +1429,7 @@ export function EventDetails({
         {attachments.length > 0 && <DrawerField label="Attachments"><AttachmentChips attachments={attachments} />{call && <div className="mt-1.5 text-xs leading-relaxed text-ink-secondary">{call.botIds.length > 1 ? "These references will be shared in the group when the event starts." : "These references stay with the event and are available when you join the group."}</div>}</DrawerField>}
         {advanced && !isCall && <DrawerField label={t("routines.drawer.runLimit")}><div className="text-base text-ink">{safetyLimit == null ? "No time limit" : `Stops if still running after ${durationLabel(safetyLimit)}`}</div></DrawerField>}
         {!isCall && (
-          <DrawerField label={t("routines.logs")} action={routine && <button type="button" onClick={() => { dispatch({ type: "showRoutines", section: "logs", routineId: routine.id, botId: routine.botId }); onClose(); }} className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-accent-text hover:bg-raised"><FileText size={11} />{t("routines.drawer.allRuns")}</button>}>
+          <DrawerField label={t("routines.logs")} action={routine && <Button variant="ghost" size="sm" onClick={() => { dispatch({ type: "showRoutines", section: "logs", routineId: routine.id, botId: routine.botId }); onClose(); }}><FileText size={11} />{t("routines.drawer.allRuns")}</Button>}>
             {recentRuns.length === 0
               ? <div className="text-sm text-ink-secondary">{t("routines.drawer.noRuns")}</div>
               : <div className="space-y-1">{recentRuns.map((recent) => <RecentRunRow key={recent.id} run={recent} current={recent.id === run?.id} onOpen={() => onOpenRun?.(recent)} />)}</div>}
@@ -1444,19 +1441,19 @@ export function EventDetails({
       <div className="space-y-2 border-t border-hairline/40 px-4 py-3">
         {routine && (
           <div className="flex items-center gap-2">
-            <button onClick={runRoutineNow} disabled={working} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-ink hover:brightness-110 disabled:opacity-50">{starting ? <Loader2 size={13} className="animate-spin" /> : <Play size={13} />}{starting ? t("routines.starting") : t("routines.runNow")}</button>
-            <button disabled={working} onClick={() => void invoke(`/api/routines/${routine.id}`, "PATCH", { enabled: !routine.enabled })} title={routine.enabled ? "Pause routine" : "Resume routine"} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-hairline/50 bg-control px-3 py-2 text-sm font-medium text-ink hover:bg-raised-hover disabled:opacity-40">{routine.enabled ? <Pause size={13} /> : <Play size={13} />}{routine.enabled ? t("routines.pause") : t("routines.resume")}</button>
+            <Button variant="primary" size="lg" onClick={runRoutineNow} disabled={working} className="flex-1">{starting ? <Loader2 size={13} className="animate-spin" /> : <Play size={13} />}{starting ? t("routines.starting") : t("routines.runNow")}</Button>
+            <Button size="lg" disabled={working} onClick={() => void invoke(`/api/routines/${routine.id}`, "PATCH", { enabled: !routine.enabled })} title={routine.enabled ? "Pause routine" : "Resume routine"} className="flex-1">{routine.enabled ? <Pause size={13} /> : <Play size={13} />}{routine.enabled ? t("routines.pause") : t("routines.resume")}</Button>
           </div>
         )}
         <div className="flex flex-wrap items-center gap-1">
-          {roomId && <button onClick={() => onOpenRoom(roomId)} className="flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-ink hover:brightness-110"><ExternalLink size={13} />Join group</button>}
-          {call && call.botIds.length > 1 && <button onClick={joinRoom} disabled={working} className="flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-ink hover:brightness-110 disabled:opacity-50"><ExternalLink size={13} />Join group</button>}
-          {isRoomGoal && goalGroup && !executionThreadId && <button onClick={() => { onOpenRoom(goalGroup.id); onClose(); }} className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm text-ink-secondary hover:bg-raised hover:text-ink"><ExternalLink size={13} />Open group</button>}
-          {canOpenGoalThread && <button onClick={openGoalThread} className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm text-ink-secondary hover:bg-raised hover:text-ink"><ExternalLink size={13} />Open group thread</button>}
-          {run && ["queued", "running", "waiting"].includes(run.status) && <button onClick={() => void invoke(`/api/routine-runs/${run.id}/cancel`)} disabled={working} className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm text-ink-secondary hover:bg-raised hover:text-ink disabled:opacity-40"><X size={13} />Cancel run</button>}
+          {roomId && <Button variant="primary" size="lg" onClick={() => onOpenRoom(roomId)}><ExternalLink size={13} />Join group</Button>}
+          {call && call.botIds.length > 1 && <Button variant="primary" size="lg" onClick={joinRoom} disabled={working}><ExternalLink size={13} />Join group</Button>}
+          {isRoomGoal && goalGroup && !executionThreadId && <Button variant="ghost" onClick={() => { onOpenRoom(goalGroup.id); onClose(); }}><ExternalLink size={13} />Open group</Button>}
+          {canOpenGoalThread && <Button variant="ghost" onClick={openGoalThread}><ExternalLink size={13} />Open group thread</Button>}
+          {run && ["queued", "running", "waiting"].includes(run.status) && <Button variant="ghost" onClick={() => void invoke(`/api/routine-runs/${run.id}/cancel`)} disabled={working}><X size={13} />Cancel run</Button>}
           <div className="ml-auto flex items-center gap-1">
-            {(routine || call) && <button onClick={onEdit} className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-ink hover:bg-raised">{t("routines.edit")}</button>}
-            {(routine || call) && <button onClick={() => void deleteEvent()} className="rounded-lg p-2 text-ink-secondary hover:bg-danger/10 hover:text-danger" title={t("routines.delete")} aria-label={t("routines.delete")}><Trash2 size={14} /></button>}
+            {(routine || call) && <Button variant="ghost" onClick={onEdit}>{t("routines.edit")}</Button>}
+            {(routine || call) && <IconButton size="lg" onClick={() => void deleteEvent()} label={t("routines.delete")} className="hover:text-danger" icon={<Trash2 size={14} />} />}
           </div>
         </div>
       </div>
@@ -1495,7 +1492,7 @@ function RecentRunRow({ run, current, onOpen }: { run: RoutineRun; current: bool
       onClick={onOpen}
       aria-label={t("routines.openRun", { name: run.routineName, status: routineRunLabel(run) })}
       aria-current={current || undefined}
-      className={cn("flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-raised", current && "bg-raised")}
+      className={cn("flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-fill", current && "bg-fill-strong")}
     >
       {ok
         ? <CheckCircle2 size={14} className="shrink-0 text-success" aria-hidden="true" />
@@ -1531,7 +1528,7 @@ export function PausedList({
   return (
     <div className="sheet-frame fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Paused routines" tabIndex={-1} className="sheet w-full max-w-130 rounded-2xl border border-hairline/60 bg-panel shadow-lg [--sheet-pad-end:0px]">
-        <div className="flex items-center justify-between border-b border-hairline/40 px-5 py-4"><div><div className="text-xl font-semibold text-ink">Paused routines</div><div className="mt-0.5 text-sm text-ink-secondary">History is kept; no new tasks will run.</div></div><button onClick={onClose} className="rounded-full p-2 text-ink-secondary hover:bg-raised" aria-label={t("routines.paused.close")}><X size={17} /></button></div>
+        <div className="flex items-center justify-between border-b border-hairline/40 px-5 py-4"><div><div className="text-xl font-semibold text-ink">Paused routines</div><div className="mt-0.5 text-sm text-ink-secondary">History is kept; no new tasks will run.</div></div><IconButton size="lg" onClick={onClose} label={t("routines.paused.close")} icon={<X size={17} />} /></div>
         <div className="max-h-[55vh] space-y-1 overflow-y-auto p-3">
           {routines.map((routine) => {
             const bot = bots.find((candidate) => candidate.id === routine.botId);
@@ -1539,15 +1536,15 @@ export function PausedList({
               ? groups.find((candidate) => candidate.id === routine.groupId)
               : undefined;
             return (
-              <div key={routine.id} className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-raised/60">
+              <div key={routine.id} className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-fill">
                 {room ? <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent/12 text-accent"><UsersRound size={17} /></span> : bot && <BotAvatar bot={bot} state="sleeping" size={36} animated={false} />}
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-base font-medium text-ink">{routine.name}</div>
                   <div className="mt-0.5 truncate text-xs text-ink-secondary">{room ? `${t("routines.editor.teamGoal")} · ${room.name} · ` : ""}{scheduleLabel(routine.schedule)}</div>
                 </div>
-                {room && <button onClick={() => { onOpenRoom(room.id); onClose(); }} className="rounded-lg px-2 py-1.5 text-xs text-ink-secondary hover:bg-inset">Group</button>}
-                <button onClick={() => dispatch({ type: "updateRoutine", routineId: routine.id, patch: { enabled: true } })} className="rounded-lg bg-accent/15 px-2.5 py-1.5 text-xs font-medium text-accent">Resume</button>
-                <button onClick={() => onEdit(routine)} className="rounded-lg px-2 py-1.5 text-xs text-ink-secondary hover:bg-inset">Edit</button>
+                {room && <Button variant="ghost" size="sm" onClick={() => { onOpenRoom(room.id); onClose(); }}>Group</Button>}
+                <Button variant="primary" size="sm" onClick={() => dispatch({ type: "updateRoutine", routineId: routine.id, patch: { enabled: true } })}>Resume</Button>
+                <Button variant="ghost" size="sm" onClick={() => onEdit(routine)}>Edit</Button>
               </div>
             );
           })}

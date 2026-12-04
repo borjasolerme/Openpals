@@ -3,6 +3,7 @@ import { CircleHelp } from "lucide-react";
 import { api, useStore, type ConfigStatus } from "@/state/store";
 import { t } from "@/lib/i18n";
 import { createAboutMeDraft } from "./about-me-draft";
+import { Button } from "./ui/Button";
 import { TextArea } from "./ui/Input";
 
 const drafts = new WeakMap<object, ReturnType<typeof createAboutMeDraft>>();
@@ -100,10 +101,9 @@ function LearnedFacts({ onChanged }: { onChanged: (aboutMe: string) => void }) {
               {fact.text}{" "}
               <span className="text-sm text-ink-secondary">{t("settings.profile.learned.from", { name: fact.botName })}</span>
             </span>
-            <button type="button" disabled={busy === fact.id} onClick={() => void remove(fact.id)}
-              className="rounded-md px-2 py-1 text-base text-ink-secondary hover:bg-control hover:text-ink disabled:opacity-50">
+            <Button variant="ghost" disabled={busy === fact.id} onClick={() => void remove(fact.id)}>
               {t("settings.profile.learned.remove")}
-            </button>
+            </Button>
           </li>
         ))}
       </ul>

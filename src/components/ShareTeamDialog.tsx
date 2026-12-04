@@ -22,6 +22,8 @@ import {
 } from "@/lib/team-share";
 import { api, useStore } from "@/state/store";
 import type { NewBotDefaults } from "../../shared/new-bot-defaults";
+import { Button } from "./ui/Button";
+import { IconButton } from "./ui/IconButton";
 
 export function ShareTeamContents({ preview, includeMemory, localSkips }: {
   preview: ShareResponse;
@@ -253,7 +255,7 @@ export function ShareTeamDialog({ onClose }: { onClose: () => void }) {
             <h2 id="share-team-title" className="text-xl font-semibold">{t("teamShare.title", { name: t("teamLibrary.yourBots") })}</h2>
             <p className="mt-1 text-base leading-relaxed text-ink-secondary">{t("teamShare.intro")}</p>
           </div>
-          <button aria-label={t("teamShare.close")} disabled={saving} onClick={onClose} className="rounded-lg p-1.5 text-ink-secondary hover:bg-raised"><X size={18} /></button>
+          <IconButton size="lg" label={t("teamShare.close")} disabled={saving} onClick={onClose} icon={<X size={18} />} />
         </header>
 
         {saved ? (
@@ -312,15 +314,14 @@ export function ShareTeamDialog({ onClose }: { onClose: () => void }) {
         {error && <p role="alert" className="mx-6 mb-2 rounded-lg bg-danger/10 px-3 py-2 text-base text-danger">{error}</p>}
         <footer className="flex justify-end gap-2 border-t border-hairline/35 px-6 py-3">
           {saved ? (
-            <button onClick={onClose} className="rounded-lg bg-accent px-4 py-2 text-base font-medium text-white">{t("teamShare.done")}</button>
+            <Button variant="primary" size="lg" onClick={onClose}>{t("teamShare.done")}</Button>
           ) : (
             <>
-              <button disabled={saving} onClick={onClose} className="rounded-lg px-3 py-2 text-base text-ink-secondary hover:bg-raised">{t("common.cancel")}</button>
-              <button disabled={saving || !preview || !name.trim()} onClick={() => void save()}
-                className="flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-base font-medium text-white disabled:opacity-40">
+              <Button variant="ghost" size="lg" disabled={saving} onClick={onClose}>{t("common.cancel")}</Button>
+              <Button variant="primary" size="lg" disabled={saving || !preview || !name.trim()} onClick={() => void save()}>
                 {saving && <Loader2 size={14} className="animate-spin" />}
                 {saving ? t("teamShare.saving") : t("teamShare.save")}
-              </button>
+              </Button>
             </>
           )}
         </footer>

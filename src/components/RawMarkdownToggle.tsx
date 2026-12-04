@@ -2,6 +2,7 @@ import { Code, Eye } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { ACTION_ICON } from "@/components/MessageActions";
+import { IconButton } from "./ui/IconButton";
 
 export interface RawToggleActionProps {
   active: boolean;
@@ -12,22 +13,18 @@ export interface RawToggleActionProps {
 export function RawToggleAction({ active, onToggle, className }: RawToggleActionProps) {
   const label = t(active ? "chat.showRenderedMarkdown" : "chat.showRawMarkdown");
   return (
-    <button
-      type="button"
+    <IconButton
       onClick={onToggle}
-      aria-label={label}
+      label={label}
       aria-pressed={active}
-      title={label}
+      active={active}
       className={cn(
-        "rounded-md p-1.5 transition-opacity focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 touch:opacity-100",
-        active
-          ? "bg-raised text-accent opacity-100"
-          : "text-ink-secondary opacity-0 hover:bg-raised hover:text-ink",
+        "transition-opacity focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 touch:opacity-100",
+        active ? "bg-fill opacity-100" : "opacity-0",
         className,
       )}
-    >
-      {active ? <Eye {...ACTION_ICON} aria-hidden="true" /> : <Code {...ACTION_ICON} aria-hidden="true" />}
-    </button>
+      icon={active ? <Eye {...ACTION_ICON} aria-hidden="true" /> : <Code {...ACTION_ICON} aria-hidden="true" />}
+    />
   );
 }
 
