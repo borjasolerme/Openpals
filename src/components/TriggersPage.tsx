@@ -20,7 +20,6 @@ import { Select } from "./Select";
 import { Switch } from "./SettingsPrimitives";
 import { WebhookEditor } from "./WebhookTrigger";
 import { Button } from "./ui/Button";
-import { EmptyState } from "./ui/EmptyState";
 import { IconButton } from "./ui/IconButton";
 import { SegmentedControl } from "./ui/SegmentedControl";
 
@@ -67,7 +66,7 @@ export function TriggersPage({ onBack, onOpenRoom }: { onBack: () => void; onOpe
       <header className={cn("shrink-0 border-b border-hairline/35 bg-app py-3 pr-4", macInset && !windowFramed(capabilities) && view === "calendar" ? "pl-21.5" : view === "list" ? "pl-12 md:pl-4 max-md:pl-14" : "pl-4")} style={windowDragStyle}>
         <div data-automations-header className="flex flex-wrap items-center gap-2 sm:gap-3">
           <IconButton ref={backButtonRef} onClick={onBack} label={t("automations.back")} icon={<ArrowLeft size={16} className="rtl:-scale-x-100" />} style={windowNoDragStyle} className={cn(view === "list" && "max-md:hidden")} />
-          <h1 data-tour="automations-page" className="min-w-0 flex-1 truncate text-xl font-semibold text-ink">{t("automations.title")}</h1>
+          <h1 data-tour="automations-page" className="min-w-0 flex-1 truncate text-xl font-medium text-ink">{t("automations.title")}</h1>
           {showFilter && view === "list" && (
             <div className="max-w-45 max-sm:order-last max-sm:max-w-none max-sm:basis-full" style={windowNoDragStyle}>
               <Select size="sm" aria-label={t("automations.allBots")} value={botFilter} onChange={(event) => setBotFilter(event.target.value)} className="w-full">
@@ -87,7 +86,7 @@ export function TriggersPage({ onBack, onOpenRoom }: { onBack: () => void; onOpe
               value={view}
               onChange={(option) => dispatch({ type: "showRoutines", view: option, botId: botFilter === "all" ? undefined : botFilter })}
             />
-            <Button variant="primary" onClick={() => setNewText("")} className="max-sm:px-2"><Plus size={14} aria-hidden="true" /><span className="max-sm:sr-only">{t("automations.new")}</span></Button>
+            <Button variant="primary" pill onClick={() => setNewText("")} className="max-sm:px-2"><Plus size={14} aria-hidden="true" /><span className="max-sm:sr-only">{t("automations.new")}</span></Button>
           </div>
         </div>
       </header>
@@ -98,37 +97,36 @@ export function TriggersPage({ onBack, onOpenRoom }: { onBack: () => void; onOpe
             <div className="mx-auto w-full max-w-3xl p-4 sm:p-6">
               <LimitWarnings botFilter={showFilter ? botFilter : "all"} />
               {all.length === 0 && state.routinesLoadState !== "loading" && state.hydrated ? (
-                <EmptyState
-                  icon={<Zap />}
-                  title={t("automations.empty.title")}
-                  description={<button type="button" onClick={() => setNewText(t("automations.empty.example"))} className="rounded-sm text-accent-text underline-offset-2 hover:underline">{t("automations.empty.try")}</button>}
-                  actions={<Button variant="primary" size="lg" onClick={() => setNewText("")}><Plus size={14} aria-hidden="true" />{t("automations.new")}</Button>}
-                />
+                <div data-automations-empty className="flex flex-col items-start gap-1 rounded-xl bg-composer px-4 py-4 ring-[0.5px] ring-line">
+                  <p className="flex items-center gap-2 text-base text-ink"><Zap size={15} aria-hidden="true" className="shrink-0 text-ink-secondary" />{t("automations.empty.title")}</p>
+                  <button type="button" onClick={() => setNewText(t("automations.empty.example"))} className="rounded-sm text-left text-sm text-ink-tertiary underline-offset-2 hover:text-ink hover:underline">{t("automations.empty.try")}</button>
+                  <Button variant="primary" pill size="sm" onClick={() => setNewText("")} className="mt-2"><Plus size={14} aria-hidden="true" />{t("automations.new")}</Button>
+                </div>
               ) : (
-                <ul aria-label={t("automations.title")} className="divide-y divide-hairline/30 overflow-hidden rounded-2xl border border-hairline/40 bg-card">
+                <ul aria-label={t("automations.title")} className="flex flex-col rounded-xl bg-composer p-1 ring-[0.5px] ring-line">
                   {listed.map((automation) => {
                     const status = automationStatus(automation);
                     const name = automation.name.trim();
                     const unseenProblem = automation.runs.find((run) => isRoutineProblemRun(run) && !run.seenAt);
                     const problemLine = unseenProblem && runLine(unseenProblem);
                     return (
-                      <li key={automation.id} data-automation={automation.id} data-automation-status={status.state} className={cn("flex items-start gap-3 px-4 py-3.5", openId === automation.id && "bg-raised/60")}>
-                        <StatusMark status={status} className="mt-[5px]" />
+                      <li key={automation.id} data-automation={automation.id} data-automation-status={status.state} className={cn("relative flex items-start gap-2.5 rounded-lg px-3 py-2 transition-colors hover:bg-fill", openId === automation.id && "bg-fill-strong")}>
+                        <span className="flex h-6 shrink-0 items-center"><StatusMark status={status} /></span>
                         <div className="min-w-0 flex-1">
-                          <button type="button" onClick={() => setOpenId(automation.id)} className="flex items-center gap-1.5 text-left text-lg font-medium leading-snug text-ink hover:text-accent-text">
-                            {automation.kind === "event" && <PlugZap size={15} data-automation-event aria-label={t("automations.event.icon")} className="shrink-0 text-accent" />}{name || sentenceOf(automation)}
+                          <button type="button" onClick={() => setOpenId(automation.id)} className="flex max-w-full items-center gap-1.5 text-left text-base leading-6 text-ink after:absolute after:inset-0 after:rounded-lg">
+                            {automation.kind === "event" && <PlugZap size={14} data-automation-event aria-label={t("automations.event.icon")} className="shrink-0 text-ink-secondary" />}<span className="truncate">{name || sentenceOf(automation)}</span>
                           </button>
-                          {name && <div className="mt-0.5 text-base text-ink">{sentenceOf(automation)}</div>}
+                          {name && <div className="truncate text-sm text-ink-secondary" title={sentenceOf(automation)}>{sentenceOf(automation)}</div>}
                           {status.state === "needs-you"
-                            ? <div className="mt-1.5 flex flex-wrap items-center gap-2 text-base text-warning">{t("automations.needsYou", { reason: status.reason ?? "" })}<FixButton automation={automation} status={status} actions={actions} onEdit={() => setEditing({ kind: automation.kind, id: automation.id })} /></div>
-                            : <div className="mt-0.5 text-base text-ink-secondary">{statusLine(automation)}</div>}
-                          {problemLine && <button type="button" onClick={() => setOpenId(automation.id)} className="mt-1 flex items-baseline gap-2 text-left text-base text-danger">
+                            ? <div className="relative z-10 mt-1 flex flex-wrap items-center gap-2 text-sm text-warning">{t("automations.needsYou", { reason: status.reason ?? "" })}<FixButton automation={automation} status={status} actions={actions} onEdit={() => setEditing({ kind: automation.kind, id: automation.id })} /></div>
+                            : <div className="truncate text-sm text-ink-tertiary">{statusLine(automation)}</div>}
+                          {problemLine && <button type="button" onClick={() => setOpenId(automation.id)} className="relative z-10 mt-1 flex items-baseline gap-2 text-left text-sm text-danger">
                             <span aria-hidden="true" className="size-2 shrink-0 self-center rounded-full bg-danger" />
                             <span>{problemLine.when} {problemLine.mark} {problemLine.text}</span>
                           </button>}
                           {actions.error && actions.errorFor?.endsWith(`:${automation.id}`) && <p role="alert" className="mt-1 text-sm text-danger">{actions.error}</p>}
                         </div>
-                        {status.state !== "done" && <Switch checked={automation.enabled} disabled={actions.busy === `toggle:${automation.id}`} aria-label={t("automations.toggle", { name: automation.name })} onClick={() => void actions.toggle(automation)} className="mt-0.5 shrink-0" />}
+                        {status.state !== "done" && <Switch checked={automation.enabled} disabled={actions.busy === `toggle:${automation.id}`} aria-label={t("automations.toggle", { name: automation.name })} onClick={() => void actions.toggle(automation)} className="relative z-10 mt-0.5 shrink-0" />}
                       </li>
                     );
                   })}
