@@ -74,3 +74,18 @@ it("marks a steered message as sent mid-turn without claiming the bot read it", 
   expect(html).toContain(">sent mid-turn</div>");
   expect(html).not.toContain("It saw this before its next step");
 });
+
+it("keeps a picture the person sent on the right, with its mid-turn note under it", () => {
+  const picture: Bot = {
+    ...bot,
+    messages: [{ ...bot.messages[0]!, text: '<attached-image path="/store/3f2b8c1e-9a4d-4e7b-8c2a-1d5e6f7a8b9c.png" name="shot.png" />', steered: true }, bot.messages[1]!],
+  };
+  const html = renderToStaticMarkup(createElement(ChatView, { bot: picture }));
+  const bubble = html.slice(html.lastIndexOf("<div", html.indexOf("<section")), html.indexOf("<section"));
+  const gallery = html.slice(html.indexOf("<section"), html.indexOf("</section>"));
+
+  expect(bubble).toContain("items-end");
+  expect(gallery).toContain("ml-auto");
+  expect(gallery.slice(0, gallery.indexOf(">"))).toContain("text-right");
+  expect(html.indexOf(">sent mid-turn</div>")).toBeGreaterThan(html.indexOf("</section>"));
+});
