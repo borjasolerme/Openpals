@@ -34,6 +34,7 @@ import {
   type TranscriptImageAttachment,
 } from "@/lib/composer-attachments";
 import { cn } from "@/lib/cn";
+import { fileSizeLabel } from "@/lib/file-kind";
 import { t } from "@/lib/i18n";
 import { CopyImageButton } from "./CopyImageButton";
 import { FilePreviewButton } from "./FilePreviewButton";
@@ -255,6 +256,7 @@ export function useLocalFileSave(filePath: string, name?: string, message?: Mess
   const [folder, setFolder] = useState<MessageFolderListing | null>(null);
   const [reason, setReason] = useState("");
   const [savedTo, setSavedTo] = useState("");
+  const [bytes, setBytes] = useState<number>();
   const [failureCode, setFailureCode] = useState<unknown>(undefined);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const request = useRef<AbortController | null>(null);
@@ -276,6 +278,7 @@ export function useLocalFileSave(filePath: string, name?: string, message?: Mess
     saving.current = false;
     setReason("");
     setSavedTo("");
+    setBytes(undefined);
     setFailureCode(undefined);
     setFolder(null);
     setState("idle");
@@ -334,6 +337,7 @@ export function useLocalFileSave(filePath: string, name?: string, message?: Mess
       }
       if (!mounted.current || controller.signal.aborted) return;
       setSavedTo(saved);
+      setBytes(blob.size);
       setState("saved");
       if (resetTimer.current) clearTimeout(resetTimer.current);
       resetTimer.current = setTimeout(() => {
@@ -353,17 +357,11 @@ export function useLocalFileSave(filePath: string, name?: string, message?: Mess
   }, [filePath, entry, message?.messageId, message?.threadId, name]);
 
   const outsideWorkspace = failureCode === "outside_workspace"; // Retrying can't move a file into the folder or make it smaller.
-  return { state, reason, savedTo, outsideWorkspace, retryable: state === "failed" && !outsideWorkspace && failureCode !== "file_too_large", folder, save };
+  return { state, reason, savedTo, ...(bytes === undefined ? {} : { bytes }), outsideWorkspace, retryable: state === "failed" && !outsideWorkspace && failureCode !== "file_too_large", folder, save };
 }
 
 export function saveFailureText(save: { reason: string; outsideWorkspace: boolean }): string {
   return save.outsideWorkspace ? t("attach.outsideWorkspace") : save.reason;
-}
-
-function folderFileSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 102.4) / 10} KB`;
-  return `${Math.round(bytes / (1024 * 102.4)) / 10} MB`;
 }
 
 function MessageFolderFile({ folderPath, name, bytes, message }: {
@@ -391,7 +389,7 @@ function MessageFolderFile({ folderPath, name, bytes, message }: {
         )}
         {name}
       </button>
-      <span className="text-ink-secondary">{folderFileSize(bytes)}</span>
+      <span className="text-ink-secondary">{fileSizeLabel(bytes)}</span>
       {save.state === "failed" && <span role="alert" className="text-danger">{save.reason}</span>}
     </li>
   );
@@ -654,6 +652,8 @@ export function AttachmentPreviewDialog({
   );
 }
 
+const IMAGE_FRAME = "rounded-card bg-inset shadow-card";
+
 export function AttachmentThumbnail({
   image,
   onPreview,
@@ -679,7 +679,7 @@ export function AttachmentThumbnail({
   return (
     <span
       style={ratio ? { aspectRatio: String(ratio) } : undefined}
-      className={cn("group/image relative block aspect-[4/3] max-h-96 min-w-0 overflow-hidden rounded-xl border border-hairline/40 bg-inset", className)}
+      className={cn("group/image relative block aspect-[4/3] max-h-96 min-w-0 overflow-hidden", className ?? IMAGE_FRAME)}
     >
       {state === "loading" && <ImageLoading name={image.name} className="absolute inset-0 bg-raised/65" />}
       {state === "failed" ? (
@@ -868,19 +868,19 @@ export function MarkdownImagePreview({
     <>
       <span ref={containerRef} className="my-2 block w-[min(36rem,70vw)] max-w-full">
         {external && !externalAllowed ? (
-          <span className="flex aspect-[4/3] max-h-96 flex-col items-center justify-center gap-2 rounded-xl border border-hairline/40 bg-inset px-4 text-center text-sm text-ink-secondary">
+          <span className={cn("flex aspect-[4/3] max-h-96 flex-col items-center justify-center gap-2 px-4 text-center text-sm text-ink-secondary", IMAGE_FRAME)}>
             <ImageOff size={20} />
             <span>{t("attach.externalHidden")}</span>
             <Button size="sm" onClick={(event) => { event.preventDefault(); event.stopPropagation(); setApprovedExternalSource(src); }}>{t("attach.loadImage")}</Button>
           </span>
         ) : filePath && (!threadId || !messageId || localSourceOffset === null) ? (
-          <span className="flex aspect-[4/3] max-h-96 items-center justify-center gap-2 rounded-xl border border-hairline/40 bg-inset text-sm text-ink-secondary" role="alert">
+          <span className={cn("flex aspect-[4/3] max-h-96 items-center justify-center gap-2 text-sm text-ink-secondary", IMAGE_FRAME)} role="alert">
             <ImageOff size={17} /> {t("attach.oldImage")}
           </span>
         ) : visibleSource ? (
-          <AttachmentThumbnail key={image.src} image={image} onPreview={() => setOpen(true)} className="max-h-96" eager explainRefusal={localMessageImage} />
+          <AttachmentThumbnail key={image.src} image={image} onPreview={() => setOpen(true)} eager explainRefusal={localMessageImage} />
         ) : (
-          <ImageLoading name={name} className="aspect-[4/3] max-h-96 rounded-xl border border-hairline/40 bg-inset" />
+          <ImageLoading name={name} className={cn("aspect-[4/3] max-h-96", IMAGE_FRAME)} />
         )}
         {openUrl && (
           <a href={openUrl} target="_blank" rel="noreferrer" className="mt-1 inline-flex text-xs text-accent hover:underline">
@@ -893,17 +893,15 @@ export function MarkdownImagePreview({
   );
 }
 
-export function AttachedFileChip({ file, message, linked = false, compact = false, className }: {
+export function AttachedFileChip({ file, message, linked = false, className }: {
   file: TranscriptFileAttachment;
   message?: MessageAttachmentContext;
   linked?: boolean;
-  compact?: boolean;
   className?: string;
 }) {
   const save = useLocalFileSave(file.path, file.name, message);
   const preview = useHtmlPreview(file.path, file.name, message);
   const failed = save.state === "failed";
-  if (compact) return <CompactFileChip file={file} message={message} linked={linked} save={save} preview={preview} className={className} />;
   if (!message || (!file.private && !linked)) {
     return (
       <div title={t("attach.legacyFile", { name: file.name })} className={cn("flex max-w-70 items-center gap-2 overflow-hidden rounded-lg border border-hairline/40 bg-inset/70 px-2.5 py-2 text-sm text-ink-secondary", className)}>
@@ -960,66 +958,6 @@ export function AttachedFileChip({ file, message, linked = false, compact = fals
         </div>
       )}
     </div>
-  );
-}
-
-const FILE_CHIP = "inline-flex h-7 max-w-[16rem] items-center rounded-full bg-fill text-base leading-none text-ink-secondary";
-
-function CompactFileChip({ file, message, linked, save, preview, className }: {
-  file: TranscriptFileAttachment;
-  message?: MessageAttachmentContext;
-  linked: boolean;
-  save: ReturnType<typeof useLocalFileSave>;
-  preview: ReturnType<typeof useHtmlPreview>;
-  className?: string;
-}) {
-  const failed = save.state === "failed";
-  const name = <span dir="auto" className="min-w-0 truncate text-ink [unicode-bidi:isolate]">{file.name}</span>;
-  if (!message || (!file.private && !linked)) {
-    return (
-      <span title={t("attach.legacyFile", { name: file.name })} className={cn(FILE_CHIP, "gap-1.5 px-2.5", className)}>
-        <FileText size={14} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
-        {name}
-        <span className="shrink-0 text-sm">{t("attach.unavailable")}</span>
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex max-w-full flex-col items-start gap-1">
-      <span
-        title={save.state === "saved" && save.savedTo ? t("attach.savedTo", { path: save.savedTo }) : file.name}
-        className={cn(FILE_CHIP, "file-chip pe-0.5", className)}
-      >
-        <button
-          type="button"
-          {...chipNameAction(preview, save, file.name, save.retryable)}
-          className="inline-flex h-7 min-w-0 items-center gap-1.5 rounded-full ps-2.5 pe-2 transition-colors hover:bg-fill hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-wait"
-        >
-          <FileText size={14} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
-          {name}
-          {preview.html ? <Eye size={13} strokeWidth={1.75} className="shrink-0" aria-hidden="true" /> : save.state === "saving" ? (
-            <LoaderCircle size={13} className="shrink-0 animate-spin" aria-hidden="true" />
-          ) : save.state === "saved" ? (
-            <Check size={13} className="shrink-0 text-success" aria-hidden="true" />
-          ) : failed ? (
-            save.retryable && <RotateCcw size={13} className="shrink-0 text-danger" aria-hidden="true" />
-          ) : (
-            <Download size={13} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
-          )}
-        </button>
-        {preview.html ? <SaveIconButton name={file.name} save={save} retryable={save.retryable} /> : <FilePreviewButton path={file.path} name={file.name} message={message} />}
-        {preview.dialog}
-      </span>
-      {save.state !== "idle" && save.state !== "saved" && (
-        <span role={failed ? "alert" : "status"} className={cn("px-2.5 text-sm", failed ? "text-danger" : "text-ink-secondary")}>
-          {save.state === "saving" ? t("attach.downloading") : saveFailureText(save)}
-          {failed && save.outsideWorkspace && (
-            <span className="ms-1.5 inline-flex flex-wrap items-center gap-x-1.5"><OutsideWorkspaceFile filePath={file.path} /></span>
-          )}
-        </span>
-      )}
-      {save.state === "saved" && <span role="status" className="sr-only">{t("attach.downloaded")}</span>}
-    </span>
   );
 }
 
