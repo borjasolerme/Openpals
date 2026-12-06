@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import { accountFullName } from "./system-name.mjs";
 
-export { DESKTOP_PORTS } from "./desktop-ports.mjs";
+export { DESKTOP_PORTS, desktopPorts } from "./desktop-ports.mjs";
 /** The only notices a page may record, so no page can write anything else into the file. */
 export const DESKTOP_NOTICES = Object.freeze(["grok-move-2026-11"]);
 /** A locale code such as "de" or "pt-br", or "" for following the system. */

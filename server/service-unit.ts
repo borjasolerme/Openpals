@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { homedir, userInfo } from "node:os";
 import { posix } from "node:path";
+import { SERVICE_LAUNCHD_LABEL, SERVICE_SYSTEMD_UNIT } from "../electron/app-identity.mjs";
 import { FORMER_LAUNCHD_LABEL, FORMER_SENTINEL_LAUNCHD_LABEL, FORMER_SENTINEL_SYSTEMD_UNIT, FORMER_SYSTEMD_UNIT } from "../electron/former-names.mjs";
 
 // Unit files describe a Linux or macOS machine: POSIX paths whatever host renders them (Windows CI included).
@@ -17,8 +18,8 @@ export interface ServiceSpec {
   label?: string;
 }
 
-const SYSTEMD_UNIT_NAME = "openpals.service";
-const LAUNCHD_LABEL = "com.openpals.serve";
+const SYSTEMD_UNIT_NAME = `${SERVICE_SYSTEMD_UNIT}.service`;
+const LAUNCHD_LABEL = SERVICE_LAUNCHD_LABEL;
 
 function quoteSystemd(value: string): string {
   // systemd's ExecStart splits on whitespace and understands double quotes.

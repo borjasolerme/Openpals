@@ -5,6 +5,10 @@ import { FORMER_DATA_DIR_NAME, FORMER_URL_SCHEME } from "./former-names.mjs";
 
 export const DATA_DIR_NAME = ".openpals";
 
+/** The background server `openpals service install` sets up: its launchd label and its systemd unit. */
+export const SERVICE_LAUNCHD_LABEL = "com.openpals.serve";
+export const SERVICE_SYSTEMD_UNIT = "openpals";
+
 /** Links written before the rename still open. */
 export const URL_SCHEMES = Object.freeze(["openpals", FORMER_URL_SCHEME]);
 

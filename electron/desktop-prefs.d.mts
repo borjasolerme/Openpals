@@ -1,4 +1,4 @@
-export { DESKTOP_PORTS } from "./desktop-ports.mjs";
+export { DESKTOP_PORTS, desktopPorts } from "./desktop-ports.mjs";
 export declare const DESKTOP_NOTICES: readonly string[];
 export interface DesktopNoticesState {
   /** Notices this desktop has shown and someone closed, on whichever page of its window; This computer's own workspace

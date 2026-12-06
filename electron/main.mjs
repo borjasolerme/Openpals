@@ -66,7 +66,7 @@ import { BUILD_INFO_FILE, createAppUpdater, installAppUpdateIpc, readBuildInfo }
 import { createUpdateSchedule, installUpdateScheduleIpc, showUpdateNotice } from "./update-schedule.mjs";
 import { updateNoticeWords } from "./update-words.mjs";
 import { acquireDataDirLease } from "./data-dir-lease.mjs";
-import { createDesktopPrefs, DESKTOP_PORTS, jsonFile, registerDesktopPrefs } from "./desktop-prefs.mjs";
+import { createDesktopPrefs, desktopPorts, jsonFile, registerDesktopPrefs } from "./desktop-prefs.mjs";
 import { createOpenAtLogin, installOpenAtLogin } from "./open-at-login.mjs";
 import { askForMicrophone, openPrivacySettings } from "./privacy-settings.mjs";
 import { createWindowStateFile } from "./window-state-file.mjs";
@@ -651,7 +651,7 @@ async function startServerOn(port) {
 async function startServerPackaged() {
   let everyPortForeignOwned = true;
   for (let attempt = 0; attempt < 2; attempt++) {
-    for (const port of DESKTOP_PORTS) {
+    for (const port of desktopPorts()) {
       if (desktopShutdownStarted) return false;
       const started = await startServerOn(port);
       if (started.proc) {
