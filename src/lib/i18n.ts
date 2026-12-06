@@ -34,7 +34,16 @@ export async function loadLocale(tag: string | undefined): Promise<string> {
   return asked === switches ? show(resolveLocale(tag, new Set(Object.keys(locales)))) : active;
 }
 
+const shownListeners = new Set<() => void>();
+
+/** `listener` runs each time the page starts showing another language; returns its removal. */
+export function onLocaleShown(listener: () => void): () => void {
+  shownListeners.add(listener);
+  return () => { shownListeners.delete(listener); };
+}
+
 function show(resolved: string): string {
+  const changed = resolved !== active;
   activePack = locales[resolved] ?? en;
   active = resolved;
   // Screen readers choose pronunciation from <html lang>, and index.html ships "en".
@@ -43,6 +52,7 @@ function show(resolved: string): string {
     root.lang = documentLanguage(resolved);
     root.dir = RTL_LANGUAGES.has(root.lang.split("-")[0]!) ? "rtl" : "ltr";
   }
+  if (changed) for (const listener of shownListeners) listener();
   return resolved;
 }
 
@@ -59,7 +69,7 @@ export function documentLanguage(code: string): string {
     .join("-");
 }
 
-/** React cannot see the module variable t() reads, so memoized subtrees take this as a prop. */
+/** React cannot see the module variable t() reads: a memoized subtree takes this as a prop, or reads useShownLocale. */
 export function activeLocale(): string {
   return active;
 }

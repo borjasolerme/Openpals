@@ -15,6 +15,7 @@ import { useHeldMenuMotion, useMenuMotion } from "./MenuMotion";
 import { lastNonReceipt } from "@/lib/receipts";
 import { botPreview, groupPreview } from "./sidebar-preview";
 import { activeLocale, t } from "@/lib/i18n";
+import { useShownLocale } from "@/lib/language-preference";
 import { copyText } from "@/lib/copy-text";
 import type { LocaleKey } from "@/locales";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -119,6 +120,7 @@ export const GroupListItem = memo(function GroupListItem({
   query?: string;
   onMenu: (menu: { groupId: string; x: number; y: number }) => void;
 }) {
+  useShownLocale();
   const dispatch = useStoreDispatch(), bots = useStoreSelector((s) => s.bots, sameDrawnBots), instances = useStoreSelector((s) => s.instances);
   const advanced = useAdvancedMode();
   const selected = useStoreSelector((s) => s.activeView === "chat" && s.selectedId === group.id);
@@ -593,6 +595,7 @@ export const Sidebar = memo(function Sidebar({ open, onClose, collapseToIcons = 
   onClose: () => void;
   collapseToIcons?: boolean;
 }) {
+  useShownLocale();
   const state = useStoreSelector(sidebarState, sameFields), dispatch = useStoreDispatch();
   const { capabilities } = useDesktopCapabilities();
   const phone = useMediaQuery(PHONE_LAYOUT, false);

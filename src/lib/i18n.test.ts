@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { applyBrand, DEFAULT_BRAND } from "./brand";
-import { documentLanguage, resolveLocale, setLocale, t, tFromServer } from "./i18n";
+import { documentLanguage, onLocaleShown, resolveLocale, setLocale, t, tFromServer } from "./i18n";
 import { en, localeChoices, locales } from "@/locales";
 
 afterEach(() => {
@@ -255,6 +255,19 @@ describe("page language", () => {
     expect(await loading).toBe("ja");
     expect(root).toEqual({ lang: "ja", dir: "ltr" });
     expect(page.t("engines.local")).toBe(locales.ja!["engines.local"]);
+  });
+
+  it("tells its listeners when the shown language changes, and only then", () => {
+    setLocale("en");
+    const heard = vi.fn();
+    const stop = onLocaleShown(heard);
+    setLocale("en");
+    expect(heard).not.toHaveBeenCalled();
+    setLocale("fr");
+    expect(heard).toHaveBeenCalledTimes(1);
+    stop();
+    setLocale("en");
+    expect(heard).toHaveBeenCalledTimes(1);
   });
 
   it("still switches language where there is no page (tests, workers)", () => {
