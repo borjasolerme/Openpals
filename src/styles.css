@@ -127,13 +127,14 @@
    Controls  h-control-xs 20 · control-sm 24 · control 28 (rows, buttons)
              · control-lg 32 · touch 44 (the minimum target on a phone).
    Radius    xs 2 · sm 4 · md 6 (base) · lg 8 · xl 12 · 2xl 14 · 3xl 16
-             · 4xl 18 · full. A skin may re-tune lg and xl, its controls.
+             · 4xl 18 · card 20 · full. A skin may re-tune lg and xl, its controls.
    Colour    a skin's primitives (`--color-ink`, `--color-app`, …) feed
              the semantic tokens below: text ink → ink-secondary →
              ink-tertiary → ink-quaternary; fills fill-subtle 4% · fill 8%
              · fill-strong 12% · fill-bold 16% of ink; lines line-subtle
              6% · line 10% · line-strong 16%.
-   Shadow    sm · base · popup · lg.
+   Shadow    sm · base · popup · lg · card (a hairline ring and a soft drop,
+             in place of a border).
    Motion    duration-fast 120ms · base 200ms · slow 240ms · slower
              320ms; ease-standard for anything that arrives. A phone
              sheet rises over duration-sheet 420ms and leaves over
@@ -189,12 +190,15 @@
   --radius-2xl: 14px;
   --radius-3xl: 16px;
   --radius-4xl: 18px;
+  /* a card in the chat: a run, a file, a link, a widget */
+  --radius-card: 20px;
 
   --shadow-*: initial;
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.08);
   --shadow-base: 0 6px 16px -8px rgb(0 0 0 / 0.18), 0 1px 3px rgb(0 0 0 / 0.06);
   --shadow-popup: 0 10px 28px -12px rgb(0 0 0 / 0.24), 0 2px 6px -2px rgb(0 0 0 / 0.08);
   --shadow-lg: 0 16px 40px -16px rgb(0 0 0 / 0.3), 0 4px 10px -4px rgb(0 0 0 / 0.1);
+  --shadow-card: 0 0 0 0.5px color-mix(in srgb, var(--color-ink) 14%, transparent), 0 2px 8px -2px rgb(0 0 0 / 0.08);
   /* a mascot or a pointer floating over the page */
   --drop-shadow-float: 0 8px 20px rgb(0 0 0 / 0.28);
 
@@ -1035,6 +1039,12 @@
    border, never a ring, so clearing box-shadow leaves the rim. */
 .popover-surface {
   background-color: var(--color-menu);
+}
+
+.chat-card {
+  border-radius: var(--radius-card);
+  background-color: var(--color-composer);
+  box-shadow: var(--shadow-card);
 }
 :root[data-skin="midnight"] .popover-surface {
   box-shadow: none;
