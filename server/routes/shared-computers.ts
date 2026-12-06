@@ -3,6 +3,7 @@
 // secret binds poll and results to the lending desktop; where lending is not taken the family 404s like a build without it.
 import { z } from "zod";
 
+import { FORMER_COMPUTER_SECRET_HEADER } from "../../electron/former-names.mjs";
 import type { RequestAuth } from "../request-auth.ts";
 import { responseGone, sharedComputerRegistration, type KnownLentComputer, type SharedComputers } from "../shared-computers.ts";
 import type { SharedComputerControl } from "../shared-computer-control.ts";
@@ -79,12 +80,17 @@ export function createSharedComputerRoutes(deps: SharedComputerRouteDeps): Route
     const body = await readBody(req, 4_000_000);
     if (!deps.accepted()) return refuse(404, `no route: ${method} ${path}`);
     if (!deps.sessionLive(auth.session.id)) return refuse(401, "Session ended");
-    const secret = String(req.headers["x-openpals-computer-secret"] ?? "");
+    const secret = String(req.headers["x-openpals-computer-secret"] ?? req.headers[FORMER_COMPUTER_SECRET_HEADER] ?? "");
     if (path === "/api/shared-computers/connect") {
       const parsed = sharedComputerRegistration.safeParse(body);
       if (!parsed.success) return refuse(400, `Invalid computer registration: ${parsed.error.issues.map((issue) => issue.path.join(".")).join(", ").slice(0, 200)}`);
       if (parsed.data.environmentId !== deps.environmentId) return refuse(409, "This server changed. Pair again before lending this computer.");
-      deps.computers.register(parsed.data, { session: auth.session.id, person: WORK_COMPUTER_OWNER }, secret);
+      try {
+        deps.computers.register(parsed.data, { session: auth.session.id, person: WORK_COMPUTER_OWNER }, secret);
+      } catch (error) {
+        console.warn(`lending: connect failed: ${error instanceof Error ? error.message : String(error)}`);
+        throw error;
+      }
       console.log(`lending: ${parsed.data.name} connected`);
       return json(res, 200, { ok: true });
     }

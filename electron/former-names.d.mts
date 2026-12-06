@@ -20,6 +20,7 @@ export declare const FORMER_TEAM_FILE_EXTENSION: string;
 export declare const FORMER_WORKSPACE_BACKUP_EXTENSION: string;
 export declare const FORMER_WORKSPACE_BACKUP_MAGIC: string;
 export declare const FORMER_WEBHOOK_SECRET_HEADER: string;
+export declare const FORMER_COMPUTER_SECRET_HEADER: string;
 export declare const FORMER_BROWSER_PROFILE_RECORD: string;
 export declare const FORMER_CHECKPOINT_REFS: string;
 export declare const FORMER_DROID_MODEL_PREFIX: string;

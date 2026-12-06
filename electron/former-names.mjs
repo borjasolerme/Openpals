@@ -85,6 +85,8 @@ export const FORMER_WORKSPACE_BACKUP_MAGIC = "OMB-WORKSPACE-1\n";
 
 /** The header an outside service may still send a webhook's secret in. */
 export const FORMER_WEBHOOK_SECRET_HEADER = "x-openmaus-secret";
+/** The header a desktop app from before the rename sends the secret of the computer it lends in. */
+export const FORMER_COMPUTER_SECRET_HEADER = "x-omb-computer-secret";
 /** The record that marks a Chrome profile folder as one the app made. */
 export const FORMER_BROWSER_PROFILE_RECORD = "omb-profile.json";
 /** Where turn checkpoints pinned commits in a project's repository. */
