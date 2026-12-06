@@ -166,14 +166,6 @@ sat down.
 and handed the fix to T3 Code on a dev machine with `t3 thread start`. In the morning there was a pull request
 waiting. (That last hop is a personal setup, not a built-in feature. Bots can run any command you allow.)
 
-## Where things stand
-
-| ✅ Works today | 🚧 Being wired up | 💭 Ideas |
-| --- | --- | --- |
-| • One chat per bot, a flat bot list<br>• Engines: Claude Code, Codex, Cursor, OpenCode, Gemini, GitHub Copilot and more<br>• Automations on daily, weekly, interval or cron schedules (with a time zone), on a webhook, or on an event in a connected app<br>• Memory and skills per bot<br>• Apps through Composio (project or personal key) and your own MCP servers<br>• Group chats with several bots<br>• PDF, Word and Excel files open in the app<br>• Approvals before risky actions<br>• Always-on server set up from the app (Boat or SSH) or with a one-line installer<br>• A cloud desktop and browser per bot on Boat<br>• A work computer per bot: your server, or any computer of yours lent from anywhere<br>• Shared sign-ins between bots with one switch<br>• A Mac at home as the always-on brain, reached from your laptop and phone through Tailscale<br>• Phone pairing with a one-time link, and notifications<br>• Voice calls and dictation<br>• Ten space-shaped bot mascots with moving faces, light and dark looks<br>• A signed Mac app that checks for updates by itself<br>• Server keys kept outside the data folder (environment, a secrets file, systemd credentials or Docker secrets)<br>• Moving bots over from Grok Bot: instructions, skills, routines and memories<br>• 16 interface languages | • Finishing translations: German, French, Hindi and Ukrainian are under half done<br>• Notarized Mac releases (the release script is ready; it needs an Apple Developer ID)<br>• Finishing the rename: some deeper docs and the headless command's install steps still say OpenMausBot | • Image generation in chat<br>• Email on any mail host, not only Gmail<br>• Meeting notes<br>• More voices |
-
-<sub>Translation coverage comes from <code>pnpm i18n:check</code>. Ideas are things worth considering, not promises.</sub>
-
 ## Getting started
 
 ### I want to try it on my computer
