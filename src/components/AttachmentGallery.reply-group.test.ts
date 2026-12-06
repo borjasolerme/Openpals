@@ -11,7 +11,12 @@ const deliver = (name: string, path = `/store/${name}`) => ({ kind: "file" as co
 describe("files under a reply", () => {
   it("drops a file the text links inline, so it shows once", () => {
     const text = "Updated [DESIGN_SYSTEM.md](/work/DESIGN_SYSTEM.md) and [MEMORY.md](/work/MEMORY.md).";
-    expect(replyAttachmentGroup(text, [])).toEqual({ images: [], files: [], delivered: {}, originals: {} });
+    expect(replyAttachmentGroup(text, [])).toEqual({ images: [], files: [], delivered: {}, originals: {}, webLinks: [] });
+  });
+
+  it("finds the web links that stand on a line of their own", () => {
+    const group = replyAttachmentGroup("The notes are in [NOTES.md](/work/NOTES.md).\n\nhttps://example.com/launch", []);
+    expect(group.webLinks).toEqual([{ url: "https://example.com/launch", github: null }]);
   });
 
   it("lets an inline link stand for the same file delivered with attach_file", () => {
@@ -43,12 +48,11 @@ describe("the group beneath a reply", () => {
   const files = Array.from({ length: 9 }, (_, index) => ({ path: `/store/f${index}.md`, name: index === 2 ? "أخبار الذكاء الاصطناعي 9 أكتوبر.md" : `file-${index}.md`, private: true }));
   const html = renderToStaticMarkup(createElement(AttachmentGallery, { files, message, beneath: true }));
 
-  it("sits under the text as wrapping 28px pills", () => {
+  it("sits under the text as wrapping file cards", () => {
     expect(html).toMatch(/<section[^>]*class="mt-2\.5 /);
-    expect(html).toContain("flex max-w-full flex-wrap items-start gap-1.5");
-    expect(html).toContain("h-7");
-    expect(html).toContain("rounded-full");
-    expect(html).not.toContain("min-h-10");
+    expect(html).toContain("flex max-w-full flex-wrap items-start gap-2");
+    expect(html.match(/data-file-card="text"/g)).toHaveLength(6);
+    expect(html).toContain("chat-card w-72 max-w-full");
   });
 
   it("shows six, then +N more", () => {
@@ -57,7 +61,7 @@ describe("the group beneath a reply", () => {
   });
 
   it("keeps a right to left file name in its own direction", () => {
-    expect(html).toContain('dir="auto" class="min-w-0 truncate text-ink [unicode-bidi:isolate]">أخبار الذكاء الاصطناعي 9 أكتوبر.md');
+    expect(html).toMatch(/dir="auto" class="[^"]*\[unicode-bidi:isolate\]">أخبار الذكاء الاصطناعي 9 أكتوبر\.md/);
   });
 
   it("draws images as small thumbnails", () => {

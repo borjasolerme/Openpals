@@ -2,30 +2,13 @@
 // of kind "widget". Node names and props follow ChatKit's widget components.
 // Model input is normalised here once; every renderer reads canonical trees only.
 import type { JsonValue } from "./json.ts"; import { childNodes, nodeTypeProblem } from "./widget-input.ts";
+import {
+  clamp, decimal, fail, imageSrc, integer, isRecord, isWebUrl, line, mapped, off, on, oneOf, text, WIDGET_LIMITS, WidgetInputError, type Reader,
+} from "./widget-readers.ts";
+import { COMMERCE_SPECS, commerceLines, commerceLinks, commerceSource, finishCommerceNode, isWidgetTile, tileRows } from "./widget-commerce.ts";
 
+export { WIDGET_LIMITS };
 
-/** Past any of these, model input is refused with the path of the problem. */
-export const WIDGET_LIMITS = {
-  bytes: 32_000,
-  nodes: 250,
-  depth: 10,
-  listItems: 40,
-  options: 40,
-  fields: 20,
-  tableRows: 60,
-  tableCols: 8,
-  chartRows: 100,
-  chartSeries: 4,
-  images: 6,
-  text: 2_000,
-  markdown: 6_000,
-  title: 120,
-  caption: 240,
-  label: 80,
-  actionPayloadBytes: 2_000,
-  fieldValue: 2_000,
-  fallback: 1_500,
-} as const;
 
 /** ChatKit's icon names, plus a few this app needs. Each platform maps them
  * to its own set; a name outside this list never reaches a renderer. */
@@ -126,57 +109,6 @@ const TIME_OF_DAY = /^([01]\d|2[0-3]):[0-5]\d$/;
 /** Days of the week as a DayPicker stores them, in the order it draws them. */
 export const WIDGET_WEEKDAYS: readonly string[] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 
-class WidgetInputError extends Error {}
-
-function fail(path: string, message: string): never {
-  throw new WidgetInputError(`${path}: ${message}`);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
-
-const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
-
-// A reader turns one raw prop into its canonical value. `undefined` drops the
-// prop (a lenient miss: an unknown token, a CSS value this app does not take).
-// A reader throws only where a silently dropped value would post a broken or
-// misleading card (a missing label, a bad action, a password field).
-
-type Reader = (raw: unknown, path: string) => unknown;
-
-function text(max: number, mode: "optional" | "required" | "nonEmpty" = "optional"): Reader {
-  return (raw, path) => {
-    if (raw === undefined || raw === null) return mode === "optional" ? undefined : fail(path, "is required");
-    if (typeof raw !== "string" && typeof raw !== "number") return fail(path, "must be a string");
-    const value = String(raw).trim();
-    if (value.length > max) return fail(path, `must be at most ${max} characters`);
-    if (!value && mode === "nonEmpty") return fail(path, "must not be blank");
-    if (!value && mode === "optional") return undefined;
-    return value;
-  };
-}
-
-/** One line of text: a label, a title, a placeholder. A run of whitespace,
- * line breaks included, becomes one space, so nothing a bot writes into a
- * label can add a line to the message a press is recorded as. */
-function line(max: number, mode: "optional" | "required" | "nonEmpty" = "optional"): Reader {
-  const read = text(max, mode);
-  return (raw, path) => read(typeof raw === "string" ? raw.replace(/\s+/g, " ") : raw, path);
-}
-
-function oneOf(...values: string[]): Reader {
-  return (raw) => (typeof raw === "string" && values.includes(raw) ? raw : undefined);
-}
-
-function mapped(map: Record<string, string>): Reader {
-  return (raw) => (typeof raw === "string" && Object.hasOwn(map, raw) ? map[raw] : undefined);
-}
-
-const on: Reader = (raw) => (raw === true ? true : undefined);
-/** For props whose default is on: only an explicit `false` is kept. */
-const off: Reader = (raw) => (raw === false ? false : undefined);
-
 function pxOf(raw: unknown): number | undefined {
   const match = typeof raw === "string" ? /^(\d+(?:\.\d+)?)px$/.exec(raw.trim()) : null;
   return match ? Number(match[1]) : undefined;
@@ -197,20 +129,6 @@ function length(max = 2_000): Reader {
     const px = typeof raw === "number" && Number.isFinite(raw) ? raw : pxOf(raw);
     // under a pixel is not a size: it is how content gets hidden
     return px === undefined || px < 1 ? undefined : clamp(Math.round(px), 1, max);
-  };
-}
-
-function integer(min: number, max: number): Reader {
-  return (raw) => {
-    const value = typeof raw === "string" && raw.trim() ? Number(raw) : raw;
-    return typeof value === "number" && Number.isFinite(value) ? clamp(Math.round(value), min, max) : undefined;
-  };
-}
-
-function decimal(min: number, max: number): Reader {
-  return (raw) => {
-    const value = typeof raw === "string" && raw.trim() ? Number(raw) : raw;
-    return typeof value === "number" && Number.isFinite(value) ? clamp(value, min, max) : undefined;
   };
 }
 
@@ -321,18 +239,6 @@ const action: Reader = (raw, path) => {
   return out;
 };
 
-/** The longest url a widget action or image may carry. */
-const WEB_URL_MAX = 2_000;
-
-function isWebUrl(value: unknown, protocols: string[]): value is string {
-  if (typeof value !== "string" || value.length > WEB_URL_MAX) return false;
-  try {
-    return protocols.includes(new URL(value).protocol);
-  } catch {
-    return false;
-  }
-}
-
 const buttonSpec: Reader = (raw, path) => {
   if (raw === undefined || raw === null) return undefined;
   if (!isRecord(raw)) return fail(path, "must be {label, action}");
@@ -376,8 +282,6 @@ const inputType: Reader = (raw, path) => {
   if (raw === "password") return fail(path, "password fields are not allowed in a widget; use request_credential for secrets");
   return oneOf("text", "number", "email", "tel", "url")(raw, path);
 };
-
-const imageSrc: Reader = (raw, path) => (isWebUrl(raw, ["https:"]) ? raw : fail(path, "must be an https url"));
 
 const CHART_MAX = 1e12;
 
@@ -487,6 +391,7 @@ const SPECS: Record<string, NodeSpec> = {
   Input: { props: { ...FIELD, inputType, placeholder: PLACEHOLDER, defaultValue: text(WIDGET_LIMITS.fieldValue), pattern: text(200) } },
   Textarea: { props: { ...FIELD, placeholder: PLACEHOLDER, defaultValue: text(WIDGET_LIMITS.fieldValue), rows: integer(1, 12), maxRows: integer(1, 20), autoResize: on } },
   Transition: { props: {}, children: "one" },
+  ...COMMERCE_SPECS,
 };
 
 /** Every node type a widget may contain, roots first. */
@@ -525,7 +430,7 @@ function normalize(input: unknown, path: string, depth: number, slot: "root" | "
 
   const spec = SPECS[type];
   const node: WidgetNode = { type, id: `n${context.nodes}` };
-  const source: Record<string, unknown> = { ...raw };
+  const source: Record<string, unknown> = { ...commerceSource(type, raw) };
   // ChatKit's shorthands for both axes.
   for (const [shorthand, a, b] of [["size", "width", "height"], ["minSize", "minWidth", "minHeight"], ["maxSize", "maxWidth", "maxHeight"]] as const) {
     const both = source[shorthand];
@@ -547,7 +452,8 @@ function normalize(input: unknown, path: string, depth: number, slot: "root" | "
     if (max !== undefined && given !== undefined) node.value = clamp(given / max, 0, 1);
     if (node.value === undefined) return fail(`${path}.value`, "is required: a number from 0 to 1");
   }
-  if (type === "Image" && ++context.images > WIDGET_LIMITS.images) return fail(path, `the widget has more than ${WIDGET_LIMITS.images} images`);
+  finishCommerceNode(node);
+  if ((type === "Image" || node.image !== undefined) && ++context.images > WIDGET_LIMITS.images) return fail(path, `the widget has more than ${WIDGET_LIMITS.images} images`);
   if (FIELD_TYPES.has(type)) {
     const name = node.name as string;
     if (context.fields.has(name)) return fail(`${path}.name`, `repeats the field name ${JSON.stringify(name)}`);
@@ -564,7 +470,8 @@ function normalize(input: unknown, path: string, depth: number, slot: "root" | "
   }
 
   if (spec.children) {
-    const list = childNodes(raw);
+    const stacked = type === "Card" || type === "Col" || ((type === "Box" || type === "Form") && raw.direction !== "row");
+    const list = stacked ? tileRows(childNodes(raw)) : childNodes(raw);
     const kept = spec.children === "one" ? list.slice(0, 1) : list;
     if (type === "ListView" && kept.length > WIDGET_LIMITS.listItems) return fail(`${path}.children`, `a list takes at most ${WIDGET_LIMITS.listItems} items`);
     if (type === "Table" && kept.length > WIDGET_LIMITS.tableRows) return fail(`${path}.children`, `a table takes at most ${WIDGET_LIMITS.tableRows} rows`);
@@ -716,6 +623,7 @@ function collectActions(root: WidgetRoot, strict: boolean): WidgetActionEntry[] 
     } else if (node.type === "ListViewItem" && isRecord(node.onClickAction)) {
       found.push({ ref: node.id, label: firstText(node), action: node.onClickAction as unknown as WidgetAction, kind: "item" });
     }
+    for (const link of commerceLinks(node)) found.push({ ref: link.ref, label: link.label, action: { type: "open_url", payload: { url: link.url } }, kind: "item" });
   });
   for (const key of ["confirm", "cancel"] as const) {
     const spec = buttonSpecOf(root, key);
@@ -968,7 +876,7 @@ function inlineText(node: WidgetNode): string {
     case "Input": case "Textarea": case "DatePicker": case "TimePicker":
       return `[${widgetString(node, "placeholder") ?? String(node.name)}]`;
     default:
-      return (Array.isArray(node.children) ? node.children : []).map(inlineText).filter(Boolean).join(" · ");
+      return commerceLines(node)?.join(" · ") ?? (Array.isArray(node.children) ? node.children : []).map(inlineText).filter(Boolean).join(" · ");
   }
 }
 
@@ -977,6 +885,9 @@ function blockLines(node: WidgetNode): string[] {
   if (node.type === "ListViewItem") return [`- ${inlineText(node)}`];
   if (node.type === "Table") return children.map((row) => (Array.isArray(row.children) ? row.children : []).map(inlineText).join(" | "));
   if (node.type === "Markdown") return [widgetString(node, "value") ?? ""];
+  const commerce = commerceLines(node);
+  if (commerce) return commerce;
+  if (node.type === "Row" && children.length > 0 && children.every(isWidgetTile)) return children.flatMap(blockLines);
   const stacked = node.type === "Col" || node.type === "Form" || node.type === "Transition" || (node.type === "Box" && node.direction !== "row");
   return stacked ? children.flatMap(blockLines) : [inlineText(node)];
 }

@@ -70,3 +70,22 @@ Meadow (`evidence/widgets/settled-details-meadow.png`).
 ![A pull-request list widget with two buttons under it](evidence/widgets/list-midnight.png)
 
 ![The settled routine form, opened read-only with the values that were sent](evidence/widgets/settled-details-meadow.png)
+
+### Things to buy, places and receipts
+
+Post the samples `productTiles`, `hotelStay`, `placeOptions`, `checkout` and
+`receipt` the same way. Their pictures are remote, so each card first shows
+`External image hidden for privacy` in the picture's place; `Load image` on one
+loads that card's pictures.
+
+Expected: `Gift ideas under $150` is a row of three tiles, each with a square
+picture, a name, a price, the shop (its host, or `Atelier Nord`) and a rating,
+and the row scrolls sideways when the chat is narrow. `Canalside House` is one
+card with a wide picture, `$180 / night`, the rating with its count, the
+address as a button that opens the map, `Open`, and `Book 2 nights`. `Dinner
+near the old town` is three place tiles with a price level each. `Corner
+Bakery` lists three items with their quantities and amounts, then Subtotal,
+Discount, Tax and a bold Total of `$39.37`, the badge `Awaiting payment` and
+the button `Pay $39.37`; `Northline Rail` reads `Paid` and has no button. A
+tile's link and the map open in the browser and send nothing to the bot. The
+snapshot names each rating, for example `Rated 4.6 out of 5 by 1,204 people`.

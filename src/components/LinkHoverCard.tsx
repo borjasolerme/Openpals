@@ -41,7 +41,8 @@ function pathOf(url: URL): string {
   }
 }
 
-export function LinkPreviewCard({ href, github }: { href: string; github?: GithubRef | null }) {
+/** What the app can say about a web link without asking the network for it. */
+export function linkFacts(href: string, github?: GithubRef | null): { host: string; title: string; description: string } {
   let url: URL | null = null;
   try {
     url = new URL(href);
@@ -49,13 +50,17 @@ export function LinkPreviewCard({ href, github }: { href: string; github?: Githu
     url = null;
   }
   const host = url ? hostOf(url) : href;
-  const Icon = github ? GITHUB_REF_ICONS[github.kind] : null;
   const title = github
     ? github.kind === "commit"
       ? t("links.card.commit", { id: githubRefLabel(github, false) })
       : t(github.kind === "pull" ? "links.card.pullRequest" : github.kind === "issue" ? "links.card.issue" : "links.card.reference", { id: githubRefLabel(github, false) })
     : host;
-  const description = github ? `${github.owner}/${github.repo}` : url ? pathOf(url) : "";
+  return { host, title, description: github ? `${github.owner}/${github.repo}` : url ? pathOf(url) : "" };
+}
+
+export function LinkPreviewCard({ href, github }: { href: string; github?: GithubRef | null }) {
+  const { host, title, description } = linkFacts(href, github);
+  const Icon = github ? GITHUB_REF_ICONS[github.kind] : null;
   return (
     <div className="w-[min(20rem,calc(100vw-1rem))] rounded-2xl bg-composer p-4 text-ink shadow-base ring-1 ring-hairline/40">
       <div className="flex items-baseline gap-2">
