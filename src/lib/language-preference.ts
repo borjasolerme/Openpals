@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { activeLocale, loadLocale, onLocaleShown } from "@/lib/i18n";
+import { loadLocale } from "@/lib/i18n";
 
 export const LANGUAGE_KEY = "omb-language";
 
@@ -99,11 +99,6 @@ export function setLanguageChoice(language: string): void {
 
 export function useLanguageChoice(): string | null {
   return useSyncExternalStore(subscribe, languageChoice, () => null);
-}
-
-/** The language the page shows. A memoized component that reads it is drawn again when the language changes. */
-export function useShownLocale(): string {
-  return useSyncExternalStore(onLocaleShown, activeLocale, activeLocale);
 }
 
 /** The person's own language, loaded before a page first draws, so they never see another one first. */

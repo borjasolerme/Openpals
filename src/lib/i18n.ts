@@ -1,3 +1,4 @@
+import { memo, useSyncExternalStore, type ReactNode } from "react";
 import { productName } from "@/lib/brand";
 import { en, loadLocalePack, localeChoices, localePacks, locales, type LocaleKey, type LocalePack } from "@/locales";
 
@@ -69,9 +70,25 @@ export function documentLanguage(code: string): string {
     .join("-");
 }
 
-/** React cannot see the module variable t() reads: a memoized subtree takes this as a prop, or reads useShownLocale. */
+/** React cannot see the module variable t() reads: a memoized subtree takes this as a prop, reads useShownLocale, or is
+ * made with localeMemo. */
 export function activeLocale(): string {
   return active;
+}
+
+/** The language the page shows. A component that reads it is drawn again when the language changes. */
+export function useShownLocale(): string {
+  return useSyncExternalStore(onLocaleShown, activeLocale, activeLocale);
+}
+
+/** memo() for a component that calls t(): drawn again when the shown language changes, as well as when its props do. */
+export function localeMemo<Props extends object>(component: (props: Props) => ReactNode) {
+  function LocaleMemo(props: Props) {
+    useShownLocale();
+    return component(props);
+  }
+  LocaleMemo.displayName = component.name;
+  return memo(LocaleMemo);
 }
 
 let active = "en";
