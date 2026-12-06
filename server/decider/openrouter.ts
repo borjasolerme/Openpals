@@ -29,7 +29,7 @@ export function openrouterEndpoint(baseUrl?: string | null, path = "chat/complet
 }
 
 /** OpenRouter serves it at /api/alpha/decisions, beside /api/v1: hence the `../`. */
-export const openrouterDecisionsEndpoint = (baseUrl?: string | null): URL | null => openrouterEndpoint(baseUrl, "../alpha/decisions");
+const openrouterDecisionsEndpoint = (baseUrl?: string | null): URL | null => openrouterEndpoint(baseUrl, "../alpha/decisions");
 
 type Schema = Record<string, unknown>;
 const NUMBER: Schema = { type: "number" };
@@ -55,7 +55,7 @@ function answerSchema(question: DeciderQuestion): Schema {
 }
 
 /** Strict mode needs every property required and no extras. */
-export function openrouterSchema(questions: Record<string, DeciderQuestion>): Schema {
+function openrouterSchema(questions: Record<string, DeciderQuestion>): Schema {
   return objectOf({
     answers: objectOf(Object.fromEntries(Object.entries(questions).map(([id, question]) => [id, answerSchema(question)]))),
   });
@@ -108,7 +108,7 @@ export function openrouterRequestBody(state: unknown, questions: Record<string, 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === "object" && !Array.isArray(value);
 
-export function openrouterDecisionsBody(state: unknown, questions: Record<string, DeciderQuestion>, model: string) {
+function openrouterDecisionsBody(state: unknown, questions: Record<string, DeciderQuestion>, model: string) {
   return { ...jevRequestBody(state, questions), model };
 }
 

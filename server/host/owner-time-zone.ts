@@ -7,7 +7,7 @@ import { z } from "zod";
 import { writeFileAtomic } from "../atomic.ts";
 import { validZone } from "./check-plan.ts";
 
-export const OWNER_TIME_ZONE_FILE = "owner-time-zone.json";
+const OWNER_TIME_ZONE_FILE = "owner-time-zone.json";
 const fileSchema = z.object({ version: z.literal(1), timeZone: z.string().max(128) });
 
 export function createOwnerTimeZone(deps: { dataDir: string; hostTimeZone(): string | undefined }) {
@@ -35,4 +35,3 @@ export function createOwnerTimeZone(deps: { dataDir: string; hostTimeZone(): str
   };
 }
 
-export type OwnerTimeZone = ReturnType<typeof createOwnerTimeZone>;

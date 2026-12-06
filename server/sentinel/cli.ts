@@ -17,7 +17,7 @@ export interface SentinelArgs {
   checkInstall?: boolean;
 }
 
-export const SENTINEL_USAGE = `openpals sentinel [--data-dir DIR] [--out DIR] [--once] [--json]
+const SENTINEL_USAGE = `openpals sentinel [--data-dir DIR] [--out DIR] [--once] [--json]
                      [--queue-wait SECONDS] [--cost USD]
 openpals sentinel --check-install [--json]
 
@@ -81,7 +81,7 @@ export interface SentinelHost {
 
 const HOST: SentinelHost = { platform: process.platform, home: homedir(), exists: existsSync, read: (path) => readFileSync(path, "utf8") };
 
-export function describeInstallCheck(check: SentinelInstallCheck): string {
+function describeInstallCheck(check: SentinelInstallCheck): string {
   switch (check.status) {
     case "ok": return `sentinel schedule ok: ${check.unit} runs ${check.script} with ${check.node}`;
     case "stale": return `stale install: ${check.unit} needs ${check.missing.join(" and ")}, which no longer exists; rerun openpals service install --sentinel`;
@@ -129,7 +129,7 @@ export function runSentinelCli(argv: string[], io: { log(line: string): void; er
   return 0;
 }
 
-export function formatSummary(summary: ScanSummary, out: string): string[] {
+function formatSummary(summary: ScanSummary, out: string): string[] {
   if (!summary.scanned) return [`sentinel: nothing changed since the last scan (${summary.totalIssues} issues in ${join(out, "issues.jsonl")})`];
   const { tool, turn, queue } = summary.records;
   const lines = [

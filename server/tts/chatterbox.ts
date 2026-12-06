@@ -1,14 +1,14 @@
 // The server address and model id are settings, not secrets (the server is the user's own machine): shown in full.
 import type { Audio, Voice } from "./elevenlabs.ts";
 
-export const DEFAULT_MODEL = "chatterbox-turbo";
+const DEFAULT_MODEL = "chatterbox-turbo";
 
 /** Most Chatterbox servers speak with one built-in voice unless told otherwise. */
-export const FALLBACK_VOICES: Voice[] = [
+const FALLBACK_VOICES: Voice[] = [
   { id: "default", label: "Default", description: "the server's built-in Chatterbox voice" },
 ];
 
-export function apiRoot(baseUrl: string): string {
+function apiRoot(baseUrl: string): string {
   const trimmed = baseUrl.trim().replace(/\/+$/, "");
   return /\/v1$/i.test(trimmed) ? trimmed : `${trimmed}/v1`;
 }

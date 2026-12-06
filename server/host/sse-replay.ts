@@ -6,9 +6,9 @@ export interface ReplayFrame {
   payload: Record<string, unknown> | null;
 }
 
-export const REPLAY_MAX_FRAMES = 500;
+const REPLAY_MAX_FRAMES = 500;
 /** A bot frame carries every task the bot has, so a few hundred of them can hold hundreds of megabytes. */
-export const REPLAY_MAX_CHARS = 8_000_000;
+const REPLAY_MAX_CHARS = 8_000_000;
 
 /** A frame's payload is kept beside its serialization and costs about as much again. */
 function retainedChars(entry: ReplayFrame): number {

@@ -7,11 +7,11 @@ import { displayModelLabel, shortModelLabel } from "./model-friendly";
 import { formatResetDistance } from "./reset-distance";
 import { choiceIsSelected, modelChoices, takesTypedModels, type ModelChoice } from "./model-choices";
 
-export type ModelOption = InstanceInfo["models"]["options"][number];
+type ModelOption = InstanceInfo["models"]["options"][number];
 
 export const SIMPLE_SEARCH_AFTER = 12;
-export const CURRENT_GROUP_SUGGESTIONS = 4;
-export const GROUP_SUGGESTIONS = 3;
+const CURRENT_GROUP_SUGGESTIONS = 4;
+const GROUP_SUGGESTIONS = 3;
 
 export interface MenuModelRow {
   option: ModelChoice;
@@ -23,7 +23,7 @@ export interface MenuModelRow {
   blocked: boolean;
 }
 
-export type MenuGroupBody =
+type MenuGroupBody =
   | { kind: "setUp" }
   | { kind: "signIn" }
   | { kind: "empty"; loading: boolean }
@@ -49,7 +49,7 @@ export interface MenuGroup {
   body: MenuGroupBody;
 }
 
-export interface MenuCurrent {
+interface MenuCurrent {
   instance?: InstanceInfo;
   label: string;
   title: string;
@@ -116,7 +116,7 @@ export function shortAccountName(name: string): string {
   return short || name;
 }
 
-export function repeatedModelLabels(options: readonly ModelOption[]): Set<string> {
+function repeatedModelLabels(options: readonly ModelOption[]): Set<string> {
   const seen = new Set<string>();
   const repeated = new Set<string>();
   for (const option of options) (seen.has(option.label) ? repeated : seen).add(option.label);

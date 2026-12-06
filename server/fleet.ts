@@ -5,8 +5,8 @@ import { posix } from "node:path";
 const { join } = posix;
 
 /** A workspace name: DNS label and Unix user suffix at once. */
-export const FLEET_SLUG = /^[a-z][a-z0-9-]{1,30}$/;
-export const FLEET_USER_PREFIX = "omb-";
+const FLEET_SLUG = /^[a-z][a-z0-9-]{1,30}$/;
+const FLEET_USER_PREFIX = "omb-";
 export const FLEET_FIRST_PORT = 8810;
 export const FLEET_PORT_STRIDE = 10;
 
@@ -44,7 +44,7 @@ export function fleetLayout(root = "/"): FleetLayout {
 }
 
 /** The agent: root, one socket, reachable by the operator's user only. */
-export function agentUnit(spec: { node: string; script: string; operator: string; layout?: FleetLayout }): string {
+function agentUnit(spec: { node: string; script: string; operator: string; layout?: FleetLayout }): string {
   const layout = spec.layout ?? fleetLayout();
   const strip = spec.script.endsWith(".ts") ? " --experimental-strip-types" : "";
   return [
@@ -123,11 +123,11 @@ export function assertSlug(slug: string): void {
   if (!FLEET_SLUG.test(slug)) throw new Error(`"${slug}" is not a workspace name: lowercase letters, digits and dashes, 2 to 31 characters, starting with a letter`);
 }
 
-export function assertDomain(domain: string): void {
+function assertDomain(domain: string): void {
   if (!/^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(domain)) throw new Error(`"${domain}" is not a domain name`);
 }
 
-export function assertEmailOrDomain(entry: string): void {
+function assertEmailOrDomain(entry: string): void {
   if (!entry || /\s/.test(entry) || (!entry.startsWith("@") && !entry.includes("@"))) throw new Error(`"${entry}" is not an email address or @domain`);
 }
 
@@ -228,7 +228,7 @@ export function caddySite(workspace: Pick<FleetWorkspace, "host" | "port" | "web
   ].join("\n");
 }
 
-export function caddyImportLine(layout = fleetLayout()): string {
+function caddyImportLine(layout = fleetLayout()): string {
   return `import ${layout.caddyDir}/*.caddy`;
 }
 

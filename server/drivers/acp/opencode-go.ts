@@ -69,7 +69,7 @@ function localModelRecord(record: Record<string, unknown>): boolean {
   }
 }
 
-export function isFreeOpenCodeModel(id: string): boolean {
+function isFreeOpenCodeModel(id: string): boolean {
   if (freeModels.has(id)) return true;
   if (paidModels.has(id)) return false;
   return /(?:^|[-_/])free$/iu.test(id);
@@ -306,8 +306,6 @@ export function resetOpenCodeModelCache() {
   paidModels.clear();
 }
 
-export const resetOpenCodeGoModelCache = resetOpenCodeModelCache;
-
 /** Provider keys come from the server's env only when it is the person's own shell: never on a hosted team or an open
  * sign-in list, where every bot would bill the operator's key. */
 export function openCodeProviderKeysAllowed(state: {
@@ -403,7 +401,7 @@ export function ensureOpenCodeInjectModel(
 }
 
 /** OpenCode 1.18 appends every process's log to one file under its xdg data folder. */
-export function openCodeLogPath(env: Record<string, string | undefined>): string {
+function openCodeLogPath(env: Record<string, string | undefined>): string {
   return join(env.XDG_DATA_HOME || join(env.HOME || env.USERPROFILE || homedir(), ".local", "share"), "opencode", "log", "opencode.log");
 }
 
@@ -760,8 +758,6 @@ export function classifyOpenCodeError(error: unknown): ProviderErrorCode | undef
   return undefined;
 }
 
-export const classifyOpenCodeGoError = classifyOpenCodeError;
-
 /** OpenCode 1.19.4 retries a model server that refuses the connection for about a minute, then answers session/prompt
  * `{code: -32603, message: "Internal error: Cannot connect to API: ECONNREFUSED: Unable to connect. Is the computer able
  * to access the url?", data: {service: "session", errorName: "APIError"}}`; 1.18.27 drops "ECONNREFUSED: " and other
@@ -803,6 +799,4 @@ export function createOpenCodeDriver(
   };
 }
 
-export const createOpenCodeGoDriver = createOpenCodeDriver;
 export const OpenCodeDriver = createOpenCodeDriver();
-export const OpenCodeGoDriver = OpenCodeDriver;

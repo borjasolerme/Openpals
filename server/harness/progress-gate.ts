@@ -6,7 +6,7 @@ import type { RuntimeEvent } from "../contracts.ts";
 export type ProgressEvent = Extract<RuntimeEvent, { type: "turn.progress" }>;
 
 /** The least time between two frames for one thread. */
-export const PROGRESS_FRAME_MS = 400;
+const PROGRESS_FRAME_MS = 400;
 
 interface ThreadGate {
   shown: string;

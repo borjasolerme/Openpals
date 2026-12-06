@@ -4,11 +4,11 @@ import { DATA_LIMITS } from "../../shared/data-surface.ts";
 import { DataFailure, type ChartCompiler, type CompiledChart, type DataColumn, type OmbChartSpec } from "./types.ts";
 
 export const CHART_SQL_LIMIT = DATA_LIMITS.chartMaxMarks + 1;
-export const TOP_N_DEFAULT = 20;
-export const BINS_DEFAULT = 30;
-export const TIME_BUCKETS_TARGET = 500;
-export const M4_WIDTH = 800;
-export const SAMPLE_SEED = 42;
+const TOP_N_DEFAULT = 20;
+const BINS_DEFAULT = 30;
+const TIME_BUCKETS_TARGET = 500;
+const M4_WIDTH = 800;
+const SAMPLE_SEED = 42;
 
 export type ColumnClass = "numeric" | "temporal" | "categorical" | "boolean";
 

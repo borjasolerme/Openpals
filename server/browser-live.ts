@@ -31,7 +31,7 @@ const INPUT_RELAY = { timeoutMs: 30_000, maxBytes: 65_536 };
  * held a Cloud's panel to a few frames a second. */
 const FRAME_WINDOW = 2;
 /** Inputs one request may carry, so a remote panel's typing does not wait a round trip per key. */
-export const INPUT_BATCH_LIMIT = 64;
+const INPUT_BATCH_LIMIT = 64;
 const ENDED_PROBE = { timeoutMs: 5_000, maxBytes: 65_536 };
 /** What a view hears when its browser closed unused: it stops, where reconnecting would start the browser again. */
 export const BROWSER_ASLEEP_ERROR = { type: "error", retryable: false, asleep: true, message: "This browser closed after it sat unused, to save memory. Reconnect to open it again." };
@@ -53,7 +53,7 @@ export class BrowserActionFailedError extends BrowserLiveError {
 }
 
 /** Another command, usually the bot's own, holds the session; not a missing engine. */
-export class BrowserBusyError extends BrowserLiveError {
+class BrowserBusyError extends BrowserLiveError {
   constructor(message = "The browser is busy with another action and did not answer in time. Try again shortly.") {
     super(message, 503); this.name = "BrowserBusyError";
   }
@@ -65,7 +65,7 @@ class BrowserUnresponsiveError extends BrowserLiveError {
 }
 
 /** A person's input or command went unanswered, but the engine answered a read queued behind it, so it has ended. */
-export class BrowserSlowActionError extends BrowserLiveError {
+class BrowserSlowActionError extends BrowserLiveError {
   readonly settled = true;
   constructor() { super("The browser was slow to take that. Check the page before you repeat it.", 409); this.name = "BrowserSlowActionError"; }
 }

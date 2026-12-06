@@ -83,7 +83,7 @@ function toDisk(login: StoredLogin): DiskLogin {
   return { ...login, host: login.hosts[0]! };
 }
 
-export function summarizeLogin(login: StoredLogin): LoginSummary {
+function summarizeLogin(login: StoredLogin): LoginSummary {
   return {
     id: login.id, site: login.site, hosts: [...login.hosts], exactHost: login.exactHost, username: login.username, hasTotp: Boolean(login.totp),
     source: login.source, bots: login.bots, createdAt: login.createdAt,

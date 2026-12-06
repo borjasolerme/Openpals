@@ -1,9 +1,9 @@
 // The person's own keys for the services the bots use, resolved per request. A key goes only to its service's base URL.
 import { JEV_DEFAULT_BASE_URL } from "./decider/jev.ts";
 
-export const BOAT_API_DEFAULT = "https://boat.dev/api/v1";
-export const ELEVENLABS_API_DEFAULT = "https://api.elevenlabs.io/v1";
-export const TREG_API_DEFAULT = "https://treg.to";
+const BOAT_API_DEFAULT = "https://boat.dev/api/v1";
+const ELEVENLABS_API_DEFAULT = "https://api.elevenlabs.io/v1";
+const TREG_API_DEFAULT = "https://treg.to";
 
 export interface ServiceCredential {
   token: string;

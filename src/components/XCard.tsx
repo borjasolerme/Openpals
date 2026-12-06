@@ -14,7 +14,7 @@ const pill = "min-w-16 shrink-0";
 /** What the card's search box matches. */
 export const X_CARD_SEARCH = "x twitter treg tweets posts";
 
-export function XIcon() {
+function XIcon() {
   return (
     <svg viewBox="0 0 40 40" className="size-10 shrink-0 rounded-lg" aria-hidden="true">
       <rect width="40" height="40" rx="10" fill="#000" />

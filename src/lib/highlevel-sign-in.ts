@@ -1,7 +1,7 @@
 import { mcpSignInLink } from "./mcp-sign-in";
 
 /** GET /api/highlevel: one HighLevel connection per installation. */
-export type HighLevelState = "unavailable" | "signed-out" | "connecting" | "connected" | "needs-sign-in";
+type HighLevelState = "unavailable" | "signed-out" | "connecting" | "connected" | "needs-sign-in";
 
 export interface HighLevelFlow {
   flowId: string;
@@ -18,7 +18,7 @@ export interface HighLevelStatus {
   problem?: string;
 }
 
-export type HighLevelSignInPhase = "waiting" | "connected" | "failed" | "expired" | "cancelled";
+type HighLevelSignInPhase = "waiting" | "connected" | "failed" | "expired" | "cancelled";
 
 export interface HighLevelSignInResult {
   phase: HighLevelSignInPhase;

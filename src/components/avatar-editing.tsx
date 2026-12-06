@@ -9,7 +9,6 @@ import {
   botAvatarUrlFromStoredPath,
   clampAvatarFocus,
   clampAvatarZoom,
-  type BotAvatarCrop,
 } from "../../shared/bot-avatar";
 import { BotAvatar } from "./Avatar";
 import { Button } from "./ui/Button";
@@ -20,13 +19,6 @@ export type AvatarPatch = Partial<
 >;
 
 export const RESET_MASCOT_PATCH: AvatarPatch = { avatarCrop: "mascot", color: "green", mascotExpression: null, mascotBody: "planet", mascotFaceColor: null };
-
-export const CROP_LABEL = {
-  mascot: "Mascot",
-  circle: "Circle",
-  rounded: "Rounded",
-  square: "Square",
-} satisfies Record<BotAvatarCrop, string>;
 
 const FRAME_SIZE = 168;
 

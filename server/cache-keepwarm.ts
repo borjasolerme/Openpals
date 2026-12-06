@@ -17,7 +17,7 @@ export const MIN_CONTEXT_TOKENS = 50_000;
 export const DEFAULT_WINDOW_MINUTES = 180;
 export const MAX_WINDOW_MINUTES = 24 * 60;
 /** Cache Tax's stop rule: a warm ping writes only its own few tokens. */
-export const MAX_WRITE_RATIO = 0.1;
+const MAX_WRITE_RATIO = 0.1;
 
 export interface KeepWarmTarget {
   threadId: string;
@@ -52,7 +52,7 @@ interface Window {
   paused: boolean;
 }
 
-export function fmtTokens(n: number): string {
+function fmtTokens(n: number): string {
   return n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1000 ? `${Math.round(n / 1000)}k` : String(n);
 }
 

@@ -24,7 +24,7 @@ export interface RelayAnswer {
 export class RelayTimeout extends Error {}
 
 const MAX_ANSWER_BYTES = 4 * 1024 * 1024;
-export const PROBE_MS = 250;
+const PROBE_MS = 250;
 
 function record(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
@@ -164,7 +164,7 @@ export async function typeText(ports: RelayPorts, target: RelayTarget, text: str
   if (answer?.success !== true) throw new Error("The browser did not take the typing.");
 }
 
-export async function runCommand(ports: RelayPorts, target: RelayTarget, command: Record<string, unknown>, timeoutMs: number): Promise<RelayAnswer> {
+async function runCommand(ports: RelayPorts, target: RelayTarget, command: Record<string, unknown>, timeoutMs: number): Promise<RelayAnswer> {
   const port = await openPort(ports, target);
   try { return await relay(port, command, { timeoutMs, maxBytes: 65_536 }); }
   catch (error) {

@@ -70,7 +70,7 @@ async function toolsCheck(
   }
 }
 
-export async function signedInToolsCheck(
+async function signedInToolsCheck(
   name: string,
   request: (path: string, init?: RequestInit) => Promise<ProbeResult>,
   signal: AbortSignal,

@@ -36,9 +36,9 @@ export interface ChatToolResult { text: string; ok: boolean; images?: ChatImageP
 export interface ChatToolCallView { title: string; input: Record<string, unknown>; ask: boolean; grant?: string }
 /** A dispatched operation may already have taken effect: never retry it through a new round. */
 export class ChatToolSessionError extends Error {}
-export interface SkippedChatMcpServer { server: string; reason: string }
+interface SkippedChatMcpServer { server: string; reason: string }
 /** Configured servers at the same address with the same sign-in as `server`, mounted once under its name. */
-export interface MergedChatMcpServers { server: string; same: string[] }
+interface MergedChatMcpServers { server: string; same: string[] }
 /** A built-in server that listed only its first `listed` of `of` tools, so the turn fits the model's tool limit. */
 export interface TrimmedChatMcpServer { server: string; listed: number; of: number }
 export interface ChatToolSession {
@@ -311,18 +311,18 @@ function quotedList(names: readonly string[]): string {
   return quoted.length === 1 ? quoted[0]! : `${quoted.slice(0, -1).join(", ")} and ${quoted.at(-1)}`;
 }
 
-export function mergedServersNotice({ server, same }: MergedChatMcpServers): string {
+function mergedServersNotice({ server, same }: MergedChatMcpServers): string {
   return `MCP ${same.length === 1 ? "server" : "servers"} ${quotedList(same)} ${same.length === 1 ? "connects" : "connect"} to the same address with the same sign-in as "${server}", so their tools are listed once, under "${server}".`;
 }
 
-export function searchedServersNotice(budget: ToolBudget): string | undefined {
+function searchedServersNotice(budget: ToolBudget): string | undefined {
   const names = budget.servers.filter((server) => !server.direct).map((server) => server.name);
   if (!names.length) return undefined;
   return `To fit the model's ${budget.limit}-tool limit, the tools of ${quotedList(names)} are reached through the tool search this turn.`;
 }
 
 /** What the tool limit did to a turn's servers, one line each. */
-export function toolLimitNotices(session: Pick<ChatToolSession, "trimmed" | "budget">): string[] {
+function toolLimitNotices(session: Pick<ChatToolSession, "trimmed" | "budget">): string[] {
   return [trimmedToolsNotice(session.trimmed, session.budget.limit), searchedServersNotice(session.budget)].filter((line): line is string => line !== undefined);
 }
 

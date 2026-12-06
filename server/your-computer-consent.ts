@@ -25,7 +25,7 @@ export const YOUR_COMPUTER_WAITING =
   "Openpals is asking the person whether you may use their own computer, and they have not answered yet, so this call was NOT performed and nothing happened on their screen. Do not ask them again in chat: the question is already in front of them. To keep waiting, take a screenshot (each call waits up to 45 seconds); meanwhile you may work on anything that does not need their computer.";
 
 /** The claim fails with this, so the turn is told why without a failed-turn row: the person chose, nothing broke. */
-export const YOUR_COMPUTER_DECLINED =
+const YOUR_COMPUTER_DECLINED =
   "the person said no to using their own computer. Finish without it: use your own browser, a cloud computer or a connected app, or give them the links to do it themselves";
 const YOUR_COMPUTER_ENDED = "the request ended before the person answered whether you may use their computer";
 
@@ -35,10 +35,6 @@ export class YourComputerDeclined extends Error {
     super(message);
     this.name = "YourComputerDeclined";
   }
-}
-
-export function yourComputerDeclined(error: unknown): boolean {
-  return error instanceof YourComputerDeclined;
 }
 
 interface Pending {

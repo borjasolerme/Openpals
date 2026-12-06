@@ -40,7 +40,7 @@ export function outboundApp(calls: OutboundCall[]): string | null {
   return apps.size === 1 ? calls[0]!.app : null;
 }
 
-export function collapseOutboundCalls(calls: OutboundCall[], namingApps: boolean): string {
+function collapseOutboundCalls(calls: OutboundCall[], namingApps: boolean): string {
   const order: OutboundCall[] = [];
   const counts = new Map<string, number>();
   for (const call of calls) {

@@ -1,6 +1,6 @@
 import { factIdentity, isExpired, parseMemoryEntries, type MemoryEntryLine } from "./memory-entries.ts";
 
-export const CONTRADICTION_SHARE = 0.2;
+const CONTRADICTION_SHARE = 0.2;
 export const TIDY_MARKER = "You are the TIDY step of a memory system";
 const PROMPT_ENTRIES = 200;
 

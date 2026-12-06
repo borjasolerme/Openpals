@@ -1,8 +1,8 @@
 import type { ConnectorToolGrant } from "../shared/wire.ts";
 import { CONNECTOR_SLUG_PATTERN, CONNECTOR_TOOL_NAME_PATTERN } from "../shared/wire.ts";
 
-export const CONNECTOR_SLUGS_MAX = 64;
-export const CONNECTOR_TOOLS_PER_SERVICE_MAX = 500;
+const CONNECTOR_SLUGS_MAX = 64;
+const CONNECTOR_TOOLS_PER_SERVICE_MAX = 500;
 
 export function parseConnectorTools(value: unknown): { ok: true; grants: Record<string, ConnectorToolGrant> } | { ok: false; error: string } {
   if (!value || typeof value !== "object" || Array.isArray(value)) {

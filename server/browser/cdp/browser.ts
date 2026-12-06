@@ -9,7 +9,7 @@ import { applyPermissions, releaseSession, setUpWorkerSession, type TargetSetup 
 import type { CdpTransport } from "./transport.ts";
 
 /** The page size a headless browser connected without one is fitted to; setViewport changes it. */
-export const VIEWPORT = { width: 1280, height: 720 } as const;
+const VIEWPORT = { width: 1280, height: 720 } as const;
 const FIT_ROUNDS = 3;
 
 export interface BrowserOptions {

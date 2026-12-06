@@ -95,7 +95,7 @@ export function appEventScheduleIn(body: unknown, existing?: Pick<Routine, "sche
   return existing?.schedule.type === "app_event" || (Boolean(schedule) && typeof schedule === "object" && (schedule as { type?: unknown }).type === "app_event");
 }
 
-export function appEventPrompt(routine: EventRoutine, event: TriggerEvent, receivedAt: number): string {
+function appEventPrompt(routine: EventRoutine, event: TriggerEvent, receivedAt: number): string {
   const schedule = routine.schedule;
   return [
     webhookRunNote(routine.name),
@@ -329,4 +329,3 @@ export function createAppEventRoutines(deps: AppEventRoutinesDeps) {
   };
 }
 
-export type AppEventRoutines = ReturnType<typeof createAppEventRoutines>;

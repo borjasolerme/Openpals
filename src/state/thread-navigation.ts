@@ -73,7 +73,7 @@ export function openBot(
 }
 
 /** The switch alone selects the bot, so the thread left behind keeps its unread mark. */
-export function openBotThread(
+function openBotThread(
   dispatch: (action: Action) => void,
   bot: Pick<NotificationThreadOwner, "id" | "threadId">,
   threadId: string,

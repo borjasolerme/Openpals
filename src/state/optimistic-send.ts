@@ -29,7 +29,7 @@ export function sendArrived(messages: readonly Message[] | undefined, sendId: st
   return Boolean(messages?.some((message) => message.sendId === sendId && message.id !== optimisticMessageId(sendId)));
 }
 
-export const LOST_SEND_RETRY_MS = [1_000, 3_000] as const;
+const LOST_SEND_RETRY_MS = [1_000, 3_000] as const;
 
 /** A send whose answer was lost may still have reached the server. It is asked again with the same sendId, which the
  * server never delivers twice, until it answers, refuses, or its copy arrives on the live stream. */

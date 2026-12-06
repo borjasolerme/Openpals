@@ -5,7 +5,7 @@ import { newId } from "../contracts.ts";
 import { serverLine, type ServerLineKey } from "../server-lines.ts";
 
 export type McpCardAction = McpChangeRequest["action"];
-export type McpChangeResult = NonNullable<McpChangeRequest["result"]>;
+type McpChangeResult = NonNullable<McpChangeRequest["result"]>;
 /** The bot's fields for an update. Security: held in memory only, never on the card, since they can carry secrets. */
 export type McpUpdateFields = Record<string, unknown>;
 /** `note`: the card's reason when it did not apply. `busy`: another change holds the config, so the card stays open. */
@@ -31,7 +31,7 @@ const FRAMED: Record<McpChangeResult["state"], (text: string) => string> = {
   failed: (text) => `The person approved it, but it wasn't applied: ${text}`,
 };
 
-export function mcpDecisionText(request: McpChangeRequest): string {
+function mcpDecisionText(request: McpChangeRequest): string {
   const result = request.result;
   return `Openpals MCP server decision ${request.requestId}: ${result ? FRAMED[result.state](result.text) : "not answered yet."}`;
 }

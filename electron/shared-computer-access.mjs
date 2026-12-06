@@ -52,14 +52,13 @@ export function personalSecretPaths(home) {
   return typeof home === "string" && home ? PERSONAL_SECRETS.map(entry => path.join(home, ...entry.split("/"))) : [];
 }
 
-export { LENT_SCREEN_TOOLS } from "./lent-screen-tools.mjs";
 
 /** Compared the way a case-folding, Unicode-normalizing filesystem compares it. */
 const gitComponent = part => part.normalize("NFC").toLowerCase() === ".git";
-export const insideGitInternals = (root, relative) => root.split(path.sep).some(gitComponent) || relative.split("/").some(gitComponent);
+const insideGitInternals = (root, relative) => root.split(path.sep).some(gitComponent) || relative.split("/").some(gitComponent);
 /** Security: the home folder is lent with editing, so a write through it never reaches its own hidden files and folders,
  * Library (macOS) or AppData (Windows), where shell start-up files, git's configuration and apps' settings live. */
-export const insideHomeSettings = relative => {
+const insideHomeSettings = relative => {
   const first = relative.split("/").find(part => part && part !== ".");
   return Boolean(first) && (first.startsWith(".") || ["library", "appdata"].includes(first.normalize("NFC").toLowerCase()));
 };
@@ -77,7 +76,7 @@ const absent = error => error.code === "ENOENT" || error.code === "ENOTDIR";
 const identify = async candidate => { const info = await fs.stat(candidate, { bigint: true }); return `${info.dev}:${info.ino}`; };
 
 /** {dev, ino}, never path text; a root a fresh install has not created yet is skipped. */
-export async function protectedIdentities(roots) {
+async function protectedIdentities(roots) {
   const identities = new Set();
   for (const root of roots ?? []) {
     if (typeof root !== "string" || !root) continue;
@@ -88,7 +87,7 @@ export async function protectedIdentities(roots) {
 }
 
 /** A write may create a file that does not exist yet, so walk from the nearest existing ancestor. */
-export async function assertOutsideProtected(identities, target) {
+async function assertOutsideProtected(identities, target) {
   if (!identities.size) return;
   let current = path.resolve(target);
   for (;;) {
@@ -125,7 +124,7 @@ const basenameMessage = message => {
 };
 export const sharedComputerError = error => ({ ...text(basenameMessage(error?.message ?? "Computer action failed")), isError: true });
 
-export async function sharedPath(folder, relative = "") {
+async function sharedPath(folder, relative = "") {
   if (typeof relative !== "string" || relative.length > 2048 || /[\\:\0]/.test(relative) || path.isAbsolute(relative) || relative.split("/").some(part => part === "..")) throw new Error("Use a relative path inside the shared folder");
   const root = await fs.realpath(folder.path);
   if (root !== folder.path) throw new Error("Shared folder moved. Choose it again in Settings.");

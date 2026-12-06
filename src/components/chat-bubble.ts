@@ -57,7 +57,7 @@ export function joinedCorners(side: "start" | "end", join: BubbleJoin): string {
 }
 
 /** Which bubble group a transcript row belongs to in Simple mode: this bot's words, the person's own words, or none. */
-export function bubbleGroup(message: Message, botId: string): "bot" | "user" | null {
+function bubbleGroup(message: Message, botId: string): "bot" | "user" | null {
   if (message.kind !== "text" || message.automation) return null;
   if (message.role === "user") return peerLine(message) ? null : "user";
   if (message.role !== "bot" || peerRequest(message, botId)) return null;
@@ -77,7 +77,7 @@ export function quietRow(message: Message, showToolCalls: boolean): boolean {
   return !(message.tool && failedTurnCause(message.tool.name) !== null);
 }
 
-export interface TranscriptSlot {
+interface TranscriptSlot {
   /** The bubble group this row joins, or null for a row that is no bubble (a card, a chip, a separator line). */
   group: "bot" | "user" | null;
   /** The row draws nothing, so it neither joins nor breaks a group. */
@@ -94,7 +94,7 @@ export interface TranscriptSlot {
 
 /** Each row's joins to its neighbours: a bubble joins the nearest drawn row on either side when that row is a bubble
  * of the same group and nothing stands between them. */
-export function bubbleJoins(slots: readonly TranscriptSlot[]): BubbleJoin[] {
+function bubbleJoins(slots: readonly TranscriptSlot[]): BubbleJoin[] {
   const shown = slots.map((slot, index) => ({ slot, index })).filter(({ slot }) => !slot.hidden);
   const joins: BubbleJoin[] = slots.map(() => ({ above: false, below: false }));
   for (let at = 1; at < shown.length; at++) {
@@ -109,7 +109,7 @@ export function bubbleJoins(slots: readonly TranscriptSlot[]): BubbleJoin[] {
 
 /** Simple mode: a card sits 12px under its own bot's bubble, and a bubble 12px under its card, instead of the 16px
  * between senders. Two bubbles join instead, and a stamp between rows keeps the full gap. */
-export function cardTucks(slots: readonly TranscriptSlot[]): boolean[] {
+function cardTucks(slots: readonly TranscriptSlot[]): boolean[] {
   const tucks = slots.map(() => false);
   let previous: TranscriptSlot | null = null;
   slots.forEach((slot, index) => {
@@ -121,7 +121,7 @@ export function cardTucks(slots: readonly TranscriptSlot[]): boolean[] {
 }
 
 /** Simple mode stamps the time again after a quiet spell, not only when the day changes. */
-export const STAMP_GAP_MS = 15 * 60_000;
+const STAMP_GAP_MS = 15 * 60_000;
 
 export function needsStamp(prev: Message | undefined, first: Message, simple: boolean): boolean {
   return !prev || localDay(prev.at) !== localDay(first.at) || (simple && first.at - prev.at >= STAMP_GAP_MS);

@@ -21,8 +21,8 @@ export interface BotOverviewGrant {
   toolCount: number;
 }
 
-export type SetupStepId = "identity" | "soul" | "folder" | "apps" | "schedule";
-export type SetupStepSection = "identity" | "soul" | "access" | "routines";
+type SetupStepId = "identity" | "soul" | "folder" | "apps" | "schedule";
+type SetupStepSection = "identity" | "soul" | "access" | "routines";
 
 export interface SetupStep {
   id: SetupStepId;

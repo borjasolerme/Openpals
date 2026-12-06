@@ -60,7 +60,7 @@ function oneLine(value: string): string {
   return out.replace(/\s+/g, " ").trim();
 }
 
-export function isSecretField(key: string): boolean {
+function isSecretField(key: string): boolean {
   return SECRET_FIELD.test(key);
 }
 

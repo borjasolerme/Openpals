@@ -8,7 +8,7 @@ import { createToolListNormalizer } from "./mcp-tool-schema.ts";
 import { createJournalTap, postJournal } from "./saved-steps/journal-tap.ts";
 import { toolSchemaProfileFromEnv } from "./tool-schema-profile.ts";
 
-export const BRIDGE_INACTIVITY_MS = 45_000;
+const BRIDGE_INACTIVITY_MS = 45_000;
 const PROBE_TIMEOUT_MS = 10_000;
 
 export interface BridgeLiveness {

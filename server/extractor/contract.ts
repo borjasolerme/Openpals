@@ -3,7 +3,6 @@
 import type { ExtractedValues, ExtractImage, FieldSchema, FieldSpec, FieldType, FieldValue } from "./types.ts";
 import { FIELD_TYPES } from "./types.ts";
 
-export const EXTRACT_PATH = "/v1/extract";
 export const EXTRACT_LIMITS = {
   /** The JSON body with each image's base64 counted as empty: images have their own cap. */
   bodyBytesWithoutImages: 256 * 1024,
@@ -18,7 +17,7 @@ export const EXTRACT_LIMITS = {
   /** Characters of input text. */
   text: 200_000,
 } as const;
-export const IMAGE_MIMES: ReadonlySet<string> = new Set(["image/png", "image/jpeg", "image/webp"]);
+const IMAGE_MIMES: ReadonlySet<string> = new Set(["image/png", "image/jpeg", "image/webp"]);
 
 export const EXTRACT_KEY_CHECK = {
   fields: { ok: { type: "boolean", description: "Is this a connection check?" } } satisfies FieldSchema,
@@ -26,7 +25,7 @@ export const EXTRACT_KEY_CHECK = {
 };
 
 /** The proactive inbox reads these from one email, and the relay takes inbox triage only with exactly these. */
-export const INBOX_KINDS = ["personal", "work", "newsletter", "receipt", "notification", "marketing", "other"];
+const INBOX_KINDS = ["personal", "work", "newsletter", "receipt", "notification", "marketing", "other"];
 export const INBOX_FIELDS: FieldSchema = {
   sender: { type: "string", description: "Who sent it: the person's or the company's name." },
   ask: { type: "string", description: "What the sender asks the reader to do, in a few words." },
@@ -35,14 +34,13 @@ export const INBOX_FIELDS: FieldSchema = {
   needs_reply: { type: "boolean", description: "Does the sender wait on a written reply from the reader?" },
   kind: { type: "enum", description: "What kind of email this is.", options: INBOX_KINDS },
 };
-export const INBOX_TEXT_MAX = 8_000;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === "object" && !Array.isArray(value);
 const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
 
 /** Decoded size of a base64 string, without decoding it. */
-export function base64Bytes(data: string): number {
+function base64Bytes(data: string): number {
   const padding = data.endsWith("==") ? 2 : data.endsWith("=") ? 1 : 0;
   return Math.floor((data.length * 3) / 4) - padding;
 }
@@ -120,11 +118,3 @@ export function parseExtractValues(values: unknown, fields: FieldSchema): Extrac
   return out;
 }
 
-/** The relay's answer: { values, model }. */
-export function parseExtractResponse(body: unknown, fields: FieldSchema): { values: ExtractedValues; model?: string } | null {
-  if (!isRecord(body)) return null;
-  const values = parseExtractValues(body.values, fields);
-  if (!values) return null;
-  const model = typeof body.model === "string" && body.model.length <= 80 ? body.model : undefined;
-  return { values, ...(model ? { model } : {}) };
-}

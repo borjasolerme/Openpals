@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 
-export function handoffDir(): string {
+function handoffDir(): string {
   return resolve(resolveDataDir(process.env, homedir()), "handoffs");
 }
 

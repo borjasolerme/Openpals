@@ -9,7 +9,6 @@ import { LIMIT_POLL_MS, limitReadDue } from "./limit-poll.ts";
 import { claudeHasExtraUsageRoom, codexHasCreditRoom, loadPlanUsage, type PlanAccount, type PlanProviderRow, type PlanUsageReport, type PlanWindow } from "./plan-usage.ts";
 import type { RuntimeEvent } from "../shared/runtime-events.ts";
 
-export { LIMIT_POLL_MS };
 /** A refusal's reset is kept a little past its time, so a run due right then still finds it. */
 const REFUSAL_GRACE_MS = 10 * 60_000;
 const SOON_AFTER_REFUSAL_MS = 5_000;

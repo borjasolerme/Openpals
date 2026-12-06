@@ -16,9 +16,6 @@ export interface LentBrowserRouteDeps {
   run(key: string, method: "tools/list" | "tools/call", params: unknown): Promise<unknown>;
 }
 
-/** A tiny read that proves agent-browser reached the person's Chrome: the address of the tab it attached to. */
-export const CHROME_CHECK = { name: "agent_browser_get_url", arguments: {} } as const;
-
 export function createLentBrowserRoutes(deps: LentBrowserRouteDeps): RouteHandler {
   return async ({ req, res, path, method, auth, json, readBody }) => {
     if (path !== "/api/desktop/lent-browser") return PASS;

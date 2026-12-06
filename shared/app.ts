@@ -47,7 +47,7 @@ export interface AppNetwork {
 
 /** The latest ui/update-model-context of one app row, delivered with the person's next message in
  * its thread. */
-export interface AppContextState {
+interface AppContextState {
   text: string;
   at: number;
   delivered: boolean;
@@ -65,7 +65,7 @@ export interface AppDoneState {
   at: number;
 }
 
-export interface AppMcpRef {
+interface AppMcpRef {
   /** the mount name in config.json mcpServers */
   server: string;
   /** initialize serverInfo.title ?? name */

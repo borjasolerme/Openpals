@@ -94,7 +94,7 @@ export function previewGrokMove(bots: readonly GrokBot[], facts: GrokPreviewFact
   return preview;
 }
 
-export interface GrokMovedBot {
+interface GrokMovedBot {
   name: string;
   skills: number;
   /** Skills left off: the skill scan flagged them, or they could not be switched on. */

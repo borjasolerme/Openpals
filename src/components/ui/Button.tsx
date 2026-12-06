@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/cn";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 /** sm 24px, md 28px (the default for rows and dialogs), lg 32px. */
 export type ControlSize = "sm" | "md" | "lg";
 

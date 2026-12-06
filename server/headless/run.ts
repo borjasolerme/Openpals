@@ -15,7 +15,7 @@ const STOPPABLE = new Set(["running", "waiting", "needs_input", "resume"]);
 
 /** The teammate tasks a Stop ended: each one still at work after the conversation's Stop is stopped in its own
  * conversation, and one that was at work before it (`working`, node ids) and is cancelled now ended with it. */
-export async function stopTeammates(client: HeadlessClient, threadId: string, nodes: readonly Rec[], working: ReadonlySet<string> = new Set()): Promise<Rec[]> {
+async function stopTeammates(client: HeadlessClient, threadId: string, nodes: readonly Rec[], working: ReadonlySet<string> = new Set()): Promise<Rec[]> {
   const stopped: Rec[] = [];
   const done = new Set<string>();
   for (const node of nodes) {

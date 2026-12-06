@@ -9,8 +9,8 @@ import { actorLabel, boundRetentionDays, pruneMonthFiles, type DecisionActor, ty
 import { redactSecrets } from "./redact.ts";
 import { csvCell, monthKey } from "./usage-ledger.ts";
 
-export const ADMIN_ACTIVITY_CATEGORIES = ["config", "people", "session", "webhook", "mcp", "engine", "bot", "budget", "visibility"] as const;
-export type AdminActivityCategory = typeof ADMIN_ACTIVITY_CATEGORIES[number];
+const ADMIN_ACTIVITY_CATEGORIES = ["config", "people", "session", "webhook", "mcp", "engine", "bot", "budget", "visibility"] as const;
+type AdminActivityCategory = typeof ADMIN_ACTIVITY_CATEGORIES[number];
 
 export type AdminActor = DecisionActor | { kind: "cli" };
 
@@ -179,7 +179,7 @@ export function changedPaths(before: unknown, after: unknown, depth = 3, prefix 
   return [prefix || "(all)"];
 }
 
-export function valueAt(source: unknown, path: string): unknown {
+function valueAt(source: unknown, path: string): unknown {
   let value: unknown = source;
   for (const segment of path.split(".")) {
     if (!isPlainObject(value)) return undefined;
@@ -327,7 +327,7 @@ export function readAdminActivityRange(dataDir: string, range: { from: Date; to:
 }
 
 
-export function adminActorLabel(actor: AdminActor | undefined): string {
+function adminActorLabel(actor: AdminActor | undefined): string {
   if (actor?.kind === "cli") return "Command line";
   return actorLabel(actor as DecisionActor | undefined);
 }

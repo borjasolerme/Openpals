@@ -11,7 +11,7 @@ export interface RolloutMark {
 }
 
 /** A turn reads at most this much of what it appended, from its start. */
-export const ROLLOUT_SCAN_MAX_BYTES = 16 * 1024 * 1024;
+const ROLLOUT_SCAN_MAX_BYTES = 16 * 1024 * 1024;
 const UNSUPPORTED = /^unsupported call: ([\w.:-]{1,200})/;
 const MARKER = "unsupported call: ";
 const NEWLINE = 0x0a;

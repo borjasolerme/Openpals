@@ -57,7 +57,7 @@ export type BotUpdatePatch = Partial<
   mainThreadChoice?: string | null;
 };
 
-export type BotStatePatch = Omit<
+type BotStatePatch = Omit<
   BotUpdatePatch,
   "computer" | "connectorTools" | "connectorScopes" | "phoneApps" | "peers" | "acknowledgeLocalAuto" | "applyToAllThreads" | "keepThreadModels" | "threadId" | "mainThreadChoice"
 > & {

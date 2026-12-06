@@ -38,7 +38,7 @@ export function buildSrcdoc(input: { html: string; csp: string; botHelper?: bool
   return `${head}${base}${helper}${stripDocumentPreamble(input.html)}`;
 }
 
-export const BOT_HTML_CAN: AppCan = { serverTools: false, serverResources: false, message: true, openLinks: true, modelContext: true };
+const BOT_HTML_CAN: AppCan = { serverTools: false, serverResources: false, message: true, openLinks: true, modelContext: true };
 
 /** `format: "jsx"`: `html` is a React component file, served inside the page shell. `files`: a folder page, whose
  * other files load from that folder URL (the token route's, ending in "/"). */

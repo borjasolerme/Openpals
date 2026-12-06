@@ -56,7 +56,7 @@ import {
 import { ConnectionDetail } from "./ConnectionDetail";
 import { productName } from "../lib/brand";
 
-export interface PhoneDevice {
+interface PhoneDevice {
   id: string;
   name: string;
   createdAt: number;

@@ -12,7 +12,7 @@ import {
 } from "./skill-library.ts";
 import { listMigratableSkills, removeManifestEntry } from "./skills.ts";
 
-export interface SkillMigrationOutcome {
+interface SkillMigrationOutcome {
   botId: string;
   name: string;
   outcome: "migrated" | "deduplicated" | "skipped";

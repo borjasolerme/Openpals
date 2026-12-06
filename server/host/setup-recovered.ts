@@ -44,4 +44,3 @@ export function createSetupRecovery(store: Pick<Store, "bot" | "setTaskActivity"
   };
 }
 
-export type SetupRecovery = ReturnType<typeof createSetupRecovery>;

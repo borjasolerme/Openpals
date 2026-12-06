@@ -7,7 +7,7 @@ export interface BotOverview {
   setup?: SetupStep[];
 }
 
-export interface SetupStep {
+interface SetupStep {
   id: "identity" | "soul" | "folder" | "apps" | "schedule";
   label: string;
   done: boolean;

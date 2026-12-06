@@ -5,7 +5,7 @@ import { request as httpsRequest } from "node:https";
 
 export type Json = Record<string, unknown>;
 
-export type HarnessRequest = { method?: string; body?: string; headers?: Record<string, string>; signal?: AbortSignal };
+type HarnessRequest = { method?: string; body?: string; headers?: Record<string, string>; signal?: AbortSignal };
 
 export interface HarnessClient {
   /** The route's JSON body; a refusal throws an Error carrying the route's `error` sentence. */
@@ -29,7 +29,7 @@ function send(url: URL, init: HarnessRequest): Promise<{ status: number; text: s
   });
 }
 
-export function createHarnessClient(baseUrl: string, token: string): HarnessClient {
+function createHarnessClient(baseUrl: string, token: string): HarnessClient {
   async function api(path: string, init?: HarnessRequest): Promise<Json> {
     const { ok, status, body } = await apiResponse(path, init);
     if (!ok) throw new Error(String(body.error ?? `HTTP ${status}`));

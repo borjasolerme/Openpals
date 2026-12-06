@@ -138,22 +138,6 @@ export function NavRow({ title, hint, value, icon, onClick, drill = true, danger
   );
 }
 
-export function ItemRow({ title, hint, icon, children, ...rest }: {
-  title: ReactNode;
-  hint?: ReactNode;
-  icon?: LucideIcon;
-  children?: ReactNode;
-  "data-panel-row"?: string;
-}) {
-  return (
-    <div {...rest} className={rowCls}>
-      {icon && <RowIcon icon={icon} />}
-      <RowText title={title} hint={hint} />
-      {children}
-    </div>
-  );
-}
-
 export function ColRow({ children, ...rest }: { children: ReactNode; "data-panel-row"?: string }) {
   return <div {...rest} className={cn(rowCls, "flex-col items-stretch gap-2")}>{children}</div>;
 }
@@ -214,20 +198,6 @@ export function Segmented<V extends string>({ options, value, onChange, label, a
         </button>
       ))}
     </div>
-  );
-}
-
-export function SegmentedRow<V extends string>({ title, hint, footer, ...segmented }: Parameters<typeof Segmented<V>>[0] & {
-  title?: ReactNode;
-  hint?: ReactNode;
-  footer?: ReactNode;
-}) {
-  return (
-    <ColRow data-panel-row={segmented.attr}>
-      {(title || hint) && <RowText title={title} hint={hint} />}
-      <Segmented {...segmented} />
-      {footer}
-    </ColRow>
   );
 }
 

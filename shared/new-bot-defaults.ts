@@ -21,7 +21,7 @@ export type BotDefaultsProfile = Partial<Pick<WireBot,
 };
 
 export type BotRoutineTemplate = Omit<RoutineInput, "botId" | "target" | "groupId" | "resultsThreadId">;
-export interface BotSkillTemplate {
+interface BotSkillTemplate {
   name: string;
   description: string;
   source: string;

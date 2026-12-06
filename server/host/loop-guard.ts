@@ -37,7 +37,7 @@ export interface LoopGuardSettings {
   stopAt?: number;
 }
 
-export const DEFAULT_STEER_AT = 5;
+const DEFAULT_STEER_AT = 5;
 
 /** Off by default: it speaks into a running turn. OMB_LOOP_GUARD_STOP_AT never switches the guard on by itself. */
 export function loopGuardSettings(cfg: { loopGuard?: LoopGuardConfig }, env: NodeJS.ProcessEnv = process.env): LoopGuardSettings {

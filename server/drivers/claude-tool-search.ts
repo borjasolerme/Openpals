@@ -121,7 +121,7 @@ export function claudeToolSearchSetting(cwd: string, env: NodeJS.ProcessEnv): st
 
 /** Claude Code 2.1.321's reading of a turn's ENABLE_TOOL_SEARCH: off for auto:N with N of 100 or more, and for a
  * false-like word; on for anything else. */
-export function claudeToolSearchOn(value: string): boolean {
+function claudeToolSearchOn(value: string): boolean {
   if (value.startsWith("auto:")) {
     const percent = claudeInteger(value.slice("auto:".length));
     return Number.isNaN(percent) || percent < 100;

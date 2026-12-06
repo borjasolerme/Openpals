@@ -36,7 +36,7 @@ export type SuggestionBasis = Omit<SuggestionFacts, "apps"> & { languageCode: st
 export type SuggestionApps = null | { known: readonly string[] } | { known: readonly string[]; later: Promise<readonly string[]> };
 
 /** One line of typed text: no [FACTS] markers, no line breaks, at most `max` characters. */
-export function factLine(value: string | undefined, max: number): string {
+function factLine(value: string | undefined, max: number): string {
   return (value ?? "").replace(/\[\/?FACTS\]/gi, " ").replace(/\s+/g, " ").trim().slice(0, max).trim();
 }
 

@@ -1,4 +1,4 @@
-export interface RoomPostRecord {
+interface RoomPostRecord {
   botId: string;
   text: string;
   at: number;

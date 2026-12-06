@@ -1,7 +1,7 @@
 import type { Bot, TaskUsage } from "@/state/store";
 import { t } from "./i18n";
 
-export const EMPTY_USAGE: TaskUsage = { input: 0, output: 0, costUsd: null, turns: 0 };
+const EMPTY_USAGE: TaskUsage = { input: 0, output: 0, costUsd: null, turns: 0 };
 type TokenUsage = Pick<TaskUsage, "input" | "output"> & Partial<TaskUsage>;
 
 export function hasFiniteCost(value: unknown): value is number {
@@ -71,7 +71,7 @@ export function uncachedInput(u: TokenUsage): number {
   return Math.max(0, u.input - cachedInput(u));
 }
 
-export function freshTokens(u: TaskUsage): number {
+function freshTokens(u: TaskUsage): number {
   return uncachedInput(u) + u.output;
 }
 
@@ -79,7 +79,7 @@ export function headlineTokens(u: TaskUsage): number {
   return cachedKnown(u) ? freshTokens(u) : u.input + u.output;
 }
 
-export function cachedKnown(u: Pick<TaskUsage, "cachedInput">): boolean {
+function cachedKnown(u: Pick<TaskUsage, "cachedInput">): boolean {
   return hasFiniteCost(u.cachedInput);
 }
 

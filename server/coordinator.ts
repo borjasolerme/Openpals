@@ -23,7 +23,6 @@ export type CoordinateBotsCall = {
   answers?: string;
 };
 
-export type { LegacyThreadResolver };
 
 export type HandoffStatus = "source" | "queued" | "running" | "waiting" | "resume" | "completed" | "failed" | "cancelled";
 

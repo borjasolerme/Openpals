@@ -38,14 +38,14 @@ export interface ChoiceQuestion<K extends string = string> {
   options: Record<K, string>;
 }
 
-export interface ScoreQuestion {
+interface ScoreQuestion {
   type: "score";
   instructions: string;
   /** Lowest first. */
   levels: string[];
 }
 
-export interface YesNoQuestion {
+interface YesNoQuestion {
   type: "yesno";
   instructions: string;
   criteria?: { yes?: string; no?: string };
@@ -78,7 +78,7 @@ export interface YesNoAnswer {
 
 export type DeciderAnswer = ChoiceAnswer | ScoreAnswer | YesNoAnswer;
 
-export type AnswerFor<Q> =
+type AnswerFor<Q> =
   Q extends ChoiceQuestion<infer K> ? ChoiceAnswer<K>
     : Q extends ScoreQuestion ? ScoreAnswer
       : YesNoAnswer;

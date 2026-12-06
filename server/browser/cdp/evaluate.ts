@@ -8,11 +8,11 @@ import { DriverError, isGone } from "./errors.ts";
 import type { FrameTree } from "./frames.ts";
 import type { NodeHandle } from "./refs.ts";
 
-export const MAX_EXPRESSION_CHARS = 64_000;
-export const MAX_RESULT_BYTES = 64_000;
-export const DEFAULT_EVALUATE_TIMEOUT_MS = 15_000;
+const MAX_EXPRESSION_CHARS = 64_000;
+const MAX_RESULT_BYTES = 64_000;
+const DEFAULT_EVALUATE_TIMEOUT_MS = 15_000;
 
-export type World = "isolated" | "page";
+type World = "isolated" | "page";
 
 /** A stopped script's call is left to settle this long before the connection gives up on its answer. */
 const SETTLE_MS = 5_000;

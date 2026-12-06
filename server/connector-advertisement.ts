@@ -13,7 +13,7 @@ export const CONNECTOR_ALLOWED_TOOLS_MAX_BYTES = 32 * 1024;
 export const CONNECTOR_SERVICE_SLUGS_MAX_BYTES = 32 * 1024;
 
 /** Platform meta-tools stay advertised whenever any tool is granted; the executor's arguments are still judged at call time. */
-export const CONNECTOR_META_TOOLS: readonly string[] = [
+const CONNECTOR_META_TOOLS: readonly string[] = [
   "COMPOSIO_SEARCH_TOOLS",
   "COMPOSIO_GET_TOOL_SCHEMAS",
   "COMPOSIO_MULTI_EXECUTE_TOOL",

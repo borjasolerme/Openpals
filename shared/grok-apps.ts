@@ -29,7 +29,7 @@ const DECORATION = /\b(?:mcp|server|connector|integration|plugin|app|api)\b/gi;
 const BUNDLES = new Set(["composio", "pipedream", "mcp", "tools", "apps", "integrations"]);
 
 /** The Connected apps app a plugin's name refers to, or undefined. */
-export function grokAppToolkit(name: string): string | undefined {
+function grokAppToolkit(name: string): string | undefined {
   return KNOWN.get(squash(name)) ?? KNOWN.get(squash(name.replace(DECORATION, "")));
 }
 

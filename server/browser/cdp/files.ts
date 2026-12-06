@@ -19,7 +19,7 @@ export interface OpenFileChooser {
   openedAt: number;
 }
 
-export function checkUploadPaths(paths: readonly string[]): void {
+function checkUploadPaths(paths: readonly string[]): void {
   for (const path of paths) {
     if (!isAbsolute(path)) throw new DriverError("refused", `Upload paths must be absolute: ${path}`);
     let file: ReturnType<typeof statSync>;

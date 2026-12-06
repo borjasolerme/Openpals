@@ -19,12 +19,12 @@ export interface DataChartProps {
   inline?: boolean;
 }
 
-export function chartConfig(theme: ColorScheme, inline = false): Record<string, unknown> {
+function chartConfig(theme: ColorScheme, inline = false): Record<string, unknown> {
   const config = vegaConfig(theme);
   return inline ? { ...config, legend: { ...(config.legend as Record<string, unknown>), orient: "top", direction: "horizontal", titleOrient: "left" } } : config;
 }
 
-export async function fetchChartRows(botId: string, cardId: string, rowCount: number | undefined, signal?: AbortSignal): Promise<Array<Record<string, Cell>>> {
+async function fetchChartRows(botId: string, cardId: string, rowCount: number | undefined, signal?: AbortSignal): Promise<Array<Record<string, Cell>>> {
   const rows: Array<Record<string, Cell>> = [];
   let offset = 0;
   let total = Math.min(rowCount ?? DATA_LIMITS.pageSize, DATA_LIMITS.chartMaxMarks);
@@ -44,7 +44,7 @@ export async function fetchChartRows(botId: string, cardId: string, rowCount: nu
 }
 
 /** Concat and repeat specs size their own children, so only unit and layer specs get the width. */
-export function bindChartRows(spec: Record<string, unknown>, rows: Array<Record<string, Cell>>): Record<string, unknown> {
+function bindChartRows(spec: Record<string, unknown>, rows: Array<Record<string, Cell>>): Record<string, unknown> {
   const datasets = { ...(spec.datasets as Record<string, unknown> | undefined), table: rows };
   const unit = "mark" in spec || "layer" in spec;
   return {

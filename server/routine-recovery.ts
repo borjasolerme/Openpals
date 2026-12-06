@@ -12,7 +12,7 @@ import type { Routine, RoutineRun } from "./routines.ts";
 import { hostTimeZone } from "./turn-clock.ts";
 import { classifyContinuable } from "./turn-continuation.ts";
 
-export type RoutineOwnerCause = "signed_out" | "credits" | "usage_limit" | "setup";
+type RoutineOwnerCause = "signed_out" | "credits" | "usage_limit" | "setup";
 
 /** What is known about a failure besides its words: a cause the server words itself, and the engine's own flags. */
 export interface RoutineFailureFacts {

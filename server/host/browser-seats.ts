@@ -7,7 +7,7 @@ import type { TurnOwner, TurnResources } from "../turn-resources.ts";
 
 /** Longer than a model usually thinks between two browser calls. A holder quiet for this long, while another conversation
  * waits, gives the browser up; its next call is refused once, so nothing lands on a page it did not open. */
-export const BROWSER_IDLE_HANDOVER_MS = 60_000;
+const BROWSER_IDLE_HANDOVER_MS = 60_000;
 const POLL_MS = 250;
 
 export const browserResource = (session: string) => `browser:${session}`;

@@ -34,9 +34,9 @@ export type RoutineScheduleInput =
   | RoutineIntervalScheduleInput
   | LimitResetScheduleInput;
 
-export const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
+const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 
-export function cleanDays(days: unknown): number[] {
+function cleanDays(days: unknown): number[] {
   if (!Array.isArray(days)) return ALL_DAYS;
   const out = [...new Set(days.filter((d): d is number => Number.isInteger(d) && d >= 0 && d <= 6))].sort();
   return out.length ? out : ALL_DAYS;

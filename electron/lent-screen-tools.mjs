@@ -22,7 +22,7 @@ const target = { pid: INTEGER, window_id: INTEGER, session: ID };
 const element = { element_token: ID };
 const tab = { target_id: ID, tab_id: ID, session: ID };
 
-export const LENT_SCREEN_ARGUMENTS = Object.freeze({
+const LENT_SCREEN_ARGUMENTS = Object.freeze({
   bring_to_front: { pid: INTEGER, window_id: INTEGER },
   click: { ...target, ...element, ...at, action: oneOf("press", "show_menu", "pick", "confirm", "cancel", "open"), button: BUTTON, count: INTEGER, delivery_mode: DELIVERY, from_zoom: BOOLEAN, modifier: KEYS, scope: SCOPE },
   double_click: { ...target, ...element, ...at, delivery_mode: DELIVERY },
@@ -61,7 +61,7 @@ export const LENT_SCREEN_ARGUMENTS = Object.freeze({
   get_browser_state: { ...target, ...tab, continuation: LABEL, include_screenshot: BOOLEAN, query: LABEL, scope_ref: ID, snapshot_format: oneOf("dom_refs_v1", "semantic_v2") },
 });
 
-export const LENT_SCREEN_TOOLS = Object.freeze(new Set(Object.keys(LENT_SCREEN_ARGUMENTS)));
+const LENT_SCREEN_TOOLS = Object.freeze(new Set(Object.keys(LENT_SCREEN_ARGUMENTS)));
 
 const webAddress = (value, schemes) => {
   if (typeof value !== "string" || value.length > 2048) return false;

@@ -12,7 +12,7 @@ import { PairingQr } from "../PairingQr";
 import { Button, buttonClass } from "../ui/Button";
 
 /** The newest Openpals for Mac, with the first-open steps. */
-export const INSTALL_GUIDE = `${APP_REPOSITORY}/releases/latest`;
+const INSTALL_GUIDE = `${APP_REPOSITORY}/releases/latest`;
 
 interface PairingLink { id: string; code: string; url: string | null; expiresAt: number }
 

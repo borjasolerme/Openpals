@@ -10,7 +10,7 @@ import {
 } from "./team-manifest.ts";
 import type { MausColor } from "./store.ts";
 
-export type ScoutRole =
+type ScoutRole =
   | "frontend"
   | "backend"
   | "mobile"
@@ -19,7 +19,7 @@ export type ScoutRole =
   | "infra"
   | "docs";
 
-export interface ProjectSignal {
+interface ProjectSignal {
   role: ScoutRole;
   /** Shown to the reviewer and quoted into the member's description, which reaches the provider. */
   evidence: string[];

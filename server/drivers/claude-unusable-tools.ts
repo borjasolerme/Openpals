@@ -3,7 +3,7 @@
 // ScheduleWakeup paces a /loop, where a bot has wait_until; ReportFindings draws in a host UI there is none of; ListAgents
 // lists this machine's other Claude sessions. An engine that lists its own tools has left them out already,
 // and a bot that inherits this machine's setup keeps them.
-export const BUILT_INS_NO_BOT_CAN_USE = ["Workflow", "ScheduleWakeup", "ReportFindings", "ListAgents"] as const;
+const BUILT_INS_NO_BOT_CAN_USE = ["Workflow", "ScheduleWakeup", "ReportFindings", "ListAgents"] as const;
 
 export function unusableBuiltIns(turn: { isolated: boolean; listsTools: boolean }): readonly string[] {
   return turn.isolated && !turn.listsTools ? BUILT_INS_NO_BOT_CAN_USE : [];

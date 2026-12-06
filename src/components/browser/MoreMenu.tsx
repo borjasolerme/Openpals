@@ -9,14 +9,14 @@ import { t } from "@/lib/i18n";
 import { IconButton } from "@/components/ui/IconButton";
 
 /** Chrome's own zoom levels. */
-export const ZOOM_LEVELS = [0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5] as const;
+const ZOOM_LEVELS = [0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5] as const;
 
-export function nextZoom(current: number, direction: 1 | -1): number {
+function nextZoom(current: number, direction: 1 | -1): number {
   if (direction > 0) return ZOOM_LEVELS.find((level) => level > current + 0.001) ?? ZOOM_LEVELS.at(-1)!;
   return [...ZOOM_LEVELS].reverse().find((level) => level < current - 0.001) ?? ZOOM_LEVELS[0];
 }
 
-export const VIEWPORTS: ReadonlyArray<{ label: string; setting: PreviewViewportSetting }> = [
+const VIEWPORTS: ReadonlyArray<{ label: string; setting: PreviewViewportSetting }> = [
   { label: "Fill the panel", setting: { mode: "fill" } },
   { label: "Full HD · 1920×1080", setting: { mode: "preset", preset: "fullHd" } },
   { label: "Desktop · 1280×800", setting: { mode: "preset", preset: "desktop" } },

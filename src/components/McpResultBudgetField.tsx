@@ -15,7 +15,7 @@ export interface McpResultBudgetDraft {
   resultBudget: string;
 }
 
-export const MAX_MCP_RESULT_BUDGET = 2_000_000;
+const MAX_MCP_RESULT_BUDGET = 2_000_000;
 
 /** Digit grouping is accepted only as whole groups of three, so a decimal (12.5, 1,5) is refused, not read ten times larger. */
 export function parseMcpResultBudget(value: string): { ok: true; value: number | undefined } | { ok: false; error: McpMessage } {

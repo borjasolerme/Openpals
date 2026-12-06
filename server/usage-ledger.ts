@@ -54,7 +54,7 @@ export interface UsageRow {
 export type UsageGroupBy = "bot" | "model" | "user" | "day" | "engine" | "routine";
 export const USAGE_GROUPINGS: readonly UsageGroupBy[] = ["bot", "model", "user", "day", "engine", "routine"];
 
-export interface UsageGroup {
+interface UsageGroup {
   key: string;
   label: string;
   turns: number;
@@ -272,7 +272,7 @@ function emptyGroup(key: string, label: string): UsageGroup {
   return { key, label, turns: 0, input: 0, output: 0, cachedInput: 0, costUsd: null, estimatedUsd: null, unpriced: 0, billableUsd: null };
 }
 
-export function costSourceOf(row: Pick<UsageRow, "costUsd" | "costSource">): CostSource | null {
+function costSourceOf(row: Pick<UsageRow, "costUsd" | "costSource">): CostSource | null {
   if (finiteOrNull(row.costUsd) === null) return null;
   return row.costSource === "estimated" ? "estimated" : "reported";
 }

@@ -15,7 +15,7 @@ export function phoneAppsFor(bot: PhoneBot): PhoneApps {
   return bot.phoneApps ?? ALL_PHONE_APPS;
 }
 
-export interface PhoneDecisionRow {
+interface PhoneDecisionRow {
   tool: string;
   summary?: string;
   decision: "auto-approved" | "auto-denied";

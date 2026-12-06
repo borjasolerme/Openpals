@@ -4,10 +4,10 @@
 // HeadlessChrome in service workers, so the browser gets both (Chrome 153, measured).
 import { existsSync } from "node:fs";
 
-export interface Brand { brand: string; version: string }
+interface Brand { brand: string; version: string }
 
 /** CDP's Emulation.UserAgentMetadata. */
-export interface UserAgentMetadata {
+interface UserAgentMetadata {
   brands: Brand[];
   fullVersionList: Brand[];
   fullVersion: string;

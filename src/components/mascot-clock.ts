@@ -2,14 +2,14 @@ import { useSyncExternalStore } from "react";
 
 import { FRAME_SLACK_MS, FULL_FRAME_MS } from "./mascot-motion";
 
-export type MascotFrame = (now: number) => number;
+type MascotFrame = (now: number) => number;
 
 export interface MascotTicket {
   wake(by?: number): void;
   remove(): void;
 }
 
-export interface VisibilityWatch {
+interface VisibilityWatch {
   observe(element: Element): void;
   unobserve(element: Element): void;
 }

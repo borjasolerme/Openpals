@@ -10,9 +10,9 @@ import { MAX_REMOTE_MCP_BYTES, McpHttpError, McpRpcError, REMOTE_MCP_STARTUP_MS,
 import { probeEnvironment } from "./mcp-probe.ts";
 import { killCliTree, spawnCli } from "./procs.ts";
 
-export const APP_CONNECTION_IDLE_MS = 5 * 60_000;
-export const APP_CONNECTIONS_MAX = 6;
-export const APP_TOOLS_CACHE_MS = 60_000;
+const APP_CONNECTION_IDLE_MS = 5 * 60_000;
+const APP_CONNECTIONS_MAX = 6;
+const APP_TOOLS_CACHE_MS = 60_000;
 const TOOL_PAGES = 100;
 
 type Json = Record<string, unknown>;

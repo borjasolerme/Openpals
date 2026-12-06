@@ -88,7 +88,7 @@ const GONE = new Set(["ENOENT", "ENOTDIR"]);
 
 /** The folders that still exist and pass the checks a folder chosen by hand passes. One moved or deleted since is left
  * out; any other refusal (the whole home folder, a file) still fails. */
-export async function existingFolders(folders, validate) {
+async function existingFolders(folders, validate) {
   const found = await Promise.all(folders.map((folder) => validate([folder]).then((list) => list[0] ?? null, (error) => {
     if (GONE.has(error?.code)) return null;
     throw error;
@@ -125,7 +125,7 @@ const BROWSER_TOOL = /^agent_browser_[a-z_]{1,60}$/;
 const browserJob = operation => operation.action === "browser_tools" || operation.action === "browser_call";
 const optionalText = (value, max) => value === undefined || (typeof value === "string" && value.length <= max);
 /** Refuses malformed input only; the grant still decides whether the operation is allowed. */
-export function validSharedOperation(operation, computerId) {
+function validSharedOperation(operation, computerId) {
   return Boolean(operation) && typeof operation === "object" && !Array.isArray(operation) &&
     Object.keys(operation).every(key => JOB_KEYS.has(key)) &&
     operation.computer_id === computerId && JOB_ACTIONS.has(operation.action) &&
@@ -148,9 +148,6 @@ const POLL_TIMEOUT_MS = 35_000;
 const REQUEST_TIMEOUT_MS = 10_000;
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const MAX_TARGETS = 10;
-
-/** Why lending to a server is not online, in a word the app's pages and the menu word for themselves. */
-export const LENDING_PROBLEMS = Object.freeze(["unsupported", "signed-out", "unreachable", "refused"]);
 
 const problem = (code, message) => Object.assign(new Error(message ?? code), { problem: code });
 

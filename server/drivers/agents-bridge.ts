@@ -22,13 +22,13 @@ export type BridgeTool = {
 };
 
 /** What a bridge tool answers itself, when it runs nothing. */
-export interface BridgeAnswer {
+interface BridgeAnswer {
   text: string;
   isError?: boolean;
 }
 
 /** What one bridge call comes to: the tool to run, or the answer to give. */
-export type BridgeRoute = { name: string; arguments: Json } | { answer: BridgeAnswer };
+type BridgeRoute = { name: string; arguments: Json } | { answer: BridgeAnswer };
 
 /** The tools that stay listed: ones most turns need, or must reach without a detour to stay inside the
  * rules. Every tool the host counts as outbound is listed as well (calledByItsOwnName). */

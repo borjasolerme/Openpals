@@ -13,13 +13,13 @@ import { createScreenControl } from "./screen-control.mjs";
 import { chromeSetupCommand } from "./lent-browser.mjs";
 
 /** macOS's own Privacy & Security panes, opened for the person; nothing is granted from here. */
-export const PRIVACY_PANES = Object.freeze({
+const PRIVACY_PANES = Object.freeze({
   accessibility: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility",
   screen: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture",
 });
 
 /** The name a Mac goes by in Finder and AirDrop ("Borja's Mac mini"), else the host name without ".local". */
-export function readComputerName({ platform = process.platform, run = execFile } = {}) {
+function readComputerName({ platform = process.platform, run = execFile } = {}) {
   const fallback = os.hostname().replace(/\.local$/i, "");
   if (platform !== "darwin") return Promise.resolve(fallback);
   return new Promise((resolve) => {

@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import type { RuntimeEvent } from "./contracts.ts";
 import type { InspectorEntry, InspectorPage, NativeRecord } from "../shared/inspector.ts";
 
-export type { InspectorEntry, InspectorPage, NativeRecord } from "../shared/inspector.ts";
+export type { InspectorPage } from "../shared/inspector.ts";
 
 const DEFAULT_LIMIT = 300;
 const MAX_LIMIT = 2000;

@@ -10,9 +10,8 @@ import { extractWithOpenRouter, OPENROUTER_EXTRACT_MODEL } from "./remote.ts";
 import type { ExtractBackendRequest, ExtractBackendResult, ExtractInput, ExtractOptions, ExtractResult, ExtractSeam, FieldSchema } from "./types.ts";
 import { extractWithWorkersAi } from "./workers-ai.ts";
 
-export type { ExtractInput, ExtractResult, ExtractSeam, FieldSchema } from "./types.ts";
 
-export const DEFAULT_EXTRACT_TIMEOUT_MS = 8_000;
+const DEFAULT_EXTRACT_TIMEOUT_MS = 8_000;
 const MIN_TIMEOUT_MS = 50;
 const MAX_TIMEOUT_MS = 30_000;
 
@@ -21,12 +20,9 @@ export function extractorAccount(cfg: AppConfig): HelperAccount | null {
   return workersAiAccount(cfg) ?? openrouterAccount(cfg);
 }
 
-export function extractorReady(cfg: AppConfig): boolean {
-  return helpersOn(cfg, extractorAccount(cfg));
-}
 
 /** Settings: which backend reads, never a key. */
-export function describeExtractor(cfg: AppConfig): { provider?: HelperAccount["provider"]; ready: boolean } {
+function describeExtractor(cfg: AppConfig): { provider?: HelperAccount["provider"]; ready: boolean } {
   const account = extractorAccount(cfg);
   return { ...(account ? { provider: account.provider } : {}), ready: helpersOn(cfg, account) };
 }

@@ -26,17 +26,17 @@ export const STATIC_GROK_MODELS: ModelCatalog = {
 const SLUG = /^[a-z0-9][a-z0-9._-]*$/i;
 
 /** `$GROK_HOME`, else `~/.grok`: Grok's sign-in, config and catalog. */
-export function grokHome(env: Record<string, string | undefined> = process.env): string {
+function grokHome(env: Record<string, string | undefined> = process.env): string {
   return env.GROK_HOME || harnessHome("grok", env);
 }
 
-export function grokSignedIn(env: Record<string, string | undefined>): boolean {
+function grokSignedIn(env: Record<string, string | undefined>): boolean {
   return existsSync(join(grokHome(env), "auth.json"));
 }
 
 /** The sign-out probe: an auth.json that cannot be read is `unknown`, so sign-out refuses instead of reporting a
  * removal that never happened. `grokSignedIn` keeps its boolean contract for turn gating. */
-export function grokSignInState(env: Record<string, string | undefined>): DeviceSignInState {
+function grokSignInState(env: Record<string, string | undefined>): DeviceSignInState {
   try {
     statSync(join(grokHome(env), "auth.json"));
     return "signed-in";
@@ -343,7 +343,7 @@ export function grokToolScopeProfile(scope: unknown, init: unknown, inherited?: 
 /** Grok's `ask_user_question` blocks its turn on this extension request (xai-org/grok-build ask_user_question/types.rs);
  * ACP's Rust SDK adds the `_` prefix on the wire. Answers are keyed by Grok's question text, one label per pick; own
  * words ride as "Other" with the text in annotations[].notes. */
-export const GROK_ASK_USER_QUESTION: AcpQuestionRequest = {
+const GROK_ASK_USER_QUESTION: AcpQuestionRequest = {
   cancelled: { outcome: "cancelled" },
   parse(params) {
     const raw = (params as { questions?: unknown } | null)?.questions;

@@ -51,7 +51,7 @@ export function voiceListPlace(anchor: Box, viewport: Size, rtl = false): VoiceL
 }
 
 /** Your own voices first, then the ElevenLabs library ones that picking adds to the account. */
-export function voiceRows(voices: PickerVoice[], defaultLabel: string, searching: boolean) {
+function voiceRows(voices: PickerVoice[], defaultLabel: string, searching: boolean) {
   const mine = voices.filter((voice) => !voice.publicOwnerId);
   const library = voices.filter((voice) => voice.publicOwnerId);
   const mineStart = searching ? 0 : 1;

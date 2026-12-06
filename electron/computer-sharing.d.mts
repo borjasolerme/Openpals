@@ -39,12 +39,9 @@ export interface LendingView extends LendingSummary {
   defaultName: string;
 }
 export interface LendingActivityEntry { at: number; server: string; origin: string; action: string; detail: string; ok: boolean; error?: string }
-export const LENDING_PROBLEMS: readonly LendingProblem[];
 export function parseLendLink(input: unknown): { origin: string; code: string } | null;
 export function isHomeFolder(target: string): Promise<boolean>;
-export function existingFolders<T>(folders: unknown[], validate: (folders: unknown[]) => Promise<T[]>): Promise<T[]>;
 export function validateSharedFolders(folders: unknown, options?: { homeEdits?: boolean }): Promise<SharedFolder[]>;
-export function validSharedOperation(operation: unknown, computerId: string): boolean;
 export function parseLendingRecord(raw: unknown): unknown;
 export interface ComputerSharing {
   view(): LendingView;

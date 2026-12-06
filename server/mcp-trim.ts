@@ -73,7 +73,7 @@ function cutAt(text: string, chars: number): string {
 }
 
 /** At both ends: models read a quiet trailing note ("layers 5 of 110") as the whole result. */
-export function truncationBanner(input: {
+function truncationBanner(input: {
   originalChars: number;
   keptChars: number;
   dropped: Array<{ key: string; kept: number; total: number }>;

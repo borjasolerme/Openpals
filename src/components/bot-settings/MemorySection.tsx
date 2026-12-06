@@ -418,7 +418,7 @@ export function MemorySection({ bot, active = true, onToggle }: { bot: Bot; acti
   );
 }
 
-export function topicTemplate(fileName: string): string {
+function topicTemplate(fileName: string): string {
   const title = fileName.replace(/\.md$/, "");
   return `---\ntitle: ${title}\ndescription: \naliases: []\n---\n\n`;
 }

@@ -28,7 +28,7 @@ const INSTALLED: Partial<Record<NodeJS.Platform, string[]>> = {
   ],
 };
 
-export function chromeForTests(): string | null {
+function chromeForTests(): string | null {
   const named = process.env.OMB_CDP_CHROME;
   if (named) {
     if (!existsSync(named)) throw new Error(`OMB_CDP_CHROME names no file: ${named}`);
@@ -63,7 +63,7 @@ export interface TracedCommand extends SentCommand {
 }
 
 /** Every command a suite's browsers sent, for the forbidden-method assertion. */
-export const TRACE: TracedCommand[] = [];
+const TRACE: TracedCommand[] = [];
 
 let pageWorldCalls = 0;
 

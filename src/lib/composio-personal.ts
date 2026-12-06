@@ -1,6 +1,6 @@
 import { api } from "@/state/store";
 
-export const COMPOSIO_PERSONAL_SERVER = "composio-personal";
+const COMPOSIO_PERSONAL_SERVER = "composio-personal";
 const COMPOSIO_PERSONAL_URL = "https://connect.composio.dev/mcp";
 const KEY_HEADER = "x-consumer-api-key";
 const TEST_TIMEOUT_MS = 30_000;

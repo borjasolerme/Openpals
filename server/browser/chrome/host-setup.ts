@@ -20,7 +20,7 @@ export const LIBRARIES_COMMAND = "sudo openpals browser install --with-deps";
 export const SANDBOX_STEPS_URL = "https://github.com/borjasolerme/Openpals/blob/main/docs/deploy-vps.md#ubuntu-2404-browser-sandbox";
 
 /** What Chrome prints before aborting when it cannot sandbox itself. */
-export const NO_SANDBOX_SIGNATURE = "No usable sandbox";
+const NO_SANDBOX_SIGNATURE = "No usable sandbox";
 
 export function sandboxDisabled(env: Readonly<Record<string, string | undefined>>): boolean {
   return env.OMB_BROWSER_SANDBOX === "0";
@@ -28,8 +28,8 @@ export function sandboxDisabled(env: Readonly<Record<string, string | undefined>
 
 /** Set on Ubuntu 23.10+: unprivileged user namespaces need an AppArmor profile. */
 export const USERNS_RESTRICTION = "/proc/sys/kernel/apparmor_restrict_unprivileged_userns";
-export const APPARMOR_PROFILE_NAME = "openmausbot-chrome";
-export const APPARMOR_PROFILE_PATH = `/etc/apparmor.d/${APPARMOR_PROFILE_NAME}`;
+const APPARMOR_PROFILE_NAME = "openmausbot-chrome";
+const APPARMOR_PROFILE_PATH = `/etc/apparmor.d/${APPARMOR_PROFILE_NAME}`;
 
 /**
  * Lets exactly one root-owned Chrome create the user namespace its sandbox runs
@@ -51,34 +51,6 @@ profile ${APPARMOR_PROFILE_NAME} ${executable} flags=(unconfined) {
 }
 `;
 }
-
-/**
- * Chrome's Debian dependencies that minimal images leave out, plus fonts so
- * pages do not render as boxes. Ubuntu 24.04 and Debian 13 renamed some with a
- * `t64` suffix; setup installs whichever name the host's apt offers.
- */
-export const DEBIAN_PACKAGES: ReadonlyArray<ReadonlyArray<string>> = [
-  ["libnss3"],
-  ["libglib2.0-0t64", "libglib2.0-0"],
-  ["libatk1.0-0t64", "libatk1.0-0"],
-  ["libatk-bridge2.0-0t64", "libatk-bridge2.0-0"],
-  ["libatspi2.0-0t64", "libatspi2.0-0"],
-  ["libdbus-1-3"],
-  ["libx11-6"],
-  ["libxcb1"],
-  ["libxcomposite1"],
-  ["libxdamage1"],
-  ["libxext6"],
-  ["libxfixes3"],
-  ["libxrandr2"],
-  ["libxkbcommon0"],
-  ["libgbm1"],
-  ["libasound2t64", "libasound2"],
-  ["libexpat1"],
-  ["fonts-liberation"],
-  ["fonts-noto-color-emoji"],
-  ["fonts-noto-cjk"],
-];
 
 export class BrowserHostError extends Error {
   readonly kind: "sandbox" | "libraries";

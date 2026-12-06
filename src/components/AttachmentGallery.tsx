@@ -241,7 +241,7 @@ function megabytes(bytes: number): string {
 }
 
 /** Only the inline player reads the whole file into memory; the download below still saves it. */
-export function previewTooLarge(bytes: number): Error {
+function previewTooLarge(bytes: number): Error {
   const message = t("attach.previewTooLarge", { size: megabytes(bytes), limit: megabytes(PREVIEW_MAX_BYTES) });
   return Object.assign(new Error(message), { code: "file_too_large" });
 }

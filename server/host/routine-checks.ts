@@ -66,9 +66,9 @@ const appName: Record<ReadApp, string> = { gmail: "Gmail", googlecalendar: "Goog
 const addressOf = (from: string): string => (/<([^<>\s]+)>/.exec(from)?.[1] ?? from).trim().toLowerCase();
 
 /** A read that failed; `severalAccounts` when it named one of the app's several connected accounts. */
-export interface ReadTrouble { app: ReadApp; signedOut: boolean; severalAccounts?: boolean }
+interface ReadTrouble { app: ReadApp; signedOut: boolean; severalAccounts?: boolean }
 
-export function troubleSentence(trouble: ReadonlyArray<ReadTrouble>): string | undefined {
+function troubleSentence(trouble: ReadonlyArray<ReadTrouble>): string | undefined {
   if (!trouble.length) return undefined;
   const names = trouble.map((one) => appName[one.app]).join(" or ");
   if (trouble.some((one) => one.signedOut)) return `Couldn't read ${names}. Reconnect it in Connected apps.`;

@@ -16,7 +16,7 @@ export function startingTemplate(answer: BotDefaultsAnswer, named: boolean): New
 }
 
 /** `name`, or the first "name 2", "name 3"… that no bot here has. */
-export function freeName(name: string, bots: ReadonlyArray<Pick<Bot, "name">>): string {
+function freeName(name: string, bots: ReadonlyArray<Pick<Bot, "name">>): string {
   const taken = new Set(bots.map((bot) => bot.name.trim().toLowerCase()));
   if (!taken.has(name.trim().toLowerCase())) return name;
   for (let next = 2; ; next++) if (!taken.has(`${name} ${next}`.toLowerCase())) return `${name} ${next}`;

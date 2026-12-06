@@ -62,9 +62,6 @@ export const HIGHLEVEL_TOOL_GROUPS: Record<HighLevelToolGroup, { label: string; 
   },
 };
 
-/** The default grant for a new bot: contacts and notes. */
-export const HIGHLEVEL_DEFAULT_GROUPS: readonly HighLevelToolGroup[] = ["contacts"];
-
 export function highlevelToolsForGroups(groups: readonly HighLevelToolGroup[]): HighLevelToolName[] {
   const names = new Set<HighLevelToolName>();
   for (const group of groups) for (const tool of HIGHLEVEL_TOOL_GROUPS[group].tools) names.add(tool);
@@ -79,7 +76,7 @@ export function highlevelGroupsForTools(tools: "*" | readonly string[]): HighLev
   return all.filter((group) => HIGHLEVEL_TOOL_GROUPS[group].tools.every((tool) => granted.has(tool)));
 }
 
-export type HighLevelConnectionState = "unavailable" | "signed-out" | "connecting" | "connected" | "needs-sign-in";
+type HighLevelConnectionState = "unavailable" | "signed-out" | "connecting" | "connected" | "needs-sign-in";
 
 /** GET /api/highlevel. */
 export interface HighLevelStatus {

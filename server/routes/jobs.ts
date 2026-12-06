@@ -10,7 +10,7 @@ import type { Store } from "../store.ts";
 import { PASS, type RouteHandler } from "./table.ts";
 
 /** Clients ask again with the version they got. */
-export const JOB_WAIT_MAX_MS = 25_000;
+const JOB_WAIT_MAX_MS = 25_000;
 const RECHECK_MS = 2_000;
 const SETTLE_MS = 150;
 

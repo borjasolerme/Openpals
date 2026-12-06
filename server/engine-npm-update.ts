@@ -68,7 +68,7 @@ function commandPath(prefix: string, name: string): string {
 }
 
 /** Null when `<command> --version` exits cleanly and names `version`; otherwise what went wrong. */
-export function versionFailure(command: string, version: string, env: NodeJS.ProcessEnv): Promise<string | null> {
+function versionFailure(command: string, version: string, env: NodeJS.ProcessEnv): Promise<string | null> {
   return new Promise((resolveProbe) => {
     execCli(command, ["--version"], { env, timeout: PROBE_TIMEOUT_MS, killSignal: "SIGKILL", maxBuffer: 64 * 1024 }, (error, stdout, stderr) => {
       const lines = stripVTControlCharacters(`${stdout}\n${stderr ?? ""}`).split(/\r?\n/u).map((line) => line.trim()).filter(Boolean);

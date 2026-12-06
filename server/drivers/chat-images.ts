@@ -2,7 +2,7 @@ import { readFileSync, statSync } from "node:fs";
 import type { SendTurnInput } from "../contracts.ts";
 
 export interface ChatImagePart { type: "image_url"; image_url: { url: string } }
-export interface ChatTextPart { type: "text"; text: string }
+interface ChatTextPart { type: "text"; text: string }
 export type ChatContentPart = ChatTextPart | ChatImagePart;
 const IMAGE_BYTES = 20 * 1024 * 1024;
 const MIME = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);

@@ -151,14 +151,14 @@ export function schemaProblems(errors: readonly ErrorObject[] | null | undefined
 type Json = Record<string, unknown>;
 const isRecord = (value: unknown): value is Json => !!value && typeof value === "object" && !Array.isArray(value);
 
-export const LENIENT_SCHEMA_CHARS = 64_000;
+const LENIENT_SCHEMA_CHARS = 64_000;
 const SCHEMA_MAPS = ["properties", "$defs", "definitions", "dependentSchemas"];
 const SCHEMA_LISTS = ["anyOf", "oneOf", "allOf", "prefixItems"];
 const SCHEMA_ONE = ["items", "additionalItems", "additionalProperties", "not", "if", "then", "else", "contains", "propertyNames", "unevaluatedItems", "unevaluatedProperties"];
 
 /** Drops what a checker in front of the server must never refuse on: `pattern`, `patternProperties` and `format` (ReDoS,
  * format disagreements), and `additionalProperties: false` beside patternProperties or combinators. */
-export function lenientSchema(schema: unknown, depth = 0): unknown {
+function lenientSchema(schema: unknown, depth = 0): unknown {
   if (Array.isArray(schema)) return schema.map((child) => lenientSchema(child, depth));
   if (!isRecord(schema) || depth > 64) return schema;
   const copy: Json = {};

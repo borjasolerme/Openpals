@@ -25,14 +25,14 @@ export class PackageImportError extends Error {
   }
 }
 
-export type ImportSkipReason =
+type ImportSkipReason =
   | "presets_not_supported_yet"
   | "too_many_connections"
   | "connection_invalid"
   | "run_limit_adjusted"
   | "too_many_presets";
 
-export interface ImportSkip { part: string; reason: ImportSkipReason }
+interface ImportSkip { part: string; reason: ImportSkipReason }
 
 export interface PackageImportDeps {
   store: Store;

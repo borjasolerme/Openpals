@@ -82,7 +82,7 @@ export { ArchivedBotRow, ArchivedBotsPanel, archivedDeleteAllCopy, botConfirmCop
 import { roomDeleteCopy } from "./room-delete-copy"; export { roomDeleteCopy };
 
 /** The centre of macOS's traffic lights (14px tall) with the window's frame off, where the window puts them at 16,16. */
-export const MAC_TRAFFIC_LIGHT_CENTER_Y = 23;
+const MAC_TRAFFIC_LIGHT_CENTER_Y = 23;
 
 const SECTION_LABEL_KEYS: Record<string, LocaleKey> = {
   [PINNED_SECTION_ID]: "sidebar.section.pinned",
@@ -102,7 +102,7 @@ export interface MenuState {
   y: number;
 }
 
-export function openBotContextMenu(onMenu: (menu: MenuState) => void, botId: string, event: React.MouseEvent) {
+function openBotContextMenu(onMenu: (menu: MenuState) => void, botId: string, event: React.MouseEvent) {
   event.preventDefault();
   onMenu({ botId, x: event.clientX, y: event.clientY });
 }
@@ -400,7 +400,7 @@ export function botRowProps<State extends Pick<AppState, "activeView" | "selecte
   };
 }
 
-export function useVisibleMessages(bot: Bot): Message[] {
+function useVisibleMessages(bot: Bot): Message[] {
   const { messages, activeLeafId } = bot;
   return useMemo(() => visibleMessages({ messages, activeLeafId }), [messages, activeLeafId]);
 }

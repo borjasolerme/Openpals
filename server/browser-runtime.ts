@@ -120,7 +120,7 @@ function resultChars(result: unknown): number {
 }
 
 /** The engine answered with a failure (marked `settled: true`): nothing is left running, so no restart is needed. */
-export function isSettledBrowserFailure(error: unknown): boolean {
+function isSettledBrowserFailure(error: unknown): boolean {
   return (error as { settled?: unknown } | null)?.settled === true;
 }
 type Pending = { resolve: (result: unknown) => void; reject: (error: Error) => void; timer: NodeJS.Timeout };

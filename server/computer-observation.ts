@@ -19,7 +19,7 @@ export interface CropRegion {
   height: number;
 }
 
-export const emptyObservationMetrics = (): ObservationMetrics => ({
+const emptyObservationMetrics = (): ObservationMetrics => ({
   screenshotsCaptured: 0,
   screenshotsSentToModel: 0,
   fullScreenObservations: 0,

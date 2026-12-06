@@ -36,15 +36,15 @@ export interface ToolSpan {
 
 export type SpanRecord = StepSpan | ToolSpan;
 
-export const SPAN_RETENTION_DAYS = 90;
+const SPAN_RETENTION_DAYS = 90;
 const DAY_MS = 24 * 60 * 60_000;
 const BATCH_MS = 1_000;
 const DIR = join("usage", "spans");
 const DAY_FILE = /^(\d{4}-\d{2}-\d{2})\.jsonl$/;
 
-export const spanDay = (at: number): string => new Date(at).toISOString().slice(0, 10);
+const spanDay = (at: number): string => new Date(at).toISOString().slice(0, 10);
 
-export function spansDir(dataDir: string): string {
+function spansDir(dataDir: string): string {
   return join(dataDir, DIR);
 }
 

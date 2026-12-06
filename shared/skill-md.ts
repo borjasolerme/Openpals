@@ -5,7 +5,7 @@
  * folder name must equal it. The regex IS the traversal gate — no dots, no
  * slashes, no way to name a skill "..". */
 const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-export const SKILL_NAME_MAX = 64;
+const SKILL_NAME_MAX = 64;
 export const DESCRIPTION_MAX = 1024;
 /** One SKILL.md may be at most this large; the spec recommends <5k tokens. */
 export const SKILL_FILE_MAX_BYTES = 256 * 1024;
@@ -26,9 +26,9 @@ export interface ParsedSkill {
 
 /** Browsing tags: lowercase slug-ish words, short enough for chip rows. */
 const TAG_PATTERN = /^[a-z0-9][a-z0-9-]{0,23}$/;
-export const SKILL_TAGS_MAX = 8;
+const SKILL_TAGS_MAX = 8;
 
-export function parseSkillTags(raw: string | undefined): string[] | undefined {
+function parseSkillTags(raw: string | undefined): string[] | undefined {
   if (!raw) return undefined;
   const tags = [...new Set(
     raw.split(",").map((tag) => tag.trim().toLowerCase()).filter((tag) => TAG_PATTERN.test(tag)),

@@ -8,7 +8,7 @@ import { Select } from "./Select";
 type KeepWarm = NonNullable<ConfigStatus["cacheKeepWarm"]>;
 
 /** 3h matches Cache Tax's auto-warm window. */
-export const KEEP_WARM_WINDOWS = [60, 120, 180, 360, 720] as const;
+const KEEP_WARM_WINDOWS = [60, 120, 180, 360, 720] as const;
 
 export function CacheKeepWarmSettings() {
   const { state, dispatch } = useStore();

@@ -26,7 +26,7 @@ import { GITHUB_REF_ICONS, LinkHoverCard } from "@/components/LinkHoverCard";
 import { MarkdownImagePreview, MessageFolderFiles, OutsideWorkspaceFile, saveFailureText, useLocalFileSave, type MessageAttachmentContext } from "./AttachmentPreview";
 import { MarkdownTable } from "./MarkdownTable";
 import { CodeBlock, CodePlate, codeHash } from "./CodeBlock";
-export { CodeBlock, HIGHLIGHT_CACHE_MAX, HIGHLIGHT_CACHE_MAX_CHARS, HIGHLIGHT_MAX_CHARS, type CodeBlockProps } from "./CodeBlock";
+export { CodeBlock, HIGHLIGHT_CACHE_MAX, HIGHLIGHT_CACHE_MAX_CHARS, HIGHLIGHT_MAX_CHARS } from "./CodeBlock";
 import { FilePreviewButton } from "./FilePreviewButton";
 import { SaveIconButton, useHtmlPreview } from "./HtmlFilePreview";
 import { useRevealOriginalMenu } from "./RevealOriginalMenu";
@@ -188,7 +188,7 @@ function blockText(node: HastNode | undefined): string {
   return (node.children ?? []).map(blockText).join("");
 }
 
-export function blockDirection(node: unknown): "rtl" | "ltr" {
+function blockDirection(node: unknown): "rtl" | "ltr" {
   return textDirection(blockText(node as HastNode));
 }
 
@@ -208,14 +208,14 @@ function mermaidScheme(element: HTMLElement | null): "dark" | "light" {
   }
 }
 
-export interface MermaidDiagramProps {
+interface MermaidDiagramProps {
   code: string;
 }
 
 const MERMAID_FONT = '"Inter", -apple-system, BlinkMacSystemFont, "SF UI Text", "Segoe UI", system-ui, sans-serif';
 
 /** Security: the only HTML injected is the SVG mermaid.render() returns under securityLevel "strict". */
-export function MermaidDiagram({ code }: MermaidDiagramProps) {
+function MermaidDiagram({ code }: MermaidDiagramProps) {
   const frame = useRef<HTMLDivElement | null>(null);
   const [skinEpoch, setSkinEpoch] = useState(0);
   const [svg, setSvg] = useState<string | null>(() =>

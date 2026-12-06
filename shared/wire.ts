@@ -68,7 +68,7 @@ export function isMausColor(value: unknown): value is MausColor {
 }
 
 /** The face a bot rests on, as one of the engine's state names. */
-export type MausExpression = string;
+type MausExpression = string;
 
 /** What the bot is doing right now, as the harness sees it. `parked.computer`
  * is task-level only: a turn that settled at the computer wait ceiling and
@@ -887,7 +887,7 @@ export type SteerQueueReason = "capacity" | "group-turn";
 
 /** Pending steer-queue chips, as `queuedSteerSnapshot` emits them and the
  * `bot.queued` frame carries them: threadId → queued items. */
-export type BotQueuedMessages = Record<string, Array<{ queueId: string; text: string; reason?: SteerQueueReason }>>;
+type BotQueuedMessages = Record<string, Array<{ queueId: string; text: string; reason?: SteerQueueReason }>>;
 
 /** Skills library browse surface: one row per library entry, with the bots
  * currently assigned to it. Version is null for locally imported skills. */
@@ -904,12 +904,6 @@ export interface SkillsLibrarySkillWire {
   compatibility?: string;
   warnings: string[];
   assignedBots: Array<{ id: string; name: string }>;
-}
-
-/** PUT body for a bot's assignment list: the full list, applied
- * idempotently. */
-export interface BotAssignedSkillsWire {
-  skills: string[];
 }
 
 export type ServerFrame =

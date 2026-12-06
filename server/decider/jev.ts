@@ -6,10 +6,10 @@ import type {
 import { isLoopback } from "../provider-key-check.ts";
 
 export const JEV_DEFAULT_BASE_URL = "https://api.typesafe.ai";
-export const JEV_MODEL = "jev-latest";
-export const JEV_MAX_OPTIONS = 255;
-export const JEV_MIN_LEVELS = 2;
-export const JEV_MAX_LEVELS = 10;
+const JEV_MODEL = "jev-latest";
+const JEV_MAX_OPTIONS = 255;
+const JEV_MIN_LEVELS = 2;
+const JEV_MAX_LEVELS = 10;
 
 /** Null when the key must not be sent there: https anywhere, plain http only to this machine. */
 export function jevEndpoint(baseUrl?: string | null): URL | null {

@@ -143,4 +143,3 @@ export function createWorkComputers(deps: WorkComputersDeps) {
   };
 }
 
-export type WorkComputers = ReturnType<typeof createWorkComputers>;

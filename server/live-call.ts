@@ -8,7 +8,7 @@ export const MAX_SDP_BYTES = 64 * 1024;
 export const LIVE_NEEDS_KEY = "Live calls use your own OpenAI key. Add it in Settings → API keys.";
 
 /** The client's data channel is untrusted: it may only hang up; every append goes over the sideband. */
-export const LIVE_DATA_CHANNEL = {
+const LIVE_DATA_CHANNEL = {
   allowed_client_events: ["session.close"],
   allowed_server_events: [
     { type: "session.started" },

@@ -4,13 +4,13 @@
 // the binary's own metadata on every page, frame and worker, agree everywhere
 // (measured on Chrome 153).
 
-export interface BrandVersion {
+interface BrandVersion {
   brand: string;
   version: string;
 }
 
 /** Emulation.setUserAgentOverride's userAgentMetadata, as navigator.userAgentData reports it. */
-export interface UserAgentMetadata {
+interface UserAgentMetadata {
   brands: BrandVersion[];
   fullVersionList: BrandVersion[];
   fullVersion: string;

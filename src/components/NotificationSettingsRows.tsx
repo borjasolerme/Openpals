@@ -64,7 +64,7 @@ export function DeviceNotificationsRow({ simple = false }: { simple?: boolean })
   );
 }
 
-export function NotificationSoundsRow({ simple = false }: { simple?: boolean }) {
+function NotificationSoundsRow({ simple = false }: { simple?: boolean }) {
   const enabled = useNotificationSounds();
   return (
     <SettingRow title={t("settings.notificationSounds.title")} subtitle={t(simple ? "settings.simple.notificationSounds" : "settings.notificationSounds.subtitle")}>
@@ -77,7 +77,7 @@ export function NotificationSoundsRow({ simple = false }: { simple?: boolean }) 
   );
 }
 
-export function NotificationFeedRow({ simple = false }: { simple?: boolean }) {
+function NotificationFeedRow({ simple = false }: { simple?: boolean }) {
   const enabled = useNotificationFeed();
   return (
     <SettingRow title={t("settings.notificationFeed.title")} subtitle={t(simple ? "settings.simple.notificationFeed" : "settings.notificationFeed.subtitle")}>

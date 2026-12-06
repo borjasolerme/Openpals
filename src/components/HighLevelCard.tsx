@@ -21,7 +21,7 @@ import { Button } from "./ui/Button";
 import { Input } from "./ui/Input";
 
 
-export function HighLevelIcon() {
+function HighLevelIcon() {
   return (
     <svg viewBox="0 0 40 40" className="size-10 shrink-0 rounded-lg" aria-hidden="true">
       <rect width="40" height="40" rx="10" fill="#1b5e9b" />

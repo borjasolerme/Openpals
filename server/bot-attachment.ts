@@ -14,7 +14,7 @@ import type { Message } from "./store.ts";
 
 export type BotAttachment = NonNullable<Message["attachments"]>[number];
 
-export const ATTACH_SUPPORTED_TYPES =
+const ATTACH_SUPPORTED_TYPES =
   "images (png, jpg, gif, webp), video (mp4, webm, mov), audio (mp3, m4a, aac, wav, ogg, opus, flac), " +
   "pdf, Word/Excel/PowerPoint and OpenDocument files, and csv, tsv, txt, md, json, rtf";
 

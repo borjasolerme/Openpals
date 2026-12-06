@@ -46,7 +46,7 @@ export type RoutineScheduleInput =
 export type RoutineRunOn = "maus" | "cloud";
 
 export type RoutineTarget = "bot" | "room-goal";
-export type RoutineGoalStatus =
+type RoutineGoalStatus =
   | "completed"
   | "needs-input"
   | "blocked"
@@ -104,7 +104,7 @@ export type RoutineRetryCause = "stalled" | "restarted" | "rate_limited" | "prov
 
 /** The statuses both failure indicators count: a run that went wrong and has
  * not been acknowledged. */
-export const ROUTINE_PROBLEM_STATUSES: readonly RoutineRunStatus[] = ["failed", "missed"];
+const ROUTINE_PROBLEM_STATUSES: readonly RoutineRunStatus[] = ["failed", "missed"];
 
 /** A run's `attention` while it waits only on work it handed to teammates: nothing is asked of the person. */
 export const ROUTINE_HANDOFF_WAIT = "Waiting for work it handed on to finish";

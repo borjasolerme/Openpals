@@ -10,8 +10,6 @@ export type RunStep = {
   dryRun: boolean;
   verified: boolean;
 };
-/** @deprecated Use RunStep. */
-export type VerifyStep = RunStep;
 
 export { nameIsCommand } from "../../shared/tool-name";
 

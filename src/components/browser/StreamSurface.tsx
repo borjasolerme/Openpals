@@ -119,7 +119,7 @@ const pressedButtonOf = (buttons: number): PreviewStreamMouseButton =>
   buttons & 1 ? "left" : buttons & 2 ? "right" : buttons & 4 ? "middle" : "none";
 
 /** A viewer that may act, unless another viewer holds the browser; its first press takes it. */
-export const operable = (control: PreviewStreamControl | null): boolean =>
+const operable = (control: PreviewStreamControl | null): boolean =>
   control !== null && control.canOperate && control.controller !== "another-viewer";
 
 /** How a frame of `canvas` px sits in a box of `box` px: scaled to fit and centred, as `object-contain` draws it. */

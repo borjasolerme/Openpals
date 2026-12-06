@@ -19,7 +19,7 @@ import { killCliTree, spawnCli } from "../procs.ts";
 import { USAGE_LIMIT } from "./retry.ts";
 
 export const KEEP_WARM_PROMPT = "Reply with the single word: warm";
-export const KEEP_WARM_TIMEOUT_MS = 120_000;
+const KEEP_WARM_TIMEOUT_MS = 120_000;
 
 /** A live process's launch contract, kept in memory only (it holds the turn's credentials). */
 export interface KeepWarmContract {

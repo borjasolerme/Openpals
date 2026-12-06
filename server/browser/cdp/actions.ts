@@ -13,9 +13,9 @@ import type { Keyboard } from "./keyboard.ts";
 import type { NodeHandle, RefTable } from "./refs.ts";
 import { resolveElement } from "./selectors.ts";
 
-export const DEFAULT_ACTION_TIMEOUT_MS = 15_000;
+const DEFAULT_ACTION_TIMEOUT_MS = 15_000;
 const POLL_MS = 100;
-export const MAX_TYPED_KEYS = 500;
+const MAX_TYPED_KEYS = 500;
 const DRAG_LEAD_PX = 12;
 
 /** A ref from a snapshot, a selector, or a point in the viewport as it is laid out now (CSS pixels). */

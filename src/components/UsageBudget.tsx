@@ -19,7 +19,7 @@ export interface BudgetState {
   exceeded: boolean;
 }
 
-export interface ModelPrice {
+interface ModelPrice {
   inputPerMillion: number;
   outputPerMillion: number;
   cachedInputPerMillion?: number;
@@ -30,7 +30,7 @@ export function budgetTone(state: BudgetState | null): "quiet" | "warning" | "da
   return state.exceeded ? "danger" : state.warn ? "warning" : "quiet";
 }
 
-export function BudgetCard({ budget }: { budget: BudgetState | null }) {
+function BudgetCard({ budget }: { budget: BudgetState | null }) {
   const { state, dispatch } = useStore();
   const saved = state.config?.budgets ?? {};
   const [monthly, setMonthly] = useState(saved.monthlyUsd === undefined ? "" : String(saved.monthlyUsd));
@@ -109,7 +109,7 @@ function rowsFrom(prices: Record<string, ModelPrice> | undefined): PriceRow[] {
   return rows.length ? rows : [{ key: "default", input: "", output: "", cached: "" }];
 }
 
-export function PricesCard() {
+function PricesCard() {
   const { state, dispatch } = useStore();
   const saved = state.config?.billing;
   const [currency, setCurrency] = useState(saved?.currency ?? "USD");

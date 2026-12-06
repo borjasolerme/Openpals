@@ -1,7 +1,7 @@
 import type { OnboardingStatus } from "@/lib/onboarding";
 import type { LocaleKey } from "@/locales";
 
-export type TourStepId =
+type TourStepId =
   | "tour.composer"
   | "tour.model"
   | "tour.computer"

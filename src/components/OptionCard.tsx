@@ -9,7 +9,7 @@ import { ExpandableText } from "./ExpandableText";
 
 const MAX_CHOICES = 6;
 
-export function isOnboardingCard(message: Message): boolean {
+function isOnboardingCard(message: Message): boolean {
   return message.kind === "options" && !!message.card && !message.card.requestId;
 }
 

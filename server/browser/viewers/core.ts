@@ -40,7 +40,7 @@ const TEXT_LIMIT = 10_000;
 const HELD_LIMIT = 64;
 const CURSOR_EVERY_MS = 120;
 
-export interface FrameMetadata {
+interface FrameMetadata {
   deviceWidth: number;
   deviceHeight: number;
   offsetTop: number;
@@ -50,7 +50,7 @@ export interface FrameMetadata {
   timestamp?: number;
 }
 
-export type Controller = "agent" | "you" | "another-viewer" | "unclaimed";
+type Controller = "agent" | "you" | "another-viewer" | "unclaimed";
 
 export type ViewerOutput =
   | { type: "frame"; data: Buffer; metadata: FrameMetadata; still: boolean; ack: () => void }

@@ -37,7 +37,7 @@ export interface FillLoginInput {
   trouble?(): string | undefined;
 }
 
-export type FilledField = "username" | "password" | "code";
+type FilledField = "username" | "password" | "code";
 
 export interface FillLoginOutcome {
   ok: boolean;

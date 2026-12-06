@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { CdpSession, Params } from "./connection.ts";
 import { DriverError } from "./errors.ts";
 
-export type DownloadState = "inProgress" | "completed" | "canceled";
+type DownloadState = "inProgress" | "completed" | "canceled";
 
 export interface Download {
   id: string;
@@ -28,7 +28,7 @@ export interface DownloadLimits {
   perOwner: number;
 }
 
-export const DOWNLOAD_LIMITS: DownloadLimits = { maxBytes: 1024 ** 3, perOwner: 20 };
+const DOWNLOAD_LIMITS: DownloadLimits = { maxBytes: 1024 ** 3, perOwner: 20 };
 
 const UNSAFE_NAME = /[\p{Cc}<>:"/\\|?*]/gu;
 const WINDOWS_DEVICE = /^(?:con|prn|aux|nul|conin\$|conout\$|clock\$|com[0-9\u00b9\u00b2\u00b3]|lpt[0-9\u00b9\u00b2\u00b3]) *(?:\..*)?$/iu;

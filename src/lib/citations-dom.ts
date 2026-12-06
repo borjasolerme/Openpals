@@ -89,7 +89,7 @@ function rawTextOffset(text: string, normalizedOffset: number): number {
   return text.length;
 }
 
-export function resolveCitationRange(root: HTMLElement, citation: CitationAttachment): Range | null {
+function resolveCitationRange(root: HTMLElement, citation: CitationAttachment): Range | null {
   const stream = readCitationText(root);
   const match = findCitationText(stream.text, { text: citation.quote, ...citation.source });
   if (!match) return null;

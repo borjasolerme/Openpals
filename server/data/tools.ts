@@ -130,7 +130,7 @@ export function dataToolCallProblem(name: unknown, args: unknown): string | null
   return null;
 }
 
-export const quoteIdent = (name: string) => `"${name.replace(/"/g, '""')}"`;
+const quoteIdent = (name: string) => `"${name.replace(/"/g, '""')}"`;
 export const quoteLiteral = (value: string) => `'${value.replace(/'/g, "''")}'`;
 
 export const resultRelation = (name: string) => `${DATA_RESULTS_SCHEMA}.${quoteIdent(name)}`;
@@ -209,7 +209,7 @@ function classifyTokens(tokens: Token[]): SqlClass {
 }
 
 /** Throws write_refused for anything but a read (and, when allowed, a CREATE … AS). */
-export function gateSql(sql: string, options: { allowCreate?: boolean } = {}): Exclude<SqlClass, { kind: "refused" }> {
+function gateSql(sql: string, options: { allowCreate?: boolean } = {}): Exclude<SqlClass, { kind: "refused" }> {
   const kind = classifySql(sql);
   if (kind.kind === "refused") {
     throw fail("write_refused", `${kind.verb} is not allowed here.`, {
@@ -291,7 +291,7 @@ export interface DataContext {
 const runOptions = (ctx: DataContext, extra: Partial<RunOptions> = {}): RunOptions =>
   ({ connection: ctx.connection, signal: ctx.signal, timeoutMs: DATA_LIMITS.sqlTimeoutMs, ...extra });
 
-export type LoadKind = "auto" | "csv" | "tsv" | "parquet" | "json" | "xlsx" | "sqlite" | "folder" | "url" | "postgres" | "mysql" | "gsheet";
+type LoadKind = "auto" | "csv" | "tsv" | "parquet" | "json" | "xlsx" | "sqlite" | "folder" | "url" | "postgres" | "mysql" | "gsheet";
 export interface LoadInput {
   source: string;
   name?: string;
@@ -454,7 +454,7 @@ export function planLoad(input: LoadInput): LoadPlan[] {
 
 const DATABASE_TABLES_MAX = 25;
 
-export interface LoadedTable { name: string; rowCount: number; columns: DataColumn[]; source: string }
+interface LoadedTable { name: string; rowCount: number; columns: DataColumn[]; source: string }
 export interface LoadOutput { tables: LoadedTable[]; warnings: string[]; elapsedMs: number }
 
 export async function loadData(ctx: DataContext, input: LoadInput): Promise<LoadOutput> {

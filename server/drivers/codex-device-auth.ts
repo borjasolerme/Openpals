@@ -22,7 +22,7 @@ function loginFailure(output: string): string {
   return "ChatGPT sign-in did not finish. Check the server's connection and that device-code login is enabled in ChatGPT, then try again.";
 }
 
-export const CODEX_DEVICE_SIGN_IN: DeviceSignIn = {
+const CODEX_DEVICE_SIGN_IN: DeviceSignIn = {
   provider: "codex",
   product: "Codex",
   account: "ChatGPT",

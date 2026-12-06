@@ -37,7 +37,7 @@ function toolkitBase() {
   return (process.env.OMB_COMPOSIO_TOOLKITS_API ?? `${DEFAULT_BACKEND_ORIGIN}/api/v3`).replace(/\/$/, "");
 }
 
-export interface ConnectedAccountSummary {
+interface ConnectedAccountSummary {
   id: string;
   alias?: string;
   status: string;
@@ -773,7 +773,7 @@ const CURATED: Array<ToolkitCard & { slug: CuratedConnectorSlug }> = [
 
 let toolkitCache: { at: number; cards: ToolkitCard[]; identity: string; pagination: CatalogPagination } | null = null;
 
-export type CatalogStopReason =
+type CatalogStopReason =
   | "end"
   | "total-reached"
   | "page-stuck"

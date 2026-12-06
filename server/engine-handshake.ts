@@ -3,7 +3,7 @@ import { stripVTControlCharacters } from "node:util";
 
 import { killCliTree, spawnCli } from "./procs.ts";
 
-export const HANDSHAKE_TIMEOUT_MS = 30_000;
+const HANDSHAKE_TIMEOUT_MS = 30_000;
 const MAX_LINE_BYTES = 1024 * 1024;
 
 /** Null when `command args` answers an ACP `initialize` with a protocol version; otherwise what went wrong. Nothing is

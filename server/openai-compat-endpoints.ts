@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { InstanceConfig, InstanceConfigMap } from "./contracts.ts";
 
-export const ADDED_ENDPOINT_PREFIX = "openai-compat-";
+const ADDED_ENDPOINT_PREFIX = "openai-compat-";
 
 /** Origin and path only. The driver appends /models and /chat/completions, and fetch refuses URLs with credentials. */
 export function endpointBaseUrl(raw: string): string | null {

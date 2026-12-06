@@ -18,7 +18,7 @@ import type { ModelSelection } from "../../shared/wire.ts";
 
 /** What a usage limit refused (the runtime error's `limit`): the account on that engine, one model's own window, or
  * one model's extra usage credits. */
-export type LimitScope = "engine" | "model" | "credits";
+type LimitScope = "engine" | "model" | "credits";
 /** Why another AI carries on: one of those limits, or the AI's sign-in expired. */
 export type TakeoverScope = LimitScope | "signed-out";
 

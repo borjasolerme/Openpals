@@ -74,7 +74,7 @@ export class RejectedToolCallError extends ChatProtocolError {
 
 const TOOL_CALL_FAILURES = new Set(["tool_use_failed", "invalid_tool_call", "incomplete_tool_call"]);
 
-export const toolCallRefusal = (error: unknown) => {
+const toolCallRefusal = (error: unknown) => {
   const body = object(error);
   return typeof body?.code === "string" && TOOL_CALL_FAILURES.has(body.code) ? body : undefined;
 };

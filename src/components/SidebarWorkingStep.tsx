@@ -5,7 +5,7 @@ import { t } from "@/lib/i18n";
 import { sidebarMessage, sidebarStatus, turnNowPhrases } from "@/lib/live-activity";
 
 /** How long a sidebar line holds one phrase before it may show the next, so a busy bot's row doesn't flicker. */
-export const SIDEBAR_PHRASE_HOLD_MS = 5000;
+const SIDEBAR_PHRASE_HOLD_MS = 5000;
 
 /** `text`, but changing at most once per `holdMs`: a newer value waits out the rest of the hold, and the last one wins.
  * Clearing (no text: the step ended) shows at once, so a finished thread never still says it is working. */
@@ -24,7 +24,7 @@ export function useHeldText<T extends string | undefined>(text: T, holdMs = SIDE
 }
 
 /** The conversation a working bot's row speaks for: the open one when it is working, else the first one that is. */
-export function workingThreadId(bot: Pick<Bot, "threadId" | "tasks">): string {
+function workingThreadId(bot: Pick<Bot, "threadId" | "tasks">): string {
   const tasks = bot.tasks ?? [];
   if (tasks.some((task) => task.threadId === bot.threadId && task.busy)) return bot.threadId;
   return tasks.find((task) => task.busy)?.threadId ?? bot.threadId;

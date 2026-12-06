@@ -17,27 +17,16 @@ import {
   ringPath,
   type Ring,
 } from "./cursor-face-data"
-import { GLYPH_EASE_MS, MOTION, VIEW_SPAN, bodyTransform, faceTravelUnits, frameFloorMs, morphUnitsPerMs, nextFrameAt, nextMascotFrame, type BodyMotion } from "./mascot-motion"
+import { GLYPH_EASE_MS, MOTION, VIEW_SPAN, bodyTransform, faceTravelUnits, frameFloorMs, morphUnitsPerMs, nextFrameAt, nextMascotFrame } from "./mascot-motion"
 import { mascotClock, usePrefersReducedMotion, type MascotTicket } from "./mascot-clock"
 
-export { MOTION, bodyTransform }
-export type { BodyMotion }
 export {
   EXPRESSIONS,
-  EXPRESSION_COUNT,
-  FACE_BOX,
-  FACE_CENTRE,
-  GAZE,
-  GAZE_TRAVEL,
-  MOUTHS,
-  MOUTH_STROKE,
-  mouthFrame,
-  mouthPath,
 }
 export type { Ring }
 
 
-export interface CursorSilhouette {
+interface CursorSilhouette {
   name: string
   fit: string
   /** SVG markup for the body. The token {{GRADIENT}} is replaced with the instance gradient. */
@@ -47,9 +36,9 @@ export interface CursorSilhouette {
 }
 
 const { id: _planetBodyId, ...planetSilhouette } = MASCOT_BODIES.planet;
-export const DEFAULT_SILHOUETTE: CursorSilhouette = planetSilhouette;
+const DEFAULT_SILHOUETTE: CursorSilhouette = planetSilhouette;
 
-export const DEFAULT_GRADIENT: [string, string, string] = ["#9FE6B5","#3FAE6E","#1C7A4C"]
+const DEFAULT_GRADIENT: [string, string, string] = ["#9FE6B5","#3FAE6E","#1C7A4C"]
 
 const VIEW_BOX = `-15 -15 ${VIEW_SPAN} ${VIEW_SPAN}`
 const SPHERE_C = 114.2705
@@ -66,7 +55,7 @@ const hash01 = (n: number) => {
 const CONFETTI_COLORS = ['#F472B6', '#C084FC', '#818CF8', '#38BDF8', '#34D399', '#FACC15', '#FB7185']
 const RIBBON_COLORS = ['#4ADE80', '#34D399', '#22D3EE', '#60A5FA']
 
-export interface ConfettiSpec {
+interface ConfettiSpec {
   count: number
   period: number
   life: number
@@ -74,13 +63,13 @@ export interface ConfettiSpec {
   spread: number
 }
 
-export interface TrailSpec {
+interface TrailSpec {
   count: number
   period: number
   radius: number
 }
 
-export interface GlyphSpec {
+interface GlyphSpec {
   markup: string
   period: number
   hold: number
@@ -235,7 +224,7 @@ export interface EffectFrame {
   showGlyphs: boolean
 }
 
-export function updateEffects(frame: EffectFrame) {
+function updateEffects(frame: EffectFrame) {
   const spec = EFFECTS[frame.state]
   const centre = FACE_BOX / 2
   const strength = frame.strength
@@ -793,55 +782,6 @@ const BLINK = {
   "powering-down": null
 } satisfies Record<CursorState, [number, number] | null>
 
-export const STATE_GROUPS = {
-  "Cycle de vie": [
-    "sleeping",
-    "waking",
-    "idle",
-    "listening",
-    "thinking",
-    "searching",
-    "working"
-  ],
-  "Réactions": [
-    "excited",
-    "surprised",
-    "suspicious",
-    "angry",
-    "drowsy",
-    "happy",
-    "curious",
-    "confused",
-    "bored",
-    "proud",
-    "shy",
-    "sad",
-    "laughing",
-    "scared",
-    "playful",
-    "celebrate"
-  ],
-  "Morphes agent": [
-    "orbit",
-    "radar",
-    "progress"
-  ],
-  "Cycle produit": [
-    "spawning",
-    "humming",
-    "loading",
-    "dictating",
-    "writing",
-    "sending",
-    "receiving",
-    "uploading",
-    "notifying",
-    "alerting",
-    "dragging",
-    "bouncing",
-    "powering-down"
-  ]
-} satisfies Record<string, CursorState[]>
 
 const isCursorState = (state: string): state is CursorState => state in POOLS
 export const CURSOR_STATES = Object.keys(POOLS).filter(isCursorState)
@@ -854,7 +794,7 @@ const clone = (rings: Ring[]): Ring[] =>
   rings.map(r => r.map((p): [number, number] => [p[0], p[1]]))
 
 
-export const anchorTransform = (a: { x: number; y: number; scale: number }) =>
+const anchorTransform = (a: { x: number; y: number; scale: number }) =>
   `translate(${a.x} ${a.y}) scale(${a.scale}) translate(${-FACE_CENTRE[0]} ${-FACE_CENTRE[1]})`
 
 
@@ -1295,4 +1235,3 @@ function blinkScale(e: { blinkStart: number | null }, now: number) {
   return Math.max(t < 0.42 ? 1 - t / 0.42 : (t - 0.42) / 0.58, 0.04)
 }
 
-export default CursorAvatar

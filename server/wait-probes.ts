@@ -173,9 +173,9 @@ export function pageSays(text: string, wanted: string): boolean {
   return text.toLowerCase().includes(needle);
 }
 
-export const PAGE_TIMEOUT_MS = 15_000;
+const PAGE_TIMEOUT_MS = 15_000;
 export const PAGE_MAX_BYTES = 2 * 1024 * 1024;
-export const PAGE_MAX_REDIRECTS = 3;
+const PAGE_MAX_REDIRECTS = 3;
 
 type Failure = { ok: false; refused: boolean; error: string };
 export type PageResult = { ok: true; text: string } | Failure;

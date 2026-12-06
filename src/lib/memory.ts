@@ -35,7 +35,7 @@ export interface MemoryDoc {
   exists: boolean;
 }
 
-export type MemoryActor = "bot" | "person" | "import" | "upkeep";
+type MemoryActor = "bot" | "person" | "import" | "upkeep";
 
 export interface MemoryJournalRow {
   id: string;
@@ -170,7 +170,7 @@ export function relativeTime(at: number, now = Date.now()): string {
   return new Date(at).toLocaleDateString([], { month: "short", day: "numeric" });
 }
 
-export type CapacityLevel = "ok" | "near" | "over";
+type CapacityLevel = "ok" | "near" | "over";
 
 export interface CapacityStatus {
   level: CapacityLevel;

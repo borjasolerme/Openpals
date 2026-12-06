@@ -38,7 +38,7 @@ import {
 import { hasLiveReply } from "@/state/live-reply";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 
-export const AUTO_EXPAND_TOP_THRESHOLD = 250;
+const AUTO_EXPAND_TOP_THRESHOLD = 250;
 
 const WIDGETS_WITH_OWN_ARROW_KEYS = '[role="menu"], [role="menubar"], [role="listbox"], [role="tree"], [role="grid"], [role="tablist"], [role="radiogroup"], [role="slider"], select, [contenteditable="true"]';
 

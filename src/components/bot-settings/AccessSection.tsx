@@ -70,7 +70,7 @@ export function useWorkingFolder(bot: Pick<Bot, "id" | "cwd">) {
   return { draft, setDraft, error, saving, canPick, save, pick };
 }
 
-export function WorkingFolder({ bot }: { bot: Bot }) {
+function WorkingFolder({ bot }: { bot: Bot }) {
   const { capabilities } = useDesktopCapabilities();
   const home = capabilities.host.homeDir;
   const { draft, setDraft, error, saving, canPick, save, pick } = useWorkingFolder(bot);
@@ -131,7 +131,7 @@ export function WorkingFolder({ bot }: { bot: Bot }) {
  * Absent list = all enabled; the first flip writes an explicit list so servers added later never silently reach this
  * bot.
  */
-export function McpServersCard({ bot, patch }: { bot: Bot; patch: (patch: { mcpServers: string[] | null }) => void }) {
+function McpServersCard({ bot, patch }: { bot: Bot; patch: (patch: { mcpServers: string[] | null }) => void }) {
   const { dispatch } = useStore();
   const { servers: all, error, refresh } = useMcpServers();
   const servers = all ? mcpServersOfBot(all, bot.id) : null;
@@ -520,7 +520,7 @@ function RecordStepsRow({ on, browserOn, myChrome, onChange }: { on: boolean; br
   );
 }
 
-export function cloudPreferenceShown(bot: Pick<Bot, "computer" | "cloudBackend">): boolean {
+function cloudPreferenceShown(bot: Pick<Bot, "computer" | "cloudBackend">): boolean {
   return (!bot.computer || bot.computer === "cloud") && bot.cloudBackend !== "lent";
 }
 
@@ -528,7 +528,7 @@ export function cloudPreferenceShown(bot: Pick<Bot, "computer" | "cloudBackend">
  * A bot's own VPS server. PATCHed directly, not via updateBot: the server refuses
  * a move while the bot's computer still lives on the old host.
  */
-export function VpsAliasField({ bot }: { bot: Bot }) {
+function VpsAliasField({ bot }: { bot: Bot }) {
   const { request: api } = useBotEditor();
   const { state } = useStore();
   const defaultAlias = state.config?.vps?.sshAlias ?? "";
@@ -584,7 +584,7 @@ export function VpsAliasField({ bot }: { bot: Bot }) {
   );
 }
 
-export function CloudPreference({ bot, patch }: { bot: Bot; patch: ReturnType<typeof useBotSettingsDerived>["patch"] }) {
+function CloudPreference({ bot, patch }: { bot: Bot; patch: ReturnType<typeof useBotSettingsDerived>["patch"] }) {
   const { draft } = useBotEditor();
   if (!cloudPreferenceShown(bot)) return null;
   return (

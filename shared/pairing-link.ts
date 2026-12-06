@@ -2,7 +2,7 @@
 // scanners (`PairingInvite.parse`). Every value is written with
 // encodeURIComponent, so a space is `%20`.
 
-export type CompanionEndpointKind = "hosted" | "tailnet" | "lan" | "bonjour";
+type CompanionEndpointKind = "hosted" | "tailnet" | "lan" | "bonjour";
 
 export interface CompanionEndpoint {
   url: string;
@@ -32,7 +32,7 @@ export interface PhonePairingLinkOptions {
 
 /** How many fallback routes a link will carry. The list is tiny in practice;
  * the cap only keeps a pathological interface table from bloating the QR. */
-export const MAX_PAIRING_HOSTS = 8;
+const MAX_PAIRING_HOSTS = 8;
 
 const ENDPOINT_KINDS = new Set<CompanionEndpointKind>(["hosted", "tailnet", "lan", "bonjour"]);
 

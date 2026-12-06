@@ -27,8 +27,8 @@ const fold = (text: string, max: number): string => {
   return line.length > max ? `${line.slice(0, max - 1).trimEnd()}…` : line;
 };
 
-export const ESCALATION_HARD_LIMIT = 3;
-export const ESCALATION_WINDOW_MS = 60 * 60_000;
+const ESCALATION_HARD_LIMIT = 3;
+const ESCALATION_WINDOW_MS = 60 * 60_000;
 
 export interface EscalationCount {
   count: number;

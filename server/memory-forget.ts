@@ -45,7 +45,7 @@ function readNote(botId: string, relative: string): string | null {
 }
 
 /** The facts removed, from MEMORY.md first. Each file is read and rewritten with no await in between. */
-export function forgetInNotes(botId: string, mentions: (text: string) => boolean): string[] {
+function forgetInNotes(botId: string, mentions: (text: string) => boolean): string[] {
   const removed: string[] = [];
   const index = readNote(botId, "MEMORY.md");
   if (index !== null && !isMemorySeed(index)) {
@@ -76,7 +76,7 @@ export type BotMemoryResult = MemoryUpdateResult | { ok: true; forgotten: string
   | { ok: true; preference: "saved" | "known" };
 
 /** The longest preference one line of About me holds: one standing wish, not instructions. */
-export const PREFERENCE_CHARS = 300;
+const PREFERENCE_CHARS = 300;
 
 /** Where a preference saved in this turn goes: the About me of the person whose own words began this work. */
 export interface PreferenceTarget {

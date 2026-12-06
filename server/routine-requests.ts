@@ -60,7 +60,7 @@ const ACTION_COPY = {
 } as const satisfies Record<RoutineRequestOperation["action"], { title: string; detail: string }>;
 const ROUTINE_REQUEST_FINGERPRINT_VERSION = 1 as const;
 
-export type { RoutineProposalInput, RoutineToolChangesInput, RoutineToolDefinitionInput, RoutineToolScheduleInput } from "./routine-request-schemas.ts";
+export type { RoutineProposalInput, RoutineToolDefinitionInput } from "./routine-request-schemas.ts";
 
 export interface RoutineRequestOptionCard {
   title: string;
@@ -448,7 +448,7 @@ function normalizedOperation(
   };
 }
 
-export function asSchedule(schedule: RoutineRequestSchedule, now: number): RoutineSchedule {
+function asSchedule(schedule: RoutineRequestSchedule, now: number): RoutineSchedule {
   if (schedule.type === "cron" || schedule.type === "app_event") return structuredClone(schedule);
   if (schedule.type === "limit_reset") return { type: "limit_reset", engine: schedule.engine, repeat: schedule.repeat, at: null };
   if (schedule.type === "once") return { type: "once", at: schedule.at };
@@ -564,7 +564,7 @@ function formatInstant(at: number, timeZone: string): string {
   }
 }
 
-export function scheduleText(schedule: RoutineRequestSchedule, timeZone: string, engines?: LimitResetEngines): string {
+function scheduleText(schedule: RoutineRequestSchedule, timeZone: string, engines?: LimitResetEngines): string {
   if (schedule.type === "cron") return `${cronScheduleLabel(schedule)} · Cron: ${schedule.expression}`; if (schedule.type === "app_event") return `When ${schedule.toolkit} reports ${schedule.eventName ?? schedule.trigger}`;
   if (schedule.type === "limit_reset") {
     const name = engines?.name(schedule.engine) ?? schedule.engine;

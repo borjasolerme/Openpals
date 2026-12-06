@@ -8,7 +8,7 @@ const CURSOR_ACTIVE_MS = 700;
 
 export type CursorController = "human" | "agent" | "none";
 
-export function agentCursorOpacity(active: boolean, controller: CursorController): number {
+function agentCursorOpacity(active: boolean, controller: CursorController): number {
   if (active) return 1;
   return controller === "human" ? 0.18 : 0.35;
 }

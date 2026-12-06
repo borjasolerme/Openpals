@@ -8,7 +8,7 @@ import { join } from "node:path";
 import type { AppNetwork, AppSource, AppToolDefinition, AppToolResult } from "../shared/app.ts";
 import type { PageVideo } from "./pages/bundle.ts";
 
-export const APP_DOCS_MAX_BYTES = 512 * 1024 * 1024;
+const APP_DOCS_MAX_BYTES = 512 * 1024 * 1024;
 export const APP_DOCS_SWEEP_GRACE_MS = 10 * 60_000;
 
 const ID = /^[0-9a-f]{64}$/;

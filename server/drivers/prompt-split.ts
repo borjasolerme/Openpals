@@ -22,10 +22,10 @@ export function promptHalves(
   return { stable: systemStable, volatile: systemVolatile };
 }
 
-export const VOLATILE_CONTEXT_NOTE_PREFIX =
+const VOLATILE_CONTEXT_NOTE_PREFIX =
   "Context from Openpals updated since this conversation started; it replaces any earlier copy:";
 
-export const VOLATILE_CONTEXT_CLEARED_NOTE =
+const VOLATILE_CONTEXT_CLEARED_NOTE =
   "The Openpals context notes from earlier in this conversation have been cleared; the standing instructions still apply.";
 
 export function volatileContextNote(volatile: string, hadVolatile: boolean): string {

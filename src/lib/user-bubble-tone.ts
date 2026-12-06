@@ -12,9 +12,9 @@ export const BUBBLE_TEXT_MIN = 4.5;
 const UI_MIN = 3;
 const LIGHT_END_MIN = 4.6;
 
-export const MENTION_CHIP_MIX = 0.22;
-export const SELECTION_BLACK_MIX = 0.35;
-export const SELECTION_WHITE_MIX = 0.55;
+const MENTION_CHIP_MIX = 0.22;
+const SELECTION_BLACK_MIX = 0.35;
+const SELECTION_WHITE_MIX = 0.55;
 
 const YELLOW_HUES = { from: 65, to: 115 };
 

@@ -142,7 +142,7 @@ function inheritsUserConfig(env: NodeJS.ProcessEnv): boolean {
   return env.OMB_CLAUDE_INHERIT_USER_CONFIG === "1";
 }
 
-export function claudeInheritWarning(env: NodeJS.ProcessEnv): ProviderSnapshot["warning"] | undefined {
+function claudeInheritWarning(env: NodeJS.ProcessEnv): ProviderSnapshot["warning"] | undefined {
   if (!inheritsUserConfig(env)) return undefined;
   return {
     title: "Bots inherit this machine's Claude Code setup",
@@ -246,12 +246,12 @@ export const CLAUDE_FLAG_FLOORS = {
 
 export type ClaudeCliVersion = readonly [number, number, number];
 
-export const CLAUDE_CONTEXT_CONTROL_MIN_VERSION: ClaudeCliVersion = CLAUDE_FLAG_FLOORS["--system-prompt-snapshot"];
+const CLAUDE_CONTEXT_CONTROL_MIN_VERSION: ClaudeCliVersion = CLAUDE_FLAG_FLOORS["--system-prompt-snapshot"];
 
 /** The first CLI seen to echo a stdin user message with its uuid as a model call takes it in
  * (--replay-user-messages, 2.1.282): a steer written during a tool call is echoed after that
  * tool's result, one written during the last model call only after the turn's `result`. */
-export const CLAUDE_REPLAY_FLOOR: ClaudeCliVersion = [2, 1, 282];
+const CLAUDE_REPLAY_FLOOR: ClaudeCliVersion = [2, 1, 282];
 
 /** `claude --version` prints "2.1.232 (Claude Code)". */
 export function parseClaudeCliVersion(stdout: string | null | undefined): ClaudeCliVersion | null {
@@ -430,7 +430,7 @@ export const STEERED_CONTINUATION_GRACE_MS = 2_000;
 
 /** How long a steered continuation may stay silent after its `init` (2.1.282 sends `status` within
  * milliseconds) before the turn closes on the held result. */
-export const STEERED_CONTINUATION_SILENCE_MS = 30_000;
+const STEERED_CONTINUATION_SILENCE_MS = 30_000;
 
 const fakeTimerScale = (name: string) => Number(process.env[name] ?? "1") || 1;
 const steerGraceScale = () => fakeTimerScale("FAKE_CLAUDE_STEER_GRACE_SCALE");

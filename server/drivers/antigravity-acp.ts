@@ -492,7 +492,7 @@ export function validateAntigravityCallbackUrl(
   return callback;
 }
 
-export function forwardAntigravityCallback(callback: URL): Promise<void> {
+function forwardAntigravityCallback(callback: URL): Promise<void> {
   return new Promise((resolveForward, reject) => {
     const req = httpRequest({
       protocol: "http:",

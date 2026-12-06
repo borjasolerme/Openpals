@@ -8,7 +8,7 @@ import { writeFileAtomic } from "./atomic.ts";
 import { SKILL_FILE_MAX_BYTES } from "../shared/skill-md.ts";
 
 export const STAGED_SKILL_FILE_MAX_BYTES = 32 * 1024;
-export const MAX_SKILL_REFERENCES = 8;
+const MAX_SKILL_REFERENCES = 8;
 const SKILL_REFERENCE_PATH = /^references\/[a-z0-9][a-z0-9-]{0,63}\.md$/;
 
 export function isSkillReferencePath(path: string): boolean {

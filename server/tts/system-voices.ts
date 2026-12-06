@@ -18,7 +18,7 @@ export type Runner = (file: string, args: string[], timeout: number) => Promise<
 const defaultRun: Runner = (file, args, timeout) => execFileAsync(file, args, { timeout, maxBuffer: 4 * 1024 * 1024 });
 
 /** The header above `say -v ?`'s table is localized, so anything without the `name  lang  # sample` shape is ignored. */
-export function parseVoiceList(stdout: string): Voice[] {
+function parseVoiceList(stdout: string): Voice[] {
   const voices: Voice[] = [];
   for (const line of stdout.split("\n")) {
     const match = /^(.+?)\s{2,}(\S+)\s+#\s*(.+)$/.exec(line.trimEnd());

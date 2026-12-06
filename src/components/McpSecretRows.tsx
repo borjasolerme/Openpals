@@ -8,7 +8,7 @@ import { secretRow, type SecretRow } from "./mcp-draft";
 import { IconButton } from "./ui/IconButton";
 import { Input } from "./ui/Input";
 
-export function gapHint(gap: PastedGap): string {
+function gapHint(gap: PastedGap): string {
   return t(gap.kind === "variable" ? "mcp.paste.variable" : "mcp.paste.placeholder", { name: gap.names.join(", ") });
 }
 

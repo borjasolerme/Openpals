@@ -7,7 +7,7 @@
  * counts as a gap only above this many milliseconds (cut protocol, §3). */
 export const VOICE_LATENCY_GAP_THRESHOLD_MS = 200;
 
-export interface VoiceProbeBlockTiming {
+interface VoiceProbeBlockTiming {
   /** Milliseconds on the page clock when this block's audio element began playing. */
   startAt?: number;
   /** Milliseconds on the page clock when playback of this block stopped

@@ -65,7 +65,7 @@ export interface FleetIo {
   error(line: string): void;
 }
 
-export interface FleetUsageTotals { turns: number; costUsd: number | null; billableUsd: null }
+interface FleetUsageTotals { turns: number; costUsd: number | null; billableUsd: null }
 
 export interface FleetDeps {
   isRoot(): boolean;

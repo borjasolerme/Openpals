@@ -472,9 +472,9 @@ export async function openFileSavedSince(
   return file;
 }
 
-export const MESSAGE_FOLDER_MAX_ENTRIES = 200;
+const MESSAGE_FOLDER_MAX_ENTRIES = 200;
 
-export interface MessageFolderEntry {
+interface MessageFolderEntry {
   name: string;
   bytes: number;
   mime: string;

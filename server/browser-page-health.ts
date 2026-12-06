@@ -17,8 +17,8 @@ export interface FailedRequest {
   pending?: true;
   ageMs?: number;
 }
-export interface PageError { text: string; at?: string; firstParty: boolean | null }
-export interface ConsoleLine { level: string; text: string }
+interface PageError { text: string; at?: string; firstParty: boolean | null }
+interface ConsoleLine { level: string; text: string }
 export interface HealthDelta {
   requests: FailedRequest[];
   errors: PageError[];
@@ -124,9 +124,9 @@ function cap<T>(items: T[], kind: keyof NonNullable<HealthDelta["more"]>, more: 
   return items.slice(0, KEPT);
 }
 
-export function emptyDelta(): HealthDelta { return { requests: [], errors: [], console: [] }; }
+function emptyDelta(): HealthDelta { return { requests: [], errors: [], console: [] }; }
 
-export function isEmptyDelta(delta: HealthDelta | null): boolean {
+function isEmptyDelta(delta: HealthDelta | null): boolean {
   return !delta || (!delta.requests.length && !delta.errors.length && !delta.console.length);
 }
 

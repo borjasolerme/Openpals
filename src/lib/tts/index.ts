@@ -2,7 +2,7 @@
 
 import { recordBlockTiming, recordPrepared, recordSpeakEnter } from "../voice-latency-probe";
 
-export type SpeechStatus = "idle" | "preparing" | "speaking";
+type SpeechStatus = "idle" | "preparing" | "speaking";
 
 export interface SpeechSnapshot {
   status: SpeechStatus;

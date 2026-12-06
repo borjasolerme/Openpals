@@ -28,7 +28,7 @@ function SourceMarks({ sources }: { sources: readonly SetupSource[] }) {
   );
 }
 
-export function ImportRow({ icon, label, summary, hint, sources, checked, disabled, onChange }: {
+function ImportRow({ icon, label, summary, hint, sources, checked, disabled, onChange }: {
   icon: ReactNode;
   label: string;
   summary: string;

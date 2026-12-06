@@ -105,7 +105,7 @@ const intervalWindow = z.object({
 }).strict().refine(({ start, end }) => start < end, {
   message: "must end later on the same day",
 });
-export const packageRoutineScheduleSchema = z.discriminatedUnion("type", [
+const packageRoutineScheduleSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("cron"), expression: requiredText(256), timeZone: requiredText(100) }).strict(),
   // A connected app's event. The account is this computer's, so a package names only the app and the event.
   z.object({
@@ -329,7 +329,7 @@ const appearanceSchema = z.object({
 });
 
 /** Starter notes travel as MEMORY.md plus topic files. Daily logs never do. */
-export function isSeedPath(path: string): boolean {
+function isSeedPath(path: string): boolean {
   return path === "MEMORY.md" || (path.startsWith("memory/") && /^[\w][\w .-]{0,199}\.md$/.test(path.slice(7)));
 }
 
@@ -437,7 +437,7 @@ const connectionSchema = z.object({
   }),
 });
 
-export const packageDocumentSchema = z.object({
+const packageDocumentSchema = z.object({
   format: z.literal(PACKAGE_FORMAT, { error: "This is not an Openpals package" }),
   version: z.literal(PACKAGE_VERSION, { error: "Package version is not supported" }),
   package: z.object({
@@ -485,7 +485,6 @@ export type PackagePlaybook = NonNullable<PackageDefinition["playbooks"]>[number
 export type PackageSkill = NonNullable<PackageDefinition["skills"]>["entries"][number];
 export type PackagePreset = NonNullable<PackageDefinition["presets"]>[number];
 export type PackageConnection = NonNullable<PackageDefinition["connections"]>[number];
-export type PackageAvatar = NonNullable<PackageAgent["appearance"]["avatar"]>;
 export type PackageRoutineSchedule = PackageRoutine["schedule"];
 
 

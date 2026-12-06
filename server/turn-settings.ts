@@ -35,7 +35,7 @@ export function claudeUserSkillsDir(dataDir: string, home = homedir()): string |
 }
 
 /** The link and its folders, once the switch is off; only the link itself, never what it points to. */
-export function forgetClaudeUserSkillsDir(dataDir: string): void {
+function forgetClaudeUserSkillsDir(dataDir: string): void {
   const root = join(dataDir, "claude-user-skills");
   const link = join(root, ".claude", "skills");
   try {

@@ -1,8 +1,8 @@
 import { latestSaidByBot, type ThreadLatest } from "./message-db.ts";
 import type { BotRecord, GroupRecord, TaskRecord } from "./store.ts";
 
-export const RECENT_WORK_WINDOW_MS = 48 * 60 * 60_000;
-export const RECENT_WORK_MAX_LINES = 10;
+const RECENT_WORK_WINDOW_MS = 48 * 60 * 60_000;
+const RECENT_WORK_MAX_LINES = 10;
 export const RECENT_WORK_MAX_CHARS = 1_400;
 const SAID_CHARS = 160;
 const OUTCOME_CHARS = 240;

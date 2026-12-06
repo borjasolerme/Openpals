@@ -8,7 +8,7 @@ export interface SessionIdlePolicy {
 const DEFAULT_IDLE_MS = 10 * 60_000;
 /** One warm engine and its MCP servers take 250 to 450 MB: on a box this small an idle one is soon given back, and the
  * next turn resumes its session by id. */
-export const SMALL_BOX_BYTES = 1.5 * 1024 ** 3;
+const SMALL_BOX_BYTES = 1.5 * 1024 ** 3;
 export const SMALL_BOX_IDLE_MS = 150_000;
 const MINIMUM_IDLE_MS = 10_000;
 /** setTimeout treats anything above 2^31-1 ms as 1 ms. */

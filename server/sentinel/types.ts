@@ -4,7 +4,7 @@
 export type Origin = "harness" | "external" | "shell";
 export type Severity = "high" | "medium" | "low";
 
-export interface EvidenceRef {
+interface EvidenceRef {
   source: "messages" | "events" | "runtime";
   id: string;
 }

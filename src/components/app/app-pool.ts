@@ -103,7 +103,7 @@ export function createAppPool(options: { limit?: number; now?: () => number } = 
   };
 }
 
-export const appPool: AppPool = createAppPool();
+const appPool: AppPool = createAppPool();
 
 /** `auto` rows ask for a frame each time they come into view; the others only when the person asks (`open`). */
 export function useAppPoolSlot(args: {

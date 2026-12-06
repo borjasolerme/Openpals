@@ -21,9 +21,9 @@ import { createWarmSummary, WARM_SUMMARY_MIN_TOKENS, WARM_SUMMARY_RETRY_MS, type
 
 /** Claude Code summarizes at the start of a turn once its context passes about 0.81 of its window (162k of 200k measured
  * on a Team trial): from 0.8 the next turn would summarize anyway, so the warm summary starts almost at once. */
-export const NATIVE_SOON_FRACTION = 0.8;
+const NATIVE_SOON_FRACTION = 0.8;
 /** Kept word for word after a summary: the person's last two messages and everything since. */
-export const KEPT_EXCHANGES = 2;
+const KEPT_EXCHANGES = 2;
 /** OpenMausBot's fold runs while idle once a conversation is this close to where the next turn would fold it. */
 export const HARNESS_IDLE_FRACTION = 0.85;
 /** While the person has a conversation in front of them, its engine process is kept this long past their last activity. */
@@ -161,4 +161,3 @@ export function createWarmSummaryHost(deps: WarmSummaryHostDeps) {
   };
 }
 
-export type WarmSummaryHost = ReturnType<typeof createWarmSummaryHost>;

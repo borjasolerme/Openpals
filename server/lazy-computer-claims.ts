@@ -1,6 +1,6 @@
 import type { YourComputerCall } from "../shared/your-computer.ts";
 
-export interface LazyClaimOwner {
+interface LazyClaimOwner {
   threadId: string;
   generation: string;
 }

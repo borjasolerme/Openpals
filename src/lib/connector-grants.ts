@@ -36,7 +36,7 @@ export function isConnectorToolsRecordShape(value: unknown): value is Record<str
   return Object.values(value).every((grant) => isConnectorToolGrantShape(grant));
 }
 
-export type ConnectorAccessLevel = "all" | "partial" | "none";
+type ConnectorAccessLevel = "all" | "partial" | "none";
 
 export interface ConnectorServiceAccess {
   level: ConnectorAccessLevel;

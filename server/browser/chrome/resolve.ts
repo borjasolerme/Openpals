@@ -8,7 +8,7 @@ import { posix, resolve, win32 } from "node:path";
 
 import { chromeForTestingExecutable, chromeForTestingPin, type ChromeForTestingPin } from "./install.ts";
 
-export type ChromeSource = "installed" | "downloaded" | "named" | "agent-browser";
+type ChromeSource = "installed" | "downloaded" | "named" | "agent-browser";
 
 export interface FoundChrome { path: string; source: ChromeSource }
 
@@ -94,7 +94,7 @@ export function chromePolicyManaged(host: ChromeHost): boolean {
 }
 
 /** The Chrome for Testing `agent-browser install` unpacked for this user, newest first. */
-export function agentBrowserChrome(host: ChromeHost): string | null {
+function agentBrowserChrome(host: ChromeHost): string | null {
   const layout = AGENT_BROWSER_LAYOUTS[host.platform];
   if (!layout) return null;
   const { join } = paths(host.platform);
@@ -121,7 +121,7 @@ function linuxChromeOnPath(host: ChromeHost): string | null {
 }
 
 /** A Linux server where agent-browser already finds a browser keeps it rather than downloading another. */
-export function engineFindsLinuxBrowser(host: ChromeHost): boolean {
+function engineFindsLinuxBrowser(host: ChromeHost): boolean {
   const { join } = posix;
   if (linuxPath(host).some((directory) => LINUX_ENGINE_BROWSERS.some((name) => host.exists(join(directory, name))))) return true;
   const cached = (directory: string, prefix: string) => host.list(directory)

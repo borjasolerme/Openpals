@@ -24,7 +24,7 @@ const CLOUD_BACKEND_ENV = [
 
 /** How 2.1.312 matches names: API ids may carry a release date (`claude-haiku-4-5-20251001`) and a `[1m]` suffix that
  * catalog ids leave out. */
-export function claudeModelKey(id: string): string {
+function claudeModelKey(id: string): string {
   return id.trim().toLowerCase().replace(/(?:\[1m\])+$/, "").replace(/-\d{8}$/, "");
 }
 

@@ -8,11 +8,11 @@ import { writeFileAtomic } from "./atomic.ts";
 /** `lend`: a computer lent to this server ("Add a computer") may register and take its jobs, and nothing else. */
 export type Scope = "admin" | "client" | "lend";
 /** What a pairing grants when it names no scopes. */
-export const SCOPES: readonly Scope[] = ["admin", "client"];
+const SCOPES: readonly Scope[] = ["admin", "client"];
 const isScope = (value: unknown): value is Scope => value === "admin" || value === "client" || value === "lend";
 
 export const PAIRING_CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
-export const PAIRING_CODE_LENGTH = 12;
+const PAIRING_CODE_LENGTH = 12;
 export const PAIRING_CODE_TTL_MS = 5 * 60_000;
 export const PAIRING_CODE_MAX_TTL_MS = 24 * 3_600_000;
 /** Not clamped: an invalid value falls back to the default, so a typo never becomes a policy. */
@@ -25,10 +25,10 @@ export function daysMs(value: string | undefined, fallbackDays: number): number 
 export const SESSION_TTL_MS = daysMs(process.env.OMB_SESSION_TTL_DAYS, 30);
 /** OMB_SESSION_MAX_DAYS (default 180): renewal never passes this, so a stolen cookie has a bounded life. */
 export const SESSION_MAX_AGE_MS = daysMs(process.env.OMB_SESSION_MAX_DAYS, 180);
-export const SESSION_RENEW_WHEN_LEFT_MS = SESSION_TTL_MS / 2;
+const SESSION_RENEW_WHEN_LEFT_MS = SESSION_TTL_MS / 2;
 /** OMB_SESSION_IDLE_DAYS (default: the session term): revoke a session this many days after its last use. An access
  * token (`openpals token create`) is exempt: it ends on its own date. */
-export const SESSION_IDLE_MS = daysMs(process.env.OMB_SESSION_IDLE_DAYS, SESSION_TTL_MS / 86_400_000);
+const SESSION_IDLE_MS = daysMs(process.env.OMB_SESSION_IDLE_DAYS, SESSION_TTL_MS / 86_400_000);
 
 export function cookieMaxAgeSeconds(session: { expiresAt: number }, now = Date.now()): number {
   return Math.max(1, Math.floor((session.expiresAt - now) / 1000));
@@ -38,7 +38,7 @@ export const STREAM_TICKET_TTL_MS = 5 * 60_000;
 export const LOCKOUT = { failures: 10, windowMs: 60_000, lockMs: 60_000 } as const;
 /** A consumed code re-presented with the same client-made attempt id gets the same answer; sharing an address is not enough. */
 export const EXCHANGE_REPLAY_MS = 60_000;
-export const MAX_STREAM_TICKETS_PER_SESSION = 5;
+const MAX_STREAM_TICKETS_PER_SESSION = 5;
 const LAST_SEEN_WRITE_INTERVAL_MS = 60_000;
 
 const scopeSchema = z.enum(["admin", "client", "lend"]);
@@ -131,7 +131,7 @@ export function generatePairingCode(): string {
 }
 
 /** A credential is matched byte for byte; only a typed code is normalized. */
-export const PAIRING_CREDENTIAL_PREFIX = "omb_pair_";
+const PAIRING_CREDENTIAL_PREFIX = "omb_pair_";
 
 /** 9 + 43 characters: the Android companion checks that length exactly. */
 export function generatePairingCredential(): string {
@@ -196,7 +196,7 @@ export function pairingRequest(body: unknown): PairingRequest | { error: string 
   };
 }
 
-export type EmailScopesResolver = (email: string) => readonly Scope[] | null;
+type EmailScopesResolver = (email: string) => readonly Scope[] | null;
 export interface SessionStoreOptions {
   file: string;
   now?: () => number;

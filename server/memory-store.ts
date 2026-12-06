@@ -16,7 +16,7 @@ import {
 
 export const MEMORY_INDEX = "MEMORY.md";
 
-export type MemoryDocKind = "index" | "topic" | "log";
+type MemoryDocKind = "index" | "topic" | "log";
 
 export interface MemoryDocRef {
   path: string;
@@ -116,7 +116,7 @@ export interface MemoryCapacity {
   hash: string;
 }
 
-export interface MemoryFileInfo {
+interface MemoryFileInfo {
   path: string;
   name: string;
   bytes: number;

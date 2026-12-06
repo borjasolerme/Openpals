@@ -33,8 +33,6 @@ function routineHeader(name: string, trigger: RoutineRunTrigger): string {
   return `[${trigger === "schedule" ? "Scheduled routine" : "Routine"} ${label} — do this now:]\n`;
 }
 
-export const routinePrompt = (text: string): boolean => /^\[(?:Scheduled routine|Routine) "/u.test(text);
-
 const CONTINUITY_CHARS = 2_000;
 const finishedOrder = (run: RoutineRun) => run.finishedAt ?? run.createdAt;
 
@@ -99,7 +97,7 @@ export function composeExecutionPrompt(
 }
 
 /** A Box (the legacy cloud destination) is Linux; anything else runs on this host. */
-export function runHostPlatform(runOn: RoutineRunOn, platform: NodeJS.Platform = process.platform): NodeJS.Platform {
+function runHostPlatform(runOn: RoutineRunOn, platform: NodeJS.Platform = process.platform): NodeJS.Platform {
   return runOn === "cloud" ? "linux" : platform;
 }
 

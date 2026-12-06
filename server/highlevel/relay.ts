@@ -3,7 +3,7 @@
 // Contract: start → authorizationUrl, claim once → tokens, refresh → new pair.
 import { z } from "zod";
 
-export const HIGHLEVEL_RELAY_ENV = "OMB_HIGHLEVEL_RELAY_URL";
+const HIGHLEVEL_RELAY_ENV = "OMB_HIGHLEVEL_RELAY_URL";
 const RELAY_TIMEOUT_MS = 20_000;
 const MAX_RELAY_BYTES = 64_000;
 
@@ -37,7 +37,7 @@ const startSchema = z.object({
 });
 
 export type RelayTokens = z.infer<typeof tokensSchema>;
-export type RelayStart = { state: string; authorizationUrl: string; expiresAt: number };
+type RelayStart = { state: string; authorizationUrl: string; expiresAt: number };
 
 export class HighLevelRelayError extends Error {
   readonly status: number;

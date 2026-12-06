@@ -26,7 +26,7 @@ interface StoredGrant extends MessageMediaGrant {
 }
 
 /** Who may use a link: the session that asked for it, or the loopback owner. */
-export function mediaViewerKey(auth: RequestAuth): string {
+function mediaViewerKey(auth: RequestAuth): string {
   return auth.kind === "session" ? `session:${auth.session.id}` : "loopback";
 }
 

@@ -95,7 +95,7 @@ async function locate(requested: string, roots: readonly string[]): Promise<{ ta
 }
 
 /** The canonical file or folder `requested` names inside `roots`: the key a page is remembered by. */
-export async function pageSource(requested: string, roots: readonly string[]): Promise<string> {
+async function pageSource(requested: string, roots: readonly string[]): Promise<string> {
   return (await locate(requested, roots)).target;
 }
 

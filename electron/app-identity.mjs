@@ -1,11 +1,11 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 
-export const DATA_DIR_NAME = ".openpals";
+const DATA_DIR_NAME = ".openpals";
 /** Installs made before the rename keep their data here, and keep using it. */
-export const LEGACY_DATA_DIR_NAME = ".openmausbot";
+const LEGACY_DATA_DIR_NAME = ".openmausbot";
 
-export const URL_SCHEME = "openpals";
+const URL_SCHEME = "openpals";
 /** Links written before the rename still open. */
 export const URL_SCHEMES = Object.freeze([URL_SCHEME, "openmausbot"]);
 
@@ -31,7 +31,7 @@ export function isDefaultDataDir(dir, home, pathApi = path) {
 const OPENPALS_PREFIX = "OPENPALS_";
 const LEGACY_HEADLESS_NAMES = new Set(["URL", "TOKEN", "MCP_TIMEOUT_MS"]);
 /** Settings the server reads under their OPENPALS_ name, which have no OMB_ spelling to move into. */
-export const OPENPALS_NATIVE_ENV = Object.freeze(["OPENPALS_SECRETS_FILE", "OPENPALS_LOGINS_KEY", "OPENPALS_LOGINS_KEY_FILE"]);
+const OPENPALS_NATIVE_ENV = Object.freeze(["OPENPALS_SECRETS_FILE", "OPENPALS_LOGINS_KEY", "OPENPALS_LOGINS_KEY_FILE"]);
 
 /** The name the code reads for an OPENPALS_ setting: OMB_<rest>, or OPENMAUSBOT_<rest> for the headless CLI's own. */
 export function legacyEnvName(name) {

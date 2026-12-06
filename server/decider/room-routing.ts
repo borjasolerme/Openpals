@@ -3,7 +3,7 @@ import type { DeciderFailure, DeciderProvider } from "./types.ts";
 
 export const ROOM_ROUTING_TIMEOUT_MS = 1_500;
 /** Bench calibration: answers at >= 0.6 were right 92–99% of the time. */
-export const ROOM_ROUTING_MIN_PROBABILITY = 0.6;
+const ROOM_ROUTING_MIN_PROBABILITY = 0.6;
 export const EVERYONE_OPTION = "__everyone__";
 const EVERYONE_MEANING = "Several members: the message explicitly needs answers or work from more than one member of the room, for example it asks everyone or asks each member for their part.";
 const ROOM_ROUTING_INSTRUCTIONS = "Which bot in this room should answer `new_message`? Choose __everyone__ only when the message needs several members to answer.";

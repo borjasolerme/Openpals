@@ -43,7 +43,7 @@ export type KeyId =
   | "lmStudio" | "openaiCompat" | "liveCalls" | "liveKey" | "elevenlabs" | "fishAudio" | "box" | "vps" | "onePassword" | "composio" | "treg" | "postiz"
   | "jev" | "openrouterHelper" | "workersAi" | "imageOpenai" | "imageCustom";
 
-export type KeyMark = { driverKind: string; preset?: ProviderIconPreset } | { icon: LucideIcon };
+type KeyMark = { driverKind: string; preset?: ProviderIconPreset } | { icon: LucideIcon };
 
 export interface KeyEntry {
   id: KeyId;

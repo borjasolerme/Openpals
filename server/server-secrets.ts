@@ -34,8 +34,8 @@ export const SERVER_SECRETS = [
 
 export const SECRETS_FILE_ENV = "OPENPALS_SECRETS_FILE";
 export const LOGINS_KEY_ENV = "OPENPALS_LOGINS_KEY";
-export const LOGINS_KEY_FILE_ENV = "OPENPALS_LOGINS_KEY_FILE";
-export const DOCKER_SECRETS_DIR = "/run/secrets";
+const LOGINS_KEY_FILE_ENV = "OPENPALS_LOGINS_KEY_FILE";
+const DOCKER_SECRETS_DIR = "/run/secrets";
 /** The one-file form inside $CREDENTIALS_DIRECTORY or /run/secrets: the same NAME=value lines as OPENPALS_SECRETS_FILE. */
 const BUNDLE_NAMES = ["openpals-secrets", "openpals_secrets"];
 const LOGINS_KEY_SHAPE = /^[0-9a-f]{64}$/;

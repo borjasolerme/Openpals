@@ -43,7 +43,7 @@ const bytesOf = (value: unknown) => Buffer.byteLength(JSON.stringify(value));
 const isImage = (part: ChatContentPart) => part.type === "image_url";
 const imagesIn = (message: OpenAIChatMessage) => Array.isArray(message.content) ? message.content.filter(isImage).length : 0;
 
-export function requestSize(messages: readonly OpenAIChatMessage[], overheadBytes = 0): RequestSize {
+function requestSize(messages: readonly OpenAIChatMessage[], overheadBytes = 0): RequestSize {
   return {
     bytes: bytesOf(messages) + overheadBytes,
     messages: messages.length,

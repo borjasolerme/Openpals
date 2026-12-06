@@ -13,9 +13,9 @@ import { newId } from "./contracts.ts";
 export const TEAM_MEMORY_KINDS = ["person", "place", "decision", "term"] as const;
 export type TeamMemoryKind = (typeof TEAM_MEMORY_KINDS)[number];
 
-export const TEAM_MEMORY_NAME_MAX = 120;
-export const TEAM_MEMORY_DETAIL_MAX = 600;
-export const TEAM_MEMORY_ALIASES_MAX = 8;
+const TEAM_MEMORY_NAME_MAX = 120;
+const TEAM_MEMORY_DETAIL_MAX = 600;
+const TEAM_MEMORY_ALIASES_MAX = 8;
 export const TEAM_MEMORY_PROMPT_MAX_BYTES = 6_000;
 
 export interface TeamMemorySource {
@@ -78,7 +78,7 @@ export class TeamMemoryConflict extends Error {
   readonly status = 409;
   constructor(message = "This team memory changed. Reload it before saving or approving.") { super(message); }
 }
-export function teamMemoryRevision(entry: TeamMemoryEntry): string {
+function teamMemoryRevision(entry: TeamMemoryEntry): string {
   const { revision: _revision, ...stored } = entry;
   return createHash("sha256").update(canonicalJson(stored)).digest("hex");
 }

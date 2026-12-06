@@ -31,7 +31,7 @@ export class HealthShown {
   }
 }
 
-export function visitOf(pageUrl: string, loaderId: string | null): string {
+function visitOf(pageUrl: string, loaderId: string | null): string {
   try {
     const url = new URL(pageUrl);
     return `${url.origin}${url.pathname}\u0000${loaderId ?? ""}`;

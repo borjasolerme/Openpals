@@ -3,7 +3,7 @@ import { gapIn, type PastedGap, type PastedMcpServer, type PastedSecret } from "
 import { resultBudgetDraft, type McpMessage, type McpResultBudgetDraft, type McpResultBudgetListing } from "./McpResultBudgetField";
 
 /** Security: secrets arrive as names only. */
-export interface StdioMcpListing extends McpResultBudgetListing {
+interface StdioMcpListing extends McpResultBudgetListing {
   name: string;
   command: string;
   args: string[];
@@ -19,7 +19,7 @@ export interface RemoteMcpListing extends McpResultBudgetListing {
   auth?: "signed-in" | "needs-sign-in";
   oauth?: McpOAuthClientListing;
 }
-export interface McpOAuthClientListing {
+interface McpOAuthClientListing {
   clientId: string;
   scopes: string[];
   clientSecretConfigured: boolean;
@@ -118,7 +118,7 @@ export function draftFromPaste(server: PastedMcpServer): McpDraft {
 }
 
 /** What a row saves: for a value that was a variable, what was pasted put back between the text around it. */
-export function rowValue(row: SecretRow): string {
+function rowValue(row: SecretRow): string {
   const typed = row.value.trim();
   if (!row.gap || !typed) return row.value;
   const { before, after } = row.gap;

@@ -519,7 +519,7 @@ export function withoutJsonComments(text: string): string {
 }
 
 /** Cursor and others accept a comma before a closing bracket; JSON.parse does not. */
-export function withoutTrailingCommas(text: string): string {
+function withoutTrailingCommas(text: string): string {
   let out = "";
   for (let at = 0; at < text.length;) {
     const char = text[at]!;

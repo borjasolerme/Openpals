@@ -26,7 +26,7 @@ export interface WidgetWhere {
 
 const RULE = "bg-fill-strong";
 
-export function WidgetChildren({ nodes, where }: { nodes: WidgetNode[]; where: WidgetWhere }) {
+function WidgetChildren({ nodes, where }: { nodes: WidgetNode[]; where: WidgetWhere }) {
   return <>{nodes.map((child, index) => <WidgetNodeView key={child.id ?? index} node={child} where={where} />)}</>;
 }
 

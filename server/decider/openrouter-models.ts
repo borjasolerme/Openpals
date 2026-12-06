@@ -1,7 +1,7 @@
 import { OPENROUTER_MODEL_ID, OPENROUTER_MODEL_ID_MAX } from "./config.ts";
 import { OPENROUTER_DEFAULT_MODEL, openrouterEndpoint } from "./openrouter.ts";
 
-export interface OpenRouterModel {
+interface OpenRouterModel {
   id: string;
   name: string;
   group: "recommended" | "more";

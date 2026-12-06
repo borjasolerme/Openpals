@@ -47,7 +47,7 @@ interface PairingReplay {
 const DEVICES_FILE = join(DATA_DIR, "devices.json");
 export const PAIRING_TTL_MS = 120_000;
 export const MAX_PAIRING_ATTEMPTS = 5;
-export const MAX_DEVICES = 20;
+const MAX_DEVICES = 20;
 /** lastSeen is a UI nicety, not an audit log. */
 const LAST_SEEN_WRITE_MS = 60_000;
 

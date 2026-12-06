@@ -1,7 +1,7 @@
 import type { CdpSession, Params } from "./connection.ts";
 import { DriverError } from "./errors.ts";
 
-export type DialogType = "alert" | "confirm" | "prompt" | "beforeunload";
+type DialogType = "alert" | "confirm" | "prompt" | "beforeunload";
 
 export interface PendingDialog {
   type: DialogType;

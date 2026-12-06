@@ -4,7 +4,7 @@
 import { DESCRIPTION_MAX, isSkillName, parseSkillMd, yamlFrontmatterValue } from "./skill-md.ts";
 
 export const WRITTEN_SKILL_SOURCE = "written:bot settings";
-export const WRITTEN_INSTRUCTIONS_MAX = 16_000;
+const WRITTEN_INSTRUCTIONS_MAX = 16_000;
 /** Names the composer keeps for its own commands. */
 const RESERVED = ["goal", "learn", "setup"];
 
@@ -17,7 +17,7 @@ export interface WrittenSkillInput {
 export type WrittenSkillProblem = "name" | "reserved" | "taken" | "description" | "instructions";
 
 /** One line, no frontmatter-breaking characters. */
-export function writtenSkillDescription(value: string): string {
+function writtenSkillDescription(value: string): string {
   return value.replace(/\s+/g, " ").trim().replace(/^["']+|["']+$/g, "").trim();
 }
 

@@ -17,7 +17,7 @@
 import { statSync } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 
-export type BoxNet = "isolated" | "shared";
+type BoxNet = "isolated" | "shared";
 
 /** One line of the plan. `bind` is read-write, `ro` read-only; `tmpfs` an empty private folder; `symlink` a link. */
 export type Mount =
@@ -75,12 +75,12 @@ export interface BoxPlan {
   botId: string | null;
 }
 
-export const IN_BOX_SOCKET_DIR = "/run/omb";
-export const BOX_HOSTNAME = "omb-box";
+const IN_BOX_SOCKET_DIR = "/run/omb";
+const BOX_HOSTNAME = "omb-box";
 const ID = /^[A-Za-z0-9_-]{1,128}$/;
 
 /** `child` is `parent` or below it. */
-export function under(child: string, parent: string): boolean {
+function under(child: string, parent: string): boolean {
   const rel = relative(parent, child);
   return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
 }
@@ -104,7 +104,7 @@ export function argvPaths(args: readonly string[]): string[] {
 }
 
 /** Environment values that name folders the engine writes: its own config and caches. */
-export const PATH_ENV_NAMES = ["CLAUDE_CONFIG_DIR", "CODEX_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "GROK_HOME", "OPENCODE_HOME", "HERMES_HOME", "GEMINI_HOME", "TMPDIR"] as const;
+const PATH_ENV_NAMES = ["CLAUDE_CONFIG_DIR", "CODEX_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "GROK_HOME", "OPENCODE_HOME", "HERMES_HOME", "GEMINI_HOME", "TMPDIR"] as const;
 
 /** The only part of /sys the box has: how many CPUs the machine has. Programs built with TCMalloc (Google's Antigravity
  * runtime) read `possible` at start and stop themselves (SIGABRT, exit 134) when it is missing. */

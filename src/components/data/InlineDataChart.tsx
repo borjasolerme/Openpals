@@ -19,7 +19,7 @@ const settle = (botId: string, state: "loading" | "failed") => {
 
 /** The card a chat receipt names, from its bot's sheet. The sheet loads once per bot, then follows the server's
  * broadcasts. `undefined` while it loads; `null` when there is no such card or the sheet cannot be read. */
-export function useDataCard(botId: string, cardId: string, enabled = true): DataCard | null | undefined {
+function useDataCard(botId: string, cardId: string, enabled = true): DataCard | null | undefined {
   const { state, dispatch } = useStore();
   const sheet = state.dataSheets?.[botId];
   const load = useSyncExternalStore(subscribe, () => loads.get(botId));

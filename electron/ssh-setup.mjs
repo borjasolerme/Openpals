@@ -16,7 +16,7 @@ export function sshAddress(input) {
 }
 
 /** Why ssh itself (exit 255) didn't get to run the installer. */
-export function sshFailure(stderr) {
+function sshFailure(stderr) {
   if (/Permission denied|Too many authentication failures/i.test(stderr)) return "ssh-key";
   if (/Host key verification failed|REMOTE HOST IDENTIFICATION HAS CHANGED/i.test(stderr)) return "ssh-host-key";
   return "ssh-unreachable";

@@ -27,7 +27,7 @@ export interface BrokerGrant {
   mcpServer?: string;
 }
 
-export interface BrokerToken {
+interface BrokerToken {
   token: string;
   botId: string | null;
   threadId: string | null;

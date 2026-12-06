@@ -1,7 +1,7 @@
 import { isCitationAttachment, serializeCitation, type CitationAttachment } from "./citations.ts";
 import { randomUuid } from "./random-uuid.ts";
 import { FILE_MAX_BYTES, limitMegabytes } from "../../shared/upload-limits.ts";
-export { dataContextFor, type DataContext, type DataViewContext } from "../../shared/data-context.ts";
+export { dataContextFor, type DataViewContext } from "../../shared/data-context.ts";
 
 export type PasteAttachment = {
   kind: "paste";
@@ -75,7 +75,7 @@ export function isLongPaste(text: string): boolean {
   return text.length >= PASTE_CHARS || countLines(text) >= PASTE_LINES;
 }
 
-export function countLines(text: string): number {
+function countLines(text: string): number {
   return text.split("\n").length;
 }
 
@@ -100,7 +100,7 @@ export const TURN_IMAGE_MAX_COUNT = 10;
 /** Must match the server's TURN_IMAGE_MAX_BYTES: a message whose images total more is refused at send. */
 export const TURN_IMAGE_MAX_BYTES = 4 * IMAGE_MAX_BYTES;
 
-export function imageLimitNotice(leftOut: readonly string[]): string {
+function imageLimitNotice(leftOut: readonly string[]): string {
   return `A message takes up to ${TURN_IMAGE_MAX_COUNT} images, ${TURN_IMAGE_MAX_BYTES / (1024 * 1024)} MB in all. ${leftOut.join(", ")} ${leftOut.length === 1 ? "wasn't" : "weren't"} attached.`;
 }
 
@@ -370,7 +370,7 @@ export function appendPastedText(text: string, pasted: string): string {
   return `${text}${text.endsWith("\n") ? "" : "\n\n"}${pasted}`;
 }
 
-export const INLINE_DROP_LIMIT = 512 * 1024;
+const INLINE_DROP_LIMIT = 512 * 1024;
 
 export type DroppedFile = Pick<File, "name" | "size" | "type" | "text"> &
   Partial<Pick<File, "arrayBuffer">>;
@@ -499,7 +499,7 @@ function transcriptFileName(path: string, suppliedName?: string): string {
   return Array.from(safe || fallback || "Attached file").slice(0, 180).join("");
 }
 
-export function isPrivateAttachmentPath(path: string): boolean {
+function isPrivateAttachmentPath(path: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.[a-z0-9]+$/i
     .test(attachmentBasename(path));
 }
@@ -674,11 +674,6 @@ export function splitTranscriptAttachments(
   }
 
   return { display: trimDisplay ? display.trim() : display, images, files };
-}
-
-export function splitAttachedImages(text: string): { display: string; images: string[] } {
-  const { display, images } = splitTranscriptAttachments(text);
-  return { display, images: images.map((image) => image.path) };
 }
 
 /** A file uploaded for a message and taken off it before sending: the server keeps it only while a message uses it. */

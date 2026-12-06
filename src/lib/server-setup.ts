@@ -15,7 +15,7 @@ export function serverSetupAvailable(): boolean {
 }
 
 /** What a stopped setup tells the person, and the installer's last lines when it has them. */
-export function setupErrorText(error: ServerSetupError, request: ServerSetupRequest): string {
+function setupErrorText(error: ServerSetupError, request: ServerSetupRequest): string {
   const address = request.kind === "ssh" ? request.address.trim() : "";
   switch (error.code) {
     case "boat-key": return t("serverSetup.error.boatKey");
@@ -33,7 +33,7 @@ export function setupErrorText(error: ServerSetupError, request: ServerSetupRequ
   }
 }
 
-export interface SetupFailure {
+interface SetupFailure {
   text: string;
   output?: string;
 }

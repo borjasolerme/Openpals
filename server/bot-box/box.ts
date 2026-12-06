@@ -24,7 +24,7 @@ export const BOX_PROXY_ENV = ["HTTPS_PROXY", "HTTP_PROXY", "https_proxy", "http_
 /** The loopback port inside a box that reaches the credential broker. */
 export const BOX_BROKER_PORT = 18080;
 /** The descriptor the box reads its seccomp filter from: the first after stdio. */
-export const BOX_SECCOMP_FD = 3;
+const BOX_SECCOMP_FD = 3;
 export const BOX_BRIDGE_SCRIPT = resolveProxy("bot-box/box-bridge");
 export const BOX_PROBE_SCRIPT = resolveProxy("bot-box/box-probe");
 

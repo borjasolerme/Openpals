@@ -5,7 +5,7 @@
 // counts: a short "any update?" from two conversations means two things.
 
 /** At least this many characters of words, once case, punctuation and spacing are set aside. */
-export const SAME_REQUEST_MIN_CHARS = 40;
+const SAME_REQUEST_MIN_CHARS = 40;
 
 /** Punctuation becomes a space, so "5-6 days" never reads as "56 days". */
 const words = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}\s]+/gu, " ").replace(/\s+/g, " ").trim();

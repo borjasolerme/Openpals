@@ -20,7 +20,7 @@ export function localSetupImport(): boolean {
   return globalThis.window?.ogb?.app?.ownPage === true;
 }
 
-export const DETECT_TIME_BOX_MS = 2_000;
+const DETECT_TIME_BOX_MS = 2_000;
 
 function isDetection(value: unknown): value is SetupDetection {
   const record = value as Partial<SetupDetection> | null;
@@ -52,7 +52,7 @@ export function detectSetupWithin(client: SetupImportClient, ms = DETECT_TIME_BO
 
 const list = (parts: string[]) => new Intl.ListFormat(activeLocale(), { style: "long", type: "conjunction" }).format(parts);
 
-export function sourceNames(sources: readonly SetupSource[]): string {
+function sourceNames(sources: readonly SetupSource[]): string {
   return list(sources.map((source) => t(`onboarding.import.source.${source}` as LocaleKey)));
 }
 

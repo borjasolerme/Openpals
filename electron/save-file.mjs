@@ -141,7 +141,7 @@ export async function openLogsFolder(folder, { open, fsp = fs.promises }) {
   return { folder, opened: !error, ...(error ? { error: String(error).slice(0, 300) } : {}) };
 }
 
-export const OPEN_HTML_MAX_BYTES = 2 * 1024 * 1024;
+const OPEN_HTML_MAX_BYTES = 2 * 1024 * 1024;
 
 /** A file name safe to write in our own folder: no folders, control or reserved characters, no Windows device name
  * (CON, NUL, COM1…, which would open the device, not a file), and a .html/.htm end. */

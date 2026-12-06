@@ -4,7 +4,7 @@ import { t } from "@/lib/i18n";
 
 const DISMISSED_KEY = "omb.onboarding.sharedWorkspaceHint";
 
-export function sharedHintDismissed(): boolean {
+function sharedHintDismissed(): boolean {
   try {
     return localStorage.getItem(DISMISSED_KEY) === "1";
   } catch {

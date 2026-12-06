@@ -9,7 +9,7 @@ import { Card } from "./ui/Card";
 import { Button } from "./ui/Button";
 import { Input } from "./ui/Input";
 
-export interface FleetWorkspaceView {
+interface FleetWorkspaceView {
   slug: string;
   host: string;
   port: number;

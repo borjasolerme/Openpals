@@ -18,7 +18,7 @@ export interface FleetAgentOptions {
   now?: () => Date;
 }
 
-export interface FleetWorkspaceView extends FleetWorkspace {
+interface FleetWorkspaceView extends FleetWorkspace {
   live: string;
   usage: { month: string; turns: number | null; costUsd: number | null; billableUsd: number | null; unavailable?: true };
 }
@@ -66,13 +66,13 @@ const models = (value: unknown): string[] => {
 };
 
 /** Only bounded, unprivileged aggregates cross back into the root process. */
-export function workspaceUsage(layout: FleetLayout, slug: string, now: Date, deps: FleetDeps): FleetWorkspaceView["usage"] {
+function workspaceUsage(layout: FleetLayout, slug: string, now: Date, deps: FleetDeps): FleetWorkspaceView["usage"] {
   const month = now.toISOString().slice(0, 7);
   try { return { month, ...deps.usage(workspaceDataDir(layout, slug), fleetUser(slug), now) }; }
   catch { return { month, turns: null, costUsd: null, billableUsd: null, unavailable: true }; }
 }
 
-export function createFleetAgent(options: FleetAgentOptions): Server {
+function createFleetAgent(options: FleetAgentOptions): Server {
   const deps = options.deps ?? defaultFleetDeps();
   const layout = fleetLayout(options.root ?? "/");
   const now = options.now ?? (() => new Date());

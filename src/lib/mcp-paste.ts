@@ -17,7 +17,7 @@ export interface PastedSecret {
   gap?: PastedGap;
 }
 
-export interface PastedRemoteServer {
+interface PastedRemoteServer {
   transport: "remote";
   name: string;
   type: "http" | "sse";
@@ -27,7 +27,7 @@ export interface PastedRemoteServer {
   oauthClientId?: string;
 }
 
-export interface PastedStdioServer {
+interface PastedStdioServer {
   transport: "stdio";
   name: string;
   command: string;

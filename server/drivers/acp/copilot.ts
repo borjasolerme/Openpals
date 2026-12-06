@@ -47,7 +47,7 @@ export function copilotModelLabel(model: { id: string; label: string }, sessionN
 }
 
 /** The folder that holds the CLI's account and session state. */
-export function copilotHome(env: Record<string, string | undefined>): string {
+function copilotHome(env: Record<string, string | undefined>): string {
   return env.COPILOT_HOME || join((process.platform === "win32" ? env.USERPROFILE : env.HOME) || homedir(), ".copilot");
 }
 
@@ -172,7 +172,7 @@ export function classifyCopilotError(error: unknown): ProviderErrorCode | undefi
   return value?.code === -32000 && LOGIN_REFUSAL.test(text) && !MCP_SERVER.test(text) ? "invalid_credentials" : undefined;
 }
 
-export function describeCopilotAccountError(code: AccountErrorCode): string {
+function describeCopilotAccountError(code: AccountErrorCode): string {
   return code === "invalid_credentials" ? LOGIN_NOTE
     : "GitHub Copilot refused this request for the signed-in account. Check its Copilot plan and premium request allowance, then try again.";
 }

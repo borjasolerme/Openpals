@@ -5,11 +5,10 @@ import type {
   DataHistogram,
   DataPage,
   DataReduction,
-  DataSource,
   OmbChartSpec,
 } from "../../shared/data-surface.ts";
 
-export type { DataColumn, DataColumnStats, DataError, DataHistogram, DataPage, DataReduction, DataSource, OmbChartSpec };
+export type { DataColumn, DataColumnStats, DataError, DataHistogram, DataPage, OmbChartSpec };
 
 export class DataFailure extends Error {
   readonly error: DataError;

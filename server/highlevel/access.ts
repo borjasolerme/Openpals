@@ -14,7 +14,7 @@ export interface HighLevelBot {
   connectorScopes?: ConnectorScopes;
 }
 
-export interface HighLevelDecisionRow {
+interface HighLevelDecisionRow {
   tool: string;
   summary?: string;
   decision: "auto-approved" | "auto-denied";
@@ -31,11 +31,6 @@ export function highlevelAllowedFor(bot: HighLevelBot): boolean {
   if (bot.connectorScopes && !Object.hasOwn(bot.connectorScopes.apps, HIGHLEVEL_SLUG)) return false;
   if (bot.connectorTools !== undefined && !Object.hasOwn(bot.connectorTools, HIGHLEVEL_SLUG)) return false;
   return true;
-}
-
-/** tools/list shows only what a call would be allowed to run. */
-export function highlevelToolVisible(bot: HighLevelBot, name: string): boolean {
-  return highlevelAccess(bot, name).ok;
 }
 
 /** The verdict for one call, with the decision rows the handler writes. */
@@ -62,7 +57,7 @@ export function highlevelAccess(bot: HighLevelBot, name: string): HighLevelAcces
 }
 
 /** HIGHLEVEL_ADD_NOTE → "Add note". */
-export function describeAction(name: string): string {
+function describeAction(name: string): string {
   const action = name.replace(/^HIGHLEVEL_/u, "").replace(/_+/gu, " ").toLowerCase();
   return action ? action[0]!.toUpperCase() + action.slice(1) : name;
 }

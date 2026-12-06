@@ -3,7 +3,7 @@ import type { AppBlockedReason, AppDocument } from "../../../shared/app";
 import { RPC_HOST_REFUSED, type AppContextUpdate, type AppRpcMethod, type JsonRpcError } from "../../../shared/app-frame/bridge";
 import { randomUuid } from "@/lib/random-uuid";
 
-export function appDocumentPath(threadId: string, messageId: string): string {
+function appDocumentPath(threadId: string, messageId: string): string {
   return `/api/threads/${encodeURIComponent(threadId)}/messages/${encodeURIComponent(messageId)}/app`;
 }
 
@@ -50,7 +50,7 @@ export async function fetchAppDocument(threadId: string, messageId: string, sign
   }
 }
 
-export interface AppRpcRefusal {
+interface AppRpcRefusal {
   status: number;
   error: JsonRpcError;
   /** 401: the person must sign in to this server again. */
@@ -61,7 +61,7 @@ export interface AppRpcRefusal {
 
 export type AppRpcOutcome = { ok: true; result: unknown } | ({ ok: false } & AppRpcRefusal);
 
-export const OFFLINE_ERROR: JsonRpcError = { code: RPC_HOST_REFUSED, message: "Offline" };
+const OFFLINE_ERROR: JsonRpcError = { code: RPC_HOST_REFUSED, message: "Offline" };
 
 function rpcRefusal(error: unknown): AppRpcRefusal {
   if (!(error instanceof ApiError)) return { status: 0, error: OFFLINE_ERROR };

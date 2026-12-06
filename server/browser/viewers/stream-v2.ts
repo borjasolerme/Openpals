@@ -82,7 +82,7 @@ const parseMessage = (data: RawData): unknown => {
 };
 
 /** A viewer's output as the client reads it: frames go as bytes, the rest as `{type, ...}`. */
-export function wireMessage(output: Exclude<ViewerOutput, { type: "frame" | "gone" }>): Record<string, unknown> | null {
+function wireMessage(output: Exclude<ViewerOutput, { type: "frame" | "gone" }>): Record<string, unknown> | null {
   switch (output.type) {
     case "tabs":
       return { type: "tabs", tabs: output.tabs.map((tab) => ({ ...tab, url: displayUrl(tab.url) })) };

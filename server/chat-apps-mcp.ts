@@ -18,7 +18,7 @@ import { redactSecretsInText } from "./redact.ts";
 import type { McpRpcAnswer, McpRpcRequest } from "./routes/chat-apps.ts";
 import type { BotRecord, Message, Store } from "./store.ts";
 
-export const APP_RESOURCE_CACHE_MS = 10 * 60_000;
+const APP_RESOURCE_CACHE_MS = 10 * 60_000;
 const STARTUP_PROBE_DELAY_MS = 20_000;
 const RPC_CALL_MS = 120_000;
 const RPC_OTHER_MS = 30_000;
@@ -54,7 +54,7 @@ export interface ChatAppsMcpDeps {
   now?(): number;
 }
 
-export interface McpAppCallArgs {
+interface McpAppCallArgs {
   bot: { id: string; name: string };
   threadId: string;
   input: Record<string, unknown>;

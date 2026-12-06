@@ -9,7 +9,7 @@ export type AccountLinkPlan =
   | { ok: true; alias?: string; replace: string[] }
   | { ok: false; status: 400 | 409; error: string };
 
-export const ACCOUNT_ALIAS_REQUIRED = "Add an account alias so the existing connection is not replaced";
+const ACCOUNT_ALIAS_REQUIRED = "Add an account alias so the existing connection is not replaced";
 
 const USABLE = /^(active|initiated|initializing|pending)$/i;
 

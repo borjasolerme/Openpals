@@ -1,10 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
 
-export const ROUTINE_WAKE_POLL_MS = 60_000;
+const ROUTINE_WAKE_POLL_MS = 60_000;
 
 /** Keeps the system from idle-sleeping while letting the display turn off. */
-export const ROUTINE_WAKE_BLOCKER = "prevent-app-suspension";
+const ROUTINE_WAKE_BLOCKER = "prevent-app-suspension";
 
 export function routineWakeDecision({ enabled, onBattery, status }) {
   if (!enabled) return { hold: false, reason: "off", at: null };

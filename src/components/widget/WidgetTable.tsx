@@ -15,7 +15,7 @@ const WRAP_AFTER = 12;
 const COLUMN_MIN = 64;
 const COLUMN_MAX = 320;
 
-export function widgetCellText(node: WidgetNode): string {
+function widgetCellText(node: WidgetNode): string {
   switch (node.type) {
     case "Text": case "Title": case "Caption": case "Label": case "Markdown":
       return widgetString(node, "value") ?? "";

@@ -2,7 +2,7 @@ import { serverLine, type ServerLineKey } from "./server-lines.ts";
 
 export type IncidentKind = "failed" | "stalled" | "could-not-start" | "routine-failed";
 
-export interface IncidentBot {
+interface IncidentBot {
   id: string;
   name: string;
 }
@@ -30,7 +30,7 @@ export const AUTO_RETRY_LEAD = `${RETRY_LEAD}Openpals, automatically`;
 
 export const INCIDENT_RETRY_LIMIT = 2;
 export const INCIDENT_HARD_LIMIT = 5;
-export const INCIDENT_WINDOW_MS = 60 * 60_000;
+const INCIDENT_WINDOW_MS = 60 * 60_000;
 
 export interface IncidentCount {
   count: number;

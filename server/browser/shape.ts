@@ -6,7 +6,7 @@
 import { DEFAULT_BROWSER_RESULT_BUDGET, sanitizeUrl } from "../browser-tool-shape.ts";
 import { trimResultText } from "../mcp-trim.ts";
 
-export type Content = { type: "text"; text: string } | { type: "image"; data: string; mimeType: string };
+type Content = { type: "text"; text: string } | { type: "image"; data: string; mimeType: string };
 
 export interface ToolResult {
   content: Content[];

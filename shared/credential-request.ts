@@ -110,10 +110,10 @@ export const CREDENTIAL_TARGETS = {
 
 export type CredentialTargetId = keyof typeof CREDENTIAL_TARGETS;
 /** Saved in the sealed login store, not the settings file. */
-export type LoginCredentialTargetId = "onePasswordToken";
+type LoginCredentialTargetId = "onePasswordToken";
 export type ConfigCredentialTargetId = Exclude<CredentialTargetId, LoginCredentialTargetId>;
 /** AI provider keys: refused where Admin manages the models, and typed only in the computer's own app or a desktop paired to it, never on a phone. */
-export const PROVIDER_CREDENTIAL_TARGETS = [
+const PROVIDER_CREDENTIAL_TARGETS = [
   "openaiApiKey", "anthropicApiKey", "openrouterApiKey", "mistralApiKey", "cerebrasApiKey", "groqApiKey", "greenferenceApiKey", "metaApiKey", "deepseekApiKey",
 ] as const satisfies readonly ConfigCredentialTargetId[];
 export type DesktopCredentialSlot = ConfigCredentialTargetId;

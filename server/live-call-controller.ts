@@ -17,7 +17,7 @@ export const PROGRESS_INTERVAL_MS = 4_000;
 export const ATTACH_TIMEOUT_MS = 10_000;
 export const CLOSE_TIMEOUT_MS = 5_000;
 export const IDLE_CHECK_MS = 15_000;
-export const STATUS_INTERVAL_MS = 30_000;
+const STATUS_INTERVAL_MS = 30_000;
 /** Time for the voice to say goodbye before a call the person asked to end is closed. */
 export const GOODBYE_MS = 4_000;
 const SOCKET_OPEN = 1;
@@ -37,7 +37,7 @@ export interface LiveSocket {
 }
 
 export type LiveActivity = "idle" | "working" | "waiting";
-export type LiveSendResult = { kind: "started" | "steered"; messageId: string } | { kind: "queued"; queueId: string };
+type LiveSendResult = { kind: "started" | "steered"; messageId: string } | { kind: "queued"; queueId: string };
 export type LiveRespondResult = { ok: true } | { ok: false; error: string };
 
 export interface LiveCallDeps {

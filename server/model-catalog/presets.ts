@@ -1,8 +1,8 @@
 // Pinned base URLs: a catalog refresh can never change where a newly pasted key for a recommended provider is sent.
 
-export type AnthropicAuth = "bearer" | "x-api-key";
+type AnthropicAuth = "bearer" | "x-api-key";
 
-export interface AnthropicEndpoint {
+interface AnthropicEndpoint {
   /** Claude Code's ANTHROPIC_BASE_URL; Claude Code adds /v1/messages. */
   baseUrl: string;
   /** A fixed auth style. Absent: the check decides, preferring Bearer. */
@@ -10,9 +10,9 @@ export interface AnthropicEndpoint {
   doc?: string;
 }
 
-export type CodexUnsupportedReason = "no-responses-api" | "not-supported";
+type CodexUnsupportedReason = "no-responses-api" | "not-supported";
 
-export type CodexSupport =
+type CodexSupport =
   | {
     kind: "documented";
     doc: string;
@@ -187,7 +187,7 @@ export function providerPreset(id: string): ProviderPreset | undefined {
 
 export type ResponsesCheck = "works" | "missing" | "key-refused" | "unchecked";
 
-export type CodexNoReason =
+type CodexNoReason =
   /** The provider has no Responses API (DeepSeek). */
   | "provider-no-responses-api"
   /** The provider does not support Codex (Cline). */
@@ -207,12 +207,12 @@ export type CodexVerdict =
   | { use: "experimental" }
   | { use: "no"; reason: CodexNoReason };
 
-export function codexKeyAllowed(preset: ProviderPreset | undefined, key: string): boolean {
+function codexKeyAllowed(preset: ProviderPreset | undefined, key: string): boolean {
   const codex = preset?.codex;
   return !(codex?.kind === "documented" && codex.denyKeyPrefixes?.some((prefix) => key.startsWith(prefix)));
 }
 
-export function codexModelAllowed(preset: ProviderPreset | undefined, model: string): boolean {
+function codexModelAllowed(preset: ProviderPreset | undefined, model: string): boolean {
   const codex = preset?.codex;
   return !(codex?.kind === "documented" && codex.denyModels?.test(model));
 }

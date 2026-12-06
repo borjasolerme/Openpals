@@ -36,7 +36,6 @@ const SOURCES: Record<FoundChrome["source"], string> = {
 const megabytes = (bytes: number) => Math.round(bytes / 1_048_576);
 const message = (error: unknown) => error instanceof Error ? error.message : String(error);
 
-export { chromeFingerprint };
 
 /** A data dir on a volume mounted noexec cannot run the launcher; finding that out before the engine needs it keeps the
  * engine's own browser instead of a browser that never starts. A check that only ran out of time still ran: a noexec

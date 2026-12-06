@@ -6,8 +6,8 @@ export interface CatalogCard {
   categories?: string[];
 }
 
-export const INLINE_CATEGORY_COUNT = 5;
-export const CATEGORY_SECTION_COUNT = 3;
+const INLINE_CATEGORY_COUNT = 5;
+const CATEGORY_SECTION_COUNT = 3;
 export const CATEGORY_SECTION_SIZE = 4;
 
 /** Categories by how many apps they hold; `keep` ones (an app of OpenMausBot's own lives there) always show inline. */

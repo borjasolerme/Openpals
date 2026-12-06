@@ -12,7 +12,7 @@ import type { VerbContext, VerbOutcome } from "./context.ts";
 /** Any large HTTPS site answers with a Date header; this one is only asked for the time. */
 const TIME_REFERENCE_ORIGIN = "https://www.cloudflare.com";
 
-export type HostStatus = "ok" | "warn" | "FAIL";
+type HostStatus = "ok" | "warn" | "FAIL";
 
 export interface HostCheck {
   id: string;
@@ -237,7 +237,7 @@ function run(command: string, args: string[]): Promise<CommandResult> {
   });
 }
 
-export function systemProbe(): HostProbe {
+function systemProbe(): HostProbe {
   const read = (path: string) => { try { return readFileSync(path, "utf8"); } catch { return null; } };
   return {
     platform: process.platform, arch: arch(), kernel: release(), cpus: cpus().length, memoryBytes: totalmem(),

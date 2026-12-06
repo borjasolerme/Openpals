@@ -300,7 +300,7 @@ function execText(
   });
 }
 
-export async function probeCursorAuth(
+async function probeCursorAuth(
   cli: string,
   env: Record<string, string | undefined>,
   run: typeof execCli = execCli,
@@ -363,7 +363,7 @@ export function cursorCatalogFromSession(advertised: ModelCatalog["options"]): M
 
 /** `cursor-agent models` (2026.10.22) lists only `auto` while session/new lists every model the account can use, so the
  * session answers first; the text list stands in for a CLI that cannot open one. */
-export async function fetchCursorModels(
+async function fetchCursorModels(
   cli: string,
   env: Record<string, string | undefined>,
   run: typeof execCli = execCli,
@@ -404,7 +404,7 @@ export function classifyCursorError(error: unknown): ProviderErrorCode | undefin
 /** Cursor's AskQuestion blocks on `cursor/ask_question` (cursor.com/docs/cli/acp; cursor-agent 2026.10.01, no sessionId).
  * Cursor answers by option id only, so a reply with any own words goes back whole as `skipped` with the answers as the
  * reason, which Cursor hands the model verbatim: a typed answer is never forced onto an option. */
-export const CURSOR_ASK_QUESTION: AcpQuestionRequest = {
+const CURSOR_ASK_QUESTION: AcpQuestionRequest = {
   cancelled: { outcome: { outcome: "cancelled" } },
   parse(params) {
     const raw = (params as { questions?: unknown } | null)?.questions;

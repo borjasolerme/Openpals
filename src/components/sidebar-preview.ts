@@ -40,7 +40,7 @@ function quotedLine(messages: readonly Message[], last: Message, advanced: boole
 }
 
 /** The conversation's newest line as a preview shows it, whatever the bot is doing now. */
-export function lastLine(bot: Bot, visible: Message[], instances: InstanceInfo[], advanced: boolean): string {
+function lastLine(bot: Bot, visible: Message[], instances: InstanceInfo[], advanced: boolean): string {
   const newest = lastPreviewable(visible);
   if (!newest) return "";
   const last = quotedLine(visible, newest, advanced);
@@ -62,7 +62,7 @@ const RUN_PREVIEW = {
 } as const satisfies Record<RoutineRunCardData["status"], string>;
 
 /** "“Morning summary” finished": an automation's run, in the page's words. */
-export function automationRunPreview(run: Pick<RoutineRunCardData, "routineName" | "status">): string {
+function automationRunPreview(run: Pick<RoutineRunCardData, "routineName" | "status">): string {
   return t(RUN_PREVIEW[run.status], { name: run.routineName });
 }
 

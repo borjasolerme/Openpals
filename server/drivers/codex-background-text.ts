@@ -16,11 +16,11 @@ import { codexToolSurfaceArgs } from "./codex-tool-surface.ts";
 import { codexLocalProviderArgs } from "./local-inject.ts";
 
 export const CODEX_BACKGROUND_TIMEOUT_MS = 120_000;
-export const CODEX_BACKGROUND_MAX_CHARS = 200_000;
+const CODEX_BACKGROUND_MAX_CHARS = 200_000;
 const MAX_STDOUT_BYTES = 4_000_000;
 
 /** The smallest model the account lists (GPT-6 Luna is the catalog's "fast and affordable model"), at low effort. */
-export const CODEX_BACKGROUND_MODELS = ["gpt-6-luna", "gpt-5.6-luna", "gpt-5.4-mini"] as const;
+const CODEX_BACKGROUND_MODELS = ["gpt-6-luna", "gpt-5.6-luna", "gpt-5.4-mini"] as const;
 export const CODEX_BACKGROUND_EFFORT = "low";
 const SMALL_MODEL = /(?:^|[-.])(?:luna|mini|nano)(?:$|[-.])/i;
 

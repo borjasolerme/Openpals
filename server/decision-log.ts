@@ -24,7 +24,7 @@ export type DecisionKind =
 /** `level`: a bot's change applied below Full access with no card; `self`: a bot's own routine applied that way (older rows
  * use it for every own change); `question`: cards a rule may never answer; `auto-fallback`: a card shown after delivery
  * failed; connector-scope: the person pre-decided it by editing a bot's connectorTools. */
-export type DecisionSource =
+type DecisionSource =
   | AutoVerdictSource
   | "level"
   | "self"
@@ -73,7 +73,7 @@ const MONTH_FILE = /^(\d{4})-(\d{2})\.ndjson$/;
 const DAY_MS = 24 * 60 * 60_000;
 const PRUNE_EVERY_MS = 60 * 60_000;
 export const DEFAULT_DECISION_RETENTION_DAYS = 180;
-export const MAX_DECISION_RETENTION_DAYS = 3650;
+const MAX_DECISION_RETENTION_DAYS = 3650;
 const writeQueues = new Map<string, Promise<void>>();
 const lastPrune = new Map<string, number>();
 let retentionDays: () => number = () => DEFAULT_DECISION_RETENTION_DAYS;

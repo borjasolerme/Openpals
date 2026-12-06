@@ -64,12 +64,12 @@ export interface ProfileRecord {
 
 const RECORD_FILE = "omb-profile.json";
 
-export function readProfileRecord(dir: string): ProfileRecord | null {
+function readProfileRecord(dir: string): ProfileRecord | null {
   const record = readJson(join(dir, RECORD_FILE)) as ProfileRecord | null;
   return record && typeof record.key === "string" ? record : null;
 }
 
-export function writeProfileRecord(dir: string, record: ProfileRecord): void {
+function writeProfileRecord(dir: string, record: ProfileRecord): void {
   writeAtomic(join(dir, RECORD_FILE), `${JSON.stringify(record, null, 2)}\n`);
 }
 
@@ -78,7 +78,7 @@ export function writeProfileRecord(dir: string, record: ProfileRecord): void {
  * later fill it into a page the bot reads; sign-in to Chrome and translation
  * bubbles stay off; tabs and session cookies come back after a restart.
  */
-export function profilePreferences(acceptLanguages: string): Record<string, unknown> {
+function profilePreferences(acceptLanguages: string): Record<string, unknown> {
   return {
     session: { restore_on_startup: 1 },
     credentials_enable_service: false,
@@ -101,7 +101,7 @@ function merge(into: Record<string, unknown>, from: Record<string, unknown>): Re
 }
 
 /** Merges into the profile's Preferences; only while its Chrome is not running, which rewrites the file on exit. */
-export function mergePreferences(dir: string, preferences: Record<string, unknown>): void {
+function mergePreferences(dir: string, preferences: Record<string, unknown>): void {
   const file = join(dir, "Default", "Preferences");
   const current = readJson(file);
   const base = current && typeof current === "object" && !Array.isArray(current) ? current as Record<string, unknown> : {};

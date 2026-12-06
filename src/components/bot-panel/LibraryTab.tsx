@@ -21,7 +21,7 @@ export interface LibraryItems {
 }
 
 /** What the bot made in the open conversation, newest first: its apps and its files. */
-export function libraryItems(bot: Bot, messages: readonly Message[] = visibleMessages(bot)): LibraryItems {
+function libraryItems(bot: Bot, messages: readonly Message[] = visibleMessages(bot)): LibraryItems {
   const apps: LibraryItems["apps"] = [];
   for (const message of [...messages].reverse()) {
     if (message.kind === "app" && message.app?.doc) apps.push({ messageId: message.id, title: message.app.title });

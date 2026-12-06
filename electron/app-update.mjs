@@ -98,7 +98,7 @@ async function signingIdentity(run, bundle) {
  * Security: the download is never opened or run before `codesign --verify --deep --strict` accepts it and its
  * TeamIdentifier and bundle identifier equal the running app's.
  */
-export async function verifyDownloadedApp(run, downloaded, running) {
+async function verifyDownloadedApp(run, downloaded, running) {
   const own = await signingIdentity(run, running).catch(() => ({ team: "", identifier: "" }));
   if (!own.team) throw new UpdateError("verify", "This app is not signed by a team, so no update can be checked against it");
   try {

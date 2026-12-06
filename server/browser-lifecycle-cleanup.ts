@@ -377,7 +377,7 @@ export class BrowserCleanupCoordinator {
 }
 
 /** Defaults for config.json's browserEngine.idleTimeoutMinutes (1-60); agent-browser's own backstop closes an idle daemon after an hour. */
-export const DEFAULT_BROWSER_IDLE_MINUTES = 10;
+const DEFAULT_BROWSER_IDLE_MINUTES = 10;
 
 export function browserIdleMs(cfg: { browserEngine?: { idleTimeoutMinutes?: number } }): number {
   return (cfg.browserEngine?.idleTimeoutMinutes ?? DEFAULT_BROWSER_IDLE_MINUTES) * 60_000;

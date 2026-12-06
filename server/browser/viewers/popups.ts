@@ -5,7 +5,7 @@
 import { valueInWorld } from "../cdp/evaluate.ts";
 import type { CdpPage } from "../cdp/page.ts";
 
-export interface SelectOption {
+interface SelectOption {
   label: string;
   disabled: boolean;
   /** The <optgroup> it sits in. */

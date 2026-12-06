@@ -71,7 +71,7 @@ export function sameChoice(a: WorkChoice, b: WorkChoice): boolean {
   return true;
 }
 
-export async function listWorkComputers(request: typeof api = api): Promise<WorkComputer[] | null> {
+async function listWorkComputers(request: typeof api = api): Promise<WorkComputer[] | null> {
   try {
     const answer = await request<{ computers?: WorkComputer[] }>("/api/work-computers");
     return Array.isArray(answer.computers) ? answer.computers : [];
@@ -96,7 +96,7 @@ export function testWorkComputer(id: string, request: typeof api = api): Promise
 }
 
 /** How often an open picker or guide reads the list again, so a Mac turned on elsewhere shows up by itself. */
-export const WORK_COMPUTERS_POLL_MS = 3_000;
+const WORK_COMPUTERS_POLL_MS = 3_000;
 
 /** The lent computers, read again every few seconds while `live`; null when this server lends none to this page. */
 export function useWorkComputers(live = true, request: typeof api = api): { computers: WorkComputer[] | null; loaded: boolean; refresh: () => void } {

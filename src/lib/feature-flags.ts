@@ -20,7 +20,7 @@ export function skillAuthoringEnabled(config: FeatureFlagConfig | null | undefin
   return config?.features?.skillAuthoring !== false;
 }
 
-export const DEFAULT_SKILL_REVIEW_STEPS = 10;
+const DEFAULT_SKILL_REVIEW_STEPS = 10;
 export const MIN_SKILL_REVIEW_STEPS = 3;
 export const MAX_SKILL_REVIEW_STEPS = 100;
 

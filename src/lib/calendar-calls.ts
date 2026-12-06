@@ -1,9 +1,9 @@
 /** Joining the room never starts audio automatically. */
-export type CalendarCallSchedule =
+type CalendarCallSchedule =
   | { type: "once"; at: number }
   | { type: "daily"; time: string; weekdays: number[] };
 
-export type CalendarCallAttachmentKind = "file" | "image";
+type CalendarCallAttachmentKind = "file" | "image";
 
 export interface CalendarCallAttachment {
   id: string;
@@ -36,4 +36,3 @@ export interface CalendarCallInput {
   attachments?: CalendarCallAttachment[];
 }
 
-export type CalendarCallPatch = Partial<CalendarCallInput>;

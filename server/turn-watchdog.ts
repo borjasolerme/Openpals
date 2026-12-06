@@ -19,7 +19,7 @@ export interface WatchedTurn {
 }
 
 /** A tool call the turn's engine started and has not ended; command: the shell command it runs, when it runs one. */
-export interface RunningTool {
+interface RunningTool {
   startedAt: number;
   command?: string;
 }

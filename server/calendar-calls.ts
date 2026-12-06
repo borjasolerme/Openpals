@@ -12,9 +12,9 @@ export type CalendarCallSchedule =
   | { type: "once"; at: number }
   | { type: "daily"; time: string; weekdays: number[] };
 
-export type CalendarCallAttachmentKind = "file" | "image";
+type CalendarCallAttachmentKind = "file" | "image";
 
-export interface CalendarCallAttachment {
+interface CalendarCallAttachment {
   id: string;
   name: string;
   /** Stored as opaque event-reference metadata; this manager never opens the path. */

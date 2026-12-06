@@ -10,14 +10,14 @@ import { AUTH_PATTERNS } from "./auth.ts";
 import type { IdentityOverride } from "./identity.ts";
 import { NO_PASSKEY_COMMANDS } from "./passkeys.ts";
 
-export const CLIPBOARD_TEXT_LIMIT = 1024 * 1024;
+const CLIPBOARD_TEXT_LIMIT = 1024 * 1024;
 
 /**
  * Runs in the isolated world of every document before the page's own scripts.
  * Headless Chromium shares one clipboard between every profile, so a copy or
  * cut that a real key press makes is captured here instead of read back from it.
  */
-export const BOOTSTRAP = `(() => {
+const BOOTSTRAP = `(() => {
   if (globalThis.__ombBootstrapped) return;
   globalThis.__ombBootstrapped = true;
   let keying = false;
@@ -103,7 +103,7 @@ export function releaseSession(session: CdpSession): void {
 }
 
 /** Granted, as a normal profile has them; denied, which keeps the OS permission prompts away and agrees with Notification.permission. */
-export const PERMISSIONS: ReadonlyArray<{ name: string; setting: "granted" | "denied"; extra?: Record<string, unknown> }> = [
+const PERMISSIONS: ReadonlyArray<{ name: string; setting: "granted" | "denied"; extra?: Record<string, unknown> }> = [
   { name: "clipboard-write", setting: "granted" },
   { name: "storage-access", setting: "granted" },
   { name: "top-level-storage-access", setting: "granted" },

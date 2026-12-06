@@ -79,12 +79,12 @@ export class GrokImportError extends Error {
   }
 }
 
-export interface GrokSkill { name: string; description: string; instructions: string }
-export interface GrokRoutine {
+interface GrokSkill { name: string; description: string; instructions: string }
+interface GrokRoutine {
   name: string; instruction: string; trigger: string; cron: string; when: string; timeZone: string;
   paused: boolean; skills: string[]; details: string;
 }
-export interface GrokApp { name: string; mcpUrl: string; transport: string; headerNames: string[] }
+interface GrokApp { name: string; mcpUrl: string; transport: string; headerNames: string[] }
 export interface GrokBot {
   name: string; title: string; description: string; instructions: string;
   memories: string[]; userFacts: string[]; skills: GrokSkill[]; routines: GrokRoutine[]; apps: GrokApp[];

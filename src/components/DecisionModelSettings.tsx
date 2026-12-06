@@ -57,7 +57,7 @@ const BY: Record<"jev" | "workersai" | "openrouter", LocaleKey> = {
 };
 
 /** Who decides and who reads, in a word each: the person's own key, or nothing yet. */
-export function helpersStatusLine(config: ConfigStatus | null): string {
+function helpersStatusLine(config: ConfigStatus | null): string {
   const decider = config?.decider;
   const extraction = config?.helpers?.extraction;
   const decisions = !decider?.configured ? t("decider.status.notSetUp")

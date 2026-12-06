@@ -76,7 +76,7 @@ const FILE_FIELDS = ["path", "content", "encoding", "old_text", "new_text", "exp
 const FILE_ACTIONS = { list: "list_files", read: "read_file", write: "write_file", edit: "edit_file", append: "append_file", delete: "delete_file" } as const;
 
 /** The screen tools the computer lists, as its desktop filtered them, from a computer_tools answer. */
-export function listedScreenTools(answer: unknown): Tool[] {
+function listedScreenTools(answer: unknown): Tool[] {
   const content = (answer as ToolResult | null)?.content;
   const first = Array.isArray(content) ? content.find((part) => part?.type === "text") : undefined;
   if (typeof first?.text !== "string") return [];

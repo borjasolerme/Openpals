@@ -50,14 +50,14 @@ export interface WebhookTriggerInput {
   maxPendingRuns?: number | null;
 }
 
-export interface WebhookVerificationSample {
+interface WebhookVerificationSample {
   receivedAt: number;
   eventName?: string;
   contentType?: string;
   preview: string;
 }
 
-export type WebhookAttemptOutcome = "accepted" | "captured" | "duplicate" | "ignored" | "rejected";
+type WebhookAttemptOutcome = "accepted" | "captured" | "duplicate" | "ignored" | "rejected";
 
 export interface WebhookAttempt {
   id: string;

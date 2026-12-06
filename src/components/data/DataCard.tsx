@@ -36,7 +36,7 @@ const REDUCTION_KEYS: Record<DataReduction["method"], LocaleKey> = {
 };
 const menuItem = "rounded-md px-3 py-1.5 text-left text-sm hover:bg-fill disabled:opacity-40";
 
-export function useExportMenu(botId: string, target: Omit<DataExportRequest, "format">, grid: RefObject<DataGridHandle | null>) {
+function useExportMenu(botId: string, target: Omit<DataExportRequest, "format">, grid: RefObject<DataGridHandle | null>) {
   const [notice, setNotice] = useState<{ kind: "status" | "alert"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const say = (kind: "status" | "alert", text: string) => {
@@ -63,7 +63,7 @@ export function useExportMenu(botId: string, target: Omit<DataExportRequest, "fo
   return { notice, busy, exportAs, copyMarkdown };
 }
 
-export function ExportMenu({ formats, busy, onExport, onCopyMarkdown }: { formats: DataExportFormat[]; busy: boolean; onExport: (format: DataExportFormat) => void; onCopyMarkdown?: () => void }) {
+function ExportMenu({ formats, busy, onExport, onCopyMarkdown }: { formats: DataExportFormat[]; busy: boolean; onExport: (format: DataExportFormat) => void; onCopyMarkdown?: () => void }) {
   const labels: Record<DataExportFormat, string> = {
     csv: t("data.card.exportCsv"), parquet: t("data.card.exportParquet"), xlsx: t("data.card.exportXlsx"), png: t("data.card.exportPng"), svg: "SVG",
   };

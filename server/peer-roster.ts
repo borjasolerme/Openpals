@@ -188,13 +188,13 @@ export function roomRosterLine(member: { name: string; title?: string }): string
   return `@${clip(member.name, ROSTER_NAME_MAX)}${role ? ` (${role})` : ""}`;
 }
 
-export interface RosterOptions {
+interface RosterOptions {
   max: number;
   empty: string;
 }
 
 /** Says who, never what they are doing: the roster sits in the stable half of the system prompt. */
-export function renderRoster(team: readonly RosterMember[], opts: RosterOptions): string {
+function renderRoster(team: readonly RosterMember[], opts: RosterOptions): string {
   if (!team.length) return opts.empty;
   const listed = team.slice(0, opts.max);
   const overflow = team.length - listed.length;

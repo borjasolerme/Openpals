@@ -4,7 +4,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 
-export interface FixtureResponse {
+interface FixtureResponse {
   body: string | Buffer;
   type?: string;
   status?: number;

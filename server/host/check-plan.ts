@@ -11,7 +11,7 @@ export const LOOKAHEAD_MS = 36 * HOUR;
 /** Emails one run sorts; any more since the last check wait for the next, newest first. */
 export const TRIAGE_BATCH = 20;
 export const EMAIL_MAX_AGE_MS = 24 * HOUR;
-export const KEEP_MEETINGS_MS = 7 * 24 * HOUR;
+const KEEP_MEETINGS_MS = 7 * 24 * HOUR;
 /** How far back a routine's first mail check reads: the morning's mail, not only the last few minutes. */
 export const FIRST_MAIL_LOOK_BACK_MS = 12 * HOUR;
 
@@ -38,7 +38,7 @@ export const validZone = (zone: string | undefined): string | undefined => {
 };
 
 /** A meeting with someone else that the person has not declined. */
-export function qualifies(event: CalendarEvent): boolean {
+function qualifies(event: CalendarEvent): boolean {
   return event.status !== "cancelled" && !event.allDay && !event.selfDeclined && event.attendees.some((attendee) => !attendee.self);
 }
 
@@ -89,13 +89,13 @@ const MEETING_KEY_MAX = 256;
 const hashed = (kind: string, value: string): string => `${kind}:${createHash("sha256").update(value).digest("hex").slice(0, 32)}`;
 
 /** One key for a meeting however many of the person's calendars show it. */
-export function meetingKey(event: CalendarEvent): string {
+function meetingKey(event: CalendarEvent): string {
   if (!event.iCalUID) return hashed("sig", JSON.stringify([event.title.toLowerCase().replace(/\s+/g, " ").trim(), event.start, event.end]));
   const key = event.seriesId ? `${event.iCalUID}#${event.originalStart ?? event.id}` : event.iCalUID;
   return key.length > MEETING_KEY_MAX ? hashed("uid", key) : key;
 }
 
-export function isMine(event: CalendarEvent, address: string | undefined): boolean {
+function isMine(event: CalendarEvent, address: string | undefined): boolean {
   if (event.ownedCalendar === true) return true;
   if (address === undefined) return false;
   return event.organizer?.toLowerCase() === address || event.attendees.some((attendee) => attendee.email.toLowerCase() === address);

@@ -15,7 +15,7 @@ function loadResvg(): typeof ResvgClass {
   return resvgModule.Resvg;
 }
 
-export const DEFAULT_WIDTH = 720;
+const DEFAULT_WIDTH = 720;
 
 type Cell = RunResult["rows"][number][number];
 

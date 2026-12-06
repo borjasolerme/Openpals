@@ -5,7 +5,7 @@
 import { createServer, request as httpRequest, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { Socket } from "node:net";
 
-export const HARNESS_GATE_PREFIX = "/api/internal/";
+const HARNESS_GATE_PREFIX = "/api/internal/";
 
 export interface HarnessGateOptions {
   socketPath: string;

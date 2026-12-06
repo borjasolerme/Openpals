@@ -260,7 +260,7 @@ export function createBotPackageExport(input: {
   });
 }
 
-export type TeamExportSkipReason =
+type TeamExportSkipReason =
   | "picture_too_large"
   | "picture_invalid"
   | "stdio_server"
@@ -382,7 +382,7 @@ function keyShaped(piece: string): boolean {
   });
 }
 
-export const ADDRESS_KEY_PLACEHOLDER = "redacted";
+const ADDRESS_KEY_PLACEHOLDER = "redacted";
 
 /** A segment with a key-shaped part is replaced whole, so no piece of a key split by ":" or ";" is left behind. */
 function shareableSegment(segment: string): string {
@@ -731,7 +731,7 @@ function withPresetSkills(
   return { ...preset, ...(kept.length ? { skills: kept } : {}) };
 }
 
-export const PRESET_TOO_LARGE_MESSAGE = "This preset is too large to share (4 MB). Leave out starter notes or some skills and try again.";
+const PRESET_TOO_LARGE_MESSAGE = "This preset is too large to share (4 MB). Leave out starter notes or some skills and try again.";
 
 export interface LibraryExportInput {
   name?: string;

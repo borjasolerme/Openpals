@@ -16,7 +16,7 @@ export const SHEET_MAX_COLUMNS = 200;
 export const WORKBOOK_MAX_SHEETS = 100;
 export const WORKBOOK_MAX_CELLS = 2_000_000;
 export const DOCX_MAX_HTML_CHARS = 40 * 1024 * 1024;
-export const DOCUMENT_WORKER_TIMEOUT_MS = 60_000;
+const DOCUMENT_WORKER_TIMEOUT_MS = 60_000;
 
 const KINDS: Record<string, DocumentKind> = { pdf: "pdf", docx: "docx", xlsx: "sheet", xlsm: "sheet", xls: "sheet", ods: "sheet" };
 

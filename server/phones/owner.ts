@@ -7,7 +7,7 @@ import type { LoopbackTrust } from "../request-auth.ts";
 
 type Line = OwnerTurn["thread"][number];
 /** The lines as the store keeps them: what they say about where their words came from, beyond the owner test's fields. */
-export type DesktopLine = Line & {
+type DesktopLine = Line & {
   kind?: string;
   webhookPost?: boolean;
   /** An external interface relayed it through the guarded route: nobody typed it at this machine or in one of its sessions. */

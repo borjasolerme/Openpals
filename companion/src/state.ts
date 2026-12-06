@@ -27,7 +27,7 @@ export const DATA_DIR = process.env.OPENPALS_COMPANION_DIR || process.env.OMB_CO
 /** The paired fleet's hashes are an offline target, and the 0755/0644 defaults
  * would publish which phones someone owns to every account on the machine. */
 const DIR_MODE = 0o700;
-export const FILE_MODE = 0o600;
+const FILE_MODE = 0o600;
 
 export function ensureDataDir(): void {
   mkdirSync(DATA_DIR, { recursive: true, mode: DIR_MODE });

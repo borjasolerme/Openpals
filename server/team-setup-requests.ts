@@ -36,7 +36,7 @@ export class TeamSetupError extends Error {
 }
 
 /** Without `fields` (deletions) any drift cancels; with them it pins only the before-values the card showed, and authority is re-checked at confirm. */
-export function teamSetupRevision(bot: BotRecord, fields?: TeamSetupFields): string {
+function teamSetupRevision(bot: BotRecord, fields?: TeamSetupFields): string {
   if (fields === undefined) {
     return createHash("sha256").update(JSON.stringify({
       ...profileSnapshot(bot), modelSelection: bot.modelSelection,

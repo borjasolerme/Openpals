@@ -11,7 +11,7 @@ import {
   saveSidebarWidth,
 } from "@/lib/sidebar-preferences";
 
-export function sidebarDefaultWidth(simple: boolean): number {
+function sidebarDefaultWidth(simple: boolean): number {
   return simple ? 280 : 320;
 }
 

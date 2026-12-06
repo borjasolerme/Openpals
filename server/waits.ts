@@ -21,11 +21,11 @@ import {
   type ProcessEntry,
 } from "./wait-probes.ts";
 
-export const WAIT_LIMITS = { perBot: 10, total: 50 } as const;
+const WAIT_LIMITS = { perBot: 10, total: 50 } as const;
 export const WAIT_TICK_MS = 5_000, URL_CHECK_MS = 60_000, URL_BACKOFF_MAX_MS = 15 * 60_000;
 /** A sleeping Cloud wakes this often while a wait is open, to check it; checks pause in between. */
-export const WAIT_WAKE_MS = 30 * 60_000;
-export const NO_PROCESS_LIST = "This computer can't list its programs, so a program wait can't work here. Wait for a file or a page instead.";
+const WAIT_WAKE_MS = 30 * 60_000;
+const NO_PROCESS_LIST = "This computer can't list its programs, so a program wait can't work here. Wait for a file or a page instead.";
 
 export type NewWaitCondition =
   | { kind: "url_contains" | "url_missing"; url: string; text: string }

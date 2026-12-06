@@ -2,7 +2,7 @@
 
 import { clip, peerName } from "./peer-roster.ts";
 
-export type PeerDeliveryOutcome = "queued" | "injected" | "failed";
+type PeerDeliveryOutcome = "queued" | "injected" | "failed";
 
 export interface PeerDeliveryReceipt {
   botId: string;

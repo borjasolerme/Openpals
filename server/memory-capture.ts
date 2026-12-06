@@ -3,8 +3,8 @@
 // rules (the background review Hermes Agent runs in group threads, MIT).
 import { factIdentity, foldForMatch, isMemoryDate, notebookIdentities } from "./memory-entries.ts";
 
-export type CandidateKind = "preference" | "fact" | "decision" | "outcome";
-export const CANDIDATE_KINDS: readonly CandidateKind[] = ["preference", "fact", "decision", "outcome"];
+type CandidateKind = "preference" | "fact" | "decision" | "outcome";
+const CANDIDATE_KINDS: readonly CandidateKind[] = ["preference", "fact", "decision", "outcome"];
 
 export interface Candidate {
   text: string;
@@ -27,7 +27,7 @@ export function topicFileName(raw: unknown): string | null {
   return `${name}.md`;
 }
 
-export const MIN_CONFIDENCE = 0.6;
+const MIN_CONFIDENCE = 0.6;
 export const MAX_CANDIDATES = 8;
 const TEXT_MAX = 300;
 const LINE_MAX = 1_500;
@@ -149,7 +149,7 @@ export function worthCapturing(turns: readonly CaptureTurn[]): boolean {
   return said >= TRIVIAL_BYTES || replied >= TRIVIAL_BYTES;
 }
 
-export function jsonPayload(text: string): unknown {
+function jsonPayload(text: string): unknown {
   const trimmed = text.trim();
   const fenced = /```(?:json)?\s*([\s\S]*?)```/.exec(trimmed);
   const candidate = (fenced ? fenced[1] : trimmed).trim();

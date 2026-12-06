@@ -7,7 +7,7 @@ import { join } from "node:path";
 
 import type { TurnImageInput, TurnVideoInput } from "./contracts.ts";
 
-export const VIDEO_SAMPLE_FRAME_COUNT = 4;
+const VIDEO_SAMPLE_FRAME_COUNT = 4;
 const FFPROBE_TIMEOUT_MS = 10_000;
 const FFMPEG_TIMEOUT_MS = 20_000;
 // Generous past any driver's turn timeout, so a slow tool loop still finds its frames; this is a leak bound, not a lease.

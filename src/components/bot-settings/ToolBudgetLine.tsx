@@ -4,7 +4,7 @@ import { activeLocale, t } from "@/lib/i18n";
 import { api } from "@/state/store";
 import type { ToolBudget } from "../../../shared/tool-budget";
 
-export function ToolBudgetView({ budget }: { budget: ToolBudget & { limit: number } }) {
+function ToolBudgetView({ budget }: { budget: ToolBudget & { limit: number } }) {
   const searched = budget.servers.filter((server) => !server.direct).map((server) => server.name);
   return (
     <div data-tool-budget className="mt-3 text-sm text-ink-secondary">

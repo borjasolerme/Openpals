@@ -65,22 +65,6 @@ export function ownAddresses(interfaces = networkInterfaces()) {
   return own;
 }
 
-/** Shorter prefixes are a VPN's catch-all route, not a network of devices beside this one. */
-const NARROWEST_LOCAL = { ipv4: 8, ipv6: 16 };
-
-/** The networks this machine's interfaces sit on: a public IPv6 prefix at home reaches the other devices there. */
-export function ownSubnets(interfaces = networkInterfaces()) {
-  const list = new BlockList();
-  for (const entry of Object.values(interfaces).flat()) {
-    const [network, bits] = String(entry?.cidr ?? "").split("/");
-    const type = entry?.family === "IPv6" ? "ipv6" : "ipv4";
-    const prefix = Number(bits);
-    if (!network || !isIP(network.split("%", 1)[0]) || !Number.isInteger(prefix) || prefix < NARROWEST_LOCAL[type]) continue;
-    list.addSubnet(network.split("%", 1)[0], prefix, type);
-  }
-  return list;
-}
-
 export function addressClass(raw, own = ownAddresses()) {
   const address = raw.split("%", 1)[0];
   if (!isIP(address)) return "reserved";

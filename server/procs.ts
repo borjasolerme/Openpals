@@ -169,7 +169,7 @@ export type CliOwner = "bot" | "openmausbot";
 
 /** The bot box (server/bot-box): a `bot` spawn runs in it where it is on; `box` asks for one for another owner, with more
  * paths, and `false` keeps a spawn out of it. */
-export interface BoxSpawnOptions {
+interface BoxSpawnOptions {
   box?: boolean | Pick<BoxRequest, "rw" | "ro" | "botId" | "allowEnv">;
   /** A bot's own work that is not its engine (its browser, a helper engine): memory runs out on it first, as on a `bot`
    * spawn (oom-score.ts), with no box and no engine tracking. */
@@ -178,7 +178,7 @@ export interface BoxSpawnOptions {
 export type CliSpawnOptions = SpawnOptions & BoxSpawnOptions;
 
 /** The box for this spawn, or null when it runs as is. */
-export function boxedSpawn(resolved: ResolvedSpawn, opts: CliSpawnOptions, owner: CliOwner): WrappedSpawn | null {
+function boxedSpawn(resolved: ResolvedSpawn, opts: CliSpawnOptions, owner: CliOwner): WrappedSpawn | null {
   if (opts.box === false || (owner !== "bot" && !opts.box)) return null;
   const request = typeof opts.box === "object" ? opts.box : {};
   return botBox.wrap({ command: resolved.command, args: resolved.args, cwd: typeof opts.cwd === "string" ? opts.cwd : undefined, env: opts.env ?? process.env, ...request });

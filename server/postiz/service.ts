@@ -10,7 +10,7 @@ import { probeMcpServer, type McpProbeResult } from "../mcp-probe.ts";
 import { isRemoteMcpServer, parseStoredMcpServer, type StoredMcpServer, type StoredRemoteMcpServer } from "../mcp-registry.ts";
 import { postizAddress, postizCloud, postizEntryMethod, postizKeyUrl, postizSignInUrl, savedPostizAddress } from "./connection.ts";
 
-export type PostizProblem = "address" | "unreachable" | "key_rejected" | "not_postiz" | "taken" | "busy";
+type PostizProblem = "address" | "unreachable" | "key_rejected" | "not_postiz" | "taken" | "busy";
 export type PostizRefusal = { status: number; error: string; code: PostizProblem };
 export type PostizKeyCheck = { ok: true; tools: number } | ({ ok: false } & PostizRefusal);
 
@@ -34,7 +34,7 @@ const BUSY_GIVE_UP_MS = 10_000;
 const hostOf = (address: string) => { try { return new URL(address).host; } catch { return address; } };
 
 /** What a check's failure means to the person, in words the card can say. */
-export function keyCheckRefusal(result: Extract<McpProbeResult, { ok: false }>, address: string): PostizRefusal {
+function keyCheckRefusal(result: Extract<McpProbeResult, { ok: false }>, address: string): PostizRefusal {
   const host = hostOf(address);
   if (result.reason === "keys" || result.auth === "required") {
     return { status: 400, code: "key_rejected", error: "Postiz didn't accept this API key. Copy it again from Postiz → Settings → Public API." };

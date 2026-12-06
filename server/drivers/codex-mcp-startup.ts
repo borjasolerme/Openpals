@@ -2,7 +2,7 @@
 const SETTLED_STATES = new Set(["ready", "failed", "cancelled"]);
 
 /** Codex's own limit for one MCP server's startup (codex-rs `DEFAULT_STARTUP_TIMEOUT`), after which it reports it failed. */
-export const MCP_STARTUP_WAIT_MS = 30_000;
+const MCP_STARTUP_WAIT_MS = 30_000;
 
 /** Older app servers have no startup notifications. Unknown versions retain the bounded wait. */
 export function supportsMcpStartup(userAgent: unknown): boolean {

@@ -12,8 +12,8 @@ import { countSelector } from "./selectors.ts";
 
 export type LoadState = "load" | "domcontentloaded" | "networkidle";
 
-export const MAX_WAIT_MS = 60_000;
-export const DEFAULT_WAIT_MS = 15_000;
+const MAX_WAIT_MS = 60_000;
+const DEFAULT_WAIT_MS = 15_000;
 const POLL_MS = 100;
 
 const EVENT_FOR: Readonly<Record<LoadState, string>> = { load: "load", domcontentloaded: "DOMContentLoaded", networkidle: "networkIdle" };

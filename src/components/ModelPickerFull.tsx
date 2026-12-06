@@ -98,7 +98,7 @@ export type RailProvider = {
   selected: boolean;
 };
 
-export function railProviders(instances: InstanceInfo[], selectedInstance: InstanceInfo | undefined,
+function railProviders(instances: InstanceInfo[], selectedInstance: InstanceInfo | undefined,
   claudeInstance: InstanceInfo | undefined, openaiInstance: InstanceInfo | undefined) {
   const firstOf: Record<SignInFamily, InstanceInfo | undefined> = {
     claude: instances.find((instance) => isClaudeAccount(instance) && instance.claudeAccount?.isDefault)

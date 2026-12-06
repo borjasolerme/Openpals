@@ -23,10 +23,10 @@ export function publishGlassInsets(frame: HTMLElement): void {
   }
 }
 
-export type ScrollFade = "start" | "end" | "both";
+type ScrollFade = "start" | "end" | "both";
 
 /** Which edges of a scrolling list have more of it past them. */
-export function scrollFadeOf({ scrollTop, scrollHeight, clientHeight }: Pick<HTMLElement, "scrollTop" | "scrollHeight" | "clientHeight">): ScrollFade | null {
+function scrollFadeOf({ scrollTop, scrollHeight, clientHeight }: Pick<HTMLElement, "scrollTop" | "scrollHeight" | "clientHeight">): ScrollFade | null {
   const start = scrollTop > 1;
   const end = scrollTop < scrollHeight - clientHeight - 1;
   return start && end ? "both" : start ? "start" : end ? "end" : null;

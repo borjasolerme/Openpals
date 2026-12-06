@@ -70,10 +70,10 @@ const teamFileSchema = z.object({
   }).strict()).optional(),
 }).strict();
 
-export type Secret = z.infer<typeof secret>;
-export type TeamFileInput = z.infer<typeof teamFileSchema>;
+type Secret = z.infer<typeof secret>;
+type TeamFileInput = z.infer<typeof teamFileSchema>;
 
-export interface DesiredSkill { name: string; description: string; text: string; enabled: boolean; file: string }
+interface DesiredSkill { name: string; description: string; text: string; enabled: boolean; file: string }
 export interface DesiredBot {
   name: string;
   was?: string;
@@ -90,8 +90,8 @@ export interface DesiredBot {
   tools?: ToolScope | null;
   skills: DesiredSkill[];
 }
-export interface DesiredRoom { name: string; members: string[]; brief?: string; responder?: string }
-export interface DesiredEngine { kind: string; key: Secret; baseUrl?: string | Secret; everyClaudeBot?: boolean; install?: boolean }
+interface DesiredRoom { name: string; members: string[]; brief?: string; responder?: string }
+interface DesiredEngine { kind: string; key: Secret; baseUrl?: string | Secret; everyClaudeBot?: boolean; install?: boolean }
 
 export interface TeamFile {
   path: string;
@@ -161,7 +161,7 @@ const readRelative = (dir: string, path: string, what: string): string => {
 const text = (dir: string, value: string | { file: string } | undefined, what: string) =>
   value === undefined ? undefined : typeof value === "string" ? lf(value) : readRelative(dir, value.file, what);
 
-export function checkTeamFile(input: TeamFileInput, file: string, dir: string): TeamFile {
+function checkTeamFile(input: TeamFileInput, file: string, dir: string): TeamFile {
   const warnings: string[] = [];
   const key = (name: string) => name.trim().toLowerCase();
   // Written back, the redaction marker would replace the secret, so the field is left as it is on the server.

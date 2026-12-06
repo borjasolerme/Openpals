@@ -14,16 +14,16 @@ import { AUTHORING_STANDARDS } from "./skill-learn.ts";
 export const SKILL_REVIEW_MARKER = "You are the SKILL REVIEW step";
 export const MAX_REVIEW_CHANGES = 3;
 export const REVIEW_TIMEOUT_MS = 3 * 60_000;
-export const RETRY_AFTER_MS = 15 * 60_000;
+const RETRY_AFTER_MS = 15 * 60_000;
 /** Failures in a row after which the steps they covered are dropped; new steps count toward a fresh review. */
 export const MAX_FAILED_REVIEWS = 3;
-export const SETTLE_DELAY_MS = 1_500;
-export const SETTLE_TRIES = 5;
-export const MAX_COUNTERS = 500;
-export const TRANSCRIPT_TAIL = 40;
+const SETTLE_DELAY_MS = 1_500;
+const SETTLE_TRIES = 5;
+const MAX_COUNTERS = 500;
+const TRANSCRIPT_TAIL = 40;
 export const TRANSCRIPT_MAX_CHARS = 40_000;
 const FULL_LINE_MAX = 2_500;
-export const SKILL_BODIES_MAX_CHARS = 30_000;
+const SKILL_BODIES_MAX_CHARS = 30_000;
 const SKILL_BODY_MAX_CHARS = 12_000;
 
 export type ReviewMessage = Pick<WireMessage, "role" | "kind" | "text" | "tool" | "from" | "turnId" | "card">;
@@ -295,7 +295,7 @@ export function parseSkillReview(text: string, skills: readonly ReviewSkill[], s
   return { changes, note };
 }
 
-export interface ReviewEngine {
+interface ReviewEngine {
   generateText: (prompt: string, options?: { signal?: AbortSignal; timeoutMs?: number }) => Promise<string>;
 }
 
@@ -315,7 +315,7 @@ export interface SkillReviewDeps {
   log?: (line: string) => void;
 }
 
-export interface ReviewReport {
+interface ReviewReport {
   state: "applied" | "nothing" | "deferred" | "skipped" | "failed" | "cancelled";
   applied: string[];
   note?: string;

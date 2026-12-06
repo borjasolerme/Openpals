@@ -5,7 +5,7 @@ import { hasCjk } from "./cjk-search.ts";
 
 const HEAD_BYTES = 2_048;
 export const TOPIC_INDEX_MAX_TOPICS = 40;
-export const TOPIC_INDEX_MAX_CHARS = 2_000;
+const TOPIC_INDEX_MAX_CHARS = 2_000;
 
 export interface TopicHeader {
   title?: string;

@@ -15,7 +15,7 @@ import { GROK_EXPORT_MAX_CHARS, GROK_EXPORT_PROMPT, parseGrokExport, type GrokBo
 const LINE = "text-base leading-relaxed text-ink-secondary";
 
 /** A Bot as one heading and a count per kind; a kind it has none of is left out. */
-export function BotCounts({ heading, skills, routines, memories, notes, skillsOff, noInstructions = false }: {
+function BotCounts({ heading, skills, routines, memories, notes, skillsOff, noInstructions = false }: {
   heading: string; skills: number; routines: number; memories: number; notes: number; skillsOff: readonly string[]; noInstructions?: boolean;
 }) {
   const rows = [
@@ -38,7 +38,7 @@ export function BotCounts({ heading, skills, routines, memories, notes, skillsOf
   );
 }
 
-export function GrokMoveLines({ paused, files = null, facts = null, moved, unreadable, failed = [] }: { paused: string | null; files?: string | null; facts?: string | null; moved: readonly string[]; unreadable: readonly string[]; failed?: readonly string[] }) {
+function GrokMoveLines({ paused, files = null, facts = null, moved, unreadable, failed = [] }: { paused: string | null; files?: string | null; facts?: string | null; moved: readonly string[]; unreadable: readonly string[]; failed?: readonly string[] }) {
   const lines = [
     paused,
     files,

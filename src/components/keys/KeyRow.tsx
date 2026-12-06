@@ -13,7 +13,7 @@ export const KEY_FIELD = fieldClass("lg", "content-center font-mono");
 export const KEY_ROW = "group flex scroll-mt-24 flex-col gap-2 rounded-lg px-4 py-2.5 transition-[background-color,box-shadow] duration-500 data-[key-highlight]:bg-accent/10 data-[key-highlight]:ring-1 data-[key-highlight]:ring-accent/40 motion-reduce:transition-none";
 const MASK = "••••••••";
 
-export function KeyMarkIcon({ entry }: { entry: KeyEntry }) {
+function KeyMarkIcon({ entry }: { entry: KeyEntry }) {
   const { mark } = entry;
   if ("icon" in mark) {
     const Icon = mark.icon;
@@ -24,7 +24,7 @@ export function KeyMarkIcon({ entry }: { entry: KeyEntry }) {
 
 export type KeyStatus = { tone: "busy" | "ok" | "bad"; text: string } | null;
 
-export function KeyStatusChip({ status }: { status: KeyStatus }) {
+function KeyStatusChip({ status }: { status: KeyStatus }) {
   return (
     <span aria-live="polite" className="flex min-h-5 shrink-0 items-center gap-1 text-sm leading-5 text-ink-secondary">
       {status?.tone === "busy" && <Loader2 size={12} aria-hidden="true" className="animate-spin" />}

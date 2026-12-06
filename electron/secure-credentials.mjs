@@ -1,6 +1,6 @@
 // "unavailable" (could not read) must never look like "empty": a caller would register a fresh installation over the real one.
 // macOS says "temporarily unavailable. Please try again." for a keychain that is busy at launch, so retry briefly first.
-export const CREDENTIAL_READ_DELAYS_MS = [100, 200, 400, 800];
+const CREDENTIAL_READ_DELAYS_MS = [100, 200, 400, 800];
 
 const message = (error) => (error instanceof Error ? error.message : String(error));
 

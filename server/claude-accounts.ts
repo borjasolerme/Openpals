@@ -30,7 +30,7 @@ function rawConfig(entry: InstanceConfig): Record<string, unknown> {
     ? entry.config as Record<string, unknown> : {};
 }
 
-export function accountDirectory(entry: InstanceConfig): string {
+function accountDirectory(entry: InstanceConfig): string {
   const raw = rawConfig(entry).configDir;
   try {
     if (raw !== undefined && typeof raw !== "string") throw new Error("Invalid saved directory");

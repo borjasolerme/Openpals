@@ -23,7 +23,7 @@ export function htmlPreviewDocument(source: string): string {
 
 /** The desktop app opens a copy of the page in this computer's default browser. Security: never on the web, where a page
  * would have to run on the app's own origin, nor while the window shows another computer. */
-export function htmlBrowserBridge(): ((source: string, name: string) => Promise<unknown>) | undefined {
+function htmlBrowserBridge(): ((source: string, name: string) => Promise<unknown>) | undefined {
   if (typeof window === "undefined" || desktopShowsOtherServer()) return undefined;
   return window.ogb?.openHtmlInBrowser;
 }

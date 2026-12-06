@@ -24,12 +24,12 @@ export function recallThreadIds(bot: RecallOwner, rooms: ReadonlyMap<string, unk
   return [...new Set([bot.threadId, ...(bot.tasks ?? []).map((task) => task.threadId), ...rooms.keys()])];
 }
 
-export const RECALL_MIN_CHARS = 8;
-export const RECALL_QUERY_CHARS = 500;
-export const RECALL_MAX_CHARS = 6_000;
+const RECALL_MIN_CHARS = 8;
+const RECALL_QUERY_CHARS = 500;
+const RECALL_MAX_CHARS = 6_000;
 const MEMORY_HITS = 4;
 const CONVERSATION_HITS = 4;
-export const MIN_TERMS_FOR_TWO = 5;
+const MIN_TERMS_FOR_TWO = 5;
 const NOT_RECALLED = new Set(["MEMORY.md", "memory/archive.md"]);
 const recalled = (file: string) => !NOT_RECALLED.has(file) && !file.startsWith("memory/log/");
 
@@ -163,7 +163,7 @@ export function memoryPassages(botId: string, query: string): RecallPassage[] {
     .map((hit) => ({ source: "memory" as const, label: hit.file, at: hit.at, snippet: plain(hit.snippet) }));
 }
 
-export function conversationPassages(input: RecallInput, query: string): RecallPassage[] {
+function conversationPassages(input: RecallInput, query: string): RecallPassage[] {
   if (!input.threadIds.length) return [];
   let hits: RecallHit[] = [];
   try {

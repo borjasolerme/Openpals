@@ -10,7 +10,7 @@ const clock = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
 const weekdays = z.array(z.number().int().min(0).max(6)).min(1).max(7);
 const timestamp = z.number().int().nonnegative().max(8_640_000_000_000_000);
 
-export const botDefaultModelSchema = z.object({
+const botDefaultModelSchema = z.object({
   instanceId: z.string().trim().min(1).max(200),
   model: z.string().trim().min(1).max(500),
   effort: z.enum(EFFORT_LEVELS).optional(),
@@ -26,7 +26,7 @@ function withoutChiefOfStaff(value: unknown): unknown {
 }
 
 // Preferences only: consent flags, live grants, bot IDs and execution state can never be replayed as permission grants.
-export const botDefaultsProfileSchema = z.preprocess(withoutChiefOfStaff, profilePatchSchema.extend({
+const botDefaultsProfileSchema = z.preprocess(withoutChiefOfStaff, profilePatchSchema.extend({
   name: z.string({ error: "name must be a string" }).max(100, { error: "name must be at most 100 characters" })
     .refine(fitsOnOneLine, "name must fit on one line").optional(),
   section: z.string({ error: "section must be a string" }).trim().max(60, { error: "section must be at most 60 characters" }).optional(),
@@ -77,7 +77,7 @@ const scheduleSchema = z.discriminatedUnion("type", [
   }
 });
 
-export const botRoutineTemplateSchema = z.object({
+const botRoutineTemplateSchema = z.object({
   name: z.string().trim().min(1).max(80), prompt: z.string().trim().min(1).max(20_000),
   schedule: scheduleSchema, enabled: z.boolean().optional(),
   runOn: z.enum(["maus", "cloud"]).optional(),
@@ -110,9 +110,6 @@ export const newBotDefaultsSchema = z.object({
   "Bot defaults must fit within 900 KB");
 
 export type NewBotDefaults = z.infer<typeof newBotDefaultsSchema>;
-export type BotDefaultsProfile = NewBotDefaults["profile"];
-export type BotRoutineTemplate = NewBotDefaults["routines"][number];
-export type BotSkillTemplate = NewBotDefaults["skills"][number];
 
 /** The first thing wrong, as one sentence: a field's own message, else which field is not valid. */
 function settingsError(error: z.ZodError): string {

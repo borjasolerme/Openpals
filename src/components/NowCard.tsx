@@ -13,7 +13,7 @@ import { nowSteps, type NowStep, type NowStepState } from "@/lib/now-steps";
 const MARK: Record<NowStepState, string> = { done: "✓", failed: "✕", now: "●" };
 const STATE: Record<NowStepState, LocaleKey> = { done: "chat.now.stateDone", failed: "chat.now.stateFailed", now: "chat.now.stateNow" };
 
-export function NowCard({ steps, tail, onOpenActivity }: { steps: readonly NowStep[]; tail?: readonly string[]; onOpenActivity?: () => void }) {
+function NowCard({ steps, tail, onOpenActivity }: { steps: readonly NowStep[]; tail?: readonly string[]; onOpenActivity?: () => void }) {
   return (
     <div className="flex flex-col gap-2" data-now-card="">
       {steps.length > 0 && (

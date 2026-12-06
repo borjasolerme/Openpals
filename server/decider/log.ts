@@ -39,7 +39,7 @@ export function stateHash(state: unknown): string {
   return createHash("sha256").update(text).digest("hex").slice(0, 16);
 }
 
-export function deciderLogFileFor(dataDir: string, at: Date): string {
+function deciderLogFileFor(dataDir: string, at: Date): string {
   return join(dataDir, DECIDER_LOG_DIR, `${monthKey(at)}.ndjson`);
 }
 

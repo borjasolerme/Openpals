@@ -2,7 +2,7 @@
 import type { ApprovalMode } from "../../shared/approval-mode.ts";
 
 /** Where the work ultimately started. Immutable down the whole tree. */
-export type OriginKind = "person" | "routine" | "outside";
+type OriginKind = "person" | "routine" | "outside";
 /** The concrete source behind an outside origin. */
 export type OriginSource = "chat" | "routine" | "webhook" | "relay" | "external_runtime" | "peer" | "api";
 
@@ -17,7 +17,7 @@ export interface Origin {
   onBehalfOf?: string;
 }
 
-export type RequesterKind = "person" | "bot_turn" | "routine_run" | "external_runtime";
+type RequesterKind = "person" | "bot_turn" | "routine_run" | "external_runtime";
 
 export interface Requester {
   kind: RequesterKind;
@@ -29,7 +29,7 @@ export interface Requester {
   runId?: string;
 }
 
-export type DestinationKind = "work_thread" | "standing_thread" | "room_thread";
+type DestinationKind = "work_thread" | "standing_thread" | "room_thread";
 
 export interface Assignee {
   botId: string;

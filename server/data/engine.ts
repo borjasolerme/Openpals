@@ -30,8 +30,8 @@ import {
 type Binding = typeof DuckDB;
 type Cell = string | number | boolean | null;
 
-export const DATA_DB_FILE = "data.duckdb";
-export const DATA_TMP_DIR = "data-tmp";
+const DATA_DB_FILE = "data.duckdb";
+const DATA_TMP_DIR = "data-tmp";
 const IDLE_CLOSE_MS = 10 * 60_000;
 export const EXTENSION_INSTALL_TIMEOUT_MS = 5 * 60_000;
 const HISTOGRAM_BINS = 20;

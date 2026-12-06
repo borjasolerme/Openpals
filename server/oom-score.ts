@@ -16,7 +16,7 @@ const procFile: ScoreFile = { read: (path) => readFileSync(path, "utf8"), write:
  * forked, so the process is born with it, and so is everything it starts, however soon. Raising a score needs no privilege;
  * going back down needs root, or a score no lower than the one root last set, which is where it goes back to.
  */
-export function spawnWithOomScore<T>(score: number, spawn: () => T, file: ScoreFile = procFile): T {
+function spawnWithOomScore<T>(score: number, spawn: () => T, file: ScoreFile = procFile): T {
   if (process.platform !== "linux") return spawn();
   let own: string | null = null;
   try {

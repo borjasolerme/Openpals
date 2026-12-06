@@ -25,7 +25,7 @@ export type PlaceSource = "works-on" | "pin" | "auto-pin" | "routine" | "room";
 
 /** The next actions a place offers. Each is one button in the app and, on a
  * stored row, one sentence a phone can read. */
-export const PLACE_ACTIONS = [
+const PLACE_ACTIONS = [
   "choose-model", "open-tools", "sign-in", "start", "wake", "watch", "manage-computers",
   "try-again", "add-boat-key", "turn-on-browser",
   "clear-pin", "change-routine", "open-computer-panel",
@@ -50,7 +50,7 @@ export interface PlaceParams {
   cause?: string;
 }
 
-export interface PlaceAction {
+interface PlaceAction {
   id: PlaceActionId;
   label: string;
 }
@@ -166,7 +166,7 @@ export const PLACE_EN = {
   "place.askAdmin": "Ask an Admin to change it.",
   "place.backOnAuto": "This conversation is back on Auto.",
 } as const;
-export type PlaceKey = keyof typeof PLACE_EN;
+type PlaceKey = keyof typeof PLACE_EN;
 
 /** A stored row's next action as one English sentence: what a phone, which
  * shows only the row's words, reads instead of a button. English only, like
@@ -195,7 +195,7 @@ function fill(template: string, params: Record<string, string | number> = {}): s
   return template.replace(/\{(\w+)\}/g, (whole, name: string) => (Object.hasOwn(params, name) ? String(params[name]) : whole));
 }
 
-export const english: PlaceTranslate = (key, params) => fill(PLACE_EN[key], params);
+const english: PlaceTranslate = (key, params) => fill(PLACE_EN[key], params);
 
 /** Each state's key segment, short and line keys, and own action. */
 const STATE: Record<PlaceState, { key: string; action: PlaceActionId | null }> = {
@@ -373,7 +373,7 @@ export function placeView(facts: PlaceFacts, options: { translate?: PlaceTransla
 }
 
 /** A state a stored row may carry from a removed place reads as a passing cause. */
-export function knownPlaceState(state: string): PlaceState {
+function knownPlaceState(state: string): PlaceState {
   return (PLACE_STATES as readonly string[]).includes(state) ? state as PlaceState : "cc-unavailable";
 }
 

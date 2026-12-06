@@ -7,7 +7,7 @@ import { BrowserControlInterrupted, type SessionControl } from "./session-contro
 export { BROWSER_CONTROL_REFUSAL };
 
 /** The bots' single agent id: one conversation uses a browser at a time, so tabs belong to the profile. */
-export const AGENT = "bot";
+const AGENT = "bot";
 
 export interface ControlledTab {
   readonly control: SessionControl;

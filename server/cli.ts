@@ -192,7 +192,7 @@ export interface CliIo {
   ask(question: string): Promise<string>;
 }
 
-export function defaultIo(): CliIo {
+function defaultIo(): CliIo {
   return {
     log: (line) => console.log(line),
     error: (line) => console.error(line),
@@ -205,16 +205,6 @@ export function defaultIo(): CliIo {
       }
     },
   };
-}
-
-export function serverVersion(here = HERE): string {
-  try {
-    const parsed: unknown = JSON.parse(readFileSync(resolve(here, "..", "package.json"), "utf8"));
-    const version = typeof parsed === "object" && parsed !== null ? Reflect.get(parsed, "version") : undefined;
-    return typeof version === "string" && version ? version : "0.0.0";
-  } catch {
-    return "0.0.0";
-  }
 }
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -230,7 +220,7 @@ async function api(port: number, path: string, init: { method?: string; body?: s
   return { status: res.status, body };
 }
 
-export const SERVICE_TRUST_HELP = "This server does not treat commands on this computer as its owner (OMB_LOOPBACK_TRUST=service, or a hosted workspace), so it will not pair devices or list sessions for them. Sign in as an admin and use Settings → Remote access, let people sign in with their email (openpals access add you@example.com), or restart the server with OMB_LOOPBACK_TRUST=owner.";
+const SERVICE_TRUST_HELP = "This server does not treat commands on this computer as its owner (OMB_LOOPBACK_TRUST=service, or a hosted workspace), so it will not pair devices or list sessions for them. Sign in as an admin and use Settings → Remote access, let people sign in with their email (openpals access add you@example.com), or restart the server with OMB_LOOPBACK_TRUST=owner.";
 
 function refusedAsService(status: number, body: any): boolean {
   return status === 403 && typeof body?.error === "string" && /shared server|Sign in through the workspace portal/.test(body.error);
@@ -375,7 +365,7 @@ export async function runPair(options: CliOptions): Promise<number> {
   return 0;
 }
 
-export async function runSessions(options: CliOptions): Promise<number> {
+async function runSessions(options: CliOptions): Promise<number> {
   if (!(await serverUp(options.port))) {
     console.error(`no Openpals server on http://127.0.0.1:${options.port}`);
     return 1;
@@ -415,7 +405,7 @@ export async function runSessions(options: CliOptions): Promise<number> {
   return 0;
 }
 
-export async function runStatus(options: CliOptions, io: CliIo = defaultIo()): Promise<number> {
+async function runStatus(options: CliOptions, io: CliIo = defaultIo()): Promise<number> {
   let code = 0;
   try {
     const res = await fetch(`http://127.0.0.1:${options.port}/.well-known/openmausbot/environment`);
@@ -493,7 +483,7 @@ export async function runAccess(options: CliOptions, io: CliIo = defaultIo()): P
   return 0;
 }
 
-export async function runBrowser(options: CliOptions, io: CliIo = defaultIo()): Promise<number> {
+async function runBrowser(options: CliOptions, io: CliIo = defaultIo()): Promise<number> {
   const { browserEngineStatus, describeBrowserEngine, ensureChrome, installAgentBrowserBinary, resolveAgentBrowserBinary } = await import("./browser-engine.ts");
   const status = browserEngineStatus({ dataDir: options.dataDir });
   if (options.browserAction === "status") {

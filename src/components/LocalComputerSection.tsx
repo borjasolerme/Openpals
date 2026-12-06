@@ -27,7 +27,7 @@ export interface CloudComputerInventoryPayload {
 
 type CloudAction = "sleep" | "delete";
 type PendingCloudAction = { boxId: string; action: CloudAction } | null;
-export type CloudPostActionOverride = "deleted" | "deleting" | "sleeping";
+type CloudPostActionOverride = "deleted" | "deleting" | "sleeping";
 export type CloudPostActionOverrides = Record<string, CloudPostActionOverride>;
 
 const PENDING_CLOUD_DELETE_REFRESH_DELAYS_MS = [1_000, 2_000, 4_000] as const;
@@ -87,7 +87,7 @@ export function computerStateLabel(kind: ComputerStateKind): string {
   return t(stateLabelKeys[kind]);
 }
 
-export function cloudComputerInventoryStateKind(
+function cloudComputerInventoryStateKind(
   instance: CloudComputerInventoryInstance,
 ): ComputerStateKind {
   if (instance.inUse) return "in-use";

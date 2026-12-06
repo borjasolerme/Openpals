@@ -23,7 +23,7 @@ export function sharedOpenRouterKey(cfg: AppConfig): string | undefined {
 }
 
 /** The OpenRouter key the decider uses: its own, else the one under Settings → API keys. */
-export function deciderOpenRouterKey(cfg: AppConfig, draft?: string): { token: string; source: "own" | "shared" } | null {
+function deciderOpenRouterKey(cfg: AppConfig, draft?: string): { token: string; source: "own" | "shared" } | null {
   const own = draft?.trim() || cfg.decider?.openrouterKey?.trim();
   if (own) return { token: own, source: "own" };
   const shared = sharedOpenRouterKey(cfg);

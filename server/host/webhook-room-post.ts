@@ -1,10 +1,10 @@
 import type { WebhookTrigger } from "../../shared/webhooks.ts";
 
-export type RoomPostAttachment =
+type RoomPostAttachment =
   | { kind: "image"; path: string; mime: string }
   | { kind: "audio"; path: string; mime: string; text?: string };
 
-export interface RoomPostContent {
+interface RoomPostContent {
   text: string;
   attachments?: RoomPostAttachment[];
 }
@@ -47,7 +47,7 @@ export interface RoomPostResult {
   threadId: string;
 }
 
-export const WEBHOOK_IMAGE_MIMES: ReadonlySet<string> = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
+const WEBHOOK_IMAGE_MIMES: ReadonlySet<string> = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
 
 function fail(status: number, message: string): never {
   throw Object.assign(new Error(message), { status });

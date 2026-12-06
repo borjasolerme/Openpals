@@ -13,7 +13,7 @@ export { botBox };
 export const BOX_DENY_ENV: ReadonlySet<string> = new Set([...WORKSPACE_CREDENTIAL_ENV, ...CONTROL_PLANE_ENV]);
 
 /** The boot self-check waits this long, so it never competes with the first requests. */
-export const BOX_SELF_CHECK_DELAY_MS = 5_000;
+const BOX_SELF_CHECK_DELAY_MS = 5_000;
 
 export async function startBotBoxAtBoot(options: {
   dataDir: string;

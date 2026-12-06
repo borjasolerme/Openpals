@@ -25,7 +25,7 @@ export type HoldDirective = {
   releaseAll: boolean;
 };
 
-export function maskQuotedAndCode(value: string): string {
+function maskQuotedAndCode(value: string): string {
   const mentionsOnly = (span: string): string => (span.match(/@[\p{L}\p{N}._-]+/gu) ?? []).join(" ") || "quoted";
   const kept: string[] = [];
   let fence = "";

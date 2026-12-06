@@ -63,7 +63,7 @@ export function githubRefLabel(ref: GithubRef, qualify: boolean): string {
   return ref.kind === "commit" ? `${ref.repo}@${id}` : `${ref.repo}${id}`;
 }
 
-export const repoKey = (ref: GithubRef) => `${ref.owner}/${ref.repo}`.toLowerCase();
+const repoKey = (ref: GithubRef) => `${ref.owner}/${ref.repo}`.toLowerCase();
 
 type MdNode = { type: string; value?: string; url?: string; children?: MdNode[]; data?: Record<string, unknown> };
 

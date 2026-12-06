@@ -30,14 +30,14 @@ export function needsCli(instance: InstanceInfo | undefined): boolean {
   return instance?.snapshot.state !== "available";
 }
 
-export function serverTerminal(): boolean {
+function serverTerminal(): boolean {
   return Boolean(window.ogb?.openInstallTerminal);
 }
 
 /** Google's redirect goes to 127.0.0.1 on the server, which the person's browser can't reach when the server is another
  * computer (a browser on the server's address, or this app showing a paired server's page): there the
  * paste-the-redirect step is the only way to finish, so it starts open. */
-export function redirectPasteOpen(): boolean {
+function redirectPasteOpen(): boolean {
   return !window.ogb || window.ogb.app?.ownPage === false;
 }
 

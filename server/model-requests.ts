@@ -51,7 +51,7 @@ export interface ModelRequestServiceOptions {
   driverCapabilities?: (instanceId: string) => DriverCapabilities | undefined;
 }
 
-export class ModelRequestError extends Error {
+class ModelRequestError extends Error {
   readonly status: number;
 
   constructor(message: string, status = 400) {
@@ -108,7 +108,7 @@ function parseSelection(input: unknown): ModelSelection {
   return selection;
 }
 
-export function modelCardCopy(args: {
+function modelCardCopy(args: {
   targetName: string;
   crossBot: boolean;
   before: ModelSelection;

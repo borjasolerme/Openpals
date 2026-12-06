@@ -42,7 +42,7 @@ export function isOpenRouterOrigin(url: string): boolean {
 
 const freeId = (id: unknown): id is string => typeof id === "string" && id.endsWith(":free");
 
-export function isFreeModel(row: OpenRouterModelRow): boolean {
+function isFreeModel(row: OpenRouterModelRow): boolean {
   const pricing = row.pricing && typeof row.pricing === "object" ? (row.pricing as { prompt?: unknown; completion?: unknown }) : null;
   return freeId(row.id) || (pricing?.prompt === "0" && pricing.completion === "0");
 }

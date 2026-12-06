@@ -11,13 +11,13 @@ const MAX_STYLE_CHECKS_PER_FRAME = 300;
 const NAME_CHARS = 200;
 const TEXT_CHARS = 300;
 const VALUE_CHARS = 100;
-export const MASKED_VALUE = "••••";
+const MASKED_VALUE = "••••";
 
 interface AXValue {
   value?: unknown;
 }
 
-export interface AXNode {
+interface AXNode {
   nodeId: string;
   ignored?: boolean;
   role?: AXValue;

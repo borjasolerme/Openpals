@@ -5,7 +5,7 @@
 import type { CdpSession, Params } from "./connection.ts";
 
 /** Chromium keeps at most three frames unacknowledged, so acking 100 ms after arrival caps a stream near 30 fps. */
-export const ACK_PACE_MS = 100;
+const ACK_PACE_MS = 100;
 /**
  * The largest picture a bot is sent. Claude's API (2026) shrinks an image past 1568 pixels on its long edge or about 1.2
  * megapixels before the model sees it, without saying so, which would move every point the model reads off it; past

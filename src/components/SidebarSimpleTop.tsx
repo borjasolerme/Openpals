@@ -3,7 +3,7 @@ import type { Ref } from "react";
 
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
-import { ELEVATED_CONTROL, ELEVATED_HOVER, ELEVATED_TINT } from "./elevated";
+import { ELEVATED_CONTROL, ELEVATED_HOVER } from "./elevated";
 import { IconButton } from "./ui/IconButton";
 
 /** Keyboard focus on a Simple row or tile: the focus ring drawn inside its edge. */
@@ -12,9 +12,6 @@ export const SIMPLE_ROW_FOCUS = "focus-visible:outline-2 focus-visible:-outline-
 const SIMPLE_TOP = "flex size-9 shrink-0 items-center justify-center rounded-full text-ink/90";
 const SIMPLE_TOP_FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 export const SIMPLE_TOP_BUTTON = `${SIMPLE_TOP} ${ELEVATED_CONTROL} ${ELEVATED_HOVER} ${SIMPLE_TOP_FOCUS}`;
-/** The same round control for the button of the window's rail, which is shown most of the time: its aria-expanded never
- * wears the tint of an open menu. */
-export const SIMPLE_TOP_TOGGLE = `${SIMPLE_TOP} ${ELEVATED_CONTROL} ${ELEVATED_TINT} ${SIMPLE_TOP_FOCUS}`;
 
 /** Search and New in the top corner of Simple's sidebar in a framed window: plain icons, each its own button. */
 export const SIMPLE_CORNER_BUTTON = `flex size-6.5 shrink-0 items-center justify-center rounded-lg text-ink-secondary transition-colors hover:bg-fill hover:text-ink aria-expanded:bg-fill aria-expanded:text-ink ${SIMPLE_TOP_FOCUS}`;

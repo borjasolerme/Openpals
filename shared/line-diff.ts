@@ -38,7 +38,7 @@ export function lineDiff(before: string, after: string): string[] {
 /** Cap on diff lines rendered inside an approval card. Past this the card
  * shows the complete proposed document instead of a truncated diff, because
  * truncation can hide the very instructions being approved. */
-export const MAX_DIFF_LINES = 400;
+const MAX_DIFF_LINES = 400;
 
 /** The SOUL.md review block shared by the profile and team-setup cards:
  * byte counts, a line diff for reviewable changes, and the complete

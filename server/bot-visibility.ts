@@ -13,7 +13,7 @@ export type Viewer = { kind: "all"; email?: string } | { kind: "member"; email?:
 
 export const SEES_EVERYTHING: Viewer = { kind: "all" };
 
-export const MAX_VISIBILITY_PEOPLE = 500;
+const MAX_VISIBILITY_PEOPLE = 500;
 const ENTRY = /^(?:[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+|@[^\s@,;<>"]+\.[^\s@,;<>"]+)$/;
 
 const peopleSchema = z.object({ people: z.array(z.string().max(320)).max(MAX_VISIBILITY_PEOPLE) }).strict();
@@ -46,7 +46,7 @@ export function storedVisibility(value: unknown): BotVisibility {
   return parsed.ok ? parsed.visibility : "admins";
 }
 
-export function isRestricted(value: unknown): boolean {
+function isRestricted(value: unknown): boolean {
   return storedVisibility(value) !== "everyone";
 }
 
@@ -304,7 +304,7 @@ export function memberBot<T extends object>(bot: T, visible: VisibleSet): T {
 }
 
 /** The SSH alias of the server a bot's VPS computer lives on: an admin's, like the default alias in config. */
-export function withoutServerAlias<T extends object>(bot: T): T {
+function withoutServerAlias<T extends object>(bot: T): T {
   if (!("vpsAlias" in bot)) return bot;
   const { vpsAlias: _vpsAlias, ...rest } = bot as T & { vpsAlias?: unknown };
   return rest as T;

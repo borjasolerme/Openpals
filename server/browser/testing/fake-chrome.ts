@@ -6,7 +6,7 @@ import { fitPage } from "../chrome/flags.ts";
 import type { Identity } from "../cdp/identity.ts";
 import type { CdpTransport } from "../cdp/transport.ts";
 
-export interface FakeElement {
+interface FakeElement {
   role: string;
   name: string;
   /** CSS selector this element answers to, such as #go. */

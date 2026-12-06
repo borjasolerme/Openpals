@@ -45,7 +45,7 @@ export interface LiveBot {
 }
 
 /** Consecutive uses of one kind of tool fold into a group once there are this many. */
-export const GROUP_MIN = 3;
+const GROUP_MIN = 3;
 
 const turnKey = (threadId: string, turnId: string) => `${threadId}:${turnId}`;
 const finite = (value: number | null | undefined): value is number => typeof value === "number" && Number.isFinite(value);
@@ -181,7 +181,7 @@ export function subtree(root: TurnNode): TurnNode[] {
 
 const SOURCES: Record<UsageTrigger["kind"], TraceSource> = { user: "person", owner: "owner", routine: "routine", bot: "bot", helper: "helper" };
 
-export function rootIdOf(node: TurnNode): string {
+function rootIdOf(node: TurnNode): string {
   return node.turnId ? traceRootId(node.threadId, node.turnId) : `row~${encodeURIComponent(node.key.slice(4))}`;
 }
 

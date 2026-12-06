@@ -25,10 +25,10 @@ export async function readSkillText(
 }
 
 /** A learned skill of the bot's own, switched on: the only kind the team library takes. */
-export const shareableSkill = (skill: ManagedSkill) =>
+const shareableSkill = (skill: ManagedSkill) =>
   (skill.origin === undefined || skill.origin === "private") && skill.enabled && skill.source.startsWith(LEARN_SOURCE);
 
-export const removableSkill = (skill: ManagedSkill) => skill.origin !== "imported" && skill.origin !== "native";
+const removableSkill = (skill: ManagedSkill) => skill.origin !== "imported" && skill.origin !== "native";
 
 function downloadName(disposition: string | null, fallback: string): string {
   return disposition?.match(/filename="([^"]+)"/)?.[1] ?? fallback;

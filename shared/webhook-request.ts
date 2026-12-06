@@ -21,7 +21,7 @@ export interface WebhookRequestSnapshot extends WebhookRequestDefinition {
   enabled: boolean;
 }
 
-export interface WebhookRequestUndo {
+interface WebhookRequestUndo {
   name: string;
   /** The webhook's revision right after the change; Undo refuses once it moved. */
   appliedUpdatedAt?: number;

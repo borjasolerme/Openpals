@@ -88,7 +88,7 @@ export function limitUngatedOutput(
   if (untrimmed) env.MAX_MCP_OUTPUT_TOKENS = String(UNGATED_MCP_OUTPUT_TOKENS);
 }
 
-export function spillDir(threadId: string): string {
+function spillDir(threadId: string): string {
   return join(DATA_DIR, "tool-results", threadId.replace(/[^A-Za-z0-9_-]/g, "-").slice(0, 80) || "thread");
 }
 

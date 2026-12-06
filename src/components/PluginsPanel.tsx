@@ -42,9 +42,9 @@ import { Chip, chipClass } from "./ui/Chip";
 import { IconButton } from "./ui/IconButton";
 import { Input } from "./ui/Input";
 import { ServiceIcon, type ToolkitCard } from "./ServiceIcon"; import { AppsSection } from "./AppsSection";
-export { ServiceIcon, type ToolkitCard } from "./ServiceIcon";
+export { type ToolkitCard } from "./ServiceIcon";
 
-export { preloadConnectedApps, type ConnectorInventory } from "@/lib/connected-apps";
+export { preloadConnectedApps } from "@/lib/connected-apps";
 
 export function disconnectAccountConfirmation(
   service: string,
@@ -81,7 +81,7 @@ export function hasUsableConnectedApps(configured: boolean, phase: ConnectorInve
 
 /** Whether a hosted app's card shows: it matches the search, and the filter is All, or Connected and it isn't known to be
  * disconnected (unknown while its servers load). */
-export function hostedShown(app: HostedApp, search: string, filter: AppsFilter, connected: HostedConnections | null): boolean {
+function hostedShown(app: HostedApp, search: string, filter: AppsFilter, connected: HostedConnections | null): boolean {
   const matches = !search || `${app.label} ${app.keywords} ${t(app.description)}`.toLowerCase().includes(search.toLowerCase().trim());
   return matches && (filter === "all" || (filter === "connected" && connected?.[app.id] !== false));
 }

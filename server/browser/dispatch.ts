@@ -20,7 +20,7 @@ import { errorResult, pageLabel, snapshotText, textResult, withParts, type ToolR
 import type { Tab, TabRegistry } from "./tabs.ts";
 import { targetOf, type ToolCall, type ToolInput } from "./tools.ts";
 
-export const DEFAULT_ACTION_MS = 15_000;
+const DEFAULT_ACTION_MS = 15_000;
 /** Kept back from a call's budget for the reads after its action. */
 const FOLLOW_UP_MS = 5_000;
 const OBSERVE_TEXT_CHARS = 200_000;
@@ -29,9 +29,9 @@ const NAVIGATION_FOLLOW_MS = 10_000;
 const OBSERVE_PAGE = `({ url: location.href, title: document.title, text: (document.body ? document.body.innerText : "").slice(0, ${OBSERVE_TEXT_CHARS}) })`;
 const ELEMENT_TEXT = "function () { return String(this.innerText ?? this.textContent ?? this.value ?? ''); }";
 
-export const SECRET_ON_PAGE_EVAL = "A saved password was just filled on this page, so agent_browser_eval is refused here for now. Submit the form or open another page first; to read this page, use agent_browser_snapshot or agent_browser_read.";
+const SECRET_ON_PAGE_EVAL = "A saved password was just filled on this page, so agent_browser_eval is refused here for now. Submit the form or open another page first; to read this page, use agent_browser_snapshot or agent_browser_read.";
 
-export interface BrowserStatus {
+interface BrowserStatus {
   tab: string | null;
   url: string | null;
   title: string;
@@ -66,7 +66,7 @@ export interface ToolContext {
 const withScheme = (text: string) => /^[a-z][a-z\d+.-]*:\/\//iu.test(text) ? text : `${/^(?:localhost|127\.0\.0\.1|\[::1\])(?:[:/]|$)/iu.test(text) ? "http" : "https"}://${text}`;
 
 /** What a bot passed as an address. */
-export function agentUrl(raw: string): string {
+function agentUrl(raw: string): string {
   const text = raw.trim();
   if (text === "about:blank" || /^data:/iu.test(text)) return text;
   let url: URL;
@@ -116,7 +116,7 @@ function describe(tab: Tab): { url: string; title: string; tab: string } {
 }
 
 /** A tab's state for agent_browser_status, the title left out while a dialog is open, as T3 Code does. */
-export function statusOf(context: Pick<ToolContext, "tabs" | "control" | "active" | "downloads">, tab: Tab | null = null): BrowserStatus {
+function statusOf(context: Pick<ToolContext, "tabs" | "control" | "active" | "downloads">, tab: Tab | null = null): BrowserStatus {
   const front = context.active();
   const active = tab ?? front;
   const dialog = active?.page.dialogs.pending ?? null;
@@ -182,7 +182,7 @@ async function act(context: ToolContext, tab: Tab | null, run: () => Promise<Too
 }
 
 /** How a picture's pixels map to the CSS pixels the point tools take, so a point read off it lands where it was seen. */
-export function pictureNote(shot: Pick<Screenshot, "width" | "height" | "scale" | "region">, of: "viewport" | "page" | "element" = "viewport"): string {
+function pictureNote(shot: Pick<Screenshot, "width" | "height" | "scale" | "region">, of: "viewport" | "page" | "element" = "viewport"): string {
   const pixels = `${shot.width}x${shot.height} pixels`;
   const region = `${Math.round(shot.region.width)}x${Math.round(shot.region.height)} CSS-pixel`;
   if (of !== "viewport") return `${pixels}: the ${region} ${of === "page" ? "page" : "element"}${shot.scale === 1 ? "" : ` drawn at ${shot.scale}`}.`;

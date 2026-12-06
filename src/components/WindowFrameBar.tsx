@@ -8,7 +8,7 @@ import { captionChrome, useDesktopCapabilities, windowFramed } from "./DesktopCa
 import { NotificationBell } from "./NotificationsPanel";
 
 /** A button in the frame's top bar: small, quiet, the bar's height and no more. */
-export const FRAME_BAR_BUTTON = "flex size-5.5 shrink-0 items-center justify-center rounded-md text-ink-secondary transition-colors hover:bg-fill hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus";
+const FRAME_BAR_BUTTON = "flex size-5.5 shrink-0 items-center justify-center rounded-md text-ink-secondary transition-colors hover:bg-fill hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus";
 
 /** The window frame's top bar (windowFramed), as thin as the traffic lights allow: they sit in it on macOS (main puts
  * them there: electron/window-chrome.mjs), the caption buttons on Windows (WindowCaptionButtons, drawn over its right

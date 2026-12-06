@@ -26,7 +26,7 @@ export const SERVER_SCREEN: ScreenSpec = { width: 1920, height: 1080, deviceScal
 const HEADLESS_CHROME_HEIGHT = 143;
 
 /** A 1280x720 page on macOS and Linux. */
-export const WINDOW_SIZE = "1280,863";
+const WINDOW_SIZE = "1280,863";
 
 /**
  * The most a headless window adds to its page, measured on 153 and 155: --window-size=1280,863 shows a 1280x720 page on

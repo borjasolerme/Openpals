@@ -43,7 +43,7 @@ export interface ShareBot {
 }
 
 /** The checks stageSkillWrite applies, for a library write that is never staged. */
-export function prepareLearnedSkillMd(content: string):
+function prepareLearnedSkillMd(content: string):
   | { content: string; name: string; description: string; sha256: string; warnings: string[] }
   | { error: string } {
   const redacted = redactSecretsInText(content);
@@ -61,7 +61,7 @@ const WIDER_AUDIENCE = "more people can see it than could see where the skill wa
 type PatchAssigned = (botId: string, assignedSkills: string[]) => void;
 
 /** Every other bot is a teammate. */
-export function teammatesOf(author: ShareBot, bots: readonly ShareBot[]): ShareBot[] {
+function teammatesOf(author: ShareBot, bots: readonly ShareBot[]): ShareBot[] {
   return bots.filter((bot) => bot.id !== author.id);
 }
 

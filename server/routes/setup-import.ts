@@ -18,8 +18,8 @@ export interface SetupImportRouteDeps {
   dataDir?: string;
 }
 
-export const SETUP_IMPORT_PATH = "/api/setup-import";
-export const GROK_LOOK_PATH = "/api/setup-import/grok";
+const SETUP_IMPORT_PATH = "/api/setup-import";
+const GROK_LOOK_PATH = "/api/setup-import/grok";
 const LOCAL_ONLY = "Only the desktop app on the computer running Openpals can bring in that computer's skills and tools.";
 const requestSchema = z.object({ skills: z.boolean().optional(), tools: z.boolean().optional() }).strict();
 

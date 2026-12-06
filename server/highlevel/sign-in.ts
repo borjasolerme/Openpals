@@ -6,8 +6,8 @@ import type { HighLevelSignInPhase } from "../../shared/highlevel.ts";
 import { HighLevelRelayError, type HighLevelRelay, type RelayTokens } from "./relay.ts";
 import type { HighLevelStore } from "./store.ts";
 
-export const SIGN_IN_POLL_MS = 2_000;
-export const SIGN_IN_MAX_MS = 10 * 60_000;
+const SIGN_IN_POLL_MS = 2_000;
+const SIGN_IN_MAX_MS = 10 * 60_000;
 
 export interface HighLevelSignInFlow {
   flowId: string;

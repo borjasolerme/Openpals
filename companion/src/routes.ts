@@ -13,36 +13,36 @@ export interface RouteRequest {
 }
 
 /** The one companion route that crosses into full interactive desktop control. */
-export const CLOUD_DESKTOP_JOIN_ROUTE = {
+const CLOUD_DESKTOP_JOIN_ROUTE = {
   method: "POST",
   path: /^\/api\/bots\/[\w-]+\/computer\/join$/,
 } as const;
 
 /** A POST whose response is file bytes: a `.json` document must not go through
  * the JSON scrub and come back as different bytes. */
-export const MESSAGE_FILE_ROUTE = {
+const MESSAGE_FILE_ROUTE = {
   method: "POST",
   path: /^\/api\/threads\/[\w-]+\/messages\/[\w-]+\/file$/,
 } as const;
 
-export const CLOUD_DESKTOP_CONTROL_ROUTE = {
+const CLOUD_DESKTOP_CONTROL_ROUTE = {
   method: "POST",
   path: /^\/api\/bots\/[\w-]+\/computer\/(?:control|screenshot|viewer-close)$/,
 } as const;
 
 /** A separate grant from the cloud desktop: a cloud desktop is a disposable VM,
  * a bot's browser is normally signed into the person's real accounts. */
-export const BROWSER_LIVE_ROUTE = {
+const BROWSER_LIVE_ROUTE = {
   method: "GET",
   path: /^\/api\/bots\/[\w-]+\/browser\/live$/,
 } as const;
 
-export const BROWSER_ACTION_ROUTE = {
+const BROWSER_ACTION_ROUTE = {
   method: "POST",
   path: /^\/api\/bots\/[\w-]+\/browser\/action$/,
 } as const;
 
-export function isCloudDesktopJoin(method: string, path: string): boolean {
+function isCloudDesktopJoin(method: string, path: string): boolean {
   return method === CLOUD_DESKTOP_JOIN_ROUTE.method && CLOUD_DESKTOP_JOIN_ROUTE.path.test(path);
 }
 

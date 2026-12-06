@@ -11,7 +11,7 @@ const MAX_TEXT = 2_000;
 /** A log never read before is read from at most this far from its end. */
 const FIRST_READ_BYTES = 8 * 1024 * 1024;
 
-export function withReadOnlyDb<T>(file: string, read: (db: DatabaseSync) => T): T | null {
+function withReadOnlyDb<T>(file: string, read: (db: DatabaseSync) => T): T | null {
   if (!existsSync(file)) return null;
   const db = new DatabaseSync(file, { readOnly: true, timeout: 2_000 });
   try {

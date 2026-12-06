@@ -277,8 +277,8 @@ export const US_KEYBOARD: Readonly<Record<string, KeyDefinition>> = {
   VolumeUp: { keyCode: 183, key: "VolumeUp", code: "VolumeUp", location: 4 },
 };
 
-export const MODIFIER_BITS = { Alt: 1, Control: 2, Meta: 4, Shift: 8 } as const;
-export type Modifier = keyof typeof MODIFIER_BITS;
+const MODIFIER_BITS = { Alt: 1, Control: 2, Meta: 4, Shift: 8 } as const;
+type Modifier = keyof typeof MODIFIER_BITS;
 
 const MODIFIER_NAMES: Readonly<Record<string, Modifier | "ControlOrMeta">> = {
   alt: "Alt",

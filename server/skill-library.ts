@@ -163,7 +163,7 @@ interface SkillLibraryEntry {
 }
 
 /** Pruned by age, never by count: providers keep a prompt cache an hour at most. */
-export const DESCRIPTION_HISTORY_MS = 30 * 24 * 60 * 60 * 1000;
+const DESCRIPTION_HISTORY_MS = 30 * 24 * 60 * 60 * 1000;
 
 export function libraryDescriptionsAt(startedAt: number | undefined, root: string = skillsLibraryRoot()): (name: string, current: string) => string {
   if (startedAt === undefined) return (_name, current) => current;

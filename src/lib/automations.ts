@@ -88,7 +88,7 @@ const startOfDay = (at: number) => { const day = new Date(at); day.setHours(0, 0
 const locale = () => activeLocale();
 
 /** 9 AM on the hour, 9:30 AM otherwise, in the person's language. */
-export function clock(at: number, dropZeroMinutes = false): string {
+function clock(at: number, dropZeroMinutes = false): string {
   const date = new Date(at);
   return date.toLocaleTimeString(locale(), dropZeroMinutes && date.getMinutes() === 0 ? { hour: "numeric" } : { hour: "numeric", minute: "2-digit" });
 }
@@ -340,8 +340,8 @@ export const AUTOMATION_FIX_LABEL: Record<AutomationFix, LocaleKey> = {
   reconnect: "automations.fix.reconnect",
 };
 
-export const CALLS_SHOWN = 30;
-export const CALL_PREVIEW_CHARS = 240;
+const CALLS_SHOWN = 30;
+const CALL_PREVIEW_CHARS = 240;
 
 export interface WebhookCall {
   id: string;

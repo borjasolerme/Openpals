@@ -15,7 +15,7 @@ import type { SidebarMenuItem } from "./SidebarPopoverMenu";
 
 export type PlaceAvailability = Record<Place, boolean>;
 
-export function usePlaceViews(bot: Bot): Record<Place, { view: PlaceView; reachable: boolean; listed: boolean }> {
+function usePlaceViews(bot: Bot): Record<Place, { view: PlaceView; reachable: boolean; listed: boolean }> {
   const { state } = useStore();
   const { capabilities } = useDesktopCapabilities();
   const seat = usePlaceSeat(capabilities);

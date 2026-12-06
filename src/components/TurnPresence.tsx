@@ -10,7 +10,7 @@ import type { StepQuiet } from "../../shared/turn-progress";
 
 const FADE_MS = 320;
 
-export function useRotatingPhrase(
+function useRotatingPhrase(
   phrases: readonly string[],
   phase: string,
   seed: string,

@@ -12,7 +12,7 @@ const MODES = [
   { value: "auto", label: "settings.experimental.shareSkillsAuto" },
 ] as const;
 
-export function ShareLearnedSkillsSettings() {
+function ShareLearnedSkillsSettings() {
   const { state, dispatch } = useStore();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");

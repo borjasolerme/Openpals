@@ -1,7 +1,7 @@
 // The activity log's words in each language the app speaks, for main's own window of it. The packaged app ships the
 // renderer's catalog only inside its page bundle, so main keeps these keys itself; a test holds them equal to src/locales.
 
-export const WORDS = Object.freeze({
+const WORDS = Object.freeze({
   "en": Object.freeze({
     "lending.activity.title": "Activity on this computer",
     "lending.activity.empty": "Nothing yet. Every request from its bots will be listed here, including refused ones.",

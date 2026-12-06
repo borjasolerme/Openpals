@@ -194,7 +194,7 @@ function subscribe(threadId: string | null | undefined, listener: () => void): (
   };
 }
 
-export function useLiveReplies(threadId: string | null | undefined): readonly LiveReplyItem[] {
+function useLiveReplies(threadId: string | null | undefined): readonly LiveReplyItem[] {
   return useSyncExternalStore(
     (listener) => subscribe(threadId, listener),
     () => liveReplies(threadId),

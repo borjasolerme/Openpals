@@ -103,7 +103,7 @@ function matches(query: string): boolean {
 }
 
 /** "desktop" in the Electron app, "web" in a browser reaching a server remotely. */
-export function appPlatform(): "desktop" | "web" {
+function appPlatform(): "desktop" | "web" {
   return typeof window !== "undefined" && window.ogb ? "desktop" : "web";
 }
 

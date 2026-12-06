@@ -99,7 +99,7 @@ export async function downloadArchive(
 export type Extract = (archive: string, directory: string) => Promise<void>;
 
 /** Git Bash puts GNU tar, which cannot read a zip, ahead of Windows' own bsdtar on PATH; name System32's. */
-export const extractZip: Extract = (archive, directory) => new Promise((resolve, reject) => {
+const extractZip: Extract = (archive, directory) => new Promise((resolve, reject) => {
   mkdirSync(directory, { recursive: true, mode: 0o700 });
   const [file, args] = process.platform === "win32"
     ? [win32.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe"), ["-xf", archive, "-C", directory]]

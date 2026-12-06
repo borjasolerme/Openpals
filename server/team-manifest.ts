@@ -10,8 +10,8 @@ import { optionalText, requiredText } from "../shared/package-format.ts";
 
 export const TEAM_MANIFEST_FORMAT = "openmaus.team" as const;
 export const TEAM_MANIFEST_VERSION = 2 as const;
-export const LEGACY_TEAM_MANIFEST_VERSION = 1 as const;
-export const MAX_TEAM_MEMBERS = 200;
+const LEGACY_TEAM_MANIFEST_VERSION = 1 as const;
+const MAX_TEAM_MEMBERS = 200;
 
 const RESPONDER_KINDS = new Set(["member", "everyone", "mentions", "auto"]);
 /** A responder kind from a newer release reads as "no responder": the room gets the default lead, never a refusal. */
@@ -89,13 +89,13 @@ export interface TeamManifestMember {
   };
 }
 
-export type TeamManifestResponder =
+type TeamManifestResponder =
   | { kind: "member"; member: string }
   | { kind: "everyone" }
   | { kind: "mentions" }
   | { kind: "auto"; member?: string };
 
-export interface TeamManifestRoom {
+interface TeamManifestRoom {
   name: string;
   bulletin: string;
   defaultResponder: TeamManifestResponder;

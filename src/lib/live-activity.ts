@@ -94,7 +94,7 @@ export function activityStepLabel(tool: ActivityTool): string {
 const STEP_KEYS = { command: "chat.activity.runningNamed", web: "chat.activity.searchingWebFor", fetch: "chat.activity.readingSite" } as const;
 
 /** A step as the status line reads it: a command, search or page by its words, a file by its name. */
-export function stepStatus(step: LiveStep): LiveStatus {
+function stepStatus(step: LiveStep): LiveStatus {
   return step.activity in STEP_KEYS ? { activity: step.activity, target: step.target, ...(step.detail ? { detail: step.detail } : {}) }
     : { activity: step.activity, file: step.target };
 }

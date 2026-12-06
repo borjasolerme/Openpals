@@ -10,7 +10,7 @@ export const GROUP_GOAL_CONTROL_CLOSE = "</openmaus-goal>";
 /** A close tag the model sometimes escapes; it ends an envelope exactly like the plain one. */
 const ESCAPED_GOAL_CONTROL_CLOSE = "<\\/openmaus-goal>";
 
-export type GroupGoalDecision =
+type GroupGoalDecision =
   | { status: "continue"; next: string; instruction: string; detail?: string }
   | { status: "completed" | "needs-input" | "blocked"; detail: string };
 
@@ -224,7 +224,7 @@ export function groupGoalCoordinatorInstructions(args: {
   ].join("\n");
 }
 
-export function groupGoalWorkerInstructions(args: {
+function groupGoalWorkerInstructions(args: {
   goal: string;
   coordinatorName: string;
   assignment: string;

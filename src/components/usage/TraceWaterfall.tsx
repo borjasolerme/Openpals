@@ -138,7 +138,7 @@ function Badge({ kind }: { kind: "slowest" | "costliest" }) {
 }
 
 /** Where a bar's label fits: after the bar, before it, or over its end. */
-export function labelPlace(startPct: number, endPct: number, labelPx: number, trackPx: number): "after" | "before" | "inside" {
+function labelPlace(startPct: number, endPct: number, labelPx: number, trackPx: number): "after" | "before" | "inside" {
   const room = (pct: number) => (pct / 100) * trackPx;
   if (trackPx - room(endPct) >= labelPx + 12) return "after";
   if (room(startPct) >= labelPx + 12) return "before";

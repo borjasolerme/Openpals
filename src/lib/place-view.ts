@@ -14,7 +14,7 @@ import {
 } from "../../shared/place-view";
 import { canUseMcpServer } from "../../shared/tool-scope";
 
-export const placeTranslate: PlaceTranslate = (key, params) => t(key as LocaleKey, params);
+const placeTranslate: PlaceTranslate = (key, params) => t(key as LocaleKey, params);
 
 export interface PlaceSeat {
   server: ServerKind;
@@ -22,7 +22,7 @@ export interface PlaceSeat {
   mode: "simple" | "advanced";
 }
 
-export function serverKind(capabilities: DesktopCapabilities): ServerKind {
+function serverKind(capabilities: DesktopCapabilities): ServerKind {
   if (pageOnRemoteServer(capabilities)) return "remote";
   const { platform } = capabilities.host;
   return platform === "darwin" ? "mac" : platform === "win32" ? "pc" : "linux";
@@ -119,7 +119,7 @@ export function openPlaceAction(
   }
 }
 
-export const SIMPLE_PLACE_LABEL = {
+const SIMPLE_PLACE_LABEL = {
   auto: "vm.dest.auto",
   cloud: "place.cloud",
   browser: "vm.dest.browser",

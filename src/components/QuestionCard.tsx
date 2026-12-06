@@ -223,7 +223,7 @@ export function QuestionCard({
 }
 
 /** A bot answered the question instead of the person: it blocks nothing, and the person may still give their own answer. */
-export const decidedByBot = (card: NonNullable<Message["card"]>): boolean =>
+const decidedByBot = (card: NonNullable<Message["card"]>): boolean =>
   card.answeredBy?.kind === "bot" && card.answered === "answer" && !card.dismissed && !card.expired && !card.stopped;
 
 function DecidedQuestion({ threadId, asker, card, questions }: { threadId: string; asker?: Asker; card: NonNullable<Message["card"]>; questions: readonly AskQuestion[] }) {

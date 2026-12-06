@@ -1,6 +1,6 @@
 import type { NotificationLogEntry } from "../../shared/notification";
 
-export const NOTIFICATION_FEED_LIMIT = 500;
+const NOTIFICATION_FEED_LIMIT = 500;
 
 export type NotificationFeedAction =
   | { type: "notificationsHydrated"; notifications: NotificationLogEntry[] }

@@ -57,10 +57,10 @@ export function useCaptionChrome() {
 const DRAG_STYLE = { WebkitAppRegion: "drag" } as CSSProperties;
 const NO_DRAG_STYLE = { WebkitAppRegion: "no-drag" } as CSSProperties;
 
-export type WindowDragProps = { "data-window-drag"?: ""; style?: CSSProperties };
+type WindowDragProps = { "data-window-drag"?: ""; style?: CSSProperties };
 
 /** A window with no title bar of its own, which the page can frame: the person may turn that frame off. */
-export function windowFrameable(capabilities: Pick<DesktopCapabilities, "windowChrome"> | undefined): boolean {
+function windowFrameable(capabilities: Pick<DesktopCapabilities, "windowChrome"> | undefined): boolean {
   return capabilities?.windowChrome === "mac-inset" || capabilities?.windowChrome === "win-caption";
 }
 

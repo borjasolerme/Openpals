@@ -122,7 +122,7 @@ export function standaloneAssetFor(release: StandaloneRelease | undefined, key: 
   return assets && Object.hasOwn(assets, key) ? assets[key] ?? null : null;
 }
 
-export function standaloneRoot(baseDir = DATA_DIR): string {
+function standaloneRoot(baseDir = DATA_DIR): string {
   return standaloneEnginesRoot(baseDir);
 }
 

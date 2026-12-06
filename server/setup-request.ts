@@ -16,7 +16,7 @@ import { extractTurnImages } from "./turn-images.ts";
 export type SetupRequestStore = Pick<Store, "bots" | "bot" | "taskByThread" | "messagesFor" | "patchMessage" | "appendMessage" | "patchTask">;
 
 /** No role or instructions yet: what the New bot form calls Description and Instructions are empty. */
-export function blankBot(bot: Pick<BotRecord, "soul" | "description">): boolean {
+function blankBot(bot: Pick<BotRecord, "soul" | "description">): boolean {
   return !bot.soul?.trim() && !bot.description?.trim();
 }
 

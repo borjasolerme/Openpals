@@ -12,7 +12,7 @@ import { TraceWaterfall } from "./TraceWaterfall";
 const LIVE_REFRESH_MS = 1_000;
 
 /** Loads one trace and keeps it current from the runtime events the app already receives. */
-export function useTrace(id: string, at?: number): { detail: TraceDetail | null; error: string | null; now: number } {
+function useTrace(id: string, at?: number): { detail: TraceDetail | null; error: string | null; now: number } {
   const [detail, setDetail] = useState<TraceDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());

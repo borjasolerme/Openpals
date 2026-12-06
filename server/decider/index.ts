@@ -14,11 +14,9 @@ import type {
 import { DECIDER_JOBS } from "./types.ts";
 import { workersAiBackend } from "./workers-ai.ts";
 
-export { DECIDER_JOBS } from "./types.ts";
-export { deciderOpenRouterKey } from "./accounts.ts";
 
-export const DEFAULT_DECIDER_TIMEOUT_MS = 1_500;
-export const KEY_CHECK_TIMEOUT_MS = 10_000;
+const DEFAULT_DECIDER_TIMEOUT_MS = 1_500;
+const KEY_CHECK_TIMEOUT_MS = 10_000;
 const MIN_TIMEOUT_MS = 50;
 const MAX_TIMEOUT_MS = 30_000;
 
@@ -31,11 +29,11 @@ function draftProvider(cfg: AppConfig): DeciderProvider {
   return cfg.decider?.provider === "openrouter" ? "openrouter" : "jev";
 }
 
-export function deciderModel(cfg: AppConfig): string {
+function deciderModel(cfg: AppConfig): string {
   return cfg.decider?.openrouterModel?.trim() || OPENROUTER_DEFAULT_MODEL;
 }
 
-export function deciderApi(cfg: AppConfig): OpenRouterApi {
+function deciderApi(cfg: AppConfig): OpenRouterApi {
   if (!cfg.decider?.openrouterModel?.trim()) return OPENROUTER_DEFAULT_API;
   return cfg.decider.openrouterApi === "decisions" ? "decisions" : "chat";
 }
@@ -45,16 +43,16 @@ export function deciderAccount(cfg: AppConfig): HelperAccount | null {
   return jevAccount(cfg) ?? workersAiAccount(cfg) ?? openrouterAccount(cfg);
 }
 
-export function deciderConfigured(cfg: AppConfig): boolean {
+function deciderConfigured(cfg: AppConfig): boolean {
   return Boolean(deciderAccount(cfg));
 }
 
-export function deciderEnabled(cfg: AppConfig): boolean {
+function deciderEnabled(cfg: AppConfig): boolean {
   return helpersOn(cfg, deciderAccount(cfg));
 }
 
 /** Absent means on. */
-export function deciderJobOn(cfg: AppConfig, job: DeciderJob): boolean {
+function deciderJobOn(cfg: AppConfig, job: DeciderJob): boolean {
   return cfg.decider?.jobs?.[job] !== false;
 }
 

@@ -49,7 +49,7 @@ export interface BrandStatus {
   notice?: string;
 }
 
-export function brandFile(): string {
+function brandFile(): string {
   return process.env.OMB_BRAND_FILE || join(DATA_DIR, "brand.json");
 }
 

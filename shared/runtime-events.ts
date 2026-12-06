@@ -20,7 +20,7 @@ export interface ModelVariantState {
 
 // A subset of upstream's ProviderRuntimeEvent union, sharing one base. `raw`
 // carries the native protocol message behind the normalization.
-export interface RuntimeEventBase {
+interface RuntimeEventBase {
   eventId: string;
   provider: DriverKind;
   providerInstanceId?: InstanceId;

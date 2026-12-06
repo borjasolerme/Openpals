@@ -6,14 +6,14 @@ import { HIGHLEVEL_NOT_CONNECTED_TEXT, HIGHLEVEL_SIGNED_OUT_TEXT } from "./instr
 import { HighLevelRelayError, type RelayTokens } from "./relay.ts";
 import { sameTokens, type HighLevelConnection, type HighLevelStore } from "./store.ts";
 
-export const HIGHLEVEL_API_URL = "https://services.leadconnectorhq.com";
+const HIGHLEVEL_API_URL = "https://services.leadconnectorhq.com";
 export const HIGHLEVEL_API_ENV = "OMB_HIGHLEVEL_API_URL";
 export const HIGHLEVEL_VERSION = "2021-07-28";
 export const HIGHLEVEL_CONVERSATIONS_VERSION = "2021-04-15";
 
 /** Client-side budget under HighLevel's 100 requests / 10 s per location. */
 export const BUDGET_CALLS = 90;
-export const BUDGET_WINDOW_MS = 10_000;
+const BUDGET_WINDOW_MS = 10_000;
 const BACKOFF_MAX_MS = 10_000;
 const REFRESH_MARGIN_MS = 60_000;
 const MAX_SUCCESSORS = 3;
@@ -160,7 +160,7 @@ export function redactSecrets(text: string, secrets: readonly string[] = []): st
 }
 
 /** HighLevel's own explanation, safe to show a person or a bot: secrets redacted, one line, cut short. */
-export function apiMessage(body: unknown, options: { secrets?: readonly string[]; max?: number } = {}): string | undefined {
+function apiMessage(body: unknown, options: { secrets?: readonly string[]; max?: number } = {}): string | undefined {
   const raw = rawApiMessage(body);
   if (!raw) return undefined;
   const max = options.max ?? 300;
@@ -725,7 +725,7 @@ export class HighLevelClient {
 }
 
 /** Why the token check failed, in words a person can act on. HighLevel's own short reason is kept; the token never is. */
-export function tokenCheckError(status: number, body: unknown, token: string, path: string): HighLevelError {
+function tokenCheckError(status: number, body: unknown, token: string, path: string): HighLevelError {
   const detail = apiMessage(body, { secrets: [token], max: 160 });
   const said = detail ? ` HighLevel said: ${detail}` : "";
   if (status === 401 && isScopeRefusal(body)) {

@@ -25,7 +25,7 @@ time { font-variant-numeric: tabular-nums; }
 .refused .what { color: var(--refused); }`;
 
 /** The page for `entries` (newest first) in `locale`'s words and dates. */
-export function activityPage(entries, locale) {
+function activityPage(entries, locale) {
   const words = wordsFor(locale);
   const lang = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8}){0,3}$/u.test(locale ?? "") ? locale : "en";
   let when;

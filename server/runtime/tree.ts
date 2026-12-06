@@ -32,11 +32,11 @@ export function outwardDetail(labels: readonly string[]): string {
   return `${INTERRUPTED_OUTWARD} ${shown.join(", ")}${more}; not resumed, so nothing is done twice.`;
 }
 
-export const outwardInterrupted = (a: Assignment): boolean =>
+const outwardInterrupted = (a: Assignment): boolean =>
   a.outcome === "interrupted" && (a.outcomeDetail?.startsWith(INTERRUPTED_OUTWARD) ?? false);
 
-export const NO_PROGRESS_STRIKES = 2;
-export const SAME_ERROR_STRIKES = 3;
+const NO_PROGRESS_STRIKES = 2;
+const SAME_ERROR_STRIKES = 3;
 const ERROR_TEXT_MAX = 200;
 const STOP_TEXT_MAX = 300;
 
@@ -93,7 +93,7 @@ export function path(store: RuntimeStore, n: Assignment): Assignment[] {
 }
 
 /** Matches the "<status>: rerun <n>" detail restart reconciliation writes: a rerun anchors at the turn before the cut one. */
-export function lastStartedId(store: RuntimeStore, id: string): number {
+function lastStartedId(store: RuntimeStore, id: string): number {
   const events = store.events(id);
   let cut = 0;
   for (let i = events.length - 1; i >= 0; i--) {

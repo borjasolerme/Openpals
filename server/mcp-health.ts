@@ -11,7 +11,7 @@ import type { McpServerSpec, StdioMcpSpec } from "./contracts.ts";
 
 /** A server that did not start is tried again after this long; one that started is trusted this long. */
 export const RECHECK_FAILED_MS = 30 * 60_000;
-export const RECHECK_STARTED_MS = 6 * 60 * 60_000;
+const RECHECK_STARTED_MS = 6 * 60 * 60_000;
 const CHECKS_AT_ONCE = 2;
 /** The check of a server that is no bot's own. */
 const EVERY_BOT = "*";
@@ -35,7 +35,7 @@ export interface McpHealthDeps {
 }
 
 /** The server's identity for its checks: what runs, and the files its command line names, so a fix shows. */
-export function startKey(server: StdioMcpSpec): string {
+function startKey(server: StdioMcpSpec): string {
   const files = [server.command, ...server.args].filter((value) => isAbsolute(value)).map((path) => {
     try { const stat = statSync(path); return [path, stat.size, stat.mtimeMs]; } catch { return [path, null]; }
   });
@@ -159,4 +159,3 @@ export function createMcpHealth(deps: McpHealthDeps) {
   };
 }
 
-export type McpHealth = ReturnType<typeof createMcpHealth>;

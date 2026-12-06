@@ -11,7 +11,7 @@ export type OutcomeCounts = Partial<Record<OutcomeCategory, number>>;
 
 /** Minutes a person would usually spend doing one of each by hand. Time saved
  * is their sum over finished outcomes: an estimate, never a measurement. */
-export const MINUTES_PER_OUTCOME: Record<OutcomeCategory, number> = {
+const MINUTES_PER_OUTCOME: Record<OutcomeCategory, number> = {
   emailRead: 2,
   draft: 5,
   emailSent: 4,
@@ -63,7 +63,7 @@ const any = (tokens: readonly string[], set: ReadonlySet<string>) => tokens.some
 interface AppTool { app: string; action: string[] }
 
 /** The app and action words of a connected-app tool, or null for a built-in or one of the app's own tools. */
-export function appTool(name: string): AppTool | null {
+function appTool(name: string): AppTool | null {
   if (name.startsWith("mcp__")) {
     const [, server = "", ...rest] = name.split("__");
     const action = rest.join("__");
@@ -79,11 +79,6 @@ export function appTool(name: string): AppTool | null {
   return TWO_WORD_APPS.has(two)
     ? { app: two.replace("_", ""), action: tokens.slice(2) }
     : { app: tokens[0]!, action: tokens.slice(1) };
-}
-
-/** Composio's toolkit name for display: GOOGLESHEETS stays one word, the rest read as written. */
-export function appName(name: string): string | null {
-  return appTool(name)?.app ?? null;
 }
 
 function classifyAction({ app, action }: AppTool, name: string): OutcomeCategory | null {

@@ -36,7 +36,7 @@ const appCard = (message: Pick<Message, "serverCard" | "setupSuggestion">): bool
 /** An app card's records block: the add-a-key suggestion is the app's own fixed text, not built from mail, calendar or bots. */
 const appCardRecords = (card: Pick<Message, "setupSuggestion">, text: string): string => cardRecords(text, card.setupSuggestion ? SETUP_RECORDS_SOURCE : CARD_RECORDS_SOURCE);
 
-export function replySpeaker(message: Message, userName: PersonName = "User"): string {
+function replySpeaker(message: Message, userName: PersonName = "User"): string {
   return message.role === "user" ? personOf(userName, message) : (message.from?.name ?? "Assistant");
 }
 

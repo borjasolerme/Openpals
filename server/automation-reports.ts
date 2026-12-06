@@ -63,7 +63,7 @@ export function automationContextText(line: AutomationLine, at: number, text: st
 
 /** A sign-in, connection or credential card still waiting on the person, in plain words in their language; null once
  * it is settled. */
-export function waitingCardText(message: Pick<Message, "kind" | "signIn" | "connector" | "secret">, language?: string): string | null {
+function waitingCardText(message: Pick<Message, "kind" | "signIn" | "connector" | "secret">, language?: string): string | null {
   const { signIn, connector, secret } = message;
   if (message.kind === "signin" && signIn && signInWaits(signIn) && !signIn.resumed && !signIn.stopped) {
     const reason = signIn.reason?.trim();
@@ -299,4 +299,3 @@ export function createAutomationReports(deps: AutomationReportDeps) {
   };
 }
 
-export type AutomationReports = ReturnType<typeof createAutomationReports>;

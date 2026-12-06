@@ -16,7 +16,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { Input, TextArea } from "@/components/ui/Input";
 
 /** A name when the person gives none: the instructions' first words, or the bot's. */
-export function suggestedName(prompt: string, bot?: Bot) {
+function suggestedName(prompt: string, bot?: Bot) {
   const first = prompt.trim().split(/[.!?\n]/)[0]?.trim().slice(0, 60);
   return first || `${bot?.name ?? "Bot"} automation`;
 }

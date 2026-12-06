@@ -62,7 +62,7 @@ const SYSTEM_PROMPT = [
   "Dates are YYYY-MM-DD; today is given for dates written without a year. Reply with JSON only, in the schema you were given.",
 ].join("\n");
 
-export function openrouterExtractBody(request: Pick<ExtractBackendRequest, "fields" | "input" | "referenceDate" | "model">) {
+function openrouterExtractBody(request: Pick<ExtractBackendRequest, "fields" | "input" | "referenceDate" | "model">) {
   const text = JSON.stringify({ today: request.referenceDate, fields: request.fields, input: request.input.text ?? "" });
   const content = request.input.images?.length
     ? [{ type: "text", text }, ...request.input.images.map((image) => ({ type: "image_url", image_url: { url: `data:${image.mime};base64,${image.data}` } }))]

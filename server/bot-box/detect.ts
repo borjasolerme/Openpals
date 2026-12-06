@@ -29,7 +29,7 @@ export function boxWanted(env: Record<string, string | undefined>): boolean {
   return raw === "1" || raw === "on" || raw === "bwrap" || raw === "true" || raw === "yes";
 }
 
-export function whichOnPath(name: string, env: Record<string, string | undefined> = process.env): string | null {
+function whichOnPath(name: string, env: Record<string, string | undefined> = process.env): string | null {
   for (const dir of (env.PATH ?? "/usr/local/bin:/usr/bin:/bin").split(delimiter)) {
     if (!dir) continue;
     const candidate = join(dir, name);
@@ -39,7 +39,7 @@ export function whichOnPath(name: string, env: Record<string, string | undefined
 }
 
 /** bubblewrap with the namespaces the box uses, running /bin/true: the one thing Fly's kernel must allow. */
-export function probeBwrap(bwrap: string): boolean {
+function probeBwrap(bwrap: string): boolean {
   try {
     const result = spawnSync(bwrap, [
       "--unshare-user", "--unshare-pid", "--unshare-net", "--unshare-ipc", "--unshare-uts", "--die-with-parent",

@@ -16,12 +16,12 @@ export function intervalWindowMinutes(window: { start: string; end: string }): n
 }
 
 export const jsonObjectSchema = z.record(z.string(), z.custom<JsonValue>());
-export const toolIntervalWindowSchema = z.object({
+const toolIntervalWindowSchema = z.object({
   start: z.string().max(5),
   end: z.string().max(5),
 }).strict();
 
-export const routineToolScheduleSchema = z.discriminatedUnion("type", [
+const routineToolScheduleSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("cron"), expression: z.string().max(256), timeZone: z.string().max(128) }).strict(),
   z.object({ type: z.literal("limit_reset"), engine: z.string().max(128).optional(), repeat: z.enum(["once", "every_reset"]).optional() }).strict(),
   z.object({ type: z.literal("once"), at: z.string().max(64) }).strict(),
@@ -40,7 +40,7 @@ export const routineToolScheduleSchema = z.discriminatedUnion("type", [
   }).strict(),
 ]);
 
-export const routineToolDefinitionSchema = z.object({
+const routineToolDefinitionSchema = z.object({
   name: z.string().max(80),
   instructions: z.string().max(20_000),
   schedule: routineToolScheduleSchema,
@@ -52,7 +52,7 @@ export const routineToolDefinitionSchema = z.object({
   runOnStartup: z.boolean().optional(),
 }).strict();
 
-export const routineToolChangesSchema = routineToolDefinitionSchema
+const routineToolChangesSchema = routineToolDefinitionSchema
   .omit({ timeoutMinutes: true })
   .partial()
   .extend({ timeoutMinutes: z.number().nullable().optional() })
@@ -63,7 +63,7 @@ export const routineToolChangesSchema = routineToolDefinitionSchema
 );
 
 /** Authorized by the harness route (existence + same section) before it gets here, and again at confirm time. */
-export const targetBotSchema = z.object({
+const targetBotSchema = z.object({
   botId: z.string().min(1).max(128),
   name: z.string().min(1).max(80),
 }).strict();
@@ -76,18 +76,18 @@ export const routineProposalSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("delete"), routineId: z.string().max(128), forBot: targetBotSchema.optional() }).strict(),
 ]);
 
-export const storedWeekdaysSchema = z.array(z.number().int().min(0).max(6)).min(1).max(7).refine(
+const storedWeekdaysSchema = z.array(z.number().int().min(0).max(6)).min(1).max(7).refine(
   (weekdays) => new Set(weekdays).size === weekdays.length,
   "Stored routine weekdays must be unique",
 );
-export const storedIntervalWindowSchema = z.object({
+const storedIntervalWindowSchema = z.object({
   start: z.string().regex(TIME),
   end: z.string().regex(TIME),
 }).strict().refine(
   ({ start, end }) => start < end,
   "Stored interval window must end later on the same day",
 );
-export const storedCronScheduleSchema = z.object({
+const storedCronScheduleSchema = z.object({
   type: z.literal("cron"), expression: z.string().max(256), timeZone: z.string().max(128),
 }).strict().superRefine((schedule, context) => {
   try {
@@ -130,7 +130,7 @@ export const storedScheduleSchema = z.discriminatedUnion("type", [
     });
   }
 });
-export const storedScheduleChangesSchema = z.discriminatedUnion("type", [
+const storedScheduleChangesSchema = z.discriminatedUnion("type", [
   storedCronScheduleSchema,
   z.object({ type: z.literal("limit_reset"), engine: z.string().regex(ENGINE_ID), repeat: z.enum(["once", "every_reset"]) }).strict(),
   z.object({ type: z.literal("once"), at: z.number().int().nonnegative() }).strict(),
@@ -169,7 +169,7 @@ export const storedScheduleChangesSchema = z.discriminatedUnion("type", [
     });
   }
 });
-export const storedDefinitionSchema = z.object({
+const storedDefinitionSchema = z.object({
   name: z.string().trim().min(1).max(80),
   instructions: z.string().trim().min(1).max(20_000),
   schedule: storedScheduleSchema,
@@ -180,7 +180,7 @@ export const storedDefinitionSchema = z.object({
   overlap: z.enum(["skip", "queue"]).optional(),
   runOnStartup: z.boolean().optional(),
 }).strict();
-export const storedChangesSchema = storedDefinitionSchema
+const storedChangesSchema = storedDefinitionSchema
   .omit({ schedule: true, timeoutMinutes: true })
   .partial()
   .extend({
@@ -192,12 +192,12 @@ export const storedChangesSchema = storedDefinitionSchema
   (changes) => Object.values(changes).some((value) => value !== undefined),
   "Stored routine update must change at least one field",
 );
-export const storedManageBase = {
+const storedManageBase = {
   routineId: z.string().regex(ROUTINE_ID),
   expectedUpdatedAt: z.number().int().nonnegative(),
   forBot: targetBotSchema.optional(),
 };
-export const storedOperationSchema = z.discriminatedUnion("action", [
+const storedOperationSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("create"), routine: storedDefinitionSchema, forBot: targetBotSchema.optional() }).strict(),
   z.object({ action: z.literal("update"), ...storedManageBase, changes: storedChangesSchema }).strict(),
   z.object({ action: z.literal("pause"), ...storedManageBase }).strict(),

@@ -14,17 +14,17 @@ import { appendMemoryArchive, ARCHIVE_TOPIC, ensureWorkspace, listMemoryTopics, 
 
 export const CAPTURE_MAX_TURNS = 6;
 /** One capture call reads at most this much of one bot's waiting chats; the rest wait for the next call. */
-export const CAPTURE_CALL_MAX_TURNS = 2 * CAPTURE_MAX_TURNS;
-export const CAPTURE_CALL_MAX_BYTES = 24_000;
+const CAPTURE_CALL_MAX_TURNS = 2 * CAPTURE_MAX_TURNS;
+const CAPTURE_CALL_MAX_BYTES = 24_000;
 /** A chat that goes quiet takes along its bot's other chats that would go quiet within this long. */
-export const CAPTURE_GATHER_MS = 15_000;
+const CAPTURE_GATHER_MS = 15_000;
 export const MODEL_TIMEOUT_MS = 60_000;
-export const MAX_TOPIC_CHECKS = 4;
+const MAX_TOPIC_CHECKS = 4;
 const TIDY_CHECK_MS = 10 * 60_000;
-export const MIN_ENTRIES_FOR_CONTRADICTIONS = 5;
+const MIN_ENTRIES_FOR_CONTRADICTIONS = 5;
 const ARCHIVE_PATH = `memory/${ARCHIVE_TOPIC}`;
 export const MAX_PENDING_THREADS = 50;
-export const TOPIC_MAX_BYTES = 64 * 1024;
+const TOPIC_MAX_BYTES = 64 * 1024;
 
 export interface UpkeepEngine {
   generateText?: (prompt: string, options?: { signal?: AbortSignal }) => Promise<string>;
@@ -57,7 +57,7 @@ export interface UpkeepDeps {
   log?: (line: string) => void;
 }
 
-export interface TidyReport {
+interface TidyReport {
   at: number;
   expired: number;
   duplicates: number;
@@ -70,7 +70,7 @@ export interface TidyReport {
   note?: string;
 }
 
-export interface CaptureReport {
+interface CaptureReport {
   at: number;
   added: number;
   topics: number;

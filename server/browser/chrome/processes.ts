@@ -139,7 +139,7 @@ export function userDataDirOf(listed: Pick<ListedProcess, "args" | "argv">): str
 }
 
 /** Chrome's browser process; its renderers and helpers all carry --type=. */
-export function isBrowserProcess(listed: Pick<ListedProcess, "args" | "argv">): boolean {
+function isBrowserProcess(listed: Pick<ListedProcess, "args" | "argv">): boolean {
   return userDataDirOf(listed) !== null && !/(?:^|\s|")--type=/.test(listed.args);
 }
 
@@ -175,7 +175,7 @@ export function strays({ processes, registered, root, alive = processAlive }: {
   });
 }
 
-export async function killProcessTree(pid: number, platform: NodeJS.Platform = process.platform): Promise<void> {
+async function killProcessTree(pid: number, platform: NodeJS.Platform = process.platform): Promise<void> {
   if (platform === "win32") {
     await execText("taskkill", ["/PID", String(pid), "/T", "/F"]);
     return;

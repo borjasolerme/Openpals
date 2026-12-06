@@ -44,7 +44,7 @@ const text = (value: unknown) => (typeof value === "string" && value.trim() ? va
 
 /** One catalog endpoint as a bot needs it: enough to call it (params, a known-good example, an async task's poll
  * descriptor) and to weigh it (cost). */
-export function endpointView(row: Row, options: { maxParamsChars?: number } = {}): Row | null {
+function endpointView(row: Row, options: { maxParamsChars?: number } = {}): Row | null {
   const id = text(row.id), method = text(row.method);
   if (!id || !method) return null;
   const bounded = (value: unknown) => value === undefined || value === null ? undefined

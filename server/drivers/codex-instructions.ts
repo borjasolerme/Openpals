@@ -8,7 +8,7 @@ import { writeFileAtomic } from "../atomic.ts";
 
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
 
-export interface CodexInstructionReceipt {
+interface CodexInstructionReceipt {
   instructions: string;
   volatile?: string;
 }

@@ -16,14 +16,14 @@ export interface LaunchOptions extends ChromeFlagsInput, Omit<ChromeEnvInput, "h
   registry?: ProcessRegistry | null;
 }
 
-export interface BrowserVersion {
+interface BrowserVersion {
   product: string;
   userAgent: string;
   protocolVersion: string;
   revision: string;
 }
 
-export interface ChromeExit {
+interface ChromeExit {
   code: number | null;
   signal: NodeJS.Signals | null;
 }
@@ -42,7 +42,7 @@ export interface ChromeProcess {
   kill(): Promise<ChromeExit>;
 }
 
-export class ChromeLaunchError extends Error {
+class ChromeLaunchError extends Error {
   readonly output: string;
 
   constructor(message: string, output: string) {

@@ -35,9 +35,9 @@
 import type { AppDocument } from "../app.ts";
 import { APP_FRAME_LIMITS, createAppBridge, type AppBridge, type AppContextUpdate, type AppHostContext, type AppRpcMethod } from "./bridge.ts";
 
-export const APP_HOST_PROTOCOL_VERSION = 1;
+const APP_HOST_PROTOCOL_VERSION = 1;
 
-export interface AppHostLoad {
+interface AppHostLoad {
   v: 1;
   doc: AppDocument;
   hostContext: AppHostContext;
@@ -50,7 +50,7 @@ export interface AppHostLoad {
   hostVersion?: string;
 }
 
-export type AppHostCallOp = "rpc" | "message" | "open-link" | "context";
+type AppHostCallOp = "rpc" | "message" | "open-link" | "context";
 
 export type AppHostToNative =
   | { v: 1; type: "ready" }
@@ -60,7 +60,7 @@ export type AppHostToNative =
   | { v: 1; type: "teardown-request" }
   | { v: 1; type: "torn-down" };
 
-export type AppHostReply = { result?: unknown } | { error: { code: number; message: string } };
+type AppHostReply = { result?: unknown } | { error: { code: number; message: string } };
 
 /** Android's native → page message, as JSON over postWebMessage. */
 export type AppHostFromNative =
@@ -89,7 +89,7 @@ interface AndroidInjected {
   onmessage?: ((event: { data: unknown }) => void) | null;
 }
 
-export function findAppHostTransport(win: Window): AppHostTransport | null {
+function findAppHostTransport(win: Window): AppHostTransport | null {
   const webkit = (win as unknown as { webkit?: { messageHandlers?: { appHost?: { postMessage(message: unknown): void } } } }).webkit;
   const ios = webkit?.messageHandlers?.appHost;
   if (ios && typeof ios.postMessage === "function") return { send: (message) => ios.postMessage(message) };

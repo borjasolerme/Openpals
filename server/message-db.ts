@@ -189,7 +189,7 @@ function transaction<T>(fn: (database: DatabaseSync) => T): T {
   }
 }
 
-export interface FollowupPayload {
+interface FollowupPayload {
   text: string;
   prompt?: string;
   replyToId?: string;

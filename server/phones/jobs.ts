@@ -3,8 +3,8 @@ import { z } from "zod";
 
 import { isPhoneWrite } from "../../shared/phone-apps.ts";
 
-export const PHONE_JOB_CODES = ["denied", "foreground_required", "not_found", "too_large", "unsupported", "offline", "timeout", "turn_ended"] as const;
-export type PhoneJobCode = (typeof PHONE_JOB_CODES)[number];
+const PHONE_JOB_CODES = ["denied", "foreground_required", "not_found", "too_large", "unsupported", "offline", "timeout", "turn_ended"] as const;
+type PhoneJobCode = (typeof PHONE_JOB_CODES)[number];
 export type PhoneJobOutcome = { ok: true; result: unknown } | { ok: false; error: string; code?: PhoneJobCode };
 const KNOWN_CODES: readonly unknown[] = PHONE_JOB_CODES;
 /** A newer phone's extra field is stripped, and a code this server does not know yet reads as none: the error still
@@ -16,8 +16,8 @@ export const phoneJobOutcome = z.union([
 
 export const PHONE_JOB_TIMEOUT_MS = 45_000;
 export const PHONE_SEND_TIMEOUT_MS = 120_000;
-export const PHONE_POLL_MS = 20_000;
-export const PHONE_DELIVERY_MS = 10_000;
+const PHONE_POLL_MS = 20_000;
+const PHONE_DELIVERY_MS = 10_000;
 export const PHONE_RESULT_MAX_BYTES = 262_144;
 /** How long a job waits to be delivered to a phone not seen lately before it fails as offline. */
 export const PHONE_RECONNECT_WAIT_MS = 15_000;

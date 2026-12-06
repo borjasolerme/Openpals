@@ -27,7 +27,7 @@ function sanitizeToolLogValue(value: unknown, budget: { nodes: number; text: num
   }));
 }
 
-export function sanitizeAcpToolMessage(message: any): unknown {
+function sanitizeAcpToolMessage(message: any): unknown {
   const isToolUpdate = message?.method === "session/update"
     && ["tool_call", "tool_call_update"].includes(message?.params?.update?.sessionUpdate);
   const isPermission = message?.method === "session/request_permission";

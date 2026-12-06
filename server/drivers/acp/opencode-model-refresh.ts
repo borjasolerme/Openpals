@@ -21,7 +21,7 @@ const record = (value: unknown): Record<string, unknown> =>
   value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
 
 /** Providers whose own listing holds only models OpenCode can chat with, so it can be offered as it is. */
-export const OPENCODE_LIVE_MODEL_LISTS: readonly LiveModelList[] = [
+const OPENCODE_LIVE_MODEL_LISTS: readonly LiveModelList[] = [
   {
     provider: "venice",
     env: "VENICE_API_KEY",
@@ -32,7 +32,7 @@ export const OPENCODE_LIVE_MODEL_LISTS: readonly LiveModelList[] = [
   },
 ];
 
-export const OPENCODE_MODEL_REFRESH_MS = 3 * 60 * 60_000;
+const OPENCODE_MODEL_REFRESH_MS = 3 * 60 * 60_000;
 const REFRESH_CHECK_MS = 10 * 60_000;
 const FETCH_TIMEOUT_MS = 10_000;
 const MAX_BYTES = 4 * 1024 * 1024;
@@ -73,7 +73,7 @@ function save(): void {
   } catch {}
 }
 
-export function openCodeCatalogRefreshedAt(instanceId: string): number {
+function openCodeCatalogRefreshedAt(instanceId: string): number {
   return load().refreshedAt[instanceId] ?? 0;
 }
 

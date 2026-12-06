@@ -18,8 +18,8 @@ import {
 import { redactSecretsInText } from "./redact.ts";
 import { memoryFilesOnDisk, readMemoryText, workspaceDir } from "./workspace.ts";
 
-export type MemoryActor = "bot" | "person" | "import" | "upkeep";
-export type MemoryChangeKind = "created" | "edited" | "deleted";
+type MemoryActor = "bot" | "person" | "import" | "upkeep";
+type MemoryChangeKind = "created" | "edited" | "deleted";
 
 export interface MemoryJournalEntry {
   id: string;

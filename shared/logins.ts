@@ -70,7 +70,7 @@ function isLoopbackHost(host: string): boolean {
 }
 
 /** A host as pages report it: lower case, without the root's trailing dot. */
-export function plainHost(host: string): string {
+function plainHost(host: string): string {
   return host.toLowerCase().replace(/\.$/u, "");
 }
 

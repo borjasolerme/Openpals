@@ -6,7 +6,7 @@ import { z } from "zod";
 import { writeFileAtomic } from "./atomic.ts";
 import { DATA_DIR } from "./config.ts";
 
-export const PUBLISHED_TEAMS_FILE = join(DATA_DIR, "published-teams.json");
+const PUBLISHED_TEAMS_FILE = join(DATA_DIR, "published-teams.json");
 
 const keyMap = z.record(z.string(), z.string());
 const publishedTeamSchema = z.object({

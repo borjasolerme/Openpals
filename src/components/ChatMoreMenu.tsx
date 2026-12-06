@@ -151,7 +151,7 @@ export function ChatMoreMenu({ bot, phoneHeader = false }: { bot: Bot; phoneHead
   return <RoundChatMoreMenu key={bot.threadId} bot={bot} phoneHeader={phoneHeader} />;
 }
 
-export const EXPORT_ITEMS = ["copy", "download"];
+const EXPORT_ITEMS = ["copy", "download"];
 
 /** The bot panel's round Share button: a menu of copying or downloading this conversation. */
 export function ChatShareMenu({ bot, className }: { bot: Bot; className: string }): JSX.Element {

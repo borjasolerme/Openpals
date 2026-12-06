@@ -3,7 +3,7 @@
 // hands it each `message` event and an adapter for the rest.
 import { APP_LIMITS, APP_PROTOCOL_VERSION, utf8Bytes, type AppDocument } from "../app.ts";
 
-export type JsonRpcId = string | number;
+type JsonRpcId = string | number;
 
 export interface JsonRpcError {
   code: number;
@@ -117,7 +117,7 @@ export function hostCapabilitiesFor(doc: AppDocument): Record<string, unknown> {
   };
 }
 
-export function isMcpDocument(doc: AppDocument): boolean {
+function isMcpDocument(doc: AppDocument): boolean {
   return Boolean(doc.tool);
 }
 
@@ -138,7 +138,7 @@ function jsonBytes(value: unknown): number | null {
   return utf8Bytes(text);
 }
 
-export function asJsonRpcMessage(data: unknown): JsonRpcMessage | null {
+function asJsonRpcMessage(data: unknown): JsonRpcMessage | null {
   if (!isRecord(data) || data.jsonrpc !== "2.0") return null;
   const bytes = jsonBytes(data);
   if (bytes === null || bytes > APP_FRAME_LIMITS.messageBytes) return null;

@@ -27,10 +27,10 @@ import {
 } from "../shared/package-format.ts";
 import { parseSkillMd } from "../shared/skill-md.ts";
 
-export const PRESETS_FILE = join(DATA_DIR, "org-library", "presets.json");
-export const PUBLISHED_LIBRARY_FILE = join(DATA_DIR, "published-library.json");
+const PRESETS_FILE = join(DATA_DIR, "org-library", "presets.json");
+const PUBLISHED_LIBRARY_FILE = join(DATA_DIR, "published-library.json");
 
-export const MAX_STORED_PRESETS = 200;
+const MAX_STORED_PRESETS = 200;
 export const DEFAULTS_PRESET_KEY = "new-bot-defaults";
 export const PRESET_UNAVAILABLE_MESSAGE = "That preset is no longer available. Choose another starting role.";
 
@@ -51,7 +51,7 @@ const storedPresetSchema = z.object({
   seed: z.object({ memory: z.record(z.string(), z.string()) }).optional(),
   addedAt: z.number(),
 });
-export type StoredPreset = z.output<typeof storedPresetSchema>;
+type StoredPreset = z.output<typeof storedPresetSchema>;
 
 interface InstallContent { skills: PackageSkill[]; playbooks: PackagePlaybook[] }
 interface PresetFile { version: 1; presets: StoredPreset[]; content: Record<string, InstallContent> }
@@ -62,7 +62,7 @@ const fileSchema = z.object({
   content: z.record(z.string(), z.object({ skills: z.array(z.unknown()), playbooks: z.array(z.unknown()) })).optional(),
 });
 
-export function storedPresetObject(row: StoredPreset): PackagePreset {
+function storedPresetObject(row: StoredPreset): PackagePreset {
   return {
     key: row.key,
     name: row.name,

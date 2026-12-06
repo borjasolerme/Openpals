@@ -18,11 +18,11 @@ function when(ms: number, timeZone: string | undefined): string {
   }
 }
 
-export function emailRecords(emails: readonly EmailHeader[]): string {
+function emailRecords(emails: readonly EmailHeader[]): string {
   return recordsBlock("Gmail", emails.map((email) => `id ${clean(email.id, 120)} · from ${clean(email.from, 160)} · subject ${clean(email.subject, 200)} · preview ${clean(email.preview, 300)}`));
 }
 
-export function meetingRecords(items: CheckItems["prep"], timeZone: string | undefined): string {
+function meetingRecords(items: CheckItems["prep"], timeZone: string | undefined): string {
   return recordsBlock("Google Calendar", items.map(({ key, event }) => {
     const people = event.attendees.filter((attendee) => !attendee.self)
       .map((attendee) => `${attendee.name ? `${clean(attendee.name, 80)} ` : ""}<${clean(attendee.email, 120)}>${attendee.organizer ? " (organizer)" : ""}`);

@@ -1,6 +1,6 @@
 import { createECDH, createHash, createHmac, randomBytes, webcrypto } from "node:crypto";
 
-export const PHONE_SECRET_PROTOCOL_VERSION = 1;
+const PHONE_SECRET_PROTOCOL_VERSION = 1;
 export const PHONE_SECRET_CREDENTIAL_KEY = "phoneSecretHpke";
 
 const BASE64URL = /^[A-Za-z0-9_-]+$/;

@@ -66,7 +66,7 @@ export function requestAiSwitch(next: AiSwitchIntent): void {
 
 /** The row's turn is no longer the one running, or the row is gone: its picker goes back to waiting for whatever
  * runs. A pick already made keeps going. */
-export function releaseAiSwitchIntent(match: { threadId: string; turnId: string }): void {
+function releaseAiSwitchIntent(match: { threadId: string; turnId: string }): void {
   if (!intent || intent.threadId !== match.threadId || intent.turnId !== match.turnId) return;
   intent = null;
   notify();
@@ -175,7 +175,7 @@ function resendable(waiting: Pending, bot: Bot | undefined): Message | undefined
 }
 
 /** A switch that resets Custom approval to Ask, from a client without the trusted desktop bridge: the server refuses it. */
-export function leavesCustomWithoutBridge(action: SetModel, bot: Bot): boolean {
+function leavesCustomWithoutBridge(action: SetModel, bot: Bot): boolean {
   if (!action.resetApprovalToAsk || askResetBridge()) return false;
   const targets = action.updateBotDefault ? [currentTaskBot(bot, action.threadId), bot] : [currentTaskBot(bot, action.threadId)];
   return targets.some((target) => approvalModeFor(target) === "custom");

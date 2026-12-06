@@ -15,9 +15,6 @@ import { avatarCropRadius, botAvatarProfile, clampAvatarFocus, clampAvatarZoom, 
 import { MASCOT_BODIES } from "../../shared/mascot-bodies";
 import { botBodyId, type BotBodyId } from "../../shared/bot-body";
 
-export const EYE_SCALE = 1.12;
-export const MOUTH_WEIGHT = 11;
-
 const POINTER_GAZE = { forward: 1, authored: 0.25 };
 
 interface MotionFaces
@@ -61,7 +58,7 @@ const gradientFor = (color: MausColor): [string, string, string] => {
   return [mix(fill, "#ffffff", 0.55), fill, mix(fill, "#000000", 0.42)];
 };
 
-export function roomAvatarGradient(color: MausColor): [string, string, string] {
+function roomAvatarGradient(color: MausColor): [string, string, string] {
   const fill = `var(--identity-${color})`;
   return [
     `color-mix(in srgb, ${fill} 82%, #ffffff)`,

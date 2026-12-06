@@ -41,9 +41,9 @@ export const AGE_MS = 30 * DAY_MS;
 /** Over the cap after trimming, logs idle this long are cut to their session lines, least recently written first. */
 export const CUT_AFTER_MS = 7 * DAY_MS;
 /** A log smaller than this is never worth a trim. */
-export const MIN_TRIM_BYTES = 1024 * 1024;
-export const MIN_CAP_BYTES = 2 * GIB;
-export const CAP_SHARE = 0.03;
+const MIN_TRIM_BYTES = 1024 * 1024;
+const MIN_CAP_BYTES = 2 * GIB;
+const CAP_SHARE = 0.03;
 const CHUNK = 1024 * 1024;
 const MAX_CARRY = 16 * 1024 * 1024;
 const SESSION_MARK = Buffer.from('"session.started"');
@@ -52,13 +52,13 @@ const LOG_NAME = /^([\w-]{1,128})\.ndjson$/;
  * sessions' sweeps start at 5 and 7 minutes, so the three do not start at once. */
 export const FIRST_PASS_MS = 3 * 60_000;
 /** A pass that stopped for a turn, a move or a backup is tried again this soon. */
-export const RETRY_MS = 30 * 60_000;
+const RETRY_MS = 30 * 60_000;
 /** When the last whole pass ended, under cache/ (left out of backups): a restart does not reset the schedule. */
 export const STAMP_FILE = join("cache", "thread-log-sweep.json");
 /** While a turn runs nothing is changed: the pass waits this long for a quiet moment, then stops until the next. */
-export const TURN_WAIT_MS = 10 * 60_000;
+const TURN_WAIT_MS = 10 * 60_000;
 const TURN_POLL_MS = 15_000;
-export const PASS_EVERY_MS = 6 * 60 * 60_000;
+const PASS_EVERY_MS = 6 * 60 * 60_000;
 
 /** OMB_THREAD_LOG_SWEEP: unset (or `on`) trims; `report` (or `dry-run`) counts and changes nothing; anything else,
  * `off` included, is off. */
@@ -309,7 +309,7 @@ export interface ThreadLogSweepDeps {
 }
 
 /** True once nothing is paused and no turn runs; false when paused, or still busy after `waitMs`. */
-export async function quietMoment(deps: { paused?(): boolean; turnsRunning?(): boolean }, waitMs: number): Promise<boolean> {
+async function quietMoment(deps: { paused?(): boolean; turnsRunning?(): boolean }, waitMs: number): Promise<boolean> {
   for (let waited = 0; ; waited += TURN_POLL_MS) {
     if (deps.paused?.()) return false;
     if (!deps.turnsRunning?.()) return true;

@@ -23,7 +23,7 @@ const FIELD_MAX = 400;
 const SENTENCE_MAX = 2_000;
 
 /** One line, no brackets (a name must not close the note), no "·" or look-alike (a name must not add a field), bounded. */
-export function noteField(value: string, max = FIELD_MAX): string {
+function noteField(value: string, max = FIELD_MAX): string {
   return clip(value.replace(/[[\]［］【】〔〕〖〗〘〙〚〛⟦⟧⁅⁆⦋⦌]/gu, " ").replace(/[·‧・･⋅∙•]/gu, "-"), max);
 }
 
@@ -40,8 +40,7 @@ export function fromNoteWith(who: string, what: string, authority: Authority, se
 export const personWho = (name: string): string => `${name} (person)`;
 export const relayedWho = (name: string | undefined): string => `${name?.trim() || "someone"} (person, relayed by another app)`;
 export const botWho = (name: string): string => `@${name} (bot)`;
-export const API_WHO = "an app, through the API";
-export const HARNESS_WHO = "Openpals";
+const API_WHO = "an app, through the API";
 export const routineWho = (name: string | undefined): string => name?.trim() ? `routine ${JSON.stringify(name.trim())}` : "a routine";
 export const webhookWho = (name: string | undefined): string => name?.trim() ? `webhook ${JSON.stringify(name.trim())}` : "a webhook";
 

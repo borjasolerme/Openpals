@@ -13,9 +13,9 @@ export type AdmissionSurface =
   | "opened-thread" // a bot's self-opened thread: queue behind a slot
   | "incident"; // a queued problem report about another bot's thread: never refused
 
-export type AdmissionQueueReason = "capacity" | "group-turn";
+type AdmissionQueueReason = "capacity" | "group-turn";
 
-export type AdmissionRefusalCode = "guarded_busy" | "queue-head-only" | "busy" | "missing";
+type AdmissionRefusalCode = "guarded_busy" | "queue-head-only" | "busy" | "missing";
 
 export const DRAIN_COALESCE_WINDOW_MS = 120_000;
 
@@ -73,7 +73,7 @@ export interface AdmissionState {
   threadWorking?: boolean;
 }
 
-export type AdmissionSteerBlock = "images";
+type AdmissionSteerBlock = "images";
 
 export type AdmissionDecision =
   | { action: "steer" }

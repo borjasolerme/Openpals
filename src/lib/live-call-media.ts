@@ -54,7 +54,7 @@ const HEARD_CHARS = 160;
 const HEARD_CLEAR_MS = 2_500;
 const ENDED_NOTICE_MS = 4_000;
 const SERVER_CLOSE_GRACE_MS = 3_000;
-export const MEDIA_CONNECT_TIMEOUT_MS = 20_000;
+const MEDIA_CONNECT_TIMEOUT_MS = 20_000;
 
 class LiveUnsupportedError extends Error {}
 
@@ -321,7 +321,7 @@ export function dismissLiveNotice(): void {
   if (state.phase === "ended" || state.phase === "failed" || state.needsKey) set({ ...IDLE });
 }
 
-export function endSignedOut(): void {
+function endSignedOut(): void {
   if (!isLiveCallRunning(state.phase)) return;
   finish(endNotice("signed-out"));
 }

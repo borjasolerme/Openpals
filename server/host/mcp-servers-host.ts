@@ -40,7 +40,7 @@ export function claimedNotice(botName: string, names: readonly string[]): string
 }
 
 /** The enabled command servers this computer starts, by name, with the bot each is for. */
-export function enabledCommandServers(cfg: AppConfig): Record<string, StdioMcpSpec & { bot?: string }> {
+function enabledCommandServers(cfg: AppConfig): Record<string, StdioMcpSpec & { bot?: string }> {
   const out: Record<string, StdioMcpSpec & { bot?: string }> = {};
   for (const [name, raw] of Object.entries(cfg.mcpServers ?? {})) {
     const parsed = parseStoredMcpServer(name, raw);

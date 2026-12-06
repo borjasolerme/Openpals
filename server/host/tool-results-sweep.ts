@@ -24,22 +24,22 @@ export type ToolResultsSweepMode = "off" | "report" | "on";
 /** The MCP gate's own age for its saved results (mcp-gate.ts SPILL_MAX_AGE_MS). */
 export const MAX_AGE_MS = 24 * 60 * 60_000;
 /** Past this, the hook's outputs younger than a day go too, oldest first. */
-export const CAP_BYTES = 1024 ** 3;
+const CAP_BYTES = 1024 ** 3;
 /** Never under the cap: a result this new may belong to a turn that has just paused. */
-export const MIN_AGE_MS = 60 * 60_000;
+const MIN_AGE_MS = 60 * 60_000;
 /** The engine hook's full tool output (tool-result-spill.ts): a sha256 of its key, then .txt. */
 const HOOK_OUTPUT = /^[0-9a-f]{64}\.txt$/;
 /** Soon after a start (a home that sleeps by stopping may be up only minutes), after the logs' sweep (3 minutes) and
  * before the engine sessions' (7), so the three do not start at once. */
 export const FIRST_PASS_MS = 5 * 60_000;
 /** A pass that stopped for a turn, a move or a backup is tried again this soon. */
-export const RETRY_MS = 30 * 60_000;
+const RETRY_MS = 30 * 60_000;
 /** When the last whole pass ended, under the data folder's cache/ (left out of backups). */
 export const STAMP_FILE = join("cache", "tool-results-sweep.json");
 /** While a turn runs nothing is removed: the pass waits this long for a quiet moment, then stops until the next. */
-export const TURN_WAIT_MS = 10 * 60_000;
+const TURN_WAIT_MS = 10 * 60_000;
 const TURN_POLL_MS = 15_000;
-export const PASS_EVERY_MS = 6 * 60 * 60_000;
+const PASS_EVERY_MS = 6 * 60 * 60_000;
 const YIELD_EVERY = 500;
 
 /** OMB_TOOL_RESULTS_SWEEP: unset (or `on`) removes; `report` (or `dry-run`) counts and changes nothing; anything else,

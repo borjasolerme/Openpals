@@ -7,7 +7,7 @@ const FRAME_TIERS_MS = [1000 / 20, 1000 / 30, FULL_FRAME_MS];
 export const SMALL_MASCOT_PX = 64;
 const SMALL_MASCOT_FRAME_MS = FRAME_TIERS_MS[0]!;
 export const SMOOTH_STEP_PX = 0.5;
-export const VISIBLE_PX = 0.2;
+const VISIBLE_PX = 0.2;
 const SETTLE_MS = 1400;
 export const GLYPH_EASE_MS = 200;
 const CRITICAL_SPRING_PEAK = 1 / Math.E;
@@ -170,7 +170,7 @@ function loopSpeed(amplitude: number, period: number, px: number): number {
   return amplitude * px >= VISIBLE_PX ? (TAU * amplitude * px) / period : 0;
 }
 
-export function bodyPxPerMs(motion: BodyMotion, strength: number, px: number): number {
+function bodyPxPerMs(motion: BodyMotion, strength: number, px: number): number {
   if (strength <= 0) return 0;
   let speed = 0;
   if (motion.bob) {

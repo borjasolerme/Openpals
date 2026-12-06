@@ -7,11 +7,11 @@ import { readQueueRecords, readThreadOwners, readToolRecords, readTurnRecords } 
 import { markCounted, pruneSeen, readIssues, readState, upsertIssues, writeSentinelFiles } from "./store.ts";
 import type { DetectorConfig, Issue, Observation, SentinelRecord } from "./types.ts";
 
-export const DEFAULT_QUEUE_WAIT_MS = 300_000;
-export const DEFAULT_COST_USD = 5;
+const DEFAULT_QUEUE_WAIT_MS = 300_000;
+const DEFAULT_COST_USD = 5;
 /** Activity rows are rewritten when their tool finishes; reread this much. */
-export const RESCAN_WINDOW_MS = 30 * 60_000;
-export const FIRST_SCAN_LOOKBACK_MS = 7 * 24 * 60 * 60_000;
+const RESCAN_WINDOW_MS = 30 * 60_000;
+const FIRST_SCAN_LOOKBACK_MS = 7 * 24 * 60 * 60_000;
 
 export interface ScanOptions {
   dataDir: string;
@@ -82,7 +82,7 @@ function nextQueueDue(records: readonly SentinelRecord[], queueWaitMs: number): 
   return due;
 }
 
-export function sourceFingerprint(dataDir: string, config: Omit<DetectorConfig, "now">): string {
+function sourceFingerprint(dataDir: string, config: Omit<DetectorConfig, "now">): string {
   const parts: string[] = [JSON.stringify([config.queueWaitMs, config.costUsd, config.retryLoopMin])];
   const add = (path: string, label: string) => {
     try {

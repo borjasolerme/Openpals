@@ -5,15 +5,15 @@ import { normalizeApiUrl } from "../cli-api-setup.ts";
 
 export const MODEL_CATALOG_SCHEMA = 1;
 
-export type CatalogModelStatus = "alpha" | "beta";
+type CatalogModelStatus = "alpha" | "beta";
 
 /** US dollars per million tokens. */
-export interface CatalogCost {
+interface CatalogCost {
   input?: number;
   output?: number;
 }
 
-export interface CatalogModel {
+interface CatalogModel {
   id: string;
   name: string;
   tool_call: true;
@@ -26,7 +26,7 @@ export interface CatalogModel {
   status?: CatalogModelStatus;
 }
 
-export interface CatalogProvider {
+interface CatalogProvider {
   id: string;
   name: string;
   env: string[];
@@ -40,7 +40,7 @@ export interface CatalogProvider {
 
 export type CatalogProviders = Record<string, CatalogProvider>;
 
-export type StoredCatalogModel = Omit<CatalogModel, "id" | "tool_call">;
+type StoredCatalogModel = Omit<CatalogModel, "id" | "tool_call">;
 export type StoredCatalogProviders = Record<string, Omit<CatalogProvider, "models"> & { models: Record<string, StoredCatalogModel> }>;
 
 export interface ModelCatalogDocument {

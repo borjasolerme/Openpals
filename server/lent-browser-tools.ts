@@ -8,7 +8,7 @@ type ToolResult = { content: Array<{ type: string; [key: string]: unknown }>; is
 type Tool = { name: string; description?: string; inputSchema: Record<string, unknown> };
 
 /** What one browser call there did, for whoever keeps the steps (saved steps can replay what a bot did there). */
-export interface LentBrowserStep { tool: string; arguments: Record<string, unknown>; result: ToolResult }
+interface LentBrowserStep { tool: string; arguments: Record<string, unknown>; result: ToolResult }
 
 export interface LentBrowserRpcDeps {
   computerId: string;

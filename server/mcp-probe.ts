@@ -12,14 +12,14 @@ import { discoverMcpAuth } from "./mcp-oauth-discovery.ts";
 import { isRemoteMcpServer, type StoredMcpServer, type StoredRemoteMcpServer, type StoredStdioMcpServer } from "./mcp-registry.ts";
 import { killCliTree, spawnCli } from "./procs.ts";
 
-export interface McpProbeTool {
+interface McpProbeTool {
   name: string;
   description?: string;
 }
 
 /** Why a test failed, when the person can act on it: `keys` the server refused the headers it was sent (HTTP 401 or 403
  * with no sign-in to offer, or an MCP "unauthorized" error); `unreachable` and `timeout` may pass on a second try. */
-export type McpProbeFailure = "keys" | "unreachable" | "timeout";
+type McpProbeFailure = "keys" | "unreachable" | "timeout";
 
 export type McpProbeResult =
   | { ok: true; tools: McpProbeTool[]; total?: number }
@@ -56,8 +56,8 @@ export interface McpProbeOptions {
 
 const MAX_STDOUT_BYTES = MAX_REMOTE_MCP_BYTES;
 const MAX_TOOLS = 100;
-export const STDIO_PROBE_TIMEOUT_MS = 8_000;
-export const REMOTE_PROBE_TIMEOUT_MS = REMOTE_MCP_STARTUP_MS;
+const STDIO_PROBE_TIMEOUT_MS = 8_000;
+const REMOTE_PROBE_TIMEOUT_MS = REMOTE_MCP_STARTUP_MS;
 
 export function probeEnvironment(server: Pick<StoredStdioMcpServer, "env">, source: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...source, PATH: augmentedPath() };
@@ -150,7 +150,7 @@ async function asksForSignIn(url: string, refusal: McpHttpError, at: RefusedAt, 
 
 /** A tool the server itself marks read-only and not destructive, and that cannot run without arguments: called with none, so
  * a server that checks arguments before it runs anything runs nothing, and any other at worst does one read. */
-export function harmlessListedTool(listed: unknown[]): string | undefined {
+function harmlessListedTool(listed: unknown[]): string | undefined {
   for (const entry of listed) {
     const tool = entry as { name?: unknown; annotations?: { readOnlyHint?: unknown; destructiveHint?: unknown }; inputSchema?: { required?: unknown } } | null;
     if (typeof tool?.name !== "string" || !tool.name || tool.annotations?.readOnlyHint !== true || tool.annotations.destructiveHint === true) continue;

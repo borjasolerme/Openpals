@@ -2,7 +2,7 @@ import mammoth from "mammoth";
 
 import { assertZipWithinLimits, DocumentPreviewError, DOCX_MAX_HTML_CHARS } from "./document-preview";
 
-export const DOCX_IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/bmp", "image/webp"]);
+const DOCX_IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/bmp", "image/webp"]);
 
 /** Embedded pictures become data URIs; vector and unknown formats are dropped rather than drawn. */
 const embeddedRasterImages = mammoth.images.imgElement(async (image) => DOCX_IMAGE_TYPES.has(image.contentType)

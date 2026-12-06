@@ -63,7 +63,7 @@ export function bounded(text: string, maxChars: number): string {
   return text.length <= maxChars ? text : `${cut(text, maxChars - 1).trimEnd()}…`;
 }
 
-export function oneLine(text: unknown, maxChars: number): string {
+function oneLine(text: unknown, maxChars: number): string {
   return typeof text === "string" ? bounded(text.replace(/\s+/g, " ").trim(), maxChars) : "";
 }
 

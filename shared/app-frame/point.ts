@@ -8,7 +8,7 @@
 // everything a pick carries is the page's word: the host keeps only the frame's own window, clips every field, and
 // the server hands it to the model only inside a records block.
 
-export const POINT_METHOD = "mausbot/point";
+const POINT_METHOD = "mausbot/point";
 export const POINTED_METHOD = "mausbot/pointed";
 export const POINT_ENDED_METHOD = "mausbot/point-ended";
 

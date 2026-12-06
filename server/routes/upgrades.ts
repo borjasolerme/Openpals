@@ -6,7 +6,7 @@ import { Socket } from "node:net";
 const HANDSHAKE_MS = 10_000;
 const EARLY_BYTES = 64 * 1024;
 
-export interface PendingUpgrade {
+interface PendingUpgrade {
   readonly socket: Socket;
   /** Bytes the client sent before its handshake was answered. */
   head: Buffer;

@@ -9,7 +9,7 @@ import { DATA_DIR } from "./config.ts";
 import { BOT_PROFILE_LIMITS } from "../shared/bot-profile.ts";
 
 export const BOTS_DIR = join(DATA_DIR, "bots");
-export const SOUL_FILE = "SOUL.md";
+const SOUL_FILE = "SOUL.md";
 
 export function botFolder(botId: string): string {
   return join(BOTS_DIR, botId);

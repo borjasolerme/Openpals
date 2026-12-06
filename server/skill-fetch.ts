@@ -210,7 +210,7 @@ async function fetchBytes(url: string, fetcher: typeof fetch): Promise<Buffer> {
   return Buffer.from(await response.arrayBuffer());
 }
 
-export const MAX_SKILLS_PER_IMPORT = 30;
+const MAX_SKILLS_PER_IMPORT = 30;
 const MAX_FOLDERS_WALKED = 24;
 const MAX_CHILDREN_PER_FOLDER = 60;
 

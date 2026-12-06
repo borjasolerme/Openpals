@@ -26,7 +26,7 @@ function split(fields: FieldSchema): { clairic: FieldSchema; clef: FieldSchema }
   return { clairic, clef };
 }
 
-export function clairicRequestBody(request: Pick<ExtractBackendRequest, "input" | "referenceDate">, fields: FieldSchema) {
+function clairicRequestBody(request: Pick<ExtractBackendRequest, "input" | "referenceDate">, fields: FieldSchema) {
   return {
     model: "clairic",
     state: request.input.text ?? "",
@@ -39,7 +39,7 @@ export function clairicRequestBody(request: Pick<ExtractBackendRequest, "input" 
   };
 }
 
-export function clefQuestions(fields: FieldSchema): Record<string, DeciderQuestion> {
+function clefQuestions(fields: FieldSchema): Record<string, DeciderQuestion> {
   return Object.fromEntries(Object.entries(fields).map(([name, spec]): [string, DeciderQuestion] => spec.type === "enum"
     ? [name, { type: "choice", instructions: spec.description || `Which ${name} is it?`, options: Object.fromEntries((spec.options ?? []).map((option) => [option, option])) }]
     : [name, { type: "yesno", instructions: spec.description || `Is ${name} true?` }]));

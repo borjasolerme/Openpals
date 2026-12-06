@@ -82,7 +82,7 @@ function piNativeLogMessage(message: Record<string, unknown>): Record<string, un
   };
 }
 
-export function piThinkingLevel(effort: EffortLevel): (typeof EFFORT_LEVELS)[number] | "off" {
+function piThinkingLevel(effort: EffortLevel): (typeof EFFORT_LEVELS)[number] | "off" {
   return effort === "none" ? "off" : effort;
 }
 

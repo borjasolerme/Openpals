@@ -8,7 +8,7 @@ import { deriveTailscalePairingStatus } from "../CompanionSection";
 import { companionBridge, PhoneSetupFlowView, usePhoneSetupController, type PhoneSetupController } from "../PhoneSetupFlow";
 import { Button } from "../ui/Button";
 
-export const TAILSCALE_DOWNLOAD = "https://tailscale.com/download";
+const TAILSCALE_DOWNLOAD = "https://tailscale.com/download";
 
 function GuideStep({ number, active, done, title, children }: { number: number; active: boolean; done?: boolean; title: string; children?: ReactNode }) {
   return (
@@ -26,7 +26,7 @@ function GuideStep({ number, active, done, title, children }: { number: number; 
 }
 
 /** Every routine on this page's server, paused, so a moved copy never runs it twice. How many it paused. */
-export async function pauseAllRoutines(request: typeof api = api): Promise<number> {
+async function pauseAllRoutines(request: typeof api = api): Promise<number> {
   const { routines = [] } = await request<{ routines?: Array<{ id: string; enabled: boolean }> }>("/api/routines");
   const running = routines.filter((routine) => routine.enabled);
   for (const routine of running) {

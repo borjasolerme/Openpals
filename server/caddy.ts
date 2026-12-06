@@ -18,7 +18,7 @@ export const CADDY_ASSETS: Readonly<Record<string, { name: string; sha512: strin
 
 const DOWNLOAD_TIMEOUT_MS = 180_000;
 
-export function caddyTarget(platform: NodeJS.Platform = process.platform, arch: string = process.arch): string {
+function caddyTarget(platform: NodeJS.Platform = process.platform, arch: string = process.arch): string {
   return `${platform}-${arch}`;
 }
 
@@ -136,7 +136,7 @@ export function portPermissionRefused(output: string): boolean {
   return /permission denied|bind: operation not permitted|EACCES/i.test(output) && /:80|:443|listen/i.test(output);
 }
 
-export function portPermissionHint(binary: string): string {
+function portPermissionHint(binary: string): string {
   return process.platform === "linux"
     ? `Caddy may not bind ports 80 and 443 as this user. Grant it once with:\n  sudo setcap 'cap_net_bind_service=+ep' ${binary}\nthen run the same command again. (A service unit can grant the same capability.)`
     : "Caddy may not bind ports 80 and 443 as this user. Run the server as an administrator, or put your own HTTPS proxy in front.";

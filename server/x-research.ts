@@ -40,7 +40,7 @@ export const TREG_X_ENDPOINTS = {
 } as const;
 
 export type XResearchErrorCode = "bad_input" | "bad_key" | "no_credit" | "rate_limited" | "not_found" | "unavailable" | "in_progress";
-export const TREG_TOP_UP_URL = "https://treg.to";
+const TREG_TOP_UP_URL = "https://treg.to";
 
 /** Every sentence a bot or the Settings page can be shown about X research. */
 export const X_MESSAGES = {
@@ -63,7 +63,7 @@ export class XResearchError extends Error {
   }
 }
 
-export interface XQuoted { url: string; author: string; text: string }
+interface XQuoted { url: string; author: string; text: string }
 export interface XPost {
   id: string;
   url: string;
@@ -80,9 +80,9 @@ export interface XPost {
   quoted?: XQuoted;
 }
 /** `newestId` and `more` come first so they survive any cut. */
-export interface XPostList { newestId?: string; more: boolean; posts: XPost[] }
-export interface XPostWithReplies { post: XPost; replies?: XPost[]; moreReplies?: boolean }
-export interface XProfile {
+interface XPostList { newestId?: string; more: boolean; posts: XPost[] }
+interface XPostWithReplies { post: XPost; replies?: XPost[]; moreReplies?: boolean }
+interface XProfile {
   handle: string;
   name?: string;
   bio?: string;

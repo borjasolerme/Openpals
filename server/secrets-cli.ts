@@ -9,7 +9,7 @@ import {
   assertPrivateFile, isInside, LOGINS_KEY_ENV, parseSecretsText, readServerSecrets, secretName, SECRETS_FILE_ENV, SERVER_SECRETS,
 } from "./server-secrets.ts";
 
-export const SECRETS_USAGE = `openpals secrets move --secrets-file PATH [--data-dir DIR] [--dry-run] [--json]
+const SECRETS_USAGE = `openpals secrets move --secrets-file PATH [--data-dir DIR] [--dry-run] [--json]
 openpals secrets rekey-logins [--secrets-file PATH] [--data-dir DIR] [--dry-run] [--json]
 
 move          moves the keys saved in config.json, and the saved-logins key, into
@@ -23,7 +23,7 @@ rekey-logins  seals the saved logins with the key set outside the data dir
 --secrets-file  the secrets file (default: $OPENPALS_SECRETS_FILE)
 --dry-run       print what would change and change nothing`;
 
-export interface SecretsArgs {
+interface SecretsArgs {
   action: "move" | "rekey-logins" | "help";
   dataDir: string;
   secretsFile?: string;
@@ -31,7 +31,7 @@ export interface SecretsArgs {
   json: boolean;
 }
 
-export function parseSecretsArgs(argv: string[], env: NodeJS.ProcessEnv = process.env): SecretsArgs | { error: string; json: boolean } {
+function parseSecretsArgs(argv: string[], env: NodeJS.ProcessEnv = process.env): SecretsArgs | { error: string; json: boolean } {
   const json = argv.includes("--json");
   const [action, ...rest] = argv;
   if (!action || action === "help" || action === "--help" || action === "-h") return { action: "help", dataDir: "", dryRun: false, json };
@@ -54,7 +54,7 @@ export function parseSecretsArgs(argv: string[], env: NodeJS.ProcessEnv = proces
   return args;
 }
 
-export interface MoveResult {
+interface MoveResult {
   ok: true;
   dryRun: boolean;
   secretsFile: string;
@@ -98,7 +98,7 @@ function withLease<T>(dataDir: string, run: () => T): T {
 }
 
 /** Writes the secrets file before config.json changes, so a failed write never loses a key. */
-export function moveSecrets(args: { dataDir: string; secretsFile: string; dryRun: boolean }): MoveResult {
+function moveSecrets(args: { dataDir: string; secretsFile: string; dryRun: boolean }): MoveResult {
   const { dataDir, secretsFile, dryRun } = args;
   if (isInside(secretsFile, dataDir)) throw new CliError(`${secretsFile} is inside the data dir ${dataDir}; pick a path outside it, such as /etc/openpals/secrets.env.`);
   const existing = existsSync(secretsFile) ? (assertPrivateFile(secretsFile, "The secrets file", { dataDir }), readFileSync(secretsFile, "utf8")) : "";
@@ -150,7 +150,7 @@ export function moveSecrets(args: { dataDir: string; secretsFile: string; dryRun
   });
 }
 
-export function rekeySavedLogins(args: { dataDir: string; secretsFile?: string; dryRun: boolean }, env: NodeJS.ProcessEnv = process.env): RekeyResult & { ok: true; dryRun: boolean } {
+function rekeySavedLogins(args: { dataDir: string; secretsFile?: string; dryRun: boolean }, env: NodeJS.ProcessEnv = process.env): RekeyResult & { ok: true; dryRun: boolean } {
   const secrets = readServerSecrets({ dataDir: args.dataDir, env: { ...env, ...(args.secretsFile ? { [SECRETS_FILE_ENV]: args.secretsFile } : {}) } });
   if (!secrets.loginsKey) {
     throw new CliError("No saved-logins key is set outside the data dir. Set OPENPALS_LOGINS_KEY_FILE, or put OPENPALS_LOGINS_KEY in the secrets file (make one with: openssl rand -hex 32), then run this again.");

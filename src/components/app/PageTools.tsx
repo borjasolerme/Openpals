@@ -19,7 +19,7 @@ const TOOL =
   "flex size-7 shrink-0 items-center justify-center rounded-full text-ink-tertiary transition-colors hover:bg-fill hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-40";
 
 /** The oldest version a row's page still keeps, and its current one. */
-export function pageVersions(app: AppPayload): { first: number; last: number } {
+function pageVersions(app: AppPayload): { first: number; last: number } {
   const last = app.rev ?? 0;
   return { first: Math.max(0, last - (app.history?.length ?? 0)), last };
 }

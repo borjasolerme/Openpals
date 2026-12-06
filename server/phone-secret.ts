@@ -5,13 +5,13 @@ import type { CipherSuite } from "@hpke/core";
 
 export const PHONE_SECRET_PROTOCOL_VERSION = 1 as const;
 export const PHONE_SECRET_INFO = "OpenMausBot phone credential v1";
-export const PHONE_SECRET_MAX_BYTES = 4_096;
+const PHONE_SECRET_MAX_BYTES = 4_096;
 
 const BASE64URL = /^[A-Za-z0-9_-]+$/;
 const ROUTE_ID = /^[\w-]{1,128}$/;
 const TARGET_ID = /^[A-Za-z][A-Za-z0-9]{0,63}$/;
 
-export interface PhoneSecretEnvelope {
+interface PhoneSecretEnvelope {
   version: 1;
   keyId: string;
   deviceId: string;
@@ -79,7 +79,7 @@ const decodeBase64URL = (value: unknown, expectedBytes?: number): Uint8Array | n
   }
 };
 
-export function phoneSecretKeyIdFromJwk(jwk: webcrypto.JsonWebKey): string | null {
+function phoneSecretKeyIdFromJwk(jwk: webcrypto.JsonWebKey): string | null {
   const x = decodeBase64URL(jwk.x, 32);
   const y = decodeBase64URL(jwk.y, 32);
   if (!x || !y) return null;

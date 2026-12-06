@@ -13,7 +13,7 @@ import { turnWaitedOnPerson } from "./waiting-on-person.ts";
 export const OUTBOUND_HOLD_MS = 9 * 60_000;
 
 /** The bot fields the hold reads. */
-export type OutboundHoldBot = Pick<BotRecord, "id" | "name" | "color" | "outbound" | "avatarUrl" | "notifications">;
+type OutboundHoldBot = Pick<BotRecord, "id" | "name" | "color" | "outbound" | "avatarUrl" | "notifications">;
 
 export interface OutboundHoldDeps {
   store: Pick<Store, "appendMessage" | "bot" | "messagesFor" | "patchMessage" | "setActivity" | "setTaskActivity" | "taskByThread">;

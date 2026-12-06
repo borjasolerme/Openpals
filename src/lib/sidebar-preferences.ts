@@ -8,7 +8,7 @@ export type SidebarToolsLayout = "rows" | "toolbar";
 export const SIDEBAR_TOOLS_LAYOUTS: readonly SidebarToolsLayout[] = ["rows", "toolbar"];
 
 export const SIDEBAR_DENSITY_KEY = "openmausbot.sidebarDensity";
-export const SIDEBAR_HIDDEN_KEY = "openpals.sidebarHidden";
+const SIDEBAR_HIDDEN_KEY = "openpals.sidebarHidden";
 export const SIDEBAR_TOOLS_LAYOUT_KEY = "openmausbot.sidebarToolsLayout";
 export const SIDEBAR_WIDTH_KEY = "openmausbot.sidebarWidth";
 export const SIMPLE_SIDEBAR_WIDTH_KEY = "openmausbot.sidebarWidth.simple";
@@ -211,7 +211,7 @@ function onPinnedCirclesStorage(event: StorageEvent): void {
   notifyPinnedCircles();
 }
 
-export function subscribePinnedCircles(listener: () => void): () => void {
+function subscribePinnedCircles(listener: () => void): () => void {
   pinnedCircleListeners.add(listener);
   if (
     pinnedCircleListeners.size === 1 &&
@@ -303,7 +303,7 @@ function onUniversalPinsStorage(event: StorageEvent): void {
   notifyUniversalPins();
 }
 
-export function subscribeUniversalPins(listener: () => void): () => void {
+function subscribeUniversalPins(listener: () => void): () => void {
   universalPinListeners.add(listener);
   if (
     universalPinListeners.size === 1 &&

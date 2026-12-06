@@ -17,7 +17,7 @@ export type SimpleThinking =
   | { levels: readonly EffortLevel[]; current?: EffortLevel; onPick: (level: EffortLevel) => void; onReset: () => void }
   | { variants: ReactNode };
 
-export interface SimpleMenuActions {
+interface SimpleMenuActions {
   onQuery: (query: string) => void;
   onPick: (instance: InstanceInfo, model: string, variant?: string) => void;
   onPickCurrent: () => void;

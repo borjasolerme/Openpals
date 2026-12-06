@@ -8,14 +8,14 @@ export const RETRY_MAX_ATTEMPTS = 3;
 /** Backoff schedule before attempt N (N is 1-based over retries): 1s / 3s / 8s. */
 export const BACKOFF_BASE_MS = [1_000, 3_000, 8_000] as const;
 
-export type TransientReason =
+type TransientReason =
   | "rate_limited"
   | "overloaded"
   | "server_error"
   | "connection_reset"
   | "timeout";
 
-export type TerminalReason =
+type TerminalReason =
   | "auth"
   | "quota"
   | "unknown_model"

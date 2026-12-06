@@ -32,7 +32,7 @@ export interface HelperToolContext {
 
 const DECIDE = "/api/internal/helpers/decide";
 const EXTRACT = "/api/internal/helpers/extract";
-export const HELPER_TOOL_TIMEOUT_MS = 20_000;
+const HELPER_TOOL_TIMEOUT_MS = 20_000;
 const IMAGE_TYPES: Record<string, ExtractImage["mime"]> = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp" };
 const TEXT_FILE_BYTES = 1024 * 1024;
 
@@ -57,7 +57,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(v
 const text = (value: unknown): string | null => (typeof value === "string" && value.trim() ? value : null);
 
 /** The bot's questions in the decider's own shape; a string naming the first thing wrong, in words a bot can fix. */
-export function botQuestions(raw: unknown): Record<string, DeciderQuestion> | string {
+function botQuestions(raw: unknown): Record<string, DeciderQuestion> | string {
   if (!isRecord(raw) || !Object.keys(raw).length) return "questions must be an object of id → question.";
   const out: Record<string, DeciderQuestion> = {};
   for (const [id, question] of Object.entries(raw)) {

@@ -10,7 +10,7 @@ const MAX_RESPONSE_BYTES = 16_384;
 const DESCRIPTOR_PATH = "/.well-known/openmausbot/environment";
 export const CUSTOM_DOMAIN_CHALLENGE_PATH = "/.well-known/openmausbot/domain-check/";
 
-export class CustomDomainError extends Error {
+class CustomDomainError extends Error {
   readonly status: number;
 
   constructor(message: string, status = 400) {

@@ -17,7 +17,7 @@ const MAX_LABEL = 120;
 const MAX_DESCRIPTION = 400;
 export const MAX_CUSTOM_ANSWER = 2000;
 
-export interface AskQuestionOption {
+interface AskQuestionOption {
   label: string;
   description?: string;
 }
@@ -144,7 +144,7 @@ export function askQuestionSummary(questions: readonly AskQuestion[]): string {
 }
 
 /** The tool advertises "2-5 suggested answers". */
-export const MAX_CHOICES = 5;
+const MAX_CHOICES = 5;
 
 /**
  * A model that has seen AskUserQuestion may hand over `{ label, description }`
@@ -227,7 +227,7 @@ export const ASK_USER_TOOL_DEFINITION = {
 
 /** The answer is delivered on the deny channel, so it says what it is; the card
  * strips it back off for display. */
-export const ANSWER_PREAMBLE = "The user answered your questions.";
+const ANSWER_PREAMBLE = "The user answered your questions.";
 const JSON_ANSWERS_PREFIX = `${ANSWER_PREAMBLE}\n\nAnswers (JSON):\n`;
 
 /** Arrives as the tool's result, so it names each question and what was picked. */

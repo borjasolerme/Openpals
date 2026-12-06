@@ -9,7 +9,7 @@ import { APP_EXTENSION_KEY, APP_MIME } from "../shared/app.ts";
 
 export const APP_ONLY_REFUSAL = "This tool belongs to an app view.";
 export const APP_REPORT_MAX_BYTES = 900 * 1024;
-export const APP_REPORT_TIMEOUT_MS = 10_000;
+const APP_REPORT_TIMEOUT_MS = 10_000;
 export const GATE_APPS_ENV = "OMB_GATE_APPS";
 export const REMOTE_MCP_APPS_ENV = "OMB_REMOTE_MCP_APPS";
 
@@ -83,7 +83,7 @@ export function withUiExtension(params: unknown): Json {
   return { ...base, capabilities: { ...capabilities, extensions: { ...extensions, [APP_EXTENSION_KEY]: UI_EXTENSION } } };
 }
 
-export interface AppToolDefinitionReport {
+interface AppToolDefinitionReport {
   name: string;
   title?: string;
   description?: string;
@@ -147,7 +147,7 @@ export function appReportBody(report: McpAppReport, maxBytes = APP_REPORT_MAX_BY
   return null;
 }
 
-export function postAppReport(mount: Pick<AppMount, "harnessUrl" | "token">, body: string, log: (line: string) => void): Promise<void> {
+function postAppReport(mount: Pick<AppMount, "harnessUrl" | "token">, body: string, log: (line: string) => void): Promise<void> {
   return new Promise((resolve) => {
     let url: URL;
     try { url = new URL("/api/internal/options-card", mount.harnessUrl); } catch { resolve(); return; }

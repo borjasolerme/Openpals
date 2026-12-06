@@ -13,10 +13,10 @@ export function modelIds(text: string): string[] {
 
 const INPUT = cn(KEY_FIELD, "font-sans");
 /** A slow computer can take minutes before a local model's first words, so the wait is the person's call. */
-export const REPLY_WAIT_CHOICES = [5, 10, 20, 30, 60] as const;
+const REPLY_WAIT_CHOICES = [5, 10, 20, 30, 60] as const;
 const ICON_BUTTON = "ui-icon-button shrink-0 hover:text-ink";
 /** Google's Gemini API speaks the OpenAI protocol here; the key comes from Google AI Studio. */
-export const GEMINI_PRESET = { name: "Google Gemini", url: "https://generativelanguage.googleapis.com/v1beta/openai" } as const;
+const GEMINI_PRESET = { name: "Google Gemini", url: "https://generativelanguage.googleapis.com/v1beta/openai" } as const;
 
 /** The server accepts at most this many model IDs per server, each up to this many characters. */
 const MODEL_ID_LIMITS = { count: 64, length: 200 } as const;
@@ -229,7 +229,7 @@ function AddedServers({ servers }: { servers: ReturnType<typeof addedServers> })
   );
 }
 
-export const LM_STUDIO_PLACEHOLDER_KEY = "lm-studio";
+const LM_STUDIO_PLACEHOLDER_KEY = "lm-studio";
 
 export function lmStudioBaseUrl(port: string): string | null {
   const text = port.trim();

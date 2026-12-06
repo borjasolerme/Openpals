@@ -67,7 +67,7 @@ export interface ProfileRequestServiceOptions {
   validateTarget?: (proposerBotId: string, targetBotId: string) => string | null;
 }
 
-export class ProfileRequestError extends Error {
+class ProfileRequestError extends Error {
   readonly status: number;
   readonly terminal: boolean;
 
@@ -161,7 +161,7 @@ function parseChanges(input: unknown): ProfileRequestChanges {
   return changes;
 }
 
-export function profileCardCopy(
+function profileCardCopy(
   target: { name: string; crossBot: boolean },
   fullProfile: { title: string; description: string; soul: string },
   before: ProfileRequestChanges,

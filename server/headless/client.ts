@@ -5,9 +5,9 @@ import { readFileSync } from "node:fs";
 import { EXIT, flag, HeadlessError, usageError, type Flags } from "./args.ts";
 
 type McpModule = typeof import("../../scripts/mcp-server.ts");
-export type ToolCaller = McpModule["handleToolCall"];
-export type Requester = McpModule["request"];
-export type ToolHooks = Parameters<ToolCaller>[4];
+type ToolCaller = McpModule["handleToolCall"];
+type Requester = McpModule["request"];
+type ToolHooks = Parameters<ToolCaller>[4];
 
 export interface ClientDeps {
   env: NodeJS.ProcessEnv;
@@ -118,7 +118,7 @@ export async function openClient(flags: Flags, deps: ClientDeps, mutating: boole
   };
 }
 
-export function serverWords(message: string): string {
+function serverWords(message: string): string {
   const body = /^Openpals API error \(\d+\): ([\s\S]*)$/.exec(message)?.[1];
   if (body === undefined) return message;
   try {

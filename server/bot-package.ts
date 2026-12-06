@@ -12,17 +12,8 @@ import {
 } from "../shared/package-format.ts";
 
 export {
-  canonicalJson,
-  downgradeToV1,
-  PACKAGE_MAX_BYTES,
-  PACKAGE_VERSION,
-  PackageFormatError,
-  packageKeys,
-  packageScanFindings,
-  packageSecretFindings,
   packageSummary,
   parsePackageDocument,
-  redactPackageSecrets,
   upgradeV1,
   type PackageDocument,
 } from "../shared/package-format.ts";

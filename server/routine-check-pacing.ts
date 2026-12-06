@@ -16,7 +16,7 @@ export type CheckHold = "running" | "capped" | "backoff";
 
 const ACTIVE = new Set(["queued", "running", "waiting"]);
 
-export function checkRunsLeft(runs: readonly RoutineRun[], routineId: string, now: number): number {
+function checkRunsLeft(runs: readonly RoutineRun[], routineId: string, now: number): number {
   const used = runs.filter((run) => run.routineId === routineId && run.checkKey !== undefined && !run.manual && run.createdAt > now - DAY_MS).length;
   return Math.max(0, CHECK_RUNS_PER_DAY - used);
 }
@@ -29,7 +29,7 @@ function jitter(seed: string): number {
 }
 
 /** After `n` failed runs in a row, the next waits 15 minutes doubled n−1 times, at most 4 hours, give or take a fifth. */
-export function checkBackoffUntil(runs: readonly RoutineRun[], routineId: string): number | null {
+function checkBackoffUntil(runs: readonly RoutineRun[], routineId: string): number | null {
   const outcomes = outcomesNewestFirst(runs, routineId);
   const streak = outcomes.findIndex((run) => run.status !== "failed");
   const failed = streak < 0 ? outcomes.length : streak;

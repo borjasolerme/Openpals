@@ -41,20 +41,20 @@ const DAY_MS = 24 * 60 * 60_000;
 export const IDLE_MS = 7 * DAY_MS;
 /** Soon after a start (a home that sleeps by stopping may be up only minutes), after the logs' sweep (3 minutes) and
  * the tool results' (5), so the three do not start at once. */
-export const FIRST_PASS_MS = 7 * 60_000;
+const FIRST_PASS_MS = 7 * 60_000;
 /** A pass that stopped for a turn, a move or a backup is tried again this soon. */
-export const RETRY_MS = 30 * 60_000;
+const RETRY_MS = 30 * 60_000;
 /** When the last whole pass ended, under the data folder's cache/ (left out of backups): a restart, which reads the
  * events logs again from their start, does not also bring the next pass forward. */
-export const STAMP_FILE = join("cache", "engine-session-sweep.json");
+const STAMP_FILE = join("cache", "engine-session-sweep.json");
 /** Claude Code's transcript age limit for the server's Claude folders (its default, made deliberate). */
 export const CLAUDE_TRANSCRIPT_DAYS = 30;
 /** While a turn runs nothing is removed: the pass waits this long for a quiet moment, then stops until the next. */
-export const TURN_WAIT_MS = 10 * 60_000;
+const TURN_WAIT_MS = 10 * 60_000;
 const TURN_POLL_MS = 15_000;
 /** The app's own trash, under the data folder's cache (left out of backups and exports). */
 export const TRASH_DIR = join("cache", "trash", "engine-sessions");
-export const PASS_EVERY_MS = DAY_MS;
+const PASS_EVERY_MS = DAY_MS;
 const SESSION_ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 const WHOLE_SESSION_ID = new RegExp(`^${SESSION_ID.source}$`, "i");
 /** Claude Code 2.1: `projects/<folder>/<session>.jsonl` and its `<session>/` folder, and one entry per session in these. */
@@ -556,7 +556,7 @@ export function startEngineSessionSweep(deps: StartEngineSessionSweepDeps): bool
  * then every `every`; a pass that stopped early is tried again after RETRY_MS. A stamp from the future (a clock set
  * back) counts as none, and a home that slept past its time runs one pass on waking, never one per missed interval.
  */
-export function schedulePasses(stamp: string, every: number, pass: () => Promise<boolean>, now: () => number = Date.now): void {
+function schedulePasses(stamp: string, every: number, pass: () => Promise<boolean>, now: () => number = Date.now): void {
   const run = async () => {
     const whole = await pass();
     if (whole) {

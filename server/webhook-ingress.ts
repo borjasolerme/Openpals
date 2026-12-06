@@ -89,7 +89,7 @@ function eventName(req: IncomingMessage): string | undefined {
   )?.trim() || undefined;
 }
 
-export function createWebhookIngressHandler(manager: WebhookManager, claimRequest?: () => () => void) {
+function createWebhookIngressHandler(manager: WebhookManager, claimRequest?: () => () => void) {
   return async (req: IncomingMessage, res: ServerResponse) => {
     let url: URL;
     try {

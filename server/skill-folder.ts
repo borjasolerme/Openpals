@@ -32,7 +32,7 @@ export function skillFilePathProblem(path: string, folder = false): SkippedSkill
   return parts.length > SKILL_FOLDER_LIMITS.depth - (folder ? 1 : 0) ? "deep" : null;
 }
 
-export const isSkillScript = (file: { path: string; executable?: boolean }): boolean =>
+const isSkillScript = (file: { path: string; executable?: boolean }): boolean =>
   Boolean(file.executable) || SCRIPT.test(file.path);
 
 export interface FolderEntry {
@@ -114,7 +114,7 @@ export interface PreparedSkillFolder {
 const decoder = new TextDecoder("utf-8", { fatal: true });
 
 /** The text of a file, or null for one that is not UTF-8 text. */
-export function skillFileText(content: string | Uint8Array): string | null {
+function skillFileText(content: string | Uint8Array): string | null {
   if (typeof content === "string") return content;
   try {
     const text = decoder.decode(content);

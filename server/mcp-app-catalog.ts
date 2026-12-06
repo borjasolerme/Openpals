@@ -8,12 +8,12 @@ import { dirname } from "node:path";
 import type { McpServerSpec } from "./contracts.ts";
 import { toolUiResource, toolVisibility, uiMeta, type AppVisibility } from "./mcp-app-observer.ts";
 
-export const MCP_APP_CATALOG_STALE_MS = 7 * 24 * 60 * 60_000;
+const MCP_APP_CATALOG_STALE_MS = 7 * 24 * 60 * 60_000;
 const MAX_TOOLS = 500;
 
 export type UiExtensionState = "ok" | "refused" | "unknown";
 
-export interface McpAppCatalogTool {
+interface McpAppCatalogTool {
   title?: string;
   visibility: AppVisibility[];
   resourceUri?: string;
@@ -51,7 +51,7 @@ export function mcpServerConfigHash(server: McpServerSpec | Json): string {
   return createHash("sha256").update(JSON.stringify(identity)).digest("hex");
 }
 
-export function catalogTool(tool: unknown): McpAppCatalogTool | null {
+function catalogTool(tool: unknown): McpAppCatalogTool | null {
   if (!isRecord(tool) || typeof tool.name !== "string") return null;
   const resourceUri = toolUiResource(tool);
   const ui = uiMeta(tool);

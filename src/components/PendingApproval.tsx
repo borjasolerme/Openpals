@@ -37,7 +37,7 @@ export function isSkillApproval(pending: Pending): boolean {
   return Boolean(pending.message.card?.skillRequest);
 }
 
-export function isProfileApproval(pending: Pending): boolean {
+function isProfileApproval(pending: Pending): boolean {
   return Boolean(pending.message.card?.profileRequest);
 }
 

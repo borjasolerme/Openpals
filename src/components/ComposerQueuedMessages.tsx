@@ -26,7 +26,7 @@ export function roomSteersQueued(busyEngineCanSteer: boolean, busyBotId: string 
   return busyEngineCanSteer || !busyBotId;
 }
 
-export const DOUBLE_ENTER_STEER_WINDOW_MS = 1_500;
+const DOUBLE_ENTER_STEER_WINDOW_MS = 1_500;
 
 export function doubleEnterSteerWindowExpiresAt(
   prevPendingCount: number,

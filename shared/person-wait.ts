@@ -54,7 +54,7 @@ export function openPersonWait(path: readonly WaitRow[]): PersonWait | undefined
 }
 
 /** An approval lives and ends with the running turn it paused; every other card still waits once its turn has ended. */
-export const outlivesTurn = (wait: Pick<PersonWait, "kind">): boolean => wait.kind !== "approval";
+const outlivesTurn = (wait: Pick<PersonWait, "kind">): boolean => wait.kind !== "approval";
 
 /** The newest wait still open once no turn is running, so the conversation rests on the person. */
 export function restingOnPerson(path: readonly WaitRow[]): PersonWait | undefined {

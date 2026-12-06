@@ -33,7 +33,7 @@ export interface QuotaRequest {
   origin?: WorkOrigin;
 }
 
-export type SettledTurn = Parameters<TurnStops["failureCause"]>[0];
+type SettledTurn = Parameters<TurnStops["failureCause"]>[0];
 
 export interface QuotaSwitchDeps {
   store: Store;
@@ -63,7 +63,7 @@ export interface QuotaSwitch {
   answer(threadId: string, requestId: string, behavior: "allow" | "deny" | "answer", message: unknown): Promise<QuotaAnswer> | null;
 }
 
-export type QuotaAnswer = "answered" | "rejected" | "unavailable";
+type QuotaAnswer = "answered" | "rejected" | "unavailable";
 
 export const NOT_NOW = "Not now";
 

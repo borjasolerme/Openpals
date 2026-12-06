@@ -67,7 +67,7 @@ interface CodexAppServerModel {
 }
 
 /** The installed Codex CLI's own ChatGPT catalog, every page: it changes more often than our releases. */
-export function readCodexAppServerModelCatalog(
+function readCodexAppServerModelCatalog(
   cli: string,
   env: Record<string, string | undefined>,
   timeoutMs = 8_000,

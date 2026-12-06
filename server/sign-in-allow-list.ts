@@ -24,6 +24,3 @@ export function allowedScopes(rawEmail: string, list: SignInAllowList): Scope[] 
   return null;
 }
 
-export function signInEnabled(list: SignInAllowList): boolean {
-  return list.admins.length + list.members.length > 0;
-}

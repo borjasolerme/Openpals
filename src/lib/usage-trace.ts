@@ -3,7 +3,7 @@ import { t } from "@/lib/i18n";
 import { toolStepLabel } from "@/lib/tool-step-label";
 import { formatUsd, hasFiniteCost } from "@/lib/usage";
 import type {
-  TraceDetail, TraceGroup, TraceList, TraceNode, TraceRootSummary, TraceStep, TraceTokens, TraceTool, TraceTurn,
+  TraceDetail, TraceGroup, TraceList, TraceNode, TraceRootSummary, TraceTool, TraceTurn,
 } from "../../shared/usage-trace.ts";
 
 export type UsagePeriod = "today" | "week" | "month" | "lastMonth" | "days30";
@@ -74,7 +74,7 @@ export function formatTick(ms: number): string {
 }
 
 /** Where a node sits on the axis: a turn spans everything under it. */
-export function extentOf(node: TraceNode, now: number): { start: number; end: number } {
+function extentOf(node: TraceNode, now: number): { start: number; end: number } {
   const own = { start: node.startedAt, end: node.running ? now : node.endedAt ?? node.startedAt };
   if (node.kind !== "turn" && node.kind !== "group") return own;
   for (const child of node.children) {
@@ -86,7 +86,7 @@ export function extentOf(node: TraceNode, now: number): { start: number; end: nu
 }
 
 /** A turn's cost includes every turn under it; a group or a tool has none of its own. */
-export function costOf(node: TraceNode): number | null {
+function costOf(node: TraceNode): number | null {
   if (node.kind === "step") return node.costUsd ?? null;
   if (node.kind !== "turn") return null;
   let total = node.costUsd;
@@ -96,12 +96,6 @@ export function costOf(node: TraceNode): number | null {
     if (inner !== null) total = (total ?? 0) + inner;
   }
   return total;
-}
-
-export function tokensOf(node: TraceNode): TraceTokens | null {
-  if (node.kind === "turn") return node.tokens;
-  if (node.kind === "step") return node.tokens ?? null;
-  return null;
 }
 
 const ACTION_PREFIX = /^(?:mcp__.+?__|[a-z][a-z0-9_-]{0,31}__)?(?:agent_browser_|browser_|computer_)?/i;
@@ -173,22 +167,6 @@ export function traceBadges(turns: readonly TraceTurn[], now: number): { slowest
   const slowest = leaves.reduce<(typeof all)[number] | undefined>((best, entry) => entry.ms > (best?.ms ?? 0) ? entry : best, undefined);
   const costliest = all.reduce<(typeof all)[number] | undefined>((best, entry) => (entry.cost ?? 0) > (best?.cost ?? 0) ? entry : best, undefined);
   return { ...(slowest ? { slowest: slowest.node.id } : {}), ...(costliest ? { costliest: costliest.node.id } : {}) };
-}
-
-export function threadsOf(turns: readonly TraceTurn[]): Set<string> {
-  const threads = new Set<string>();
-  const visit = (node: TraceNode) => {
-    if (node.kind === "turn") {
-      threads.add(node.threadId);
-      node.children.forEach(visit);
-    }
-  };
-  turns.forEach(visit);
-  return threads;
-}
-
-export function isStep(node: TraceNode): node is TraceStep {
-  return node.kind === "step";
 }
 
 type NamedBot = { id: string; name: string };

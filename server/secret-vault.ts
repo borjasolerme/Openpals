@@ -12,7 +12,7 @@ import { secretForms } from "./login-store.ts";
 import { HELD_SECRET_MASK } from "./redact.ts";
 import { inSecretFolder, SECRET_FOLDER } from "./secret-folder.ts";
 
-export { inSecretFolder, SECRET_FOLDER };
+export { SECRET_FOLDER };
 /** From saving: room for a resume queued behind other work and the tool call after it, short enough that a ref the bot
  * never used is soon gone. A restart forgets every unused ref. */
 export const SECRET_REF_TTL_MS = 60 * 60 * 1000;

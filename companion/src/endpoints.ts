@@ -3,7 +3,7 @@ import { defaultHostName } from "./mdns.ts";
 
 export const COMPANION_ENDPOINT_KINDS = ["hosted", "tailnet", "lan", "bonjour"] as const;
 
-export type CompanionEndpointKind = (typeof COMPANION_ENDPOINT_KINDS)[number];
+type CompanionEndpointKind = (typeof COMPANION_ENDPOINT_KINDS)[number];
 
 /** A complete base URL the mobile app can dial. */
 export interface CompanionEndpoint {

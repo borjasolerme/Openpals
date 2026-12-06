@@ -18,8 +18,8 @@ import { ephemeralWorkspaceTokenPath, excludedWorkspaceAuthPath, liveDataEngineP
 import type { WorkspaceBackupClientState, WorkspaceBackupPrivateMetadata, WorkspaceBackupSummary, WorkspaceLeftBehind } from "../shared/workspace-backup.ts";
 
 export type { WorkspaceBackupSummary, WorkspaceBackupPrivateMetadata } from "../shared/workspace-backup.ts";
-export const MAX_WORKSPACE_BACKUP_BYTES = 10 * 1024 ** 3;
-export const MAX_WORKSPACE_BACKUP_FILES = 100_000;
+const MAX_WORKSPACE_BACKUP_BYTES = 10 * 1024 ** 3;
+const MAX_WORKSPACE_BACKUP_FILES = 100_000;
 export const MAX_WORKSPACE_BACKUP_UPLOAD_BYTES = MAX_WORKSPACE_BACKUP_BYTES + 256 * 1024 ** 2;
 const MAX_METADATA_BYTES = 16 * 1024 ** 2;
 const MAGIC = Buffer.from("OMB-WORKSPACE-1\n");
@@ -612,13 +612,6 @@ export function readStagedWorkspaceBackup(dataDir: string, id: string): Workspac
   if (!record(ready) || ready.id !== id) throw new Error("This workspace backup is not ready to restore.");
   const manifest = validateManifest(privateJson(join(directory, "staged", "manifest.json")));
   return { id, ...privateMetadata(manifest) };
-}
-
-/** A staged backup's own data folder, and the folder it was made from. */
-export function stagedWorkspaceData(dataDir: string, id: string): { data: string; sourceDataDir: string } {
-  readStagedWorkspaceBackup(dataDir, id);
-  const staged = join(jobPath(dataDir, id), "staged");
-  return { data: join(staged, "data"), sourceDataDir: validateManifest(privateJson(join(staged, "manifest.json"))).sourceDataDir };
 }
 
 export function commitPendingWorkspaceRestore(dataDir: string, id: string) {

@@ -10,7 +10,7 @@ import type { RoutineCronSchedule } from "./routine-schedule.ts";
 
 export type RoutineRequestRunOn = "maus" | "cloud";
 
-export interface RoutineRequestIntervalWindow {
+interface RoutineRequestIntervalWindow {
   start: string;
   end: string;
 }
@@ -79,7 +79,7 @@ export type RoutineRequestChanges =
  * (id + display name) when the card is created so the card stays meaningful
  * if the bot is later renamed; authority over the card remains with the
  * proposing conversation. */
-export interface RoutineRequestTargetBot {
+interface RoutineRequestTargetBot {
   botId: string;
   name: string;
 }

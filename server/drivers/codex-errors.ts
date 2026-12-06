@@ -15,7 +15,7 @@ export function codexNotSignedIn(): string {
 
 /** Codex's own words name ChatGPT's plans ("Upgrade to Pro"), which read as this app's. codex-cli 0.160.1 ends them
  * with "Try again at 5:23 PM." or "…or try again at Oct 17th, 2026 5:23 PM.", in its local time. */
-export function codexLimitMessage(said: string, timeZone = hostTimeZone()): string {
+function codexLimitMessage(said: string, timeZone = hostTimeZone()): string {
   const resets = /\btry again at ([^.]+)/i.exec(said)?.[1]?.trim();
   return `${CODEX_USAGE_LIMIT_REACHED} This is OpenAI's limit. ${resets
     ? `It resets at ${resets} (${timeZone}). Until then, manage your Codex usage in ChatGPT or switch this bot to another AI.`

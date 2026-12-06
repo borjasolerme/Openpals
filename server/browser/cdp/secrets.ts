@@ -13,10 +13,10 @@ const FIELD_VALUES = `(() => {
   return values;
 })()`;
 
-export const SECRET_ON_PAGE = "A saved password is still on this page; submit it or navigate first.";
+const SECRET_ON_PAGE = "A saved password is still on this page; submit it or navigate first.";
 
 /** Every field value in every frame, read in the isolated world; values are compared here and dropped. */
-export async function fieldValues(frames: FrameTree): Promise<string[]> {
+async function fieldValues(frames: FrameTree): Promise<string[]> {
   const perFrame = await Promise.all(frames.all().map((frame) => valueInWorld<string[]>(frames, frame.id, FIELD_VALUES).catch(() => [])));
   return perFrame.flat().filter((value): value is string => typeof value === "string");
 }

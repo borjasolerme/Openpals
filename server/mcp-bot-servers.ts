@@ -11,7 +11,7 @@ import { addDisabledMcpServer, isRemoteMcpServer, parseStoredMcpServer, type Dis
 
 const ID = /^[A-Za-z0-9_-]{1,128}$/;
 /** What one server's files copied out of a conversation folder may add up to. */
-export const MAX_KEPT_BYTES = 512 * 1024 ** 2;
+const MAX_KEPT_BYTES = 512 * 1024 ** 2;
 const MAX_KEPT_FILES = 50_000;
 
 export interface BotFolderUse {
@@ -59,7 +59,7 @@ export function botFolderUse(server: StdioMcpSpec, dataDir: string): BotFolderUs
 
 /** A path of this server's that is in the data folder and is no bot's folder and no engine Openpals installed: the
  * server's own files (settings, sessions, saved logins), which no bot's command may name. */
-export function serverFileUse(server: StdioMcpSpec, dataDir: string): string | null {
+function serverFileUse(server: StdioMcpSpec, dataDir: string): string | null {
   const root = resolve(dataDir);
   const open = [join(root, "workspaces"), join(root, "task-workspaces"), ...engineInstallRoots(root).map((path) => resolve(path))];
   for (const value of values(server)) {

@@ -2,7 +2,7 @@
 import { fitPage } from "../chrome/flags.ts";
 
 export const UNATTACHED_VIEWPORT = { width: 1280, height: 800 } as const;
-export const VIEWPORT_LIMITS = { minWidth: 100, minHeight: 100, maxWidth: 3840, maxHeight: 2160 } as const;
+const VIEWPORT_LIMITS = { minWidth: 100, minHeight: 100, maxWidth: 3840, maxHeight: 2160 } as const;
 /** Chrome keeps a window at least this wide (measured on 153); a narrower page needs emulation. */
 export const MIN_WINDOW_WIDTH = 500;
 /** Chrome's own zoom range. */
@@ -17,9 +17,9 @@ export const VIEWPORT_PRESETS = {
 } as const;
 
 /** The standard page's width: a filled panel never makes the page narrower, so sites keep the desktop layout the bot knows. */
-export const DESKTOP_WIDTH = UNATTACHED_VIEWPORT.width;
+const DESKTOP_WIDTH = UNATTACHED_VIEWPORT.width;
 /** A filled page is at most this many times as tall as it is wide; a panel taller than that shows bands above and below it. */
-export const MAX_FILL_RATIO = 2;
+const MAX_FILL_RATIO = 2;
 
 /** The page that fills a panel of `panel` CSS pixels when the viewer scales it to the panel: the panel's shape, at least a desktop wide. */
 export function fillPage(panel: { width: number; height: number }): { width: number; height: number } {

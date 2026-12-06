@@ -17,7 +17,7 @@ const y = z.number().min(0).max(16_384).describe("A point in the page's viewport
 const timeoutMs = z.number().int().min(0).max(60_000).describe("How long to wait at most, in milliseconds. Defaults to 15000.");
 const point = z.object({ ref: ref.optional(), selector: selector.optional(), x: x.optional(), y: y.optional() });
 
-export const TOOL_INPUTS = {
+const TOOL_INPUTS = {
   agent_browser_status: z.object({ tab: actTab.optional() }),
   agent_browser_open: z.object({
     url: z.string().max(8_192).optional().describe("The address to open: http(s), about:blank or data:. A bare host such as example.com means https. Omit it to start the browser on its current page."),
@@ -163,7 +163,7 @@ function jsonSchema(schema: z.ZodType): Record<string, unknown> {
 export const TOOL_LIST: ReadonlyArray<{ name: ToolName; description: string; inputSchema: Record<string, unknown> }> =
   (Object.keys(TOOL_INPUTS) as ToolName[]).map((name) => ({ name, description: DESCRIPTIONS[name], inputSchema: jsonSchema(TOOL_INPUTS[name].strict()) }));
 
-export const TOOL_NAMES: ReadonlySet<string> = new Set(Object.keys(TOOL_INPUTS));
+const TOOL_NAMES: ReadonlySet<string> = new Set(Object.keys(TOOL_INPUTS));
 
 /** A tool call after alias translation: `as` names what an old name asked for, when its answer differs. */
 export type ToolCall = { [N in ToolName]: { name: N; input: ToolInput<N>; as?: "url" | "title" } }[ToolName];

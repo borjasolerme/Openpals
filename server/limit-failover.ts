@@ -26,7 +26,7 @@ export function limitBackupAllowed(from: Engine, to: Engine, toConfig?: Pick<Ins
 
 /** An engine instance that bills each use (a pay-per-use key, as its access or in its environment) instead of drawing on
  * a plan's limit. */
-export function billsEachUse(config?: Pick<InstanceConfig, "environment" | "access">): boolean {
+function billsEachUse(config?: Pick<InstanceConfig, "environment" | "access">): boolean {
   return config?.access === "api" || PAY_PER_USE_KEYS.some((key) => Boolean(config?.environment?.[key]?.trim()));
 }
 
@@ -44,7 +44,7 @@ export function failoverLine(from: string, to: string, resetsAt: number | undefi
   return `${from} hit its limit${resetsAt ? ` (resets ${resetClock(resetsAt)})` : ""}, so ${to} took over.`;
 }
 
-export function backLine(engine: string, why?: LimitFailover["why"]): string {
+function backLine(engine: string, why?: LimitFailover["why"]): string {
   return why === "signed-out" ? `${engine} is signed in again, so this conversation is back on ${engine}.`
     : `${engine}'s limit has reset, so this conversation is back on ${engine}.`;
 }

@@ -11,7 +11,7 @@ export const WORKERS_AI_DEFAULT_BASE_URL = "https://api.cloudflare.com/client/v4
 export type WorkersAiModel = "clef" | "clef-flash" | "clairic";
 /** Fast by default; Clef for a hard case. */
 export const CLEF_FLASH: WorkersAiModel = "clef-flash";
-export const CLEF: WorkersAiModel = "clef";
+const CLEF: WorkersAiModel = "clef";
 
 /** Null when the token must not be sent there: https anywhere, plain http only to this machine, and a well-formed account. */
 export function workersAiEndpoint(baseUrl: string | undefined | null, accountId: string | undefined, model: WorkersAiModel): URL | null {
@@ -32,7 +32,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === "object" && !Array.isArray(value);
 
 /** The model's own answer out of the REST envelope; a body without the envelope (a Worker binding's) is taken as is. */
-export function workersAiResult(body: unknown): unknown {
+function workersAiResult(body: unknown): unknown {
   if (!isRecord(body)) return undefined;
   if (body.success === false) return undefined;
   return "result" in body ? body.result : body;

@@ -5,7 +5,7 @@ import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, renameSync, 
 import { homedir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
 
-export const VPS_SSH_DIR = "ssh";
+const VPS_SSH_DIR = "ssh";
 
 function shellQuote(value: string): string {
   return `'${value.replace(/'/g, "'\\''")}'`;

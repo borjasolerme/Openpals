@@ -41,13 +41,13 @@ import {
 } from "./trim.ts";
 
 export const MODELS_DEV_URL = "https://models.dev/api.json";
-export const CATALOG_MAX_AGE_MS = 24 * 60 * 60 * 1000;
-export const CATALOG_FETCH_TIMEOUT_MS = 10_000;
-export const CATALOG_MAX_BYTES = 20 * 1024 * 1024;
+const CATALOG_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const CATALOG_FETCH_TIMEOUT_MS = 10_000;
+const CATALOG_MAX_BYTES = 20 * 1024 * 1024;
 export const CATALOG_DISABLE_ENV = "OMB_DISABLE_MODEL_CATALOG_FETCH";
-export const SNAPSHOT_FILE = "models-dev.snapshot.json";
+const SNAPSHOT_FILE = "models-dev.snapshot.json";
 
-export type CatalogOrigin = "cache" | "opencode" | "snapshot" | "empty";
+type CatalogOrigin = "cache" | "opencode" | "snapshot" | "empty";
 
 export interface ModelCatalog {
   origin: CatalogOrigin;
@@ -78,7 +78,7 @@ export function modelCatalogCachePath(dataDir: string): string {
 }
 
 /** Where OpenCode keeps models.dev (xdg-basedir's cache dir, on every OS). */
-export function openCodeCatalogCachePath(env: NodeJS.ProcessEnv = process.env): string {
+function openCodeCatalogCachePath(env: NodeJS.ProcessEnv = process.env): string {
   return join(env.XDG_CACHE_HOME || join(homedir(), ".cache"), "opencode", "models.json");
 }
 

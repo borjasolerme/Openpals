@@ -3,7 +3,6 @@
 // Model input is normalised here once; every renderer reads canonical trees only.
 import type { JsonValue } from "./json.ts"; import { childNodes, nodeTypeProblem } from "./widget-input.ts";
 
-export const WIDGET_VERSION = 1;
 
 /** Past any of these, model input is refused with the path of the problem. */
 export const WIDGET_LIMITS = {
@@ -47,7 +46,7 @@ export interface WidgetAction {
 }
 
 /** The shape of a thread id a widget action may name. */
-export const THREAD_ID = /^[\w-]{1,128}$/;
+const THREAD_ID = /^[\w-]{1,128}$/;
 
 /** `open_thread` is handled on the device. The ids are written by a bot: untrusted, and only their shape is checked here. */
 export function threadActionTarget(action: WidgetAction): { botId?: string; groupId?: string; threadId: string } | undefined {
@@ -59,14 +58,13 @@ export function threadActionTarget(action: WidgetAction): { botId?: string; grou
   return undefined;
 }
 
-export const isThreadAction = (action: WidgetAction): boolean => threadActionTarget(action) !== undefined;
 
 /** `open_phone_pairing` opens the app's own phone pairing (the QR code and link) on the device. */
 export const PHONE_PAIRING_ACTION = "open_phone_pairing";
 const CLIENT_ACTION = (action: WidgetAction): boolean => action.type === "open_url" || action.type === "open_thread" || action.type === PHONE_PAIRING_ACTION;
 
 /** `confirm` and `cancel` on a root: the buttons under the card. */
-export interface WidgetButtonSpec {
+interface WidgetButtonSpec {
   label: string;
   action: WidgetAction;
 }
@@ -324,7 +322,7 @@ const action: Reader = (raw, path) => {
 };
 
 /** The longest url a widget action or image may carry. */
-export const WEB_URL_MAX = 2_000;
+const WEB_URL_MAX = 2_000;
 
 function isWebUrl(value: unknown, protocols: string[]): value is string {
   if (typeof value !== "string" || value.length > WEB_URL_MAX) return false;

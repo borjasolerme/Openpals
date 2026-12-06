@@ -39,7 +39,7 @@ const OWN_ID = /^[\w-]{8,128}$/;
 
 /** A bot sent from the person's other computer keeps its id and its conversation's, so later sends and Bring newer
  * chats find it. Only ids in the server's own form, and only while nothing here uses them. */
-export function keptBotIds(body: Record<string, unknown>, store: Pick<Store, "bot" | "botByThread" | "groupByThread">): { id?: string; threadId?: string } | { error: string } {
+function keptBotIds(body: Record<string, unknown>, store: Pick<Store, "bot" | "botByThread" | "groupByThread">): { id?: string; threadId?: string } | { error: string } {
   const { id, threadId } = body;
   if (id === undefined && threadId === undefined) return {};
   if (typeof id !== "string" || !OWN_ID.test(id) || (threadId !== undefined && (typeof threadId !== "string" || !OWN_ID.test(threadId)))) {

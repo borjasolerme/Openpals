@@ -8,7 +8,7 @@ export type SelectableRow = {
   createdAt?: number;
 };
 
-export type DeleteRefusal = { threadId: string; reason: "not-found" | "busy" };
+type DeleteRefusal = { threadId: string; reason: "not-found" | "busy" };
 export type DeleteResponse = { deleted: string[]; refused: DeleteRefusal[] };
 
 export const BULK_DELETE_CHUNK = 200;

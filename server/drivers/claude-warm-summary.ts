@@ -11,7 +11,7 @@ import { type KeepWarmContract, runForkedPrompt, runKeepWarmPing } from "./claud
 import { USAGE_LIMIT } from "./retry.ts";
 
 /** Writing the summary is most of it: thousands of output tokens, 35 to 60 s on Opus for a 160k conversation. */
-export const WARM_SUMMARY_TIMEOUT_MS = 5 * 60_000;
+const WARM_SUMMARY_TIMEOUT_MS = 5 * 60_000;
 /** A closed process's launch contract is kept this long for a summary after it: the cache it would read lives an hour. */
 export const PARKED_FORK_MS = 60 * 60_000;
 const PARKED_MAX = 200;

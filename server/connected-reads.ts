@@ -74,7 +74,6 @@ const record = (value: unknown): Record<string, unknown> | undefined =>
 const flat = (value: unknown): string => (typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "");
 const seconds = (ms: number): number => Math.floor(ms / 1000);
 const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error));
-export const isAddress = (value: string): boolean => ADDRESS.test(value);
 
 /** The tool itself answered that it failed, as opposed to the relay or Composio failing around it. */
 class ToolAnswerError extends Error {}
@@ -246,7 +245,7 @@ export function emailsFromData(data: unknown): EmailHeader[] {
 }
 
 /** Gmail or Calendar's page token for more results, or undefined on the last page. */
-export function nextPageOf(data: unknown): string | undefined {
+function nextPageOf(data: unknown): string | undefined {
   const token = [record(data), record(record(data)?.response_data)].flatMap((body) => [body?.nextPageToken, body?.next_page_token]).find((value) => typeof value === "string" && value);
   return typeof token === "string" ? token : undefined;
 }
@@ -277,7 +276,7 @@ export function calendarsFromData(data: unknown): Array<{ id: string; name: stri
   return calendars;
 }
 
-export const READ_TIMEOUT_MS = 60_000;
+const READ_TIMEOUT_MS = 60_000;
 
 /** `promise`, or a rejection with the signal's reason once `signal` aborts first (after `onAbort`). */
 function untilAborted<T>(promise: Promise<T>, signal: AbortSignal, onAbort: () => void): Promise<T> {
@@ -306,7 +305,7 @@ export interface ConnectedReadDeps {
 }
 
 /** The reads one check makes, over one connected-apps session. */
-export interface ReadSession {
+interface ReadSession {
   events(fromMs: number, toMs: number): Promise<CalendarEvent[]>;
   /** Inbox mail since `sinceMs`, newest first, at most `limit`; `more` when there was more than that. */
   emails(sinceMs: number, limit: number): Promise<{ emails: EmailHeader[]; more: boolean }>;

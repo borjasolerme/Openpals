@@ -21,7 +21,7 @@ export function visibilityFromForm(mode: VisibilityMode, people: string): { ok: 
   return entries.length ? { ok: true, visibility: { people: entries } } : { ok: false };
 }
 
-export function audienceKey(visibility: BotVisibility | undefined): string {
+function audienceKey(visibility: BotVisibility | undefined): string {
   if (!visibility || visibility === "everyone" || visibility === "admins") return visibility ?? "everyone";
   return JSON.stringify([...new Set(visibility.people.map((entry) => entry.trim().toLowerCase()))].sort());
 }

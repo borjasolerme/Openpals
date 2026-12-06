@@ -86,7 +86,7 @@ export interface OpenAICompatConfig {
   replyWaitMinutes?: number;
 }
 
-export const MAX_REPLY_WAIT_MINUTES = 60;
+const MAX_REPLY_WAIT_MINUTES = 60;
 const isReplyWait = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 1 && (value as number) <= MAX_REPLY_WAIT_MINUTES;
 
 function positiveTokens(value: unknown): number | undefined {

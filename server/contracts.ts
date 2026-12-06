@@ -8,10 +8,10 @@ import type {
 } from "../shared/runtime-events.ts";
 import type { ProviderIcon } from "../shared/provider-icon.ts";
 
-export type { CloudBackend, EffortLevel, ModelSelection } from "../shared/wire.ts";
+export type { EffortLevel, ModelSelection } from "../shared/wire.ts";
 export type {
-  DriverKind, InstanceId, ModelVariantOption, ModelVariantState, RuntimeEvent,
-  RuntimeEventBase, RuntimeEventListener, ThreadId, TurnId,
+  DriverKind, InstanceId, ModelVariantOption, RuntimeEvent,
+  RuntimeEventListener, TurnId,
 } from "../shared/runtime-events.ts";
 
 
@@ -25,15 +25,6 @@ export type ProviderErrorCode =
   | "upstream_outage"
   | "model_catalog_outage";
 
-export class ProviderError extends Error {
-  readonly code: ProviderErrorCode;
-
-  constructor(code: ProviderErrorCode, message: string, options?: { cause?: unknown }) {
-    super(message, options);
-    this.name = "ProviderError";
-    this.code = code;
-  }
-}
 
 /** The attempt never reached a prompt or client-side action and its process stopped, so the harness may recover it. */
 export class TurnNotStartedError extends Error {
@@ -407,7 +398,7 @@ export function clientInstall(install: EngineInstall | undefined): EngineInstall
 }
 
 /** `${platform}-${arch}`, with `-musl` on a Linux without glibc. */
-export type StandalonePlatform =
+type StandalonePlatform =
   | "darwin-arm64" | "darwin-x64"
   | "linux-x64" | "linux-arm64" | "linux-x64-musl" | "linux-arm64-musl"
   | "win32-x64" | "win32-arm64";

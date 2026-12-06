@@ -5,7 +5,7 @@
 import type { InstanceConfigMap, ProviderSnapshot } from "./contracts.ts";
 import type { PlanProviderRow, PlanUsageReport, PlanWindow } from "./plan-usage.ts";
 
-export interface EngineLimitWindow {
+interface EngineLimitWindow {
   name: string;
   usedPercent: number;
   /** ISO time, or null when the account did not say. */

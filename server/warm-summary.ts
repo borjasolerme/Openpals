@@ -23,7 +23,7 @@ export const WARM_SUMMARY_RETRY_MS = 2 * 60_000;
 /** A subscription's prompt cache lives an hour from the last request: after this the summary would write it all again. */
 export const WARM_SUMMARY_GIVE_UP_MS = 50 * 60_000;
 /** The longest a turn waits for a summary that it would otherwise have to write itself. */
-export const WARM_SUMMARY_TURN_WAIT_MS = 3 * 60_000;
+const WARM_SUMMARY_TURN_WAIT_MS = 3 * 60_000;
 
 export interface WarmSummaryTarget {
   threadId: string;
@@ -231,4 +231,3 @@ export function createWarmSummary(deps: WarmSummaryDeps) {
   };
 }
 
-export type WarmSummaries = ReturnType<typeof createWarmSummary>;

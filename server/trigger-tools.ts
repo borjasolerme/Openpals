@@ -55,7 +55,7 @@ function agentSchedule(schedule: Routine["schedule"]) {
   return { type: "weekly" as const, time: schedule.time, weekdays: schedule.weekdays.map((day) => WEEKDAY_NAMES[day]) };
 }
 
-export function agentRoutine(routine: Routine, latestRun?: RoutineRun) {
+function agentRoutine(routine: Routine, latestRun?: RoutineRun) {
   return {
     id: routine.id,
     kind: "schedule" as const,
@@ -77,7 +77,7 @@ export function agentRoutine(routine: Routine, latestRun?: RoutineRun) {
   };
 }
 
-export function agentWebhook(webhook: WebhookTrigger, latestRun?: RoutineRun) {
+function agentWebhook(webhook: WebhookTrigger, latestRun?: RoutineRun) {
   return {
     id: webhook.id,
     kind: "webhook" as const,

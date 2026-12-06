@@ -7,46 +7,7 @@ import type { LocaleKey } from "@/locales";
 export { MAUS_COLOR_NAMES, type MausColor } from "../../shared/wire";
 
 export type MausState = CursorState;
-export const MAUS_STATES = CURSOR_STATES;
-
-/** CursorAvatar ships French group labels; these mirror its STATE_GROUPS memberships exactly. */
-export const STATE_GROUPS = {
-  Lifecycle: ["sleeping", "waking", "idle", "listening", "thinking", "searching", "working"],
-  Reactions: [
-    "excited",
-    "surprised",
-    "suspicious",
-    "angry",
-    "drowsy",
-    "happy",
-    "curious",
-    "confused",
-    "bored",
-    "proud",
-    "shy",
-    "sad",
-    "laughing",
-    "scared",
-    "playful",
-    "celebrate",
-  ],
-  "Agent morphs": ["orbit", "radar", "progress"],
-  "Product cycle": [
-    "spawning",
-    "humming",
-    "loading",
-    "dictating",
-    "writing",
-    "sending",
-    "receiving",
-    "uploading",
-    "notifying",
-    "alerting",
-    "dragging",
-    "bouncing",
-    "powering-down",
-  ],
-} satisfies Record<string, MausState[]>;
+const MAUS_STATES = CURSOR_STATES;
 
 export const MAUS_COLORS = {
   green: "#009957",
@@ -79,7 +40,7 @@ export function colorSwatch(color: MausColor): string {
   return `radial-gradient(circle at 34% 26%, #ffffff 0%, ${light} 20%, ${mid} 55%, ${edge} 100%)`;
 }
 
-export const MAUS_MOTIONS = [
+const MAUS_MOTIONS = [
   "arrive",
   "switch",
   "customize",

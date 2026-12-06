@@ -1,4 +1,4 @@
-export type McpSignInPhase = "waiting" | "succeeded" | "failed" | "cancelled" | "expired";
+type McpSignInPhase = "waiting" | "succeeded" | "failed" | "cancelled" | "expired";
 
 export interface McpSignInStatus {
   phase: McpSignInPhase;

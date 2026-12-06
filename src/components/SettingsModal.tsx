@@ -122,7 +122,7 @@ export const SIMPLE_FOLDED: Partial<Record<AppSettingsSection, SimpleDisclosureI
   remote: "computer-elsewhere",
 };
 
-export function simpleSettingsPages(available: ReadonlySet<AppSettingsSection>, open: AppSettingsSection): SimpleSettingsPage[] {
+function simpleSettingsPages(available: ReadonlySet<AppSettingsSection>, open: AppSettingsSection): SimpleSettingsPage[] {
   const pages = SIMPLE_PAGES
     .map((page) => ({ ...page, sections: page.sections.filter((id) => available.has(id)) }))
     .filter((page) => page.sections.length > 0);
@@ -156,11 +156,11 @@ export function sectionMatches(section: (typeof SECTIONS)[number], query: string
   return [t(section.labelKey), ...section.keywords].some((part) => part.toLowerCase().includes(query));
 }
 
-export function keySearchResults(query: string): KeyEntry[] {
+function keySearchResults(query: string): KeyEntry[] {
   return query ? KEY_CATALOG.filter((entry) => keyMatches(entry, query)).slice(0, 8) : [];
 }
 
-export const openKeyResult = (entry: KeyEntry) => entry.uses ? openKeySettings(entry.uses, entry.id) : openKeySettings(entry.id);
+const openKeyResult = (entry: KeyEntry) => entry.uses ? openKeySettings(entry.uses, entry.id) : openKeySettings(entry.id);
 
 export function SettingsModal() {
   const { state, dispatch } = useStore();

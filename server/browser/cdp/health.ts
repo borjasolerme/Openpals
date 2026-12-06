@@ -8,7 +8,7 @@ import { siteOf } from "../../../shared/site.ts";
 import type { CdpSession, Params } from "./connection.ts";
 import type { FrameRecord } from "./frames.ts";
 
-export const HEALTH_BUFFER_LIMIT = 200;
+const HEALTH_BUFFER_LIMIT = 200;
 const REQUESTS_REMEMBERED = 2_000;
 const REPORTED_TYPES = new Set(["Document", "XHR", "Fetch", "Script"]);
 

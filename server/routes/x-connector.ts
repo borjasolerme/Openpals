@@ -3,7 +3,7 @@ import type { XConnectorStatus } from "../../shared/x-connector.ts";
 import type { ServiceCredential } from "../service-credentials.ts";
 import { PASS, type RouteHandler } from "./table.ts";
 
-export const X_STATUS_PATH = "/api/x/status";
+const X_STATUS_PATH = "/api/x/status";
 
 export interface XConnectorDeps {
   /** The X tools' credential: the person's own treg key (researchCredential). */

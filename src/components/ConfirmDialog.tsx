@@ -6,7 +6,7 @@ import { t } from "@/lib/i18n";
 import { Button } from "./ui/Button";
 import { Dialog, DialogFooter, DialogPanel } from "./ui/Dialog";
 
-export type ConfirmTone = "danger" | "neutral";
+type ConfirmTone = "danger" | "neutral";
 
 export interface ConfirmDialogProps {
   open: boolean;

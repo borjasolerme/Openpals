@@ -10,7 +10,7 @@ import { codexHome } from "./drivers/codex-identity.ts";
 import { harnessHome, sealedFixture } from "./env-path.ts";
 import { asRecord, closedWindow, codexHasCredits, extraLine, finiteNumber, isoOrNull, openWindow, planLabel, secretString, timeMs } from "./plan-usage-windows.ts";
 
-export type PlanDriver = "claude" | "codex" | "grok" | "opencode";
+type PlanDriver = "claude" | "codex" | "grok" | "opencode";
 
 export interface PlanWindow {
   available: boolean;
@@ -20,7 +20,7 @@ export interface PlanWindow {
 }
 
 /** Money in the provider's minor units: 4631 with exponent 2 is 46.31. */
-export interface PlanSpend {
+interface PlanSpend {
   usedMinor: number;
   limitMinor: number;
   currency: string;
@@ -36,7 +36,7 @@ export interface PlanExtra {
   spend?: PlanSpend;
 }
 
-export interface PlanModelUsage {
+interface PlanModelUsage {
   name: string;
   windows: PlanExtra[];
 }
@@ -80,7 +80,7 @@ export interface PlanAccount {
   noUsage?: true;
 }
 
-export interface PlanCredential {
+interface PlanCredential {
   token: string | null;
   accountId: string | null;
   expired: boolean;
@@ -284,7 +284,7 @@ export function fileCredentialReader(source: CredentialSource): CredentialReader
   };
 }
 
-export function defaultCredentialReader(env: NodeJS.ProcessEnv = process.env): CredentialReader {
+function defaultCredentialReader(env: NodeJS.ProcessEnv = process.env): CredentialReader {
   return fileCredentialReader({
     env,
     readText(path) {

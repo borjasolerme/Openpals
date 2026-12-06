@@ -17,7 +17,7 @@ const link = "text-sm text-accent-text underline underline-offset-2";
 const SERVER = encodeURIComponent(POSTIZ_SERVER);
 
 /** OpenMausBot's own mark for Postiz: no Postiz artwork is bundled. */
-export function PostizIcon() {
+function PostizIcon() {
   return (
     <svg viewBox="0 0 40 40" className="size-10 shrink-0 rounded-lg" aria-hidden="true">
       <rect width="40" height="40" rx="10" fill="#612bd3" />

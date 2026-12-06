@@ -1,4 +1,4 @@
-export const MAX_BULK_DELETE_THREADS = 500;
+const MAX_BULK_DELETE_THREADS = 500;
 
 export type BulkDeleteRefusal = { threadId: string; reason: "not-found" | "busy" };
 

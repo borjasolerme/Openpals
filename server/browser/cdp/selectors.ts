@@ -114,7 +114,7 @@ export async function countSelector(frames: FrameTree, input: string): Promise<n
 }
 
 /** Exactly one element, or an error: an ambiguous selector never acts on the first match. */
-export async function resolveSelector(frames: FrameTree, input: string): Promise<NodeHandle> {
+async function resolveSelector(frames: FrameTree, input: string): Promise<NodeHandle> {
   const { count, backendNodeId } = await query(frames, parseSelector(input));
   if (count === 0) throw new DriverError("not-found", `No element matches ${input}.`);
   if (count > 1 || backendNodeId === undefined) {

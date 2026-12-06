@@ -44,7 +44,7 @@ export interface StoredRemoteMcpServer extends RemoteMcpSpec {
 export type StoredMcpServer = StoredStdioMcpServer | StoredRemoteMcpServer;
 
 /** What the renderer sees: names of secrets, never their values. */
-export interface StdioMcpServerListing {
+interface StdioMcpServerListing {
   name: string;
   command: string;
   args: string[];
@@ -55,7 +55,7 @@ export interface StdioMcpServerListing {
   apps: boolean;
   bot?: string;
 }
-export interface RemoteMcpServerListing {
+interface RemoteMcpServerListing {
   name: string;
   type: "http" | "sse";
   url: string;
@@ -80,7 +80,7 @@ export function mcpServerServes(server: object & { bot?: string }, botId: string
 /** How many MCP servers one bot can use: the shared ones plus its own. */
 export const MAX_MCP_SERVERS = 20;
 /** How many the whole install can hold, shared and per-bot together. */
-export const MAX_MCP_SERVERS_TOTAL = 100;
+const MAX_MCP_SERVERS_TOTAL = 100;
 
 /** How many servers there are, how many every bot uses, and the most any one bot has of its own. */
 function countMcpServers(values: readonly unknown[]): { total: number; shared: number; mostOwn: number } {
@@ -114,7 +114,7 @@ const MAX_ARGS = 64;
 const MAX_ENV = 64;
 const MAX_HEADERS = 32;
 /** ~500k tokens, more than any model's context. */
-export const MAX_RESULT_BUDGET = 2_000_000;
+const MAX_RESULT_BUDGET = 2_000_000;
 
 const resultBudgetSchema = z.number({ message: "The result size limit must be a whole number of characters." })
   .int("The result size limit must be a whole number of characters.")
@@ -129,12 +129,12 @@ const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const HEADER_NAME = /^[!#$%&'*+.^_`|~0-9A-Za-z-]{1,128}$/;
 
 /** Codex exposes MCP env names through one app-server process: a custom server claiming one could take a built-in proxy's bearer. */
-export function isHarnessOwnedMcpEnvName(name: string): boolean {
+function isHarnessOwnedMcpEnvName(name: string): boolean {
   return name === "ELECTRON_RUN_AS_NODE" || name.startsWith("OMB_") || name.startsWith("OGB_");
 }
 
 /** Codex shares one environment across MCP children: OMB_/OGB_ carry bearers, and ELECTRON_RUN_AS_NODE may only repeat the "1" the harness proxies need. */
-export function isReservedMcpEnvEntry(name: string, value: string): boolean {
+function isReservedMcpEnvEntry(name: string, value: string): boolean {
   if (name === "ELECTRON_RUN_AS_NODE") return value !== "1";
   return isHarnessOwnedMcpEnvName(name);
 }

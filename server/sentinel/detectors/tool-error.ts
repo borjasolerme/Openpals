@@ -3,7 +3,7 @@ import { failureKey, HARNESS_NOTICE, signatureOf, toolOrigin } from "../normaliz
 import type { Detector, Observation, Origin, Severity } from "../types.ts";
 import { isTurnTimeoutNotice } from "./turn-stop.ts";
 
-export const SEVERITY_BY_ORIGIN: Record<Origin, Severity> = { harness: "high", external: "medium", shell: "low" };
+const SEVERITY_BY_ORIGIN: Record<Origin, Severity> = { harness: "high", external: "medium", shell: "low" };
 
 export const toolError: Detector = {
   name: "tool_error",

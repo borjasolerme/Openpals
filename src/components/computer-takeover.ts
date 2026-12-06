@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { LocalizedPanelError } from "@/lib/computer-messages";
 import { productName } from "@/lib/brand";
 
-export interface TakeoverSnapshot {
+interface TakeoverSnapshot {
   held: boolean;
   /** This view's lease holds the computer; absent from a plain take or release. */
   owned?: boolean;

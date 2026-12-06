@@ -9,7 +9,7 @@ import type { WidgetWhere } from "./WidgetNodes";
 export const WIDGET_FIELD_TYPES: ReadonlySet<string> = new Set(["Select", "DatePicker", "TimePicker", "DayPicker", "Checkbox", "RadioGroup", "Input", "Textarea"]);
 const BARE = new Set(["Select", "DatePicker", "TimePicker", "DayPicker", "Input"]);
 const FILLS = new Set(["Select", "DatePicker", "TimePicker", "Input", "Textarea"]);
-export const WIDGET_FIELD_SHARE = "1 1 160px";
+const WIDGET_FIELD_SHARE = "1 1 160px";
 
 export const WIDGET_CAPTION = "ms-0.5 block text-sm text-ink-secondary";
 

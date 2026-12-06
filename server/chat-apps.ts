@@ -32,7 +32,7 @@ export function appRow(store: Pick<AgentCardStore, "messagesFor">, threadId: str
   return row && row.kind === "app" && isRecord(row.app) ? row as Message & { app: AppPayload } : undefined;
 }
 
-export function appOrigin(payload: AppPayload): string {
+function appOrigin(payload: AppPayload): string {
   if (payload.source === "mcp" && payload.mcp) return `${oneLine(payload.mcp.serverTitle || payload.mcp.server)} · ${oneLine(payload.mcp.tool)}`;
   return "a page you made with show_html";
 }
@@ -58,7 +58,7 @@ function pageText(value: { html?: string; jsx?: string }, title: string): MadePa
 }
 
 /** A folder page from a bundle: its index.html is the page, scrubbed like any other, and the rest are its files. */
-export function bundlePage(bundle: PageBundle, title: string): MadePage | { ok: false; error: string } {
+function bundlePage(bundle: PageBundle, title: string): MadePage | { ok: false; error: string } {
   const index = bundle.files.find((file) => file.path === "index.html");
   if (!index) return { ok: false, error: "path: needs an index.html at the top of the folder." };
   const html = index.data.toString("utf8");
@@ -200,7 +200,7 @@ export function pageVersion(app: AppPayload, rev?: number): { doc: string; rev: 
 
 /** A bot's page saved as one file: the HTML of version `rev` (the current one when omitted), as it was written. A page
  * with files beside it, built as JSX, or from an MCP server can't be one file. */
-export function downloadablePage(args: { store: Pick<AgentCardStore, "messagesFor">; docs: AppDocs; threadId: string; messageId: string; rev?: number }):
+function downloadablePage(args: { store: Pick<AgentCardStore, "messagesFor">; docs: AppDocs; threadId: string; messageId: string; rev?: number }):
   { ok: true; title: string; html: string } | { ok: false; status: number; error: string } {
   const row = appRow(args.store, args.threadId, args.messageId);
   if (!row) return { ok: false, status: 404, error: "That page is not in this conversation." };
@@ -257,7 +257,7 @@ function clip(text: string, limit: number): string {
   return text.length <= limit ? text : `${text.slice(0, limit - 1).trimEnd()}…`;
 }
 
-export function appContextText(content: unknown, structuredContent: unknown): string {
+function appContextText(content: unknown, structuredContent: unknown): string {
   const texts = Array.isArray(content)
     ? content.flatMap((block) => (isRecord(block) && block.type === "text" && typeof block.text === "string" ? [block.text] : []))
     : [];

@@ -54,7 +54,7 @@ export function isShareableDriveRoot(canonical, platform = process.platform, mou
   return linuxDrive(canonical, mounts);
 }
 
-export async function readLinuxMounts() {
+async function readLinuxMounts() {
   try { return parseMountInfo(await fsp.readFile("/proc/self/mountinfo", "utf8")); } catch { return []; }
 }
 

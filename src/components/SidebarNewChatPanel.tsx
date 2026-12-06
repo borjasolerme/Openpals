@@ -13,7 +13,7 @@ const PANEL_WIDTH = 360;
 const ACTION_COUNT = 2;
 
 const GAP = 8;
-export const FLOATING_TOP = 56;
+const FLOATING_TOP = 56;
 const MAX_HEIGHT = 480;
 
 export function newChatPanelPlacement(

@@ -17,7 +17,7 @@ import { patchedGroups, roomAnswers, snapshotPatch } from "./room-frames";
 import { savedStateAction, type SavedOwner, type SavedSnapshot } from "./saved-state";
 import { keepBotNavigation, keepGroupNavigation, navigatedSince, visibleMessages } from "./snapshot-navigation";
 export { visibleMessages } from "./snapshot-navigation";
-export { botOpensTo, openBot, openBotThread, openNotificationTarget, openThread, visibleNotificationThread, type ThreadTarget } from "./thread-navigation";
+export { botOpensTo, openBot, openNotificationTarget, openThread, visibleNotificationThread } from "./thread-navigation";
 import type { TurnDigest } from "../../shared/digest";
 import type { ToolScope } from "../../shared/tool-scope";
 import type { ModelVariantOption, RuntimeEvent } from "../../shared/runtime-events";
@@ -63,8 +63,6 @@ import { unlessRefused } from "@/lib/admin-scope";
 import { olderRunsSince, ROUTINE_RUNS_WINDOW_MS, trimRoutineRuns, withOlderRoutineRuns } from "./routine-runs";
 import { reconcileSnapshotQueues, rememberConsumedQueueId, replaceBotQueues } from "./queue-receipts";
 
-export type { MausColor } from "@/lib/mascot";
-export type { RoutineRunCardData } from "../../shared/routine-run";
 
 export interface OptionCardData extends Pick<WireOptionCard, "fixedOptions" | "webhookRequest" | "yourComputer" | "waitRequest" | "stopped" | "mcpRequest"> {
   title: string;
@@ -99,11 +97,11 @@ export interface OptionCardData extends Pick<WireOptionCard, "fixedOptions" | "w
   questionRequest?: QuestionRequestCardData;
 }
 
-export type ConnectorCardData = import("../../shared/connector-card").ConnectorCardData;
+type ConnectorCardData = import("../../shared/connector-card").ConnectorCardData;
 
-export type SecretRequestCardData = Omit<import("../../shared/wire").SecretRequestCardData, "phoneOperationId">;
+type SecretRequestCardData = Omit<import("../../shared/wire").SecretRequestCardData, "phoneOperationId">;
 
-export type ComputerControlState = { held: boolean; helpReason: string | null; help?: import("../../shared/wire").ComputerHelpRef | null };
+type ComputerControlState = { held: boolean; helpReason: string | null; help?: import("../../shared/wire").ComputerHelpRef | null };
 
 export interface Message extends Pick<import("../../shared/wire").WireMessage, "widget" | "app" | "fromApp" | "pointed" | "routedBy" | "quickModel" | "automation" | "sender" | "setupSuggestion" | "setupOffer" | "savedSteps" | "setupChoices" | "setupChoicesPending" | "setupChoicesUpdating" | "setupRequest" | "sentDirectly" | "doneWhen" | "engineCompaction"> {
   id: string;
@@ -235,14 +233,14 @@ export interface Task extends Pick<WireTask, "private" | "setupRequest"> {
   snoozedUntil?: number;
 }
 
-export interface ThreadOpener {
+interface ThreadOpener {
   botId: string;
   name: string;
   delegationId?: string;
   at: number;
 }
 
-export interface ThreadCloser {
+interface ThreadCloser {
   botId: string;
   name: string;
   at: number;
@@ -326,13 +324,13 @@ export interface Bot extends Pick<WireBot, "mascotFaceColor"> {
   activeLeafId?: string | null;
 }
 
-export interface BotProject {
+interface BotProject {
   id: string;
   name: string;
   emoji?: string;
 }
 
-export function threadApprovalModes(bot: Pick<Bot, "approvalMode" | "autoApprove" | "tasks">): ApprovalMode[] {
+function threadApprovalModes(bot: Pick<Bot, "approvalMode" | "autoApprove" | "tasks">): ApprovalMode[] {
   return (bot.tasks ?? []).map((task) => approvalModeFor({
     approvalMode: task.approvalMode ?? (task.autoApprove === undefined ? bot.approvalMode : undefined),
     autoApprove: task.autoApprove ?? bot.autoApprove,
@@ -385,8 +383,8 @@ function openedUnreadDivider(state: AppState, threadId: string, unread: boolean,
   return unread ? unreadDividerFor(threadId, messages, lastReadMessageId, hasMore) : placeUnreadDivider(state.unreadDivider?.threadId === threadId ? state.unreadDivider : null, threadId, messages, Boolean(hasMore));
 }
 
-import type { BrowserEngineSummary, BrowserProfile, ConfigStatus } from "./config-status";
-export type { BrowserEngineSummary, BrowserProfile, ConfigStatus };
+import type { BrowserProfile, ConfigStatus } from "./config-status";
+export type { BrowserProfile, ConfigStatus };
 
 // A section left out here is wiped from state.config whenever a config frame lands.
 export type ConfigStatusFrame = Pick<
@@ -430,7 +428,6 @@ export function configStatusFromFrame(frame: ConfigStatusFrame): ConfigStatus {
   };
 }
 
-export type { EngineInstall } from "./engine-install";
 
 /** How long the app waits for its first look at the bots before asking again. */
 const SNAPSHOT_TIMEOUT_MS = 20_000;
@@ -523,7 +520,7 @@ export type BotSettingsSection =
   | "history"
   | "usage";
 
-export interface ModelVariantSession {
+interface ModelVariantSession {
   instanceId: string;
   model: string;
   turnId: string;
@@ -1769,7 +1766,7 @@ export function reducer(state: AppState, action: Action): AppState {
   }
 }
 
-export function dataTablesFromResponse(body: unknown): DataTable[] {
+function dataTablesFromResponse(body: unknown): DataTable[] {
   const tables = body && typeof body === "object" && "tables" in body ? (body as { tables: unknown }).tables : undefined;
   return Array.isArray(tables) ? (tables as DataTable[]).filter((table) => table && typeof table.name === "string") : [];
 }
@@ -1848,7 +1845,7 @@ export { api, ApiError, liveCallFromFrame, nextLiveCallLookup };
 
 /** Messages per snapshot thread and per scrollback page: the server's own page maximum. */
 export const MESSAGE_PAGE_SIZE = 200;
-export const SWITCH_MESSAGE_COUNT = 80;
+const SWITCH_MESSAGE_COUNT = 80;
 
 type TrustedApprovalBridge = {
   setMode(

@@ -4,7 +4,7 @@ import type { TextGenerationOptions, TextGenerationUsage } from "../../contracts
 import type { killCliTree, spawnCli } from "../../procs.ts";
 
 export const BACKGROUND_TEXT_TIMEOUT_MS = 120_000;
-export const BACKGROUND_TEXT_MAX_CHARS = 200_000;
+const BACKGROUND_TEXT_MAX_CHARS = 200_000;
 const MAX_STDOUT_BYTES = 4_000_000;
 
 export interface AcpOneShotInput {

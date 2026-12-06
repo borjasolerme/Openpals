@@ -45,11 +45,11 @@ function pinnedCircleDropClass({ axis, place }: PinnedCircleDrop): string {
   return place === "before" ? "shadow-[-2px_0_var(--color-accent)]" : "shadow-[2px_0_var(--color-accent)]";
 }
 
-export function pinnedCircleDragClass({ drag, dragging = false, drop = null }: PinnedCircleDragProps): string {
+function pinnedCircleDragClass({ drag, dragging = false, drop = null }: PinnedCircleDragProps): string {
   return cn(drag && "cursor-pointer select-none active:cursor-grabbing", dragging && "opacity-40", drop && !dragging && pinnedCircleDropClass(drop));
 }
 
-export function pinnedCircleDragHandlers(botId: string, { drag, dragging = false, prevId, nextId }: PinnedCircleDragProps) {
+function pinnedCircleDragHandlers(botId: string, { drag, dragging = false, prevId, nextId }: PinnedCircleDragProps) {
   if (!drag) return {};
   return {
     onDragStart: (event: DragEvent<HTMLElement>) => {
@@ -84,7 +84,7 @@ export function pinnedCircleDragHandlers(botId: string, { drag, dragging = false
   };
 }
 
-export function usePinnedCircleDrag(bots: Bot[]) {
+function usePinnedCircleDrag(bots: Bot[]) {
   const saved = usePinnedCircleOrder();
   const ranked = rankPinnedCircles(bots, saved);
   const [draggingId, setDraggingId] = useState<string | null>(null);

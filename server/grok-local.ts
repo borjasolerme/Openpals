@@ -22,7 +22,7 @@ const MAX_EXPORT_FILES = 20;
 const MAX_EXPORT_BYTES = 16 * 1024 * 1024;
 const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
-export interface GrokFoundFile { name: string; modifiedAt: number; text: string }
+interface GrokFoundFile { name: string; modifiedAt: number; text: string }
 export interface GrokLook {
   files: GrokFoundFile[];
   /** Bots the Grok Bot app lists on this computer; empty when it is not here or could not be read. */

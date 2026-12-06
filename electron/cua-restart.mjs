@@ -6,7 +6,7 @@ export const HELPER_KEEPS_CRASHING =
 
 export const RESTART_WAITS_MS = [1_000, 5_000, 15_000];
 /** A helper that ran this long was fine: the next crash starts a new count. */
-export const STABLE_AFTER_MS = 120_000;
+const STABLE_AFTER_MS = 120_000;
 
 /**
  * `restart()` resolves true when a working helper is back, false when it is not, and "needs-person" when only the person

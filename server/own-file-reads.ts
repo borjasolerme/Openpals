@@ -104,7 +104,7 @@ export function ownReadRoots(dataDir: string, botId: string): string[] {
 }
 
 /** Every path exists and is inside one of `roots` once its links are followed. */
-export function readsOnly(paths: readonly string[], cwd: string, roots: readonly string[]): boolean {
+function readsOnly(paths: readonly string[], cwd: string, roots: readonly string[]): boolean {
   if (!paths.length || !roots.length) return false;
   return paths.every((path) => {
     const full = real(resolve(cwd, path));

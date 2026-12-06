@@ -13,7 +13,7 @@ export function acpNativeIncomingLogMessage(message: any, privateResponses: Read
   return { jsonrpc: message.jsonrpc, id: message.id, ...(message.error !== undefined ? { error: "[MCP catalog error omitted]" } : { result: "[MCP catalog omitted]" }) };
 }
 
-export interface AcpConnection {
+interface AcpConnection {
   send(obj: unknown): void;
   /** `timeoutMs` is a hard deadline; `idleMs` restarts on every inbound line, tripping only on total silence. */
   request(

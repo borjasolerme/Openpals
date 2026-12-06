@@ -65,7 +65,7 @@ export function enginePlans(drivers: readonly AnyProviderDriver[], managed: Read
   });
 }
 
-export interface UpdateSteps {
+interface UpdateSteps {
   npmVersion(pkg: string, baseDir: string): string | null;
   npmLatest(pkg: string, baseDir: string): Promise<string>;
   updateNpm(options: StagedNpmUpdate): Promise<void>;

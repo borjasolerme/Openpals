@@ -39,7 +39,7 @@ function slugLabel(slug: string): string {
 }
 
 /** HighLevel is connected natively, not through the Composio inventory, so it brings its own card. */
-export function highLevelAppCard(): Pick<ToolkitCard, "logo" | "domain" | "label"> & { blurb: string } {
+function highLevelAppCard(): Pick<ToolkitCard, "logo" | "domain" | "label"> & { blurb: string } {
   return { logo: null, domain: "gohighlevel.com", label: t("highlevel.title"), blurb: t("highlevel.description") };
 }
 

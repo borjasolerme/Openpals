@@ -5,7 +5,7 @@ import { skillChoicesFrom, startingTicks } from "./team-share-skills";
 
 export { includedSkills, requestedSkills, skillChoicesFrom, startingTicks, tickedSkills } from "./team-share-skills";
 
-export const PICTURE_EDGE = 256;
+const PICTURE_EDGE = 256;
 export const PICTURE_MAX_BYTES = 64 * 1024;
 export const PICTURES_BASE64_BUDGET = 2 * 1024 * 1024;
 
