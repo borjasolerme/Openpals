@@ -11,7 +11,12 @@ const deliver = (name: string, path = `/store/${name}`) => ({ kind: "file" as co
 describe("files under a reply", () => {
   it("drops a file the text links inline, so it shows once", () => {
     const text = "Updated [DESIGN_SYSTEM.md](/work/DESIGN_SYSTEM.md) and [MEMORY.md](/work/MEMORY.md).";
-    expect(replyAttachmentGroup(text, [])).toEqual({ images: [], files: [], delivered: {}, originals: {} });
+    expect(replyAttachmentGroup(text, [])).toEqual({ images: [], files: [], delivered: {}, originals: {}, webLinks: [] });
+  });
+
+  it("finds the web links that stand on a line of their own", () => {
+    const group = replyAttachmentGroup("The notes are in [NOTES.md](/work/NOTES.md).\n\nhttps://example.com/launch", []);
+    expect(group.webLinks).toEqual([{ url: "https://example.com/launch", github: null }]);
   });
 
   it("lets an inline link stand for the same file delivered with attach_file", () => {
