@@ -4,20 +4,17 @@ import { createAppStore } from "./app-store"; import { readOneBot } from "./bot-
 import { flushSync } from "react-dom";
 import type { ServerFrame } from "../../shared/wire";
 import { movesThreadToTop } from "../../shared/wire";
-import { reorderStable } from "../../shared/bot-order";
 import { DATA_ROUTES, type DataSheet, type DataTable } from "../../shared/data-surface";
 import { isNotificationFeedAction, reduceNotificationFeed } from "./notification-feed";
-import { bumpThreadUpdatedAt, mergeTaskStamps, rewindThreadUpdatedAt } from "./thread-stamps";
-import { botOpensTo, closeTrayUnlessShown, closeUnpinnedTray, openBot, openNotificationTarget, visibleNotificationThread, withRememberedTrayPin } from "./thread-navigation";
-import { patchGroupTask } from "./thread-edits";
-import { optimisticMessageId, optimisticUserMessage, sendArrived, sendReconciled } from "./optimistic-send";
-import { patchedGroups, roomAnswers, snapshotPatch } from "./room-frames";
+import { bumpThreadUpdatedAt, mergeTaskStamps } from "./thread-stamps";
+import { botOpensTo, openBot, openNotificationTarget, visibleNotificationThread, withRememberedTrayPin } from "./thread-navigation";
+import { sendArrived, sendReconciled } from "./optimistic-send";
+import { roomAnswers, snapshotPatch } from "./room-frames";
 import { savedStateAction, type SavedOwner, type SavedSnapshot } from "./saved-state";
-import { keepBotNavigation, keepGroupNavigation, navigatedSince, visibleMessages } from "./snapshot-navigation";
+import { visibleMessages } from "./snapshot-navigation";
 export { visibleMessages } from "./snapshot-navigation";
 export { botOpensTo, openBot, openNotificationTarget, openThread, visibleNotificationThread } from "./thread-navigation";
 import type { RuntimeEvent } from "../../shared/runtime-events";
-import type { MausMotion } from "@/lib/mascot";
 import { approvalModeFor, type ApprovalMode } from "../../shared/approval-mode";
 import { askResetBridge, desktopCapabilitiesNow } from "@/lib/desktop";
 import { sameModelSelection } from "../../shared/thread-model";
@@ -28,7 +25,7 @@ import {
 } from "../../shared/skill-request";
 import { duplicateBotProfile, restrictedCopyRequest } from "@/lib/bot-duplicate";
 import { botShowsUnread } from "@/lib/bot-unread";
-import { placeUnreadDivider, threadOpensUnread, threadReadCursor, unreadDividerFor } from "@/lib/unread-divider";
+import { threadOpensUnread, threadReadCursor } from "@/lib/unread-divider";
 import { parseComputerHelp } from "@/lib/computer-control";
 import { answerResponse, dismissResponse } from "@/lib/card-answer";
 import { forgetLiveTurns, noteRuntimeTurn, sendStop } from "@/lib/stop-turn";
@@ -43,10 +40,16 @@ import { liveCallFromFrame, nextLiveCallLookup } from "./live-call";
 import { useChatErrorClear } from "./chat-error";
 import { openLiveEvents, publishLiveFrame, publishMissedFrames, withoutScreenPixels } from "@/lib/live-events";
 import { unlessRefused } from "@/lib/admin-scope";
-import { olderRunsSince, ROUTINE_RUNS_WINDOW_MS, trimRoutineRuns, withOlderRoutineRuns } from "./routine-runs";
-import { reconcileSnapshotQueues, rememberConsumedQueueId, replaceBotQueues } from "./queue-receipts";
-import type { OptionCardData, Message, Group, Task, Bot, TaskUpdatePatch, InstanceInfo, AppState, BotAnnouncement, Action } from "./store-types";
+import { ROUTINE_RUNS_WINDOW_MS } from "./routine-runs";
+import { reconcileSnapshotQueues } from "./queue-receipts";
+import type { OptionCardData, Message, Group, Bot, TaskUpdatePatch, InstanceInfo, AppState, BotAnnouncement, Action } from "./store-types";
+import { taskPatchFields, openedUnreadDivider, reconcileModelVariantSessions, bumpTranscriptGeneration, updateBot, withMascotMotion, openOnboardingCard } from "./reducers/state-edits";
 import { currentTaskBot } from "./current-task-bot";
+import { reduceConversations } from "./reducers/conversations";
+import { reduceMessages } from "./reducers/messages";
+import { reducePanels } from "./reducers/panels";
+import { reduceAutomations } from "./reducers/automations";
+import { reduceServerStatus } from "./reducers/server-status";
 
 
 function threadApprovalModes(bot: Pick<Bot, "approvalMode" | "autoApprove" | "tasks">): ApprovalMode[] {
@@ -54,21 +57,6 @@ function threadApprovalModes(bot: Pick<Bot, "approvalMode" | "autoApprove" | "ta
     approvalMode: task.approvalMode ?? (task.autoApprove === undefined ? bot.approvalMode : undefined),
     autoApprove: task.autoApprove ?? bot.autoApprove,
   }));
-}
-
-function taskPatchFields(patch: TaskUpdatePatch): Partial<Task> {
-  const { acknowledgeLocalAuto: _localAck, updateBotDefault: _modelDefault, resetApprovalToAsk, projectId, archivedAt, snoozedUntil, surface, pinned, link, ...fields } = patch;
-  return { ...fields, ...(resetApprovalToAsk ? { approvalMode: "ask", autoApprove: false, alwaysAllow: [] } : {}),
-    ...(projectId === undefined ? {} : { projectId: projectId ?? undefined }),
-    ...(archivedAt === undefined ? {} : { archivedAt: archivedAt ?? undefined }),
-    ...(snoozedUntil === undefined ? {} : { snoozedUntil: snoozedUntil ?? undefined }),
-    ...(surface === undefined ? {} : { surface: surface ?? undefined, surfaceAuto: undefined }),
-    ...(pinned === undefined ? {} : { pinned: pinned ? true : undefined }),
-    ...(link === undefined ? {} : { link: link ?? undefined }) };
-}
-
-function openedUnreadDivider(state: AppState, threadId: string, unread: boolean, messages: readonly Message[], lastReadMessageId?: string, hasMore?: boolean): AppState["unreadDivider"] {
-  return unread ? unreadDividerFor(threadId, messages, lastReadMessageId, hasMore) : placeUnreadDivider(state.unreadDivider?.threadId === threadId ? state.unreadDivider : null, threadId, messages, Boolean(hasMore));
 }
 
 import type { BrowserProfile, ConfigStatus } from "./config-status";
@@ -120,82 +108,12 @@ export function configStatusFromFrame(frame: ConfigStatusFrame): ConfigStatus {
 /** How long the app waits for its first look at the bots before asking again. */
 const SNAPSHOT_TIMEOUT_MS = 20_000;
 
-function reconcileModelVariantSessions(state: AppState): AppState {
-  const sessions = Object.entries(state.modelVariantSessions);
-  const kept = sessions.filter(([threadId, session]) => {
-    const owner = state.bots.find((bot) => bot.threadId === threadId || bot.tasks?.some((task) => task.threadId === threadId));
-    if (!owner) return false;
-    const selection = currentTaskBot(owner, threadId).modelSelection;
-    return selection.instanceId === session.instanceId && selection.model === session.model;
-  });
-  return kept.length === sessions.length ? state : { ...state, modelVariantSessions: Object.fromEntries(kept) };
-}
-
 export function pinBotThreadAction(action: Action, bots: Bot[]): Action {
   if (!("botId" in action) || ("threadId" in action && action.threadId) ||
       !["send", "interrupt", "editMessage", "switchBranch", "answerCard", "dismissCard", "cancelQueued", "steerQueued"].includes(action.type)) return action;
   const botId = action.botId;
   const threadId = bots.find((bot) => bot.id === botId)?.threadId;
   return { ...action, threadId } as Action;
-}
-
-function bumpTranscriptGeneration(state: AppState, threadId: string | undefined | null): AppState {
-  if (!threadId) return state;
-  return {
-    ...state,
-    transcriptGeneration: {
-      ...state.transcriptGeneration,
-      [threadId]: (state.transcriptGeneration[threadId] ?? 0) + 1,
-    },
-  };
-}
-
-function updateBot(state: AppState, botId: string, fn: (b: Bot) => Bot): AppState {
-  return { ...state, bots: state.bots.map((b) => (b.id === botId ? fn(b) : b)) };
-}
-
-function withMascotMotion(
-  state: AppState,
-  botId: string,
-  kind: Exclude<MausMotion, "none">,
-): AppState {
-  return {
-    ...state,
-    mascotMotion: {
-      botId,
-      nonce: (state.mascotMotion?.nonce ?? 0) + 1,
-      kind,
-    },
-  };
-}
-
-function withPatchedCard(messages: Message[], messageId: string, patch: Partial<OptionCardData>): Message[] {
-  return messages.map((m) => (m.id === messageId && m.card ? { ...m, card: { ...m.card, ...patch } } : m));
-}
-
-function patchCard(state: AppState, botId: string, messageId: string, patch: Partial<OptionCardData>): AppState {
-  return updateBot(state, botId, (b) => ({ ...b, messages: withPatchedCard(b.messages, messageId, patch) }));
-}
-
-function patchGroupCard(state: AppState, groupId: string, messageId: string, patch: Partial<OptionCardData>): AppState {
-  return {
-    ...state,
-    groups: state.groups.map((g) =>
-      g.id === groupId ? { ...g, messages: withPatchedCard(g.messages, messageId, patch) } : g,
-    ),
-  };
-}
-
-function openOnboardingCard(bot: Bot): Message | undefined {
-  return bot.messages.find(
-    (message) => message.kind === "options" && message.card && !message.card.requestId && !message.card.dismissed,
-  );
-}
-
-function dismissOnboardingCard(state: AppState, botId: string): AppState {
-  const bot = state.bots.find((candidate) => candidate.id === botId);
-  const quiz = bot ? openOnboardingCard(bot) : undefined;
-  return quiz ? patchCard(state, botId, quiz.id, { dismissed: true }) : state;
 }
 
 
@@ -212,262 +130,102 @@ export function reducer(state: AppState, action: Action): AppState {
   }
   if (isNotificationFeedAction(action)) return { ...state, notifications: reduceNotificationFeed(state.notifications, action) };
   switch (action.type) {
-    case "hydrate": {
-      const known = (id: string) => action.bots.some((b) => b.id === id) || action.groups.some((g) => g.id === id);
-      const resume = action.resumeId;
-      const resumed =
-        resume && (action.bots.some((b) => b.id === resume && !b.hidden) || action.groups.some((g) => g.id === resume)) ? resume : "";
-      const selectedId = state.selectedId && known(state.selectedId) ? state.selectedId : resumed || (action.bots[0]?.id ?? "");
-      const hydrated = {
-        ...state,
-        bots: action.bots.map((sent) => {
-          const bot = sent.messages ? sent : { ...sent, messages: [] };
-          const previous = state.bots.find((candidate) => candidate.id === bot.id);
-          return keepBotNavigation(previous, previous ? { ...bot, tasks: mergeTaskStamps(previous.tasks, bot.tasks) } : bot,
-            action.preserveNavigation === true && navigatedSince(previous, action.navigationSince, state.transcriptGeneration), action.taskIdsAtStart);
-        }),
-        groups: action.groups.map((group) => {
-          const previous = state.groups.find((candidate) => candidate.id === group.id);
-          const merged = previous ? { ...group, tasks: mergeTaskStamps(previous.tasks, group.tasks) } : group;
-          // The wire carries an explicitly-cleared description as null; client state keeps it absent.
-          if (merged.description === null) merged.description = undefined;
-          return keepGroupNavigation(previous, merged, action.preserveNavigation === true && navigatedSince(previous, action.navigationSince, state.transcriptGeneration), action.taskIdsAtStart);
-        }),
-        computerControl: action.computerControl,
-        selectedId,
-        hydrated: true as const,
-        backgroundThreadEvents: {},
-        loadingOlder: {},
-        transcriptGeneration: {},
-        modelVariantSessions: {},
-      };
-      const held = [...hydrated.bots, ...hydrated.groups].find((owner) => owner.threadId === state.unreadDivider?.threadId);
-      if (held) hydrated.unreadDivider = placeUnreadDivider(state.unreadDivider, held.threadId, visibleMessages(held), Boolean(held.hasMore));
-      return reconcileSnapshotQueues(
-        action.botQueuedMessages ? replaceBotQueues(hydrated, action.botQueuedMessages) : hydrated,
-        [...action.bots, ...action.groups],
-      );
-    }
+    case "hydrate":
+    case "botsOrdered":
+    case "groupPatched":
+    case "groupDeleted":
+    case "select":
+    case "botAdded":
+    case "deleteBot":
+    case "botDeletionPending":
+    case "markUnread":
+    case "computerStart":
+    case "computerControl":
+    case "modelVariantRuntime":
+    case "updateTask":
+    case "botCreationPending":
+    case "newBotStep":
+    case "updateBot":
+    case "patchGroup":
+    case "switchGroupTask":
+    case "newGroupTask":
+    case "newTask":
+    case "switchTask":
+    case "switchTaskFailed":
+    case "renameGroupTask":
+    case "pinGroupTask":
+    case "archiveGroupTask":
+    case "setConversationTurnLimit":
+    case "newBot":
+      return reduceConversations(state, action);
     case "loadOlderMessages":
-      return state.loadingOlder[action.threadId]
-        ? state
-        : { ...state, loadingOlder: { ...state.loadingOlder, [action.threadId]: true } };
-    case "olderMessages": {
-      const { [action.threadId]: _done, ...loadingOlder } = state.loadingOlder;
-      if ((state.transcriptGeneration[action.threadId] ?? 0) !== action.generation) {
-        return { ...state, loadingOlder };
-      }
-      const prepend = <T extends { messages: Message[]; threadId: string; hasMore?: boolean }>(owner: T): T => {
-        const held = new Set(owner.messages.map((message) => message.id));
-        return {
-          ...owner,
-          // A page that raced an edit can overlap held rows; the held copy is newer.
-          messages: [...action.messages.filter((message) => !held.has(message.id)), ...owner.messages],
-          hasMore: action.hasMore,
-        };
-      };
-      const bots = state.bots.map((bot) => (bot.threadId === action.threadId ? prepend(bot) : bot));
-      const groups = state.groups.map((group) => (group.threadId === action.threadId ? prepend(group) : group));
-      const owner = [...bots, ...groups].find((candidate) => candidate.threadId === action.threadId);
-      const unreadDivider = placeUnreadDivider(state.unreadDivider, action.threadId, owner ? visibleMessages(owner) : [], action.hasMore);
-      return { ...state, loadingOlder, bots, groups, unreadDivider };
-    }
-    case "botsOrdered": {
-      // The server's fleet order (PUT /api/bots/order): a stable partial reorder, so the sidebar shows what a phone just did.
-      const bots = reorderStable(state.bots, action.botIds);
-      return bots.every((bot, index) => bot === state.bots[index]) ? state : { ...state, bots };
-    }
+    case "olderMessages":
     case "botQueues":
-      return reconcileSnapshotQueues(replaceBotQueues(state, action.queues), [...state.bots, ...state.groups]);
+    case "answerCard":
+    case "answerCardFailed":
+    case "dismissCard":
+    case "messageAdded":
+    case "optimisticMessageRemoved":
+    case "messagePatched":
+    case "threadActive":
+    case "switchBranch":
+    case "pendingQueued":
+    case "consumePendingQueued":
+    case "cancelQueued":
+    case "cancelGroupQueued":
+    case "send":
+    case "editMessage":
+    case "sendGroup":
+      return reduceMessages(state, action);
     case "showRoutines":
-      return {
-        ...state,
-        activeView: "routines",
-        routinesFocus: { section: action.section, view: action.view, botId: action.botId, routineId: action.routineId, runStatus: action.runStatus, nonce: state.routinesFocus.nonce + 1 },
-        settingsOpen: false,
-        computerOpen: false,
-        inspectorOpen: false,
-        activityOpen: false,
-        notificationsOpen: false,
-        appSettingsOpen: false,
-        pluginsOpen: false,
-      };
     case "showChat":
-      return state.activeView === "chat" ? state : { ...state, activeView: "chat" };
     case "showWebPanel":
-      return {
-        ...state,
-        activeView: "web-panel",
-        webPanelId: action.id,
-        settingsOpen: false, computerOpen: false, inspectorOpen: false, activityOpen: false, appSettingsOpen: false, pluginsOpen: false,
-      };
+    case "error":
+    case "toggleSettings":
+    case "togglePlugins":
+    case "notice":
+    case "revealThread":
+    case "focusMessage":
+    case "focusMessageConsumed":
+    case "unreadDividerDone":
+    case "dataResultFocusConsumed":
+    case "signInFocusConsumed":
+    case "toggleComputer":
+    case "toggleInspector":
+    case "toggleActivity":
+    case "toggleNotifications":
+    case "toggleNotificationsPinned":
+    case "toggleAppSettings":
+    case "toggleShortcuts":
+    case "toggleTour":
+    case "toggleWelcome":
+    case "dataView":
+      return reducePanels(state, action);
     case "routinesHydrated":
-      return { ...state, routines: action.routines, routineRuns: trimRoutineRuns(action.runs), routineRunsSince: action.since ?? null, routinesLoadState: "ready" };
     case "routinesLoadFailed":
-      return { ...state, routinesLoadState: "error" };
-    case "routinePatched": {
-      const existing = state.routines.find((routine) => routine.id === action.routine.id);
-      // A PATCH's answer and the server's broadcast of it can arrive in either order: never step back to an older edit.
-      if (existing && existing.updatedAt > action.routine.updatedAt) return state;
-      return {
-        ...state,
-        routines: existing
-          ? state.routines.map((routine) => (routine.id === action.routine.id ? action.routine : routine))
-          : [action.routine, ...state.routines],
-      };
-    }
+    case "routinePatched":
     case "routineDeleted":
-      return { ...state, routines: state.routines.filter((routine) => routine.id !== action.routineId) };
-    case "routineRunPatched": {
-      const exists = state.routineRuns.some((run) => run.id === action.run.id);
-      const runs = exists
-        ? state.routineRuns.map((run) => (run.id === action.run.id ? action.run : run))
-        : [action.run, ...state.routineRuns];
-      return { ...state, routineRuns: trimRoutineRuns(runs) };
-    }
+    case "routineRunPatched":
     case "routineRunsLoaded":
-      return { ...state, routineRuns: withOlderRoutineRuns(state.routineRuns, action.runs), routineRunsSince: olderRunsSince(state.routineRunsSince, action) };
     case "webhooksHydrated":
-      return { ...state, webhooks: action.webhooks, webhookAttempts: action.attempts, webhookIngress: action.ingress };
-    case "webhookPatched": {
-      const exists = state.webhooks.some((webhook) => webhook.id === action.webhook.id);
-      return {
-        ...state,
-        webhooks: exists
-          ? state.webhooks.map((webhook) => (webhook.id === action.webhook.id ? action.webhook : webhook))
-          : [action.webhook, ...state.webhooks],
-      };
-    }
+    case "webhookPatched":
     case "webhookDeleted":
-      return {
-        ...state,
-        webhooks: state.webhooks.filter((webhook) => webhook.id !== action.webhookId),
-        webhookAttempts: state.webhookAttempts.filter((attempt) => attempt.webhookId !== action.webhookId),
-      };
-    case "webhookAttempted": {
-      const attempts = state.webhookAttempts.some((attempt) => attempt.id === action.attempt.id)
-        ? state.webhookAttempts.map((attempt) => attempt.id === action.attempt.id ? action.attempt : attempt)
-        : [...state.webhookAttempts, action.attempt];
-      return { ...state, webhookAttempts: attempts.slice(-2_000) };
-    }
-    case "groupPatched": {
-      const fenced = action.group.messages ? bumpTranscriptGeneration(state, action.group.threadId) : state;
-      const groups = patchedGroups(state.groups, action.group), held = action.group.messages && groups.find((g) => g.id === action.group.id && g.threadId === state.unreadDivider?.threadId);
-      return { ...fenced, groups, ...(held ? { unreadDivider: placeUnreadDivider(state.unreadDivider, held.threadId, visibleMessages(held), Boolean(held.hasMore)) } : {}) };
-    }
+    case "webhookAttempted":
+      return reduceAutomations(state, action);
+    case "instances":
+    case "configStatus":
+    case "liveCall":
+    case "liveCallLookup":
+    case "profileSaved":
+    case "connected":
+    case "dataSheet":
+      return reduceServerStatus(state, action);
     case "groupSnapshot": {
       const group = snapshotPatch(state, action);
       return group ? reducer(state, { type: "groupPatched", group }) : state;
     }
-    case "groupDeleted": {
-      const groups = state.groups.filter((g) => g.id !== action.groupId);
-      const selectedId = state.selectedId === action.groupId ? (state.bots[0]?.id ?? "") : state.selectedId;
-      return { ...state, groups, selectedId };
-    }
-    case "instances":
-      return { ...state, instances: action.instances };
-    case "configStatus":
-      return { ...state, config: action.config };
-    case "liveCall":
-      return { ...state, liveCall: action.call, liveCallVersion: state.liveCallVersion + 1 };
-    case "liveCallLookup":
-      return action.since === state.liveCallVersion && action.seq > state.liveCallLookupSeq
-        ? { ...state, liveCall: action.call, liveCallLookupSeq: action.seq }
-        : state;
-    case "profileSaved":
-      return state.config ? {
-        ...state,
-        config: { ...state.config, profile: { name: "", email: "", ...state.config.profile, ...action.profile } },
-      } : state;
-    case "select": {
-      const room = state.groups.find((g) => g.id === action.id);
-      if (room) {
-        return {
-          ...(action.id === state.selectedId && state.activeView === "chat" ? state : closeUnpinnedTray(state)),
-          unreadDivider: openedUnreadDivider(state, room.threadId, room.unread, room.messages, room.lastReadMessageId, room.hasMore),
-          activeView: "chat",
-          selectedId: action.id,
-          groups: state.groups.map((g) => (g.id === action.id ? { ...g, unread: false } : g)),
-        };
-      }
-      const opened = state.bots.find((b) => b.id === action.id);
-      return updateBot(
-        withMascotMotion(
-          {
-            ...(action.id === state.selectedId && state.activeView === "chat" ? state : closeUnpinnedTray(state)),
-            unreadDivider: opened
-              ? openedUnreadDivider(state, opened.threadId, threadOpensUnread(opened), visibleMessages(opened), threadReadCursor(opened), opened.hasMore)
-              : state.unreadDivider,
-            activeView: "chat",
-            selectedId: action.id,
-          },
-          action.id,
-          "switch",
-        ),
-        action.id,
-        (b) => ({ ...b, unread: Boolean(b.tasks?.some((task) => task.threadId !== b.threadId && task.unread)), tasks: b.tasks?.map((task) => task.threadId === b.threadId ? { ...task, unread: false } : task) }),
-      );
-    }
-    case "answerCard": {
-      if (action.groupId) {
-        const card = state.groups.find((group) => group.id === action.groupId)?.messages.find((message) => message.id === action.messageId)?.card;
-        return patchGroupCard(state, action.groupId, action.messageId, {
-          answered: action.answer,
-          ...(card?.requestId ? { pendingAnswer: action.answer } : {}),
-        });
-      }
-      const bot = state.bots.find((candidate) => candidate.id === action.botId);
-      const card = bot?.messages.find((message) => message.id === action.messageId)?.card;
-      return withMascotMotion(
-        patchCard(state, action.botId, action.messageId, {
-          answered: action.answer,
-          ...(card?.requestId ? { pendingAnswer: action.answer } : { dismissed: true }),
-        }),
-        action.botId,
-        "working",
-      );
-    }
-    case "answerCardFailed": {
-      const host = action.groupId
-        ? state.groups.find((group) => group.id === action.groupId)
-        : state.bots.find((bot) => bot.id === action.botId);
-      const card = host?.messages.find((message) => message.id === action.messageId)?.card;
-      if (card?.pendingAnswer !== action.answer) return state;
-      const reopened = { answered: undefined, pendingAnswer: undefined };
-      return action.groupId
-        ? patchGroupCard(state, action.groupId, action.messageId, reopened)
-        : patchCard(state, action.botId, action.messageId, reopened);
-    }
-    case "dismissCard":
-      if (action.groupId) return patchGroupCard(state, action.groupId, action.messageId, { dismissed: true });
-      return patchCard(state, action.botId, action.messageId, { dismissed: true });
     case "decideRequest":
       return state;
-    case "botAdded":
-      return withMascotMotion({
-        ...(action.preserveSelection || action.bot.id === state.selectedId ? state : closeUnpinnedTray(state)),
-        // The HTTP response and its SSE broadcast race; fold both without showing the bot twice.
-        bots: [action.bot.messages ? action.bot : { ...action.bot, messages: [] }, ...state.bots.filter((bot) => bot.id !== action.bot.id)],
-        ...(action.preserveSelection ? {} : { activeView: "chat" as const, selectedId: action.bot.id }),
-      }, action.bot.id, "arrive");
-    case "deleteBot": {
-      const bots = state.bots.filter((b) => b.id !== action.botId);
-      const selectedId =
-        state.selectedId === action.botId ? (bots.find((b) => !b.hidden)?.id ?? bots[0]?.id ?? "") : state.selectedId;
-      const { [action.botId]: _deleted, ...deletingBots } = state.deletingBots;
-      return reconcileModelVariantSessions({ ...state, bots, selectedId, deletingBots });
-    }
-    case "botDeletionPending": {
-      if (action.on) {
-        if (state.deletingBots[action.botId]) return state;
-        return { ...state, deletingBots: { ...state.deletingBots, [action.botId]: true } };
-      }
-      if (!state.deletingBots[action.botId]) return state;
-      const { [action.botId]: _settled, ...deletingBots } = state.deletingBots;
-      return { ...state, deletingBots };
-    }
-    case "markUnread":
-      return updateBot(withMascotMotion(state, action.botId, "surprise"), action.botId, (b) => ({ ...b, unread: true }));
     case "botPatched": {
       const before = state.bots.find((b) => b.id === action.bot.id);
       if (!before) {
@@ -519,180 +277,6 @@ export function reducer(state: AppState, action: Action): AppState {
       }));
       return reconcileModelVariantSessions(patched);
     }
-    case "messageAdded": {
-      const bot = state.bots.find((b) => b.threadId === action.threadId);
-      if (!bot) {
-        const group = state.groups.find((g) => g.threadId === action.threadId || g.tasks?.some((task) => task.threadId === action.threadId));
-        if (!group) return state;
-        if (group.threadId === action.threadId && group.messages.some((m) => m.id === action.message.id)) return state;
-        const stamped = bumpThreadUpdatedAt(state, action.threadId, action.message.at, movesThreadToTop(action.message), action.message.turnCompletedAt ?? action.message.at);
-        if (group.threadId !== action.threadId) return stamped;
-        const optimisticIndex = action.message.sendId
-          ? group.messages.findIndex(
-              (message) => message.id === optimisticMessageId(action.message.sendId!),
-            )
-          : -1;
-        return {
-          ...stamped,
-          groups: stamped.groups.map((g) =>
-            g.id === group.id
-              ? {
-                  ...g,
-                  messages: optimisticIndex >= 0
-                    ? g.messages.map((message, index) =>
-                        index === optimisticIndex ? action.message : message
-                      )
-                    : [...g.messages, action.message],
-                }
-              : g,
-          ),
-        };
-      }
-      // The POST response and its SSE frame race; moving the leaf back to a repeat can hide a newer reply.
-      if (bot.messages.some((message) => message.id === action.message.id)) return state;
-      const stamped = bumpThreadUpdatedAt(state, action.threadId, action.message.at, movesThreadToTop(action.message), action.message.turnCompletedAt ?? action.message.at);
-      const optimisticId = action.message.sendId
-        ? optimisticMessageId(action.message.sendId)
-        : null;
-      const optimisticIndex = optimisticId
-        ? bot.messages.findIndex((message) => message.id === optimisticId)
-        : -1;
-      if (optimisticIndex >= 0) {
-        return updateBot(stamped, bot.id, (current) => ({
-          ...current,
-          messages: current.messages.map((message, index) =>
-            index === optimisticIndex ? action.message : message
-          ),
-          activeLeafId: current.activeLeafId === optimisticId
-            ? action.message.id
-            : current.activeLeafId,
-        }));
-      }
-      const next = updateBot(stamped, bot.id, (b) => {
-        // A message parented off the leaf is a late chain-insert; the leaf stays put.
-        const adoptsLeaf = (action.message.parentId ?? null) === (b.activeLeafId ?? null);
-        return { ...b, messages: [...b.messages, action.message], activeLeafId: adoptsLeaf ? action.message.id : b.activeLeafId };
-      });
-      const motion =
-        action.message.role === "user" && action.message.kind === "text" && Boolean(action.message.queueId)
-          ? "working"
-          : action.message.kind === "options"
-          ? "thinking"
-          : action.message.kind === "activity"
-            ? action.message.tool?.ok === false
-              ? "failure"
-              : action.message.tool?.ok === true
-                ? "success"
-                : "working"
-            : action.message.role === "bot" && action.message.kind === "text"
-              ? "blink"
-              : null;
-      const animated = motion ? withMascotMotion(next, bot.id, motion) : next;
-      return animated;
-    }
-    case "optimisticMessageRemoved": {
-      const id = optimisticMessageId(action.sendId);
-      const remove = (messages: Message[], optimistic: Message) => messages
-        .filter((message) => message.id !== id)
-        .map((message) => message.optimisticThreadOrderAt === optimistic.at
-          ? { ...message, optimisticThreadOrderAt: optimistic.optimisticThreadOrderAt }
-          : message);
-      const bot = state.bots.find((candidate) => candidate.threadId === action.threadId);
-      if (bot) {
-        const optimistic = bot.messages.find((message) => message.id === id);
-        if (!optimistic) return state;
-        const cleared = updateBot(state, bot.id, (current) => ({
-          ...current,
-          messages: remove(current.messages, optimistic),
-          activeLeafId: current.activeLeafId === id
-            ? (action.restoreLeafId !== undefined ? action.restoreLeafId : (optimistic.parentId ?? null))
-            : current.activeLeafId,
-        }));
-        const task = bot.tasks?.find((candidate) => candidate.threadId === action.threadId);
-        const kept = cleared.bots.find((candidate) => candidate.id === bot.id)?.messages ?? [];
-        return rewindThreadUpdatedAt(cleared, action.threadId, kept, task?.createdAt ?? 0, bot.hasMore ? optimistic.optimisticThreadOrderAt : undefined);
-      }
-      const group = state.groups.find((candidate) => candidate.threadId === action.threadId);
-      const optimistic = group?.messages.find((message) => message.id === id);
-      if (!group || !optimistic) return state;
-      const cleared = {
-        ...state,
-        groups: state.groups.map((candidate) => candidate.id === group.id
-          ? { ...candidate, messages: remove(candidate.messages, optimistic) }
-          : candidate),
-      };
-      const task = group.tasks?.find((candidate) => candidate.threadId === action.threadId);
-      const kept = cleared.groups.find((candidate) => candidate.id === group.id)?.messages ?? [];
-      return rewindThreadUpdatedAt(cleared, action.threadId, kept, task?.createdAt ?? group.createdAt, group.hasMore ? optimistic.optimisticThreadOrderAt : undefined);
-    }
-    case "messagePatched": {
-      const stamped = movesThreadToTop(action.message) ? bumpThreadUpdatedAt(state, action.threadId, action.message.at, true, action.message.turnCompletedAt ?? action.message.at) : state;
-      const bot = stamped.bots.find((b) => b.threadId === action.threadId);
-      if (!bot) {
-        const group = stamped.groups.find((g) => g.threadId === action.threadId);
-        if (!group) return stamped;
-        return {
-          ...stamped,
-          groups: stamped.groups.map((g) =>
-            g.id === group.id
-              ? { ...g, messages: g.messages.map((m) => (m.id === action.message.id ? action.message : m)) }
-              : g,
-          ),
-        };
-      }
-      const motion =
-        action.message.kind === "activity"
-          ? action.message.tool?.ok === false
-            ? "failure"
-            : action.message.tool?.ok === true
-              ? "success"
-              : "working"
-          : null;
-      const next = motion ? withMascotMotion(stamped, bot.id, motion) : stamped;
-      return updateBot(next, bot.id, (b) => ({
-        ...b,
-        messages: b.messages.map((m) => (m.id === action.message.id ? action.message : m)),
-      }));
-    }
-    case "computerStart": {
-      const { [action.botId]: _ended, ...others } = state.computerStarts;
-      return {
-        ...(action.start ? withMascotMotion(state, action.botId, "launch") : state),
-        computerStarts: action.start ? { ...others, [action.botId]: action.start } : others,
-      };
-    }
-    case "computerControl":
-      return {
-        ...state,
-        computerControl: {
-          ...state.computerControl,
-          [action.botId]: { held: action.held, helpReason: action.helpReason, help: action.help ?? null },
-        },
-      };
-    case "modelVariantRuntime": {
-      const event = action.event;
-      if (!event.turnId) return state;
-      const owner = state.bots.find((bot) => bot.threadId === event.threadId || bot.tasks?.some((task) => task.threadId === event.threadId));
-      if (!owner) return state;
-      const selection = currentTaskBot(owner, event.threadId).modelSelection;
-      if (selection.instanceId !== event.providerInstanceId ||
-          !state.instances.find((instance) => instance.instanceId === selection.instanceId)?.capabilities?.modelVariants) return state;
-      const previous = state.modelVariantSessions[event.threadId];
-      if (event.type === "turn.started") {
-        if (previous && (previous.turnId === event.turnId || Date.parse(previous.startedAt) > Date.parse(event.createdAt))) return state;
-        return { ...state, modelVariantSessions: { ...state.modelVariantSessions, [event.threadId]: {
-          instanceId: selection.instanceId, model: selection.model, turnId: event.turnId, startedAt: event.createdAt, acceptingUpdates: true,
-        } } };
-      }
-      if (!previous?.acceptingUpdates || previous.turnId !== event.turnId || previous.instanceId !== selection.instanceId || previous.model !== selection.model) return state;
-      if (event.type === "session.model-variants" && event.model === selection.model) {
-        return { ...state, modelVariantSessions: { ...state.modelVariantSessions, [event.threadId]: { ...previous, variants: event.variants } } };
-      }
-      if (event.type === "turn.completed") {
-        return { ...state, modelVariantSessions: { ...state.modelVariantSessions, [event.threadId]: { ...previous, acceptingUpdates: false } } };
-      }
-      return state;
-    }
     case "setModel":
       if (action.threadId) {
         const picked = reducer(state, { type: "updateTask", botId: action.botId, threadId: action.threadId,
@@ -701,347 +285,21 @@ export function reducer(state: AppState, action: Action): AppState {
           : { ...task, followsBotModel: Boolean(action.updateBotDefault) || sameModelSelection(action.selection, bot.modelSelection) }) }));
       }
       return reconcileModelVariantSessions(updateBot(state, action.botId, (b) => ({ ...b, modelSelection: action.selection })));
-    case "updateTask": {
-      const patch = taskPatchFields(action.patch);
-      return reconcileModelVariantSessions(updateBot(state, action.botId, (bot) => ({
-        ...bot,
-        tasks: (bot.tasks ?? [{ threadId: bot.threadId, title: "New thread", createdAt: Date.now() }]).map((task) =>
-          task.threadId === action.threadId ? { ...task, ...patch } : task),
-      })));
-    }
-    case "connected":
-      return { ...state, connected: action.value };
-    case "error":
-      return {
-        ...(action.message && state.selectedId
-          ? withMascotMotion(state, state.selectedId, "alert")
-          : state),
-        error: action.message,
-      };
-    case "toggleSettings": {
-      if (action.botId !== undefined && !state.bots.some((bot) => bot.id === action.botId && !bot.hidden)) return state;
-      const selectedId = action.botId ?? state.selectedId;
-      const open = action.open ?? (action.botId !== undefined || !state.settingsOpen);
-      const freshOpen = open && !state.settingsOpen;
-      const named = action.section !== undefined;
-      return {
-        ...state,
-        selectedId,
-        settingsOpen: open,
-        activityOpen: open ? false : state.activityOpen,
-        botSettingsSection: action.section ?? state.botSettingsSection,
-        botSettingsExpandAccordion: open ? named || (freshOpen && state.botSettingsSectionStored) : false,
-        botSettingsExpandRemembered: open ? !named && freshOpen && state.botSettingsSectionStored : false,
-        botSettingsSectionStored: named || state.botSettingsSectionStored,
-        appSettingsOpen: open ? false : state.appSettingsOpen,
-      };
-    }
-    case "togglePlugins": {
-      const open = action.open ?? !state.pluginsOpen;
-      return {
-        ...state,
-        pluginsOpen: open,
-        pluginsSurface: action.surface ?? state.pluginsSurface,
-        ...(open ? { settingsOpen: false, appSettingsOpen: false, shortcutsOpen: false } : {}),
-      };
-    }
-    case "botCreationPending":
-      return { ...state, botCreationPending: action.on };
-    case "newBotStep":
-      return { ...state, newBotStep: action.action };
-    case "notice":
-      return { ...state, notice: action.notice };
-    case "revealThread":
-      return { ...state, revealThread: { threadId: action.threadId, nonce: (state.revealThread?.nonce ?? 0) + 1 } };
-    case "focusMessage":
-      return {
-        ...state,
-        focusMessage: {
-          threadId: action.threadId,
-          messageId: action.messageId,
-          matchText: action.matchText,
-          nonce: (state.focusMessage?.nonce ?? 0) + 1,
-          consumed: false,
-        },
-      };
-    case "focusMessageConsumed":
-      if (!state.focusMessage || state.focusMessage.nonce !== action.nonce) return state;
-      return { ...state, focusMessage: { ...state.focusMessage, consumed: true } };
-    case "unreadDividerDone":
-      return state.unreadDivider?.threadId === action.threadId ? { ...state, unreadDivider: null } : state;
     case "openDataResult": {
       if (!state.bots.some((bot) => bot.id === action.botId)) return state;
       const selected = reducer(reducer(state, { type: "select", id: action.botId }), { type: "toggleComputer", open: true });
       return { ...selected, dataResultFocus: { botId: action.botId, id: action.cardId, requestId: (state.dataResultFocus?.requestId ?? 0) + 1, consumed: false } };
     }
-    case "dataResultFocusConsumed":
-      return state.dataResultFocus?.requestId === action.requestId
-        ? { ...state, dataResultFocus: { ...state.dataResultFocus, consumed: true } } : state;
     case "openSignIn": {
       if (!state.bots.some((bot) => bot.id === action.botId)) return state;
       const selected = reducer(reducer(state, { type: "select", id: action.botId }), { type: "toggleComputer", open: true });
       const { type: _, ...request } = action;
       return { ...selected, signInFocus: { ...request, requestId: (state.signInFocus?.requestId ?? 0) + 1, consumed: false } };
     }
-    case "signInFocusConsumed":
-      return state.signInFocus?.requestId === action.requestId
-        ? { ...state, signInFocus: { ...state.signInFocus, consumed: true } } : state;
-    case "toggleComputer": {
-      const open = action.open ?? !state.computerOpen;
-      return {
-        ...state, selectedId: action.botId !== undefined && state.bots.some((bot) => bot.id === action.botId) ? action.botId : state.selectedId,
-        computerOpen: open,
-        settingsOpen: open ? false : state.settingsOpen,
-        inspectorOpen: open ? false : state.inspectorOpen,
-        activityOpen: open ? false : state.activityOpen,
-        appSettingsOpen: open ? false : state.appSettingsOpen,
-        notificationsOpen: open && !state.notificationsPinned ? false : state.notificationsOpen,
-      };
-    }
-    case "toggleInspector": {
-      const open = action.open ?? !state.inspectorOpen;
-      return {
-        ...state,
-        inspectorOpen: open,
-        settingsOpen: open ? false : state.settingsOpen,
-        computerOpen: open ? false : state.computerOpen,
-        activityOpen: open ? false : state.activityOpen,
-        appSettingsOpen: open ? false : state.appSettingsOpen,
-        notificationsOpen: open && !state.notificationsPinned ? false : state.notificationsOpen,
-      };
-    }
-    case "toggleActivity": {
-      const open = action.open ?? !state.activityOpen;
-      return {
-        ...state,
-        activityOpen: open,
-        settingsOpen: open ? false : state.settingsOpen,
-        computerOpen: open ? false : state.computerOpen,
-        inspectorOpen: open ? false : state.inspectorOpen,
-        appSettingsOpen: open ? false : state.appSettingsOpen,
-        notificationsOpen: open && !state.notificationsPinned ? false : state.notificationsOpen,
-      };
-    }
-    case "toggleNotifications": {
-      const open = action.open ?? !state.notificationsOpen;
-      return {
-        ...state,
-        notificationsOpen: open,
-        settingsOpen: open ? false : state.settingsOpen,
-        computerOpen: open ? false : state.computerOpen,
-        inspectorOpen: open ? false : state.inspectorOpen,
-        activityOpen: open ? false : state.activityOpen,
-        appSettingsOpen: open ? false : state.appSettingsOpen,
-      };
-    }
-    case "toggleNotificationsPinned":
-      return { ...state, notificationsPinned: action.pinned ?? !state.notificationsPinned };
-    case "toggleAppSettings": {
-      const open = action.open ?? !state.appSettingsOpen;
-      return {
-        ...state,
-        appSettingsOpen: open,
-        activityOpen: open ? false : state.activityOpen,
-        appSettingsSection: action.section ?? state.appSettingsSection,
-        appSettingsPhonePairing: action.phonePairing && open ? state.appSettingsPhonePairing + 1 : 0,
-        settingsOpen: open ? false : state.settingsOpen,
-        computerOpen: open ? false : state.computerOpen,
-        inspectorOpen: open ? false : state.inspectorOpen,
-        pluginsOpen: open ? false : state.pluginsOpen,
-        notificationsOpen: open && !state.notificationsPinned ? false : state.notificationsOpen,
-      };
-    }
-    case "toggleShortcuts": {
-      const open = action.open ?? !state.shortcutsOpen;
-      return {
-        ...state,
-        shortcutsOpen: open,
-      };
-    }
-    case "toggleTour": {
-      const open = action.open ?? !state.tourOpen;
-      return { ...state, tourOpen: open, appSettingsOpen: open ? false : state.appSettingsOpen };
-    }
-    case "toggleWelcome": {
-      const open = action.open ?? !state.welcomeOpen;
-      return {
-        ...state,
-        welcomeOpen: open,
-        appSettingsOpen: open ? false : state.appSettingsOpen,
-        shortcutsOpen: open ? false : state.shortcutsOpen,
-      };
-    }
-    case "updateBot": {
-      const mascotChanged =
-        Object.prototype.hasOwnProperty.call(action.patch, "color") ||
-        Object.prototype.hasOwnProperty.call(action.patch, "mascotExpression");
-      const next = mascotChanged
-        ? withMascotMotion(state, action.botId, "customize")
-        : state;
-      const {
-        acknowledgeLocalAuto: _localAck,
-        applyToAllThreads: _allThreads,
-        keepThreadModels: _keepThreadModels, threadId: _threadId, mainThreadChoice,
-        computer,
-        connectorTools,
-        connectorScopes, phoneApps, peers,
-        ...rest
-      } = action.patch;
-      const botPatch: Partial<Bot> = { ...rest, ...(phoneApps !== undefined && { phoneApps: phoneApps ?? undefined }), ...(peers !== undefined && { peers: peers ?? undefined }), ...(typeof mainThreadChoice === "string" && { mainThreadId: mainThreadChoice }) };
-      if (computer === null) botPatch.computer = undefined;
-      else if (computer !== undefined) botPatch.computer = computer;
-      if (connectorTools === null) botPatch.connectorTools = undefined;
-      else if (connectorTools !== undefined) botPatch.connectorTools = connectorTools;
-      if (connectorScopes === null) botPatch.connectorScopes = undefined;
-      else if (connectorScopes !== undefined) botPatch.connectorScopes = connectorScopes;
-      return updateBot(next, action.botId, (b) => ({ ...b, ...botPatch }));
-    }
-    case "threadActive": {
-      const bot = state.bots.find((b) => b.threadId === action.threadId);
-      if (!bot) return state;
-      return updateBot(bumpTranscriptGeneration(state, action.threadId), bot.id, (b) => ({
-        ...b,
-        activeLeafId: action.activeLeafId,
-      }));
-    }
-    case "switchBranch": {
-      const bot = state.bots.find((b) => b.id === action.botId);
-      if (!bot) return state;
-      let cur = action.messageId;
-      for (;;) {
-        const children = bot.messages.filter((m) => m.parentId === cur);
-        if (!children.length) break;
-        cur = children.reduce((a, b) => (b.at >= a.at ? b : a)).id;
-      }
-      return updateBot(bumpTranscriptGeneration(state, bot.threadId), action.botId, (b) => ({ ...b, activeLeafId: cur }));
-    }
-    case "patchGroup":
-      return {
-        ...state,
-        groups: state.groups.map((g) => (g.id === action.groupId ? { ...g, ...action.patch } : g)),
-      };
-    case "pendingQueued": {
-      if (state.consumedQueueIds[action.queueId]) {
-        const consumedQueueIds = { ...state.consumedQueueIds };
-        delete consumedQueueIds[action.queueId];
-        return { ...state, consumedQueueIds };
-      }
-      const prev = state.pendingQueued[action.threadId] ?? [];
-      if (prev.some((entry) => entry.queueId === action.queueId)) return state;
-      return {
-        ...state,
-        pendingQueued: {
-          ...state.pendingQueued,
-          [action.threadId]: [...prev, { queueId: action.queueId, text: action.text, ...(action.reason ? { reason: action.reason } : {}) }],
-        },
-      };
-    }
-    case "consumePendingQueued": {
-      const prev = state.pendingQueued[action.threadId] ?? [];
-      const at = prev.findIndex((entry) => entry.queueId === action.queueId);
-      if (at < 0) {
-        return {
-          ...state,
-          consumedQueueIds: rememberConsumedQueueId(state.consumedQueueIds, action.queueId),
-        };
-      }
-      const rest = prev.filter((_, i) => i !== at);
-      const pendingQueued = { ...state.pendingQueued };
-      if (rest.length) pendingQueued[action.threadId] = rest;
-      else delete pendingQueued[action.threadId];
-      return { ...state, pendingQueued, consumedQueueIds: rememberConsumedQueueId(state.consumedQueueIds, action.queueId) };
-    }
-    case "cancelQueued": {
-      const bot = state.bots.find((candidate) => candidate.id === action.botId);
-      if (!bot) return state;
-      const threadId = action.threadId ?? bot.threadId;
-      const prev = state.pendingQueued[threadId] ?? [];
-      const rest = prev.filter((entry) => entry.queueId !== action.queueId);
-      const pendingQueued = { ...state.pendingQueued };
-      if (rest.length) pendingQueued[threadId] = rest;
-      else delete pendingQueued[threadId];
-      return { ...state, pendingQueued, consumedQueueIds: rememberConsumedQueueId(state.consumedQueueIds, action.queueId) };
-    }
     case "steerQueued":
       return state;
-    case "cancelGroupQueued": {
-      const prev = state.pendingQueued[action.threadId] ?? [];
-      const rest = prev.filter((entry) => entry.queueId !== action.queueId);
-      if (rest.length === prev.length) return state;
-      const pendingQueued = { ...state.pendingQueued };
-      if (rest.length) pendingQueued[action.threadId] = rest;
-      else delete pendingQueued[action.threadId];
-      return { ...state, pendingQueued };
-    }
-    case "send": {
-      const animated = withMascotMotion(
-        dismissOnboardingCard(state, action.botId),
-        action.botId,
-        "working",
-      );
-      if (!action.sendId) return animated;
-      const bot = animated.bots.find((candidate) => candidate.id === action.botId);
-      const threadId = action.threadId ?? bot?.threadId;
-      if (!bot || threadId !== bot.threadId) return animated;
-      if (bot.messages.some((message) => message.sendId === action.sendId)) return animated;
-      const message = optimisticUserMessage(
-        action.text,
-        action.sendId,
-        action.replyToId,
-        bot.activeLeafId,
-      );
-      message.optimisticThreadOrderAt = bot.tasks?.find((task) => task.threadId === threadId)?.lastThreadOrderAt;
-      return bumpThreadUpdatedAt(updateBot(animated, bot.id, (current) => ({
-        ...current,
-        messages: [...current.messages, message],
-        activeLeafId: message.id,
-      })), threadId, message.at, true);
-    }
-    case "editMessage": {
-      const animated = withMascotMotion(state, action.botId, "working");
-      if (!action.sendId) return animated;
-      const bot = animated.bots.find((candidate) => candidate.id === action.botId);
-      const threadId = action.threadId ?? bot?.threadId;
-      if (!bot || threadId !== bot.threadId) return animated;
-      if (bot.messages.some((message) => message.sendId === action.sendId)) return animated;
-      const source = bot.messages.find((message) => message.id === action.messageId);
-      if (!source || source.role !== "user" || source.kind !== "text") return animated;
-      const message = optimisticUserMessage(
-        action.text.trim(),
-        action.sendId,
-        source.replyToId,
-        source.parentId ?? null,
-      );
-      message.optimisticThreadOrderAt = bot.tasks?.find((task) => task.threadId === threadId)?.lastThreadOrderAt;
-      return bumpThreadUpdatedAt(updateBot(animated, bot.id, (current) => ({
-        ...current,
-        messages: [...current.messages, message],
-        activeLeafId: message.id,
-      })), threadId, message.at, true);
-    }
-    case "switchGroupTask":
-      return state.selectedId === action.groupId && state.activeView === "chat" ? closeTrayUnlessShown(state, action.groupId, action.threadId) : state;
-    case "newGroupTask":
-      return state.selectedId === action.groupId && state.activeView === "chat" ? closeUnpinnedTray(state) : state;
     case "deleteGroupTask":
       return state;
-    case "newTask":
-      return { ...closeUnpinnedTray(state), selectedId: action.botId, activeView: "chat" };
-    case "switchTask": {
-      const { [action.threadId]: _old, ...backgroundThreadEvents } = state.backgroundThreadEvents;
-      return updateBot({ ...closeTrayUnlessShown(state, action.botId, action.threadId), backgroundThreadEvents, selectedId: action.botId, activeView: "chat" }, action.botId, (bot) => ({ ...bot, switchingTo: action.threadId }));
-    }
-    case "switchTaskFailed":
-      return updateBot(state, action.botId, (bot) => bot.switchingTo === action.threadId ? { ...bot, switchingTo: undefined } : bot);
-    case "renameGroupTask":
-      return patchGroupTask(state, action.groupId, action.threadId, { title: action.title });
-    case "pinGroupTask":
-      return patchGroupTask(state, action.groupId, action.threadId, { pinned: action.pinned ? true : undefined });
-    case "archiveGroupTask":
-      return patchGroupTask(state, action.groupId, action.threadId, { archivedAt: action.archivedAt ?? undefined });
-    case "setConversationTurnLimit":
-      if (!action.dm) return patchGroupTask(state, action.groupId, action.threadId, { turnTimeoutMinutes: action.minutes ?? undefined });
-      return { ...state, groups: state.groups.map((group) => group.id === action.groupId ? { ...group, turnTimeoutMinutes: action.minutes ?? undefined } : group) };
     case "taskSwitched": {
       let switched = updateBot(bumpTranscriptGeneration(state, action.bot.threadId), action.bot.id, (bot) => ({
         ...bot,
@@ -1067,8 +325,6 @@ export function reducer(state: AppState, action: Action): AppState {
       }
       return reconcileModelVariantSessions(reconcileSnapshotQueues(switched, [action.bot]));
     }
-    case "newBot":
-      return action.preserveSelection ? state : { ...state, settingsOpen: false, appSettingsOpen: false, pluginsOpen: false, shortcutsOpen: false };
     case "duplicateBot":
     case "interrupt":
     case "createGroup":
@@ -1085,37 +341,6 @@ export function reducer(state: AppState, action: Action): AppState {
     case "markAllRoutineRunsSeen":
     case "loadDataSheet":
       return state;
-    case "dataSheet":
-      return {
-        ...state,
-        dataSheets: { ...state.dataSheets, [action.sheet.botId]: action.sheet },
-        ...(action.tables ? { dataTables: { ...state.dataTables, [action.sheet.botId]: action.tables } } : {}),
-      };
-    case "dataView":
-      return { ...state, dataView: action.view };
-    case "sendGroup": {
-      if (!action.sendId) return state;
-      const group = state.groups.find((candidate) => candidate.id === action.groupId);
-      if (!group) return state;
-      const threadId: string = action.threadId ?? group.threadId;
-      if (threadId === group.threadId && group.messages.some((message) => message.sendId === action.sendId)) return state;
-      const message = optimisticUserMessage(
-        action.text,
-        action.sendId,
-        action.replyToId,
-        null,
-        action.mode ?? "chat",
-      );
-      message.optimisticThreadOrderAt = group.tasks?.find((task) => task.threadId === threadId)?.lastThreadOrderAt;
-      const stamped = bumpThreadUpdatedAt(state, threadId, message.at, threadId === group.threadId);
-      if (threadId !== group.threadId) return stamped;
-      return {
-        ...stamped,
-        groups: stamped.groups.map((candidate) => candidate.id === group.id
-          ? { ...candidate, messages: [...candidate.messages, message] }
-          : candidate),
-      };
-    }
   }
 }
 
