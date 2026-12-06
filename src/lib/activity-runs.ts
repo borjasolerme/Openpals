@@ -173,6 +173,27 @@ export function groupTranscript(messages: Message[]): TranscriptItem[] {
   return group(messages, true);
 }
 
+function routineRunAt(items: readonly TranscriptItem[], index: number): Message | null {
+  const item = items[index];
+  return item?.kind === "message" && item.message.kind === "routine.run" && item.message.routineRun ? item.message : null;
+}
+
+/** The runs one card lists, asked at each transcript row: every run that follows `index` on the same day when the
+ * row starts such a stretch, none when an earlier row already lists it. */
+export function routineRunsAt(items: readonly TranscriptItem[], index: number): Message[] {
+  const first = routineRunAt(items, index);
+  const item = items[index];
+  if (!first) return item?.kind === "message" ? [item.message] : [];
+  const previous = routineRunAt(items, index - 1);
+  if (previous && localDay(previous.at) === localDay(first.at)) return [];
+  const runs = [first];
+  for (let next = index + 1; ; next++) {
+    const run = routineRunAt(items, next);
+    if (!run || localDay(run.at) !== localDay(first.at)) return runs;
+    runs.push(run);
+  }
+}
+
 const MAX_NAMES = 3;
 
 export function describeRun(messages: Message[], label: (tool: NonNullable<Message["tool"]>) => string = (tool) => tool.label ?? tool.name): string {

@@ -7,7 +7,7 @@ import type { BotColor } from "@/lib/mascot";
 import { imeComposing } from "@/lib/send-key";
 import type { Bot } from "@/state/store-types";
 import { BotAvatar } from "./Avatar";
-import { ELEVATED_CARD, ELEVATED_FLOAT } from "./elevated";
+import { ELEVATED_FLOAT } from "./elevated";
 import { Button } from "./ui/Button";
 import { IconButton } from "./ui/IconButton";
 
@@ -61,7 +61,7 @@ export function AskCard({
       data-tour={tour}
       data-ask-card="pending"
       onKeyDown={onKeyDown}
-      className={cn("w-full max-w-140 rounded-4xl px-4 pb-3.5 pt-3 text-start", stays ? `sticky top-15 bottom-18 z-10 ${ELEVATED_FLOAT}` : ELEVATED_CARD)}
+      className={cn("w-full max-w-140 px-4 pb-3.5 pt-3 text-start", stays ? `sticky top-15 bottom-18 z-10 rounded-card ${ELEVATED_FLOAT}` : "chat-card")}
     >
       {header && <div className="mb-1.5 pe-6">{header}</div>}
       <div className="flex min-w-0 items-start gap-2">

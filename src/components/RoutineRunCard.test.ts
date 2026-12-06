@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import type { RoutineRunCardData } from "../../shared/routine-run";
 import type { Message } from "@/state/store-types";
-import { RoutineRunCard } from "./RoutineRunCard";
+import { RoutineRunCard, RoutineRunList } from "./RoutineRunCard";
 
 function message(
   status: RoutineRunCardData["status"],
@@ -126,5 +126,48 @@ describe("RoutineRunCard", () => {
 
     const markup = renderToStaticMarkup(createElement(RoutineRunCard, { message: legacy }));
     expect(markup).toContain("Morning brief completed.");
+  });
+});
+
+describe("RoutineRunList", () => {
+  const several = [
+    { ...message("missed", { error: "This computer was offline." }), id: "first" },
+    { ...message("completed", { routineName: "Stock watch", summary: "Nothing changed." }), id: "second" },
+    { ...message("running", { routineName: "Board upkeep" }), id: "third" },
+  ];
+
+  it("lists several runs as lines of one card, each folded over what happened", () => {
+    const markup = renderToStaticMarkup(createElement(RoutineRunList, { runs: several }));
+
+    expect(markup.match(/<section /g)).toHaveLength(1);
+    expect(markup.match(/<li/g)).toHaveLength(3);
+    expect(markup).toContain('aria-label="Morning brief routine run: Missed"');
+    expect(markup).toContain('aria-label="Stock watch routine run: Completed"');
+    expect(markup.match(/<details class="group\/run"/g)).toHaveLength(2);
+    expect(markup).not.toContain("<details open");
+    expect(markup).toContain("This computer was offline.");
+  });
+
+  it("marks a failed or missed run with the danger dot and a finished one with the success dot", () => {
+    const markup = renderToStaticMarkup(createElement(RoutineRunList, { runs: several }));
+
+    expect(markup).toMatch(/rounded-full bg-danger"><\/span><h3[^>]*>Morning brief/);
+    expect(markup).toMatch(/rounded-full bg-success"><\/span><h3[^>]*>Stock watch/);
+    expect(markup).toMatch(/animate-spin[^>]*>(?:<path[^>]*><\/path>)*<\/svg><h3[^>]*>Board upkeep/);
+  });
+
+  it("anchors every line after the first to its own message, so a jump to it lands on the line", () => {
+    const markup = renderToStaticMarkup(createElement(RoutineRunList, { runs: several }));
+
+    expect(markup).not.toContain('data-mid="first"');
+    expect(markup).toContain('data-mid="second"');
+    expect(markup).toContain('data-mid="third"');
+  });
+
+  it("shows one run unfolded", () => {
+    const markup = renderToStaticMarkup(createElement(RoutineRunList, { runs: several.slice(0, 1) }));
+
+    expect(markup).not.toContain("<details");
+    expect(markup).toContain("This computer was offline.");
   });
 });

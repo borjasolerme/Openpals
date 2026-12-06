@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { describeRun, groupActivityRuns, groupTranscript, isRecoveryActivity, isToolStep, roomTurnFolds, statusActivity } from "./activity-runs";
+import { describeRun, groupActivityRuns, groupTranscript, isRecoveryActivity, isToolStep, roomTurnFolds, routineRunsAt, statusActivity } from "./activity-runs";
 import type { Message } from "@/state/store-types";
 
 let seq = 0;
@@ -297,5 +297,39 @@ describe("groupTranscript", () => {
       [progress.id],
       "message",
     ]);
+  });
+});
+
+describe("routineRunsAt", () => {
+  const day = Date.UTC(2026, 11, 5, 12);
+  const run = (id: string, at: number): Message => ({
+    id, role: "bot", kind: "routine.run", at, text: "",
+    routineRun: { runId: id, routineId: "r", routineName: id, status: "missed" },
+  });
+  const said = (id: string, at: number): Message => ({ id, role: "bot", kind: "text", at, text: "hello" });
+  const ids = (items: ReturnType<typeof groupTranscript>, index: number) => routineRunsAt(items, index).map((message) => message.id);
+
+  it("gives the first of a stretch every run that follows it, and the rest nothing", () => {
+    const items = groupTranscript([run("a", day), run("b", day + 1), run("c", day + 2)]);
+
+    expect(ids(items, 0)).toEqual(["a", "b", "c"]);
+    expect(ids(items, 1)).toEqual([]);
+    expect(ids(items, 2)).toEqual([]);
+  });
+
+  it("starts a new card after anything said in between, and on a new day", () => {
+    const items = groupTranscript([run("a", day), said("text", day + 1), run("b", day + 2), run("c", day + 86_400_000 * 2)]);
+
+    expect(ids(items, 0)).toEqual(["a"]);
+    expect(ids(items, 2)).toEqual(["b"]);
+    expect(ids(items, 3)).toEqual(["c"]);
+  });
+
+  it("leaves a run line with no run data to stand alone", () => {
+    const bare: Message = { id: "bare", role: "bot", kind: "routine.run", at: day, text: "Morning brief completed." };
+    const items = groupTranscript([bare, run("a", day + 1)]);
+
+    expect(ids(items, 0)).toEqual(["bare"]);
+    expect(ids(items, 1)).toEqual(["a"]);
   });
 });

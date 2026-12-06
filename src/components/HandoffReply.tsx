@@ -24,10 +24,10 @@ export function HandoffReply({ message, children }: { message: Message; children
     <div className="flex flex-col items-start gap-1" data-handoff-reply={message.roomRequest?.id}>
       {children}
       {result.more === null
-        ? <p className={"max-w-[min(38rem,100%)] rounded-xl border border-hairline/40 bg-panel px-3 py-1.5 text-base break-words text-ink-secondary"}>{result.preview}</p>
+        ? <p className={"max-w-[min(38rem,100%)] chat-card rounded-2xl px-3 py-1.5 text-base break-words text-ink-secondary"}>{result.preview}</p>
         : (
-          <details className="group/reply w-fit max-w-full rounded-xl border border-hairline/40 bg-panel text-base open:w-[min(38rem,100%)]">
-            <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-1.5 text-ink-secondary hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+          <details className="group/reply w-fit max-w-full chat-card rounded-2xl text-base open:w-[min(38rem,100%)]">
+            <summary className="flex cursor-pointer list-none items-center gap-2 rounded-2xl px-3 py-1.5 text-ink-secondary hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
               <span className="min-w-0 max-w-[34rem] truncate">{result.preview}</span>
               <ChevronRight size={13} className="ml-auto shrink-0 group-open/reply:rotate-90" aria-hidden="true" />
             </summary>

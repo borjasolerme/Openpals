@@ -34,7 +34,7 @@ export function DigestChip({ message }: { message: Message }) {
   );
 }
 
-const COMPACTION_CHIP = "max-w-150 rounded-xl border border-hairline/40 bg-panel px-3 py-2 text-sm text-ink-secondary";
+const COMPACTION_CHIP = "max-w-150 chat-card rounded-2xl px-3 py-2 text-sm text-ink-secondary";
 
 export function CompactionChip({ message }: { message: Message }) {
   if (!message.compaction) return message.engineCompaction ? (

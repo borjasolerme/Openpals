@@ -1041,7 +1041,7 @@
   background-color: var(--color-menu);
 }
 
-.chat-card {
+@utility chat-card {
   border-radius: var(--radius-card);
   background-color: var(--color-composer);
   box-shadow: var(--shadow-card);

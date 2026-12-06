@@ -10,10 +10,10 @@ const classesOf = (html: string, at: RegExp) => (at.exec(html)?.[1] ?? "").split
 const LONG = "Yes, the welcome text too, and the footer text of the pricing page, on branch fix/pricing-page-footer";
 
 describe("AskCard", () => {
-  it("is one raised card in both modes: the composer's surface, a 0.5px hairline, rounded 20, 560 wide", () => {
+  it("is one chat card in both modes, 560 wide", () => {
     const html = renderToStaticMarkup(createElement(AskCard, { ariaLabel: "Plan", title: "Choose a plan", explanation: "Why it asks." }));
     const card = classesOf(html, /^<div[^>]*class="([^"]*)"/);
-    expect(card).toEqual(expect.arrayContaining(["bg-composer", "ring-[0.5px]", "ring-line", "rounded-4xl", "max-w-140", "w-full", "text-start"]));
+    expect(card).toEqual(expect.arrayContaining(["chat-card", "max-w-140", "w-full", "text-start"]));
     expect(html).toContain('role="group"');
     expect(html).toContain('aria-label="Plan"');
     expect(html).toContain("Why it asks.");

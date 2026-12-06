@@ -17,17 +17,17 @@ import { Button } from "./ui/Button";
 const DETAIL_LIMIT = 280;
 
 const COPY = {
-  working: { label: "Working", tone: "text-accent", border: "border-accent/30" },
-  completed: { label: "Completed", tone: "text-success", border: "border-success/30" },
-  "needs-input": { label: "Needs your input", tone: "text-warning", border: "border-warning/35" },
-  blocked: { label: "Blocked", tone: "text-warning", border: "border-warning/35" },
-  "limit-reached": { label: "Turn limit reached", tone: "text-warning", border: "border-warning/35" },
-  paused: { label: "Paused", tone: "text-warning", border: "border-warning/35" },
-  stopped: { label: "Stopped", tone: "text-ink-secondary", border: "border-hairline/45" },
-  failed: { label: "Failed", tone: "text-danger", border: "border-danger/35" },
+  working: { label: "Working", tone: "text-accent" },
+  completed: { label: "Completed", tone: "text-success" },
+  "needs-input": { label: "Needs your input", tone: "text-warning" },
+  blocked: { label: "Blocked", tone: "text-warning" },
+  "limit-reached": { label: "Turn limit reached", tone: "text-warning" },
+  paused: { label: "Paused", tone: "text-warning" },
+  stopped: { label: "Stopped", tone: "text-ink-secondary" },
+  failed: { label: "Failed", tone: "text-danger" },
 } satisfies Record<
   GroupGoalRunCardData["status"],
-  { label: string; tone: string; border: string }
+  { label: string; tone: string }
 >;
 
 function compact(value: string | undefined, limit: number): string {
@@ -77,7 +77,7 @@ export function GoalRunCard({ message, solo = false, onStop }: { message: Messag
   return (
     <section
       aria-label={`Goal run: ${copy.label}`}
-      className={cn("w-full max-w-170 rounded-2xl border bg-card px-3.5 py-3 shadow-sm", copy.border)}
+      className="chat-card w-full max-w-170 px-4 py-3"
     >
       <div className="flex items-start gap-3">
         <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl bg-inset">
