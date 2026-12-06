@@ -206,8 +206,6 @@ import { createTeammatePrompts } from "./host/teammate-prompts.ts";
 import { createQueuedReason } from "./host/queued-reason.ts";
 import { ReplayBuffer } from "./host/sse-replay.ts";
 import {
-  mentionedBots,
-  roomResponders,
   Store,
   type BotRecord,
   type GroupDefaultResponder,
@@ -216,6 +214,7 @@ import {
   type TaskRecord,
   toWireTask,
 } from "./store.ts";
+import { mentionedBots, roomResponders } from "./store-rooms.ts";
 import * as tts from "./tts/index.ts";
 import { createDecider, deciderReady, describeDecider } from "./decider/index.ts"; import { createExtractor, describeHelpers } from "./extractor/index.ts";
 import { decideRoomResponder } from "./decider/room-routing.ts"; import { roomRoutingInput } from "./host/room-routing-input.ts";

@@ -72,7 +72,7 @@ import { guardTurnDispatch } from "../turn-dispatch-guard.ts";
 import { heldMemberLine } from "../room-holds.ts";
 import { hostTimeZone, turnClockLine, withTurnClock } from "../turn-clock.ts";
 import { installedPlaybookInstructions } from "../installed-playbooks.ts";
-import { mentionedBots, roomResponders } from "../store.ts";
+import { mentionedBots, roomResponders } from "../store-rooms.ts";
 import { mergeSkills, renderSkillInstructions, selectBundledSkills } from "../skill-library.ts";
 import { noteGroupTurn, turnsSince } from "../room-round-turns.ts";
 import { randomUUID } from "node:crypto";

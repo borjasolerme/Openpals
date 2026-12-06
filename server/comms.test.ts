@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 
-import { mentionedBots, normalizeGroupDefaultResponder, roomResponders } from "./store.ts";
+import { mentionedBots, normalizeGroupDefaultResponder, roomResponders } from "./store-rooms.ts";
 import { removeTempDir, waitForExit } from "./testing/cleanup.ts";
 import { readHandoffs } from "./testing/handoff-rows.ts";
 

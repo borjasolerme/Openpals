@@ -13,24 +13,18 @@ import { recordEvents, type EventRecorder } from "../testing/events.ts";
 import { BACKGROUND_CALL_TIMEOUT_MS, BACKGROUND_SETTINGS, backgroundCallArgs } from "./claude-background.ts";
 import {
   autoCompactWindow,
-  brokerSocketCandidates,
   claudeCliSupports,
   claudeCliUpdate,
-  claudeHookSettings,
   ClaudeDriver,
-  createPermissionBroker,
-  hookTokenFile,
   parseClaudeCliVersion,
-  permissionSocketPath,
   readClaudeAuthSettings,
-  claudeCostSnapshot,
-  restoredCostBase,
   STEERED_CONTINUATION_GRACE_MS,
-  spawnContractDiff,
-  sumNativeTurnResults,
-  turnCostFromRunningTotal,
   type ClaudeConfig,
 } from "./claude.ts";
+import { claudeHookSettings, hookTokenFile } from "./claude-hook-settings.ts";
+import { brokerSocketCandidates, createPermissionBroker, permissionSocketPath } from "./claude-permission-broker.ts";
+import { spawnContractDiff } from "./claude-spawn-contract.ts";
+import { claudeCostSnapshot, restoredCostBase, sumNativeTurnResults, turnCostFromRunningTotal } from "./claude-turn-cost.ts";
 import { TEAM_TOOLS_FAILED } from "./team-tools.ts";
 import { claudeLimitMessage } from "./claude-limits.ts";
 import { removeTempDir } from "../testing/cleanup.ts";

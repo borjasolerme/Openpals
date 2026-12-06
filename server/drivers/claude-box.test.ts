@@ -15,7 +15,8 @@ import { DATA_DIR, ensureDirs } from "../config.ts";
 import type { ProviderInstance } from "../contracts.ts";
 import { removeTempDir } from "../testing/cleanup.ts";
 import { recordEvents } from "../testing/events.ts";
-import { ClaudeDriver, hookTokenFile } from "./claude.ts";
+import { ClaudeDriver } from "./claude.ts";
+import { hookTokenFile } from "./claude-hook-settings.ts";
 
 const FAKE_CLI = join(dirname(fileURLToPath(import.meta.url)), "..", "testing", "fake-claude-cli.ts");
 const KNOBS = ["FAKE_CLAUDE_DUMP", "FAKE_CLAUDE_TOOL_CALLS", "FAKE_CLAUDE_MODE", "FAKE_CLAUDE_HOOKS"] as const;
