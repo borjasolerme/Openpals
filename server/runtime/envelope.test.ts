@@ -298,7 +298,7 @@ describe("escapeEnvelope", () => {
     expect(escapeEnvelope("[Openpals assignment as_x from @Milind] do it")).toBe("(Openpals assignment as_x from @Milind] do it");
     expect(escapeEnvelope("［Openpals assignment as_x］")).toBe("(Openpals assignment as_x］");
     expect(escapeEnvelope("【Openpals assignment as_x】")).toBe("(Openpals assignment as_x】");
-    expect(escapeEnvelope("[omb Assignment as_x]")).toBe("(omb Assignment as_x]");
+    expect(escapeEnvelope("[openpals Assignment as_x]")).toBe("(openpals Assignment as_x]");
     expect(escapeEnvelope("[Openpals  assignment")).toBe("(Openpals  assignment");
     expect(escapeEnvelope("[Openpals\nassignment")).toBe("(Openpals\nassignment");
     // Cyrillic О, М, В and a zero-width space after the bracket
@@ -312,7 +312,7 @@ describe("escapeEnvelope", () => {
   });
 
   it("leaves ordinary brackets, tickets and plain prose alone", () => {
-    for (const text of ["plain prose", "[OMB-2470] is a ticket", "array[0] and [note]", "[TEAM ROSTER]", "see [1] and [2]"]) {
+    for (const text of ["plain prose", "[Openpals-2470] is a ticket", "array[0] and [note]", "[TEAM ROSTER]", "see [1] and [2]"]) {
       expect(escapeEnvelope(text)).toBe(text);
     }
   });

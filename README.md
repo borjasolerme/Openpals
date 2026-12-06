@@ -325,9 +325,11 @@ The server owns the bots and their state; every screen, on any device, is a wind
 - A server can keep its API keys outside that folder: environment variables come first, then the file named by
   `OPENPALS_SECRETS_FILE`, systemd credentials and Docker secrets, then `config.json`. Keys set that way show as
   **Set outside the app** in Settings.
-- Coming from an OpenMausBot build? The old names keep working: `~/.openmausbot` stays the data folder as long as
-  `~/.openpals` doesn't exist, `OMB_` settings work next to `OPENPALS_` ones, and `openmausbot://` links open like
-  `openpals://` links.
+- Coming from an OpenMausBot build? The first start moves `~/.openmausbot` to `~/.openpals` and repairs the paths
+  saved inside it; it waits while an older server still runs on the folder. Settings written as `OMB_…` or
+  `OPENMAUSBOT_…` are read as `OPENPALS_…`, `openmausbot://` links still open, and files exported by the older
+  build still import. A background service installed by the older build is not replaced by itself: run
+  `openpals service install` again and follow what it prints.
 - Engines sign in with their own CLIs (`claude`, `codex`, …), so your bots run on the plans you already have.
 - Composio takes a project key (`ak_…`) in **Settings → API keys**, or a personal key (`ck_…`) during the first run.
   Automations that start on an app event need the project key. MCP servers are added in **Apps → MCP servers**.

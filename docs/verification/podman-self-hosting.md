@@ -18,27 +18,27 @@ below. `repo` must be the candidate checkout's absolute Linux path, for example
 
 ```sh
 cd "$repo"
-podman build -f deploy/podman/Containerfile -t localhost/openmausbot-podman:verify .
-fixture=$(mktemp -d /tmp/omb-podman-verify-XXXXXXXX)
-mkdir -m 700 "$fixture/.openmausbot"
+podman build -f deploy/podman/Containerfile -t localhost/openpals-podman:verify .
+fixture=$(mktemp -d /tmp/openpals-podman-verify-XXXXXXXX)
+mkdir -m 700 "$fixture/.openpals"
 cp server/testing/fake-claude-cli.ts "$fixture/fake-claude-cli.ts"
 # Windows checkouts may have CRLF; the fake is executed via its shebang on Linux.
 sed -i 's/\r$//' "$fixture/fake-claude-cli.ts"
 chmod 700 "$fixture/fake-claude-cli.ts"
-cat > "$fixture/.openmausbot/config.json" <<EOF
+cat > "$fixture/.openpals/config.json" <<EOF
 {"profile":{"name":"Podman verification"},"instances":{"claude":{"driver":"claudeAgent","displayName":"Podman verification","config":{"cli":"$fixture/fake-claude-cli.ts"}}}}
 EOF
 cd deploy/podman
 umask 077
 cat > .env.fixture <<EOF
-COMPOSE_PROJECT_NAME=omb-podman-verify
-OMB_IMAGE_TAG=verify
-OMB_DATA_ROOT=$fixture
-OMB_PORT=28799
-OMB_WEBHOOK_PORT=28800
-OMB_HTTP_PORT=28880
-OMB_PUBLIC_URL=http://localhost:28880
-OMB_HTTPS_HOST=https-disabled.invalid
+COMPOSE_PROJECT_NAME=openpals-podman-verify
+OPENPALS_IMAGE_TAG=verify
+OPENPALS_DATA_ROOT=$fixture
+OPENPALS_PORT=28799
+OPENPALS_WEBHOOK_PORT=28800
+OPENPALS_HTTP_PORT=28880
+OPENPALS_PUBLIC_URL=http://localhost:28880
+OPENPALS_HTTPS_HOST=https-disabled.invalid
 ENGINES=
 EOF
 PODMAN_COMPOSE_PROVIDER=podman-compose podman compose --env-file .env.fixture -f compose.yaml up -d --no-build

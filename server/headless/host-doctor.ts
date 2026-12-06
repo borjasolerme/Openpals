@@ -278,7 +278,7 @@ function systemProbe(): HostProbe {
 }
 
 export async function hostDoctor(ctx: VerbContext, probe: HostProbe = systemProbe()): Promise<VerbOutcome> {
-  const rawPort = flag(ctx.flags, "port") ?? ctx.env.OMB_PORT ?? "8799";
+  const rawPort = flag(ctx.flags, "port") ?? ctx.env.OPENPALS_PORT ?? "8799";
   const port = Number(rawPort);
   if (!Number.isInteger(port) || port < 1 || port > 65_535) throw usageError("--port must be 1-65535");
   // A Linux machine's path, also when the checks are tested on Windows.

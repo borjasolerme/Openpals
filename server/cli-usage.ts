@@ -17,11 +17,11 @@ export const HEADLESS_USAGE = `Drive a running workspace (scripts, CI, other age
   openpals token create NAME --out FILE [--expires 90d]    a token for CI that ends on its date (token list, token revoke ID)
   openpals new-bot | new-channel | set-model | edit | mcp
 
-  Server: --url URL (or OPENPALS_URL), --port N (or OMB_PORT), else this computer's.
+  Server: --url URL (or OPENPALS_URL), --port N (or OPENPALS_PORT), else this computer's.
   Token: OPENPALS_TOKEN or --token-file FILE. --json prints one JSON document;
   progress goes to stderr (--quiet drops it). openpals help VERB for the details.`;
 
-export const USAGE = `openpals — your team of AI bots, ready in a few steps (openmausbot, its name before, works too)
+export const USAGE = `openpals — your team of AI bots, ready in a few steps (openpals, its name before, works too)
 
   openpals                            set up once, then open your workspace
   openpals setup [--data-dir DIR]

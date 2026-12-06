@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { z } from "zod";
+import { FORMER_WEBHOOK_SECRET_HEADER } from "../electron/former-names.mjs";
 
 import { parseJson, type JsonValue } from "./schema.ts";
 import type { WebhookManager } from "./webhooks.ts";
@@ -68,7 +69,7 @@ function header(req: IncomingMessage, name: string): string | undefined {
 function bearerSecret(req: IncomingMessage): string {
   const authorization = header(req, "authorization") ?? "";
   const match = authorization.match(/^Bearer\s+(.+)$/i);
-  return match?.[1]?.trim() || header(req, "x-openmaus-secret")?.trim() || "";
+  return match?.[1]?.trim() || header(req, "x-openpals-secret")?.trim() || header(req, FORMER_WEBHOOK_SECRET_HEADER)?.trim() || "";
 }
 
 function deliveryId(req: IncomingMessage): string | undefined {
@@ -98,7 +99,7 @@ function createWebhookIngressHandler(manager: WebhookManager, claimRequest?: () 
       return json(res, 400, { error: "Invalid request URL" });
     }
     if (req.method === "GET" && url.pathname === "/health") {
-      return json(res, 200, { app: "openmausbot-webhooks", ready: true });
+      return json(res, 200, { app: "openpals-webhooks", ready: true });
     }
     const match = url.pathname.match(/^\/hooks\/(wh_[A-Za-z0-9_-]+)(?:\/([^/]+))?$/);
     if (!match) return json(res, 404, { error: "Unknown webhook endpoint" });

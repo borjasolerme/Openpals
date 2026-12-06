@@ -29,9 +29,9 @@ workspace. Nothing here touches audio, a real OpenAI key or a phone.
 
 Live calls need no plan, from any client: the desktop app, a web browser, or a
 phone through the companion. Each call uses the person's own OpenAI key: the
-separate Live key when one is saved (`live.key`, `OMB_OPENAI_LIVE_KEY`, or the
+separate Live key when one is saved (`live.key`, `OPENPALS_OPENAI_LIVE_KEY`, or the
 desktop credential `openaiLiveKey`), else the OpenAI API key from Settings →
-API keys (`openai.key`, `OMB_OPENAI_API_KEY`); `liveCallKey` in
+API keys (`openai.key`, `OPENPALS_OPENAI_API_KEY`); `liveCallKey` in
 `server/live-settings.ts`. `GET /api/config` reports `live.configured` and
 `live.keySource` (`live` or `openai`), never the key. Without either key,
 `POST /api/live/session` answers
@@ -93,7 +93,7 @@ standalone fake cannot be scripted from the shell, so nothing is asked on it:
 node --experimental-strip-types server/testing/fake-openai-live.ts
 # terminal 2: the renderer fixture, pointed at it (the key only ever reaches
 # the fake)
-OMB_OPENAI_LIVE_URL=http://127.0.0.1:FAKE_PORT OMB_OPENAI_LIVE_KEY=sk-fake \
+OPENPALS_OPENAI_LIVE_URL=http://127.0.0.1:FAKE_PORT OPENPALS_OPENAI_LIVE_KEY=sk-fake \
   node --experimental-strip-types scripts/control-openpals.ts ui launch
 # terminal 3, with the url, botId and ui handle it prints
 pnpm control:openpals messages --bot BOT_ID --url http://127.0.0.1:PORT
@@ -102,8 +102,8 @@ curl -s -X POST http://127.0.0.1:PORT/api/live/session -H 'content-type: applica
 curl -s http://127.0.0.1:PORT/api/live/call
 curl -s -X POST http://127.0.0.1:PORT/api/live/call/end -H 'content-type: application/json' \
   -d '{"callId":"CALL_ID"}'
-pnpm control:openpals ui wait-settle --ui /tmp/openmausbot-verify-data-XXXXXX/ui.json --timeout 60
-pnpm control:openpals ui snapshot --ui /tmp/openmausbot-verify-data-XXXXXX/ui.json
+pnpm control:openpals ui wait-settle --ui /tmp/openpals-verify-data-XXXXXX/ui.json --timeout 60
+pnpm control:openpals ui snapshot --ui /tmp/openpals-verify-data-XXXXXX/ui.json
 curl -s "http://127.0.0.1:PORT/api/threads/THREAD_ID/messages?limit=20"
 ```
 
@@ -132,9 +132,9 @@ no `title`, because nothing was asked; and the snapshot's transcript has
   upgrade and the retry is accepted.
 - Only one call runs at a time: while one is open, another start answers `409`.
   End a call a failed run left open, or restart the fixture.
-- `OMB_OPENAI_LIVE_URL` crosses into a fixture only when it is a loopback
-  `http://127.0.0.1:PORT`, and `OMB_OPENAI_LIVE_KEY` only with it.
-- Without `OMB_OPENAI_LIVE_KEY` the fixture answers every start with `409`
+- `OPENPALS_OPENAI_LIVE_URL` crosses into a fixture only when it is a loopback
+  `http://127.0.0.1:PORT`, and `OPENPALS_OPENAI_LIVE_KEY` only with it.
+- Without `OPENPALS_OPENAI_LIVE_KEY` the fixture answers every start with `409`
   `needsKey`, and the desktop shows "Live calls use your own OpenAI key" with
   **Open API keys** under the call button. That is the way to see it by hand.
 

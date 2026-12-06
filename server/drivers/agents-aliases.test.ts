@@ -11,8 +11,8 @@ import type { Json } from "./agents-client.ts";
 import { agentsMcp } from "./agents-mcp.ts";
 
 const EVERYTHING = {
-  OMB_BOT_ID: "bot-alias", OMB_SKILL_AUTHORING_ENABLED: "1",
-  OMB_VOICE_NOTES: "1", OMB_X_RESEARCH: "1", OMB_RESEARCH: "1", OMB_ESCALATIONS: "1", OMB_TEAM_PEOPLE: "1",
+  OPENPALS_BOT_ID: "bot-alias", OPENPALS_SKILL_AUTHORING_ENABLED: "1",
+  OPENPALS_VOICE_NOTES: "1", OPENPALS_X_RESEARCH: "1", OPENPALS_RESEARCH: "1", OPENPALS_ESCALATIONS: "1", OPENPALS_TEAM_PEOPLE: "1",
 };
 const LISTED = new Set(availableTools(catalogProfileFromEnv(EVERYTHING)).map((tool) => tool.name));
 
@@ -25,9 +25,9 @@ const CALLS: Record<string, Json> = {
   session_read: { thread_id: "thread-old", message_id: "message-old" },
   update_widget: { widget_id: "m7", widget: WIDGET_SAMPLES.buildStatus },
   update_html: { app_id: "m9", html: "<p>v2</p>" },
-  x_user_posts: { handle: "@openmausbot", limit: 5 },
-  x_post: { post: "https://x.com/openmausbot/status/123", replies: true },
-  x_profile: { handle: "openmausbot" },
+  x_user_posts: { handle: "@openpals", limit: 5 },
+  x_post: { post: "https://x.com/openpals/status/123", replies: true },
+  x_profile: { handle: "openpals" },
 };
 
 /** What a call sends to the harness, and what the model reads back. */
@@ -83,10 +83,10 @@ describe("the agents tools' aliases", () => {
   });
 
   it("run only where the action tool is listed, as the proxy's unknown-tool check sees them", async () => {
-    const call = (env: Record<string, string>, name: string) => agentsMcp({ ...EVERYTHING, OMB_HARNESS_URL: "http://127.0.0.1:9", ...env })(
+    const call = (env: Record<string, string>, name: string) => agentsMcp({ ...EVERYTHING, OPENPALS_HARNESS_URL: "http://127.0.0.1:9", ...env })(
       { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: CALLS[name] } } as Json,
     );
-    expect(await call({ OMB_X_RESEARCH: "0" }, "x_profile")).toMatchObject({ error: { message: "Unknown tool: x_profile" } });
+    expect(await call({ OPENPALS_X_RESEARCH: "0" }, "x_profile")).toMatchObject({ error: { message: "Unknown tool: x_profile" } });
     const reached = await call({}, "create_room") as { result?: { isError: boolean } };
     expect(reached.result?.isError).toBe(true);
   });

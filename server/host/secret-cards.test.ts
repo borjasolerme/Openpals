@@ -11,7 +11,7 @@ const dirs: string[] = [];
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 
 function fixture(language?: string) {
-  const dataDir = mkdtempSync(join(tmpdir(), "omb-secret-cards-"));
+  const dataDir = mkdtempSync(join(tmpdir(), "openpals-secret-cards-"));
   dirs.push(dataDir);
   const lines: Message[] = [];
   let ids = 0;

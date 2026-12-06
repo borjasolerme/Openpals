@@ -64,7 +64,7 @@ pnpm exec vitest run server/presets.test.ts server/routes/bot-presets.test.ts se
 
 ```sh
 pnpm exec vitest run src/lib/bot-presets.test.ts src/components/SharePresetDialog.test.ts src/lib/team-import.test.ts src/lib/team-share.test.ts src/components/ShareTeamDialog.test.ts src/components/NewBotDialog.test.ts src/lib/create-configured-bot.test.ts
-OMB_UI_E2E=1 pnpm exec vitest run scripts/testing/presets-ui.e2e.test.ts --silent=false
+OPENPALS_UI_E2E=1 pnpm exec vitest run scripts/testing/presets-ui.e2e.test.ts --silent=false
 ```
 
 The first command covers the Starting role list, the draft fields a preset
@@ -80,7 +80,7 @@ defaults as a preset** is ticked; then the review behind **Templates → Add
 Scout, Researcher** lists **Imported presets** and **Built-in roles** under
 **Starting role**, and a bot made from a preset gets its skill off and its
 notes. Screenshots go to
-`.omb-scratch/verify-evidence/presets-*.png`. CI runs it in the advisory
+`.openpals-scratch/verify-evidence/presets-*.png`. CI runs it in the advisory
 renderer smoke job next to the Share team recipe.
 
 ## History

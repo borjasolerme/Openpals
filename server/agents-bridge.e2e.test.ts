@@ -22,7 +22,7 @@ import { AGENTS_TOOL_BRIDGE_PROMPT } from "./system-prompt.ts";
 import { turnEvidence } from "./turn-outcome.ts";
 import { waitForExit } from "./testing/cleanup.ts";
 import { hostTimeout } from "./testing/host-timeout.ts";
-import { childEnv } from "./testing/omb-env.ts";
+import { childEnv } from "./testing/ambient-env.ts";
 
 type McpServer = { command: string; args: string[]; env: Record<string, string> };
 type Launched = { pid: number; systemPrompt: string; mcpConfig: { mcpServers: Record<string, McpServer> } };
@@ -113,7 +113,7 @@ it("keeps a turn on the whole catalog until the switch is on, then mounts the br
     await control(["send", "--bot", bot.id, "--text", "Stay active."]);
     const before = await launched();
     const unbridged = before.mcpConfig.mcpServers.agents!;
-    expect(unbridged.env.OMB_AGENTS_TOOL_BRIDGE).toBe("0");
+    expect(unbridged.env.OPENPALS_AGENTS_TOOL_BRIDGE).toBe("0");
     // A Claude turn marks all but a few tools deferred (agents-claude-defer.ts); the bridge, once on, lists none so marked.
     expect(unbridged.env[DEFER_TOOLS_ENV]).toBe("1");
     expect(before.systemPrompt).not.toContain("find_tool");
@@ -137,14 +137,14 @@ it("keeps a turn on the whole catalog until the switch is on, then mounts the br
     const after = await launched();
     expect(after.pid).not.toBe(before.pid);
     const bridged = after.mcpConfig.mcpServers.agents!;
-    expect(bridged.env.OMB_AGENTS_TOOL_BRIDGE).toBe("1");
+    expect(bridged.env.OPENPALS_AGENTS_TOOL_BRIDGE).toBe("1");
     expect(after.systemPrompt).toContain(AGENTS_TOOL_BRIDGE_PROMPT);
     // the rest of the prompt still names its tools as it did; the one rule covers them
     for (const prompt of [before.systemPrompt, after.systemPrompt]) expect(prompt).toContain("set it up with trigger action=create in this turn");
     // said once
     expect(after.systemPrompt.split(AGENTS_TOOL_BRIDGE_PROMPT)).toHaveLength(2);
     // escalations are off in the fixture, so raise_escalation is not one of its tools
-    expect(bridged.env.OMB_ESCALATIONS).toBe("0");
+    expect(bridged.env.OPENPALS_ESCALATIONS).toBe("0");
 
     // While that turn is open its capability is good: the proxy the engine
     // was handed answers through the fixture's own harness.
@@ -207,10 +207,10 @@ it("keeps a turn on the whole catalog until the switch is on, then mounts the br
     const { channel } = await control(["new-channel", "--name", "Bridge room", "--members", bot.id]);
     await control(["send-channel", "--channel", channel.id, "--text", "Stay active in this room."]);
     const room = await launched();
-    expect(room.mcpConfig.mcpServers.agents!.env.OMB_AGENTS_TOOL_BRIDGE).toBe("1");
+    expect(room.mcpConfig.mcpServers.agents!.env.OPENPALS_AGENTS_TOOL_BRIDGE).toBe("1");
     // A room refuses widgets, pages and a computer pick, so its turn is not listed them.
-    expect(room.mcpConfig.mcpServers.agents!.env).toMatchObject({ OMB_ROOM: "1", OMB_COMPUTER_SELECTION: "0" });
-    expect(after.mcpConfig.mcpServers.agents!.env.OMB_ROOM).toBe("0");
+    expect(room.mcpConfig.mcpServers.agents!.env).toMatchObject({ OPENPALS_ROOM: "1", OPENPALS_COMPUTER_SELECTION: "0" });
+    expect(after.mcpConfig.mcpServers.agents!.env.OPENPALS_ROOM).toBe("0");
     expect(room.systemPrompt).toContain(AGENTS_TOOL_BRIDGE_PROMPT);
     await control(["interrupt", "--channel", channel.id]);
     await control(["wait", "--channel", channel.id, "--timeout", "30"]);
@@ -231,8 +231,8 @@ it("leaves every gate and limit where it was: a tool selection, a refused bot cr
     const gatedTurn = await launched();
     // With a selection the engine is handed the gate, which starts the proxy.
     const gate = gatedTurn.mcpConfig.mcpServers.agents!;
-    expect(JSON.parse(gate.env.OMB_GATE_TOOL_SCOPE!)).toEqual(toolScope);
-    expect((JSON.parse(gate.env.OMB_GATE_UPSTREAM!) as McpServer).env.OMB_AGENTS_TOOL_BRIDGE).toBe("0");
+    expect(JSON.parse(gate.env.OPENPALS_GATE_TOOL_SCOPE!)).toEqual(toolScope);
+    expect((JSON.parse(gate.env.OPENPALS_GATE_UPSTREAM!) as McpServer).env.OPENPALS_AGENTS_TOOL_BRIDGE).toBe("0");
     expect(gatedTurn.systemPrompt).not.toContain("find_tool");
     await withServer(gate, async (ask) => {
       const list = await ask("tools/list");
@@ -251,8 +251,8 @@ it("leaves every gate and limit where it was: a tool selection, a refused bot cr
     await control(["send", "--bot", bot.id, "--text", "Stay active."]);
     const turn = await launched();
     const bridged = turn.mcpConfig.mcpServers.agents!;
-    expect(bridged.env.OMB_AGENTS_TOOL_BRIDGE).toBe("1");
-    expect(bridged.env.OMB_BOT_ID).toBe(bot.id);
+    expect(bridged.env.OPENPALS_AGENTS_TOOL_BRIDGE).toBe("1");
+    expect(bridged.env.OPENPALS_BOT_ID).toBe(bot.id);
 
     // The harness refuses a bot whose name is taken, and its refusal comes
     // back the same through the bridge as called directly.

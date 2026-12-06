@@ -34,7 +34,7 @@ Anything after `--` goes to electron-builder, for example
 `.github/workflows/release-mac.yml` runs on a macOS runner when a tag named
 `openpals-v*` is pushed, or by hand (**Actions → Release (macOS) → Run
 workflow**) for such a tag. It never runs for a push to a branch, and only in
-`borjasolerme/Openpals`. The `openpals-` prefix keeps upstream OpenMausBot's
+`borjasolerme/Openpals`. The `openpals-` prefix keeps upstream Openpals's
 `v*` tags from starting a release if they are ever pushed here.
 
 ```sh

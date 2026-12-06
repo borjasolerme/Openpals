@@ -85,10 +85,10 @@ describe("a cloud computer starts only when the bot uses it", () => {
       .filter((message: any) => message.tool?.name?.startsWith("error:"));
   const selectComputer = (sent: any, surface?: string) => {
     const agents = sent.mcpConfig.mcpServers.agents;
-    const upstream = agents.env.OMB_GATE_UPSTREAM ? JSON.parse(agents.env.OMB_GATE_UPSTREAM).env : agents.env;
+    const upstream = agents.env.OPENPALS_GATE_UPSTREAM ? JSON.parse(agents.env.OPENPALS_GATE_UPSTREAM).env : agents.env;
     return fetch(`${base}/api/internal/computer/select`, {
       method: surface ? "POST" : "GET",
-      headers: { authorization: `Bearer ${upstream.OMB_COMMS_TOKEN}`, "content-type": "application/json" },
+      headers: { authorization: `Bearer ${upstream.OPENPALS_COMMS_TOKEN}`, "content-type": "application/json" },
       ...(surface ? { body: JSON.stringify({ surface }) } : {}),
     }).then(response => response.json() as Promise<any>);
   };
@@ -100,9 +100,9 @@ describe("a cloud computer starts only when the bot uses it", () => {
    * harness-mcp-proxy sends it for the engine. */
   const computerCall = async (sent: any, method: string, params: unknown = {}) => {
     const env = sent.mcpConfig.mcpServers.computer.env;
-    const response = await fetch(new URL("/api/internal/computer/mcp", env.OMB_HARNESS_URL), {
+    const response = await fetch(new URL("/api/internal/computer/mcp", env.OPENPALS_HARNESS_URL), {
       method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${env.OMB_MCP_TOKEN_COMPUTER}` },
+      headers: { "content-type": "application/json", authorization: `Bearer ${env.OPENPALS_MCP_TOKEN_COMPUTER}` },
       body: JSON.stringify({ method, params }),
     });
     return { status: response.status, body: await response.json() as any };
@@ -201,7 +201,7 @@ describe("a cloud computer starts only when the bot uses it", () => {
     await new Promise<void>(resolve => boat.listen(0, "127.0.0.1", resolve));
     const boatBase = `http://127.0.0.1:${(boat.address() as { port: number }).port}`;
 
-    home = mkdtempSync(join(tmpdir(), "omb-cloud-lazy-"));
+    home = mkdtempSync(join(tmpdir(), "openpals-cloud-lazy-"));
     data = join(home, "data");
     dumpFile = join(home, "dump.json");
     finishFile = join(home, "finish");
@@ -229,9 +229,9 @@ describe("a cloud computer starts only when the bot uses it", () => {
       cwd: ROOT,
       env: {
         PATH: process.env.PATH, ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}),
-        HOME: home, USERPROFILE: home, OMB_DATA_DIR: data, TEMP: home, TMP: home, TMPDIR: home,
-        OMB_PORT: String(port), OMB_WEBHOOK_PORT: String(port + 1),
-        OMB_BOAT_API: `${boatBase}/boat/api/v1`,
+        HOME: home, USERPROFILE: home, OPENPALS_DATA_DIR: data, TEMP: home, TMP: home, TMPDIR: home,
+        OPENPALS_PORT: String(port), OPENPALS_WEBHOOK_PORT: String(port + 1),
+        OPENPALS_BOAT_API: `${boatBase}/boat/api/v1`,
         BOX_TOKEN: OWN_KEY,
       },
       stdio: ["ignore", "pipe", "pipe"],
@@ -353,9 +353,9 @@ describe("a cloud computer starts only when the bot uses it", () => {
     await apiOk("PATCH", `/api/bots/${bot.id}`, { computer: null });
     const sent = await startTurn(bot.id, "Which computers can you use?");
     const agents = sent.mcpConfig.mcpServers.agents;
-    const upstream = agents.env.OMB_GATE_UPSTREAM ? JSON.parse(agents.env.OMB_GATE_UPSTREAM).env : agents.env;
+    const upstream = agents.env.OPENPALS_GATE_UPSTREAM ? JSON.parse(agents.env.OPENPALS_GATE_UPSTREAM).env : agents.env;
     const selection = await fetch(`${base}/api/internal/computer/select`, {
-      headers: { authorization: `Bearer ${upstream.OMB_COMMS_TOKEN}` },
+      headers: { authorization: `Bearer ${upstream.OPENPALS_COMMS_TOKEN}` },
     }).then(response => response.json() as Promise<any>);
     expect(selection.options.find((option: { surface: string }) => option.surface === "cloud")).toMatchObject({
       available: false, reason: "What Scribe can use doesn't include a desktop. Change what Scribe can use in its settings.",
@@ -398,7 +398,7 @@ describe("a cloud computer starts only when the bot uses it", () => {
     const sender = await cloudBot("Sender", { computer: null });
     const before = { creates: creates(), resumes: resumes() };
     const agents = (await startTurn(sender.id, "Hand the desktop check over")).mcpConfig.mcpServers.agents;
-    const token = (agents.env.OMB_GATE_UPSTREAM ? JSON.parse(agents.env.OMB_GATE_UPSTREAM).env : agents.env).OMB_COMMS_TOKEN;
+    const token = (agents.env.OPENPALS_GATE_UPSTREAM ? JSON.parse(agents.env.OPENPALS_GATE_UPSTREAM).env : agents.env).OPENPALS_COMMS_TOKEN;
     const handed = async (botId: string, call: Record<string, unknown>) => {
       rmSync(dumpFile, { force: true });
       const response = await fetch(`${base}/api/internal/coordinate-bots`, {

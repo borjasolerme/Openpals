@@ -81,7 +81,7 @@ describe("what each host lets a bot's browser, or its box's shell, reach", () =>
   it("never reaches Openpals' own ports, on loopback or on this machine's own addresses", async () => {
     for (const host of ["desktop", "server", "box"] as const) {
       for (const [target, address] of [["127.0.0.1:8799", "127.0.0.1"], ["localhost:8799", "::1"], ["::ffff:7f00:1:8799", "::ffff:7f00:1"], ["192.168.1.5:8799", "192.168.1.5"], ["198.51.100.7:8799", "198.51.100.7"]]) {
-        expect(await decide(host, target!, [address!], { allowed: () => true, botPort: async () => true }), `${host} ${target}`).toBe("omb");
+        expect(await decide(host, target!, [address!], { allowed: () => true, botPort: async () => true }), `${host} ${target}`).toBe("openpals");
       }
     }
   });
@@ -123,7 +123,7 @@ describe("what each host lets a bot's browser, or its box's shell, reach", () =>
     expect(await decide("desktop", "example.com:443", ["198.18.0.1"])).toBe("rebinding");
     expect(await decide("desktop", "198.18.0.1:8080", ["198.18.0.1"])).toBeNull();
     // The proxy may route a fake-IP answer to this computer, so Openpals's own ports stay closed through it.
-    expect(await decide("desktop", "example.com:8799", ["198.18.0.7"])).toBe("omb");
+    expect(await decide("desktop", "example.com:8799", ["198.18.0.7"])).toBe("openpals");
     for (const host of ["server", "box"] as const) {
       expect(await decide(host, "example.com:443", ["198.18.0.7"], { allowed: () => true }), host).toBe("reserved");
     }
@@ -144,9 +144,9 @@ describe("what each host lets a bot's browser, or its box's shell, reach", () =>
     expect(await decide("server", "127.0.0.1:5173", ["127.0.0.1"], on)).toBeNull();
     expect(await decide("server", "evil.example:5173", ["127.0.0.1"], on)).toBe("this-computer");
     expect(await decide("server", "nas:443", ["10.0.0.20"], on)).toBeNull();
-    expect(await decide("server", "app.example:8799", ["198.51.100.7"], on)).toBe("omb");
+    expect(await decide("server", "app.example:8799", ["198.51.100.7"], on)).toBe("openpals");
     expect(await decide("server", "169.254.169.254:80", ["169.254.169.254"], on)).toBe("metadata");
-    expect(await decide("server", "172.17.0.1:8799", ["172.17.0.1"], on)).toBe("omb");
+    expect(await decide("server", "172.17.0.1:8799", ["172.17.0.1"], on)).toBe("openpals");
     const off = { localNetwork: false };
     expect(await decide("server", "app.example:443", ["198.51.100.7"], off)).toBe("this-computer");
     expect(await decide("server", "nas:443", ["10.0.0.20"], off)).toBe("local-network");

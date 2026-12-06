@@ -559,7 +559,7 @@ function createLinuxCuaRuntime({
           stat.uid === currentUid &&
           (stat.mode & 0o077) === 0
         ) {
-          const root = ensurePrivateDirectory(path.join(configured, "openmausbot-cua"));
+          const root = ensurePrivateDirectory(path.join(configured, "openpals-cua"));
           cleanupStaleRuntimeDirectories(root);
           return root;
         }
@@ -567,7 +567,7 @@ function createLinuxCuaRuntime({
     }
     // Unix sockets have a short path limit: a private uid-scoped dir under the temp root when XDG_RUNTIME_DIR is unusable.
     const currentUid = process.getuid?.() ?? os.userInfo().uid;
-    const root = ensurePrivateDirectory(path.join(os.tmpdir(), `openmausbot-cua-${currentUid}`));
+    const root = ensurePrivateDirectory(path.join(os.tmpdir(), `openpals-cua-${currentUid}`));
     cleanupStaleRuntimeDirectories(root);
     return root;
   };

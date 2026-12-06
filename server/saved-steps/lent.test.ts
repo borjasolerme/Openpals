@@ -63,7 +63,7 @@ describe("saved steps on a lent computer", () => {
   const engine = { instanceId: "claude", driverKind: "claudeAgent", adapter: { provider: "claudeAgent" } } as unknown as ProviderInstance;
 
   beforeEach(async () => {
-    dir = mkdtempSync(join(tmpdir(), "omb-saved-steps-lent-"));
+    dir = mkdtempSync(join(tmpdir(), "openpals-saved-steps-lent-"));
     lent = new LentComputer();
     events = [];
     patches = [];
@@ -108,8 +108,8 @@ describe("saved steps on a lent computer", () => {
 
   let lentPlatform: "darwin" | "win32" = "darwin";
   const places = () => ({
-    localComputer: { command: process.execPath, args: [], env: { OMB_HARNESS_URL: url, [harnessMcpTokenEnv("computer")]: "turn-token" }, platform: lentPlatform, scope: "lent-computer" as const },
-    browser: { command: process.execPath, args: [], env: { OMB_HARNESS_URL: url, [harnessMcpTokenEnv("browser")]: "turn-token" } },
+    localComputer: { command: process.execPath, args: [], env: { OPENPALS_HARNESS_URL: url, [harnessMcpTokenEnv("computer")]: "turn-token" }, platform: lentPlatform, scope: "lent-computer" as const },
+    browser: { command: process.execPath, args: [], env: { OPENPALS_HARNESS_URL: url, [harnessMcpTokenEnv("browser")]: "turn-token" } },
   });
   const line = (id: string): Message => ({ id, at: 1, role: "user", kind: "text", text: REQUEST });
   const send = async (id: string) => {

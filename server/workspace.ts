@@ -1,4 +1,4 @@
-// Per-bot workspaces (~/.openmausbot/workspaces/<botId>/) that double as file-based memory.
+// Per-bot workspaces (~/.openpals/workspaces/<botId>/) that double as file-based memory.
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 

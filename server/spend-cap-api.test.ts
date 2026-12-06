@@ -17,7 +17,7 @@ describe("spend cap and prices through real turns", () => {
   let layerDir: string;
 
   beforeEach(async () => {
-    layerDir = mkdtempSync(join(tmpdir(), "omb-spend-cap-"));
+    layerDir = mkdtempSync(join(tmpdir(), "openpals-spend-cap-"));
     session = await launchVerificationServer(process.env);
   }, 60_000);
 
@@ -187,7 +187,7 @@ describe("spend cap and prices through real turns", () => {
     session = await launchVerificationServer({
       ...process.env,
       FAKE_CLAUDE_REPLIES: JSON.stringify([
-        'Delegating the check.<openmaus-goal>{"status":"continue","next":"Worker","instruction":"Check the draft"}</openmaus-goal>',
+        'Delegating the check.<openpals-goal>{"status":"continue","next":"Worker","instruction":"Check the draft"}</openpals-goal>',
         "The draft has been checked.",
       ]),
       FAKE_CLAUDE_REPLY_STATE: replyState,

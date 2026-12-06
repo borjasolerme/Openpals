@@ -78,7 +78,7 @@ pnpm exec vitest run shared/package-format.test.ts server/package-export.test.ts
 
 ```sh
 pnpm exec vitest run src/components/ShareTeamDialog.test.ts src/lib/team-share.test.ts src/lib/team-import.test.ts
-OMB_UI_E2E=1 pnpm exec vitest run scripts/testing/team-share-ui.e2e.test.ts --silent=false
+OPENPALS_UI_E2E=1 pnpm exec vitest run scripts/testing/team-share-ui.e2e.test.ts --silent=false
 ```
 
 The first command renders the dialog's contents list (with
@@ -97,7 +97,7 @@ in by default and unticking takes them out; ticking a 31st skill is refused with
 and unticking another fits again. Then **Save file** (the download is
 captured in the page), and the captured file is imported through the Import
 tab's file input as numbered copies ("Scout 2") with skills off. Screenshots go to
-`.omb-scratch/verify-evidence/share-team-*.png`.
+`.openpals-scratch/verify-evidence/share-team-*.png`.
 
 ## 2026-09-24: what was actually run
 
@@ -121,7 +121,7 @@ Openpals.)
 
 On macOS (arm64) against disposable fixtures only: `pnpm typecheck`,
 `pnpm lint`, `pnpm i18n:check`, the commands above (including the
-headless-renderer run with `OMB_UI_E2E=1`), `server/index.test.ts`, and the
+headless-renderer run with `OPENPALS_UI_E2E=1`), `server/index.test.ts`, and the
 neighbouring team, package, backup, visibility, store and sign-in test files
 all passed. Each of these was mutation-checked (broken, the named test seen
 failing, restored): the route never asking for "all"; the per-bot fit
@@ -145,7 +145,7 @@ On macOS (arm64) against disposable fixtures only: `pnpm typecheck`,
 `pnpm lint`, `pnpm i18n:check`, `server/package-export.test.ts`,
 `server/team-share.e2e.test.ts`, `src/components/ShareTeamDialog.test.ts`,
 `src/lib/team-share.test.ts`, `src/state/store.test.ts`, and the
-headless-renderer run with `OMB_UI_E2E=1` all passed. Each of these was
+headless-renderer run with `OPENPALS_UI_E2E=1` all passed. Each of these was
 mutation-checked (broken, the named test seen failing, restored): host labels
 not tested; whole segments matched instead of runs inside them; the
 words-with-a-year exemption removed; `%XX` not decoded; the 24-in-a-row rule

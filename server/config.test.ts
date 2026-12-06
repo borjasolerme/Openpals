@@ -169,9 +169,9 @@ describe("configuration boundaries", () => {
     expect(parseStoredConfig({ imageGen: { key: "legacy" } }).imageGen).toEqual({ key: "legacy" });
     expect(() => parseConfigPatch({ imageGen: { provider: "unknown" } })).toThrow("provider");
     expect(() => parseConfigPatch({ imageGen: { customUrl: "https://user:secret@router.example/v1" } })).toThrow("customUrl");
-    const childEnv = { OMB_CUSTOM_IMAGE_KEY: "must-not-reach-bot" };
+    const childEnv = { OPENPALS_CUSTOM_IMAGE_KEY: "must-not-reach-bot" };
     stripWorkspaceCredentialEnv(childEnv);
-    expect(childEnv).not.toHaveProperty("OMB_CUSTOM_IMAGE_KEY");
+    expect(childEnv).not.toHaveProperty("OPENPALS_CUSTOM_IMAGE_KEY");
   });
   it("persists a custom domain but excludes it from generic config patches", () => {
     expect(parseStoredConfig({ customDomain: "https://bots.example.com" })).toEqual({ customDomain: "https://bots.example.com" });
@@ -560,7 +560,7 @@ describe("configuration boundaries", () => {
     expect(parseConfigPatch({ features: { browser: false } })).toEqual({ features: { browser: false } });
     expect(builtInBrowserEnabled({ features: { browser: false } })).toBe(false);
     expect(builtInBrowserEnabled({ features: { browser: true } })).toBe(true);
-    const selfHosted = { OMB_PUBLIC_URL: "https://selfhosted.example.test" };
+    const selfHosted = { OPENPALS_PUBLIC_URL: "https://selfhosted.example.test" };
     expect(builtInBrowserEnabled({}, selfHosted)).toBe(true);
     expect(builtInBrowserEnabled({ features: { browser: false } }, selfHosted)).toBe(false);
     expect(parseConfigPatch({ browserProfiles: [{ id: "work", name: " Work " }] })).toEqual({
@@ -762,7 +762,7 @@ describe("default fleet", () => {
 
   it("accepts clearing a Groq key and removes it from child environments", () => {
     expect(parseConfigPatch({ groq: { key: "" } })).toEqual({ groq: { key: "" } });
-    const env = { OMB_GROQ_API_KEY: "groq-fixture", KEEP: "yes" };
+    const env = { OPENPALS_GROQ_API_KEY: "groq-fixture", KEEP: "yes" };
     stripWorkspaceCredentialEnv(env);
     expect(env).toEqual({ KEEP: "yes" });
   });
@@ -799,7 +799,7 @@ describe("default fleet", () => {
 
   it("accepts clearing a DeepSeek key and removes it from child environments", () => {
     expect(parseConfigPatch({ deepseek: { key: "" } })).toEqual({ deepseek: { key: "" } });
-    const env = { OMB_DEEPSEEK_API_KEY: "ds-fixture", DEEPSEEK_API_KEY: "ds-ambient", KEEP: "yes" };
+    const env = { OPENPALS_DEEPSEEK_API_KEY: "ds-fixture", DEEPSEEK_API_KEY: "ds-ambient", KEEP: "yes" };
     stripWorkspaceCredentialEnv(env);
     expect(env).toEqual({ DEEPSEEK_API_KEY: "ds-ambient", KEEP: "yes" });
     expect(PROVIDER_CREDENTIAL_ENV).toContain("DEEPSEEK_API_KEY");
@@ -807,7 +807,7 @@ describe("default fleet", () => {
 
   it("accepts clearing a Meta key and removes it from child environments", () => {
     expect(parseConfigPatch({ meta: { key: "" } })).toEqual({ meta: { key: "" } });
-    const env = { OMB_META_API_KEY: "meta-fixture", META_API_KEY: "muse-code-login", KEEP: "yes" };
+    const env = { OPENPALS_META_API_KEY: "meta-fixture", META_API_KEY: "muse-code-login", KEEP: "yes" };
     stripWorkspaceCredentialEnv(env);
     expect(env).toEqual({ META_API_KEY: "muse-code-login", KEEP: "yes" });
   });
@@ -926,8 +926,8 @@ describe("default fleet", () => {
   });
 
   it.each([
-    ["openai", "OMB_OPENAI_API_KEY", "https://api.openai.com/v1"],
-    ["openrouter", "OMB_OPENROUTER_API_KEY", "https://openrouter.ai/api/v1"],
+    ["openai", "OPENPALS_OPENAI_API_KEY", "https://api.openai.com/v1"],
+    ["openrouter", "OPENPALS_OPENROUTER_API_KEY", "https://openrouter.ai/api/v1"],
   ])("respects same-driver endpoint and credential overrides for %s", (id, keyEnv, defaultUrl) => {
     const workspace = { openai: { key: "openai-WORKSPACE" }, openrouter: { key: "openrouter-WORKSPACE" } };
     for (const config of [
@@ -1273,11 +1273,11 @@ describe("credential env narrowing", () => {
       openaiCompat: { key: "SECRET-COMPAT", url: "https://api.groq.com/openai/v1", model: "llama" },
     };
     const instances = instanceConfigs(cfg);
-    expect(instances.openai.environment).toEqual({ OMB_OPENAI_API_KEY: "SECRET-OPENAI" });
-    expect(instances.openrouter.environment).toEqual({ OMB_OPENROUTER_API_KEY: "SECRET-OPENROUTER" });
+    expect(instances.openai.environment).toEqual({ OPENPALS_OPENAI_API_KEY: "SECRET-OPENAI" });
+    expect(instances.openrouter.environment).toEqual({ OPENPALS_OPENROUTER_API_KEY: "SECRET-OPENROUTER" });
     expect(instances.openaiCompat.environment).toEqual({ OPENAI_COMPAT_API_KEY: "SECRET-COMPAT", OPENAI_COMPAT_URL: "https://api.groq.com/openai/v1" });
-    expect(instances.openai.config).toEqual({ url: "https://api.openai.com/v1", apiKeyEnv: "OMB_OPENAI_API_KEY", catalog: "openai" });
-    expect(instances.openrouter.config).toEqual({ url: "https://openrouter.ai/api/v1", apiKeyEnv: "OMB_OPENROUTER_API_KEY" });
+    expect(instances.openai.config).toEqual({ url: "https://api.openai.com/v1", apiKeyEnv: "OPENPALS_OPENAI_API_KEY", catalog: "openai" });
+    expect(instances.openrouter.config).toEqual({ url: "https://openrouter.ai/api/v1", apiKeyEnv: "OPENPALS_OPENROUTER_API_KEY" });
     expect(instances.openai.access).toBe("api");
   });
 
@@ -1300,7 +1300,7 @@ describe("credential env narrowing", () => {
       openaiCompat: { key: "SECRET-COMPAT", url: "https://api.groq.com/openai/v1" },
       instances: { claude: { driver: "claudeAgent" }, openai: { driver: "openai-compat", displayName: "OpenAI" } },
     });
-    expect(instances.openai.config).toEqual({ url: "https://api.openai.com/v1", apiKeyEnv: "OMB_OPENAI_API_KEY", catalog: "openai" });
+    expect(instances.openai.config).toEqual({ url: "https://api.openai.com/v1", apiKeyEnv: "OPENPALS_OPENAI_API_KEY", catalog: "openai" });
     expect(instances.openai.environment).toEqual({});
   });
 
@@ -1390,17 +1390,17 @@ describe("legacy feature flag migration", () => {
 describe("credential env preference", () => {
   const VARS = [
     "XAI_API_KEY",
-    "OMB_GROQ_API_KEY",
-    "OMB_META_API_KEY",
+    "OPENPALS_GROQ_API_KEY",
+    "OPENPALS_META_API_KEY",
     "OPENAI_COMPAT_API_KEY",
     "OPENAI_COMPAT_URL",
     "OPENAI_COMPAT_MODEL",
     "OPENAI_COMPAT_PROVIDER",
     "BOX_TOKEN",
     "OPENCODE_API_KEY",
-    "OMB_TTS_KEY",
-    "OMB_FISH_AUDIO_API_KEY",
-    "OMB_OPENAI_IMAGE_KEY",
+    "OPENPALS_TTS_KEY",
+    "OPENPALS_FISH_AUDIO_API_KEY",
+    "OPENPALS_OPENAI_IMAGE_KEY",
     "COMPOSIO_API_KEY",
   ] as const;
   let saved: Record<string, string | undefined>;
@@ -1434,9 +1434,9 @@ describe("credential env preference", () => {
     process.env.XAI_API_KEY = "env-xai";
     process.env.BOX_TOKEN = "env-box";
     process.env.OPENCODE_API_KEY = "env-ocg";
-    process.env.OMB_TTS_KEY = "env-tts";
-    process.env.OMB_FISH_AUDIO_API_KEY = "env-fish";
-    process.env.OMB_OPENAI_IMAGE_KEY = "env-image";
+    process.env.OPENPALS_TTS_KEY = "env-tts";
+    process.env.OPENPALS_FISH_AUDIO_API_KEY = "env-fish";
+    process.env.OPENPALS_OPENAI_IMAGE_KEY = "env-image";
     const cfg = loadConfig();
     expect(cfg.xai).toEqual({ key: "env-xai", url: "https://api.example.test/v1" });
     expect(cfg.box).toEqual({ token: "env-box" });
@@ -1446,7 +1446,7 @@ describe("credential env preference", () => {
   });
 
   it("uses a preset voice only when the person has not chosen one or another provider", () => {
-    process.env.OMB_TTS_DEFAULT_VOICE = " preset-voice ";
+    process.env.OPENPALS_TTS_DEFAULT_VOICE = " preset-voice ";
     expect(loadConfig().tts?.voice).toBe("preset-voice");
     writeFileSync(join(DATA_DIR, "config.json"), JSON.stringify({ tts: { voice: "chosen" } }));
     expect(loadConfig().tts?.voice).toBe("chosen");
@@ -1719,8 +1719,8 @@ describe("credential env preference", () => {
     expect(process.env.XAI_API_KEY).toBe("just-saved");
     expect(process.env.COMPOSIO_API_KEY).toBe("ak_just_saved");
     expect(process.env.BOX_TOKEN).toBeUndefined();
-    expect(process.env.OMB_TTS_KEY).toBeUndefined();
-    expect(process.env.OMB_FISH_AUDIO_API_KEY).toBeUndefined();
+    expect(process.env.OPENPALS_TTS_KEY).toBeUndefined();
+    expect(process.env.OPENPALS_FISH_AUDIO_API_KEY).toBeUndefined();
   });
 
   it("saves and clears the built-in Groq key without changing an operator's Groq key", () => {
@@ -1757,11 +1757,11 @@ describe("credential env preference", () => {
   });
 
   it("syncCredentialEnv updates Fish Audio without replacing ElevenLabs", () => {
-    process.env.OMB_TTS_KEY = "eleven-kept";
-    process.env.OMB_FISH_AUDIO_API_KEY = "fish-old";
+    process.env.OPENPALS_TTS_KEY = "eleven-kept";
+    process.env.OPENPALS_FISH_AUDIO_API_KEY = "fish-old";
     syncCredentialEnv({ tts: { fishKey: "fish-new" } });
-    expect(process.env.OMB_TTS_KEY).toBe("eleven-kept");
-    expect(process.env.OMB_FISH_AUDIO_API_KEY).toBe("fish-new");
+    expect(process.env.OPENPALS_TTS_KEY).toBe("eleven-kept");
+    expect(process.env.OPENPALS_FISH_AUDIO_API_KEY).toBe("fish-new");
   });
 
   it("syncCredentialEnv keeps model and provider env in step with a save", () => {
@@ -1803,18 +1803,18 @@ describe("workspace credential env strip", () => {
   });
 
   it("keeps a hosted tenant's control-plane secrets out of every child env, and only those", () => {
-    // What a hosting control plane and a fleet put in the server's env; OMB_CLOUD_FUTURE_SECRET stands for a name added later.
+    // What a hosting control plane and a fleet put in the server's env; OPENPALS_CLOUD_FUTURE_SECRET stands for a name added later.
     const operator = {
-      OMB_CLOUD_READY_TOKEN: "ready", OMB_CLOUD_BOOTSTRAP: "bootstrap", OMB_CLOUD_GATEWAY_TOKEN: "gateway",
-      OMB_CLOUD_MODELS: "models", OMB_CLOUD_REVISION: "revision", OMB_CLOUD_FUTURE_SECRET: "later",
-      OMB_INSTALLATION_CREDENTIAL: "fleet", omb_cloud_ready_token: "windows-spelling",
+      OPENPALS_CLOUD_READY_TOKEN: "ready", OPENPALS_CLOUD_BOOTSTRAP: "bootstrap", OPENPALS_CLOUD_GATEWAY_TOKEN: "gateway",
+      OPENPALS_CLOUD_MODELS: "models", OPENPALS_CLOUD_REVISION: "revision", OPENPALS_CLOUD_FUTURE_SECRET: "later",
+      OPENPALS_INSTALLATION_CREDENTIAL: "fleet", openpals_cloud_ready_token: "windows-spelling",
     };
     // What an engine deliberately receives (the hosted model token as its provider key), plus look-alike names.
     const engine = {
       PATH: "/usr/bin", ANTHROPIC_API_KEY: "hosted-token", ANTHROPIC_AUTH_TOKEN: "hosted-token",
-      ANTHROPIC_BASE_URL: "https://admin.example.test/api/gateway/w/anthropic", OPENMAUSBOT_COMPANY_API_KEY: "hosted-token",
-      OMB_MANAGED_CODEX_TOKEN: "hosted-token", CODEX_HOME: "/data/codex", OMB_HOOK_TOKEN_FILE: "/data/hook-tokens/a.token",
-      OMB_CLOUDFLARED_PATH: "/usr/local/bin/cloudflared", OMB_CLOUD: "not-prefixed", MY_OMB_CLOUD_NOTE: "user",
+      ANTHROPIC_BASE_URL: "https://admin.example.test/api/gateway/w/anthropic", OPENPALS_COMPANY_API_KEY: "hosted-token",
+      OPENPALS_MANAGED_CODEX_TOKEN: "hosted-token", CODEX_HOME: "/data/codex", OPENPALS_HOOK_TOKEN_FILE: "/data/hook-tokens/a.token",
+      OPENPALS_CLOUDFLARED_PATH: "/usr/local/bin/cloudflared", OPENPALS_CLOUD: "not-prefixed", MY_OPENPALS_CLOUD_NOTE: "user",
     };
     for (const strip of [stripControlPlaneEnv, stripWorkspaceCredentialEnv]) {
       const env: Record<string, string | undefined> = { ...operator, ...engine };
@@ -1825,11 +1825,11 @@ describe("workspace credential env strip", () => {
 
   it("covers in-process secrets and private app-state paths", () => {
     expect(WORKSPACE_CREDENTIAL_ENV).toContain("BOX_TOKEN");
-    expect(WORKSPACE_CREDENTIAL_ENV).toContain("OMB_TTS_KEY");
-    expect(WORKSPACE_CREDENTIAL_ENV).toContain("OMB_FISH_AUDIO_API_KEY");
-    expect(WORKSPACE_CREDENTIAL_ENV).toContain("OMB_OPENAI_IMAGE_KEY");
-    expect(WORKSPACE_CREDENTIAL_ENV).toContain("OMB_BROWSER_CONNECTION");
-    expect(WORKSPACE_CREDENTIAL_ENV).toContain("OMB_USER_DATA");
+    expect(WORKSPACE_CREDENTIAL_ENV).toContain("OPENPALS_TTS_KEY");
+    expect(WORKSPACE_CREDENTIAL_ENV).toContain("OPENPALS_FISH_AUDIO_API_KEY");
+    expect(WORKSPACE_CREDENTIAL_ENV).toContain("OPENPALS_OPENAI_IMAGE_KEY");
+    expect(WORKSPACE_CREDENTIAL_ENV).toContain("OPENPALS_BROWSER_CONNECTION");
+    expect(WORKSPACE_CREDENTIAL_ENV).toContain("OPENPALS_USER_DATA");
   });
 });
 
@@ -1934,7 +1934,7 @@ describe("changedInstanceIds", () => {
     const fleet = instanceConfigs({});
     const compat = (env: Record<string, string>) => changedInstanceIds(engineLaunches(fleet, {}), engineLaunches(fleet, env));
     expect(compat({ OPENAI_COMPAT_URL: "https://compat.example/v1" })).toEqual(["openaiCompat"]);
-    expect(compat({ OMB_OPENAI_API_KEY: "o" })).toEqual(["openai"]);
+    expect(compat({ OPENPALS_OPENAI_API_KEY: "o" })).toEqual(["openai"]);
     expect(compat({ BOX_TOKEN: "boat", COMPOSIO_API_KEY: "c" })).toEqual([]);
   });
   it("names an engine that was added or removed", () => {
@@ -1974,14 +1974,14 @@ describe("live settings", () => {
     const path = join(DATA_DIR, "config.json");
     let envKey: string | undefined;
     beforeEach(() => {
-      envKey = process.env.OMB_OPENAI_LIVE_KEY;
-      delete process.env.OMB_OPENAI_LIVE_KEY;
+      envKey = process.env.OPENPALS_OPENAI_LIVE_KEY;
+      delete process.env.OPENPALS_OPENAI_LIVE_KEY;
       mkdirSync(DATA_DIR, { recursive: true });
       rmSync(path, { force: true });
     });
     afterEach(() => {
-      if (envKey === undefined) delete process.env.OMB_OPENAI_LIVE_KEY;
-      else process.env.OMB_OPENAI_LIVE_KEY = envKey;
+      if (envKey === undefined) delete process.env.OPENPALS_OPENAI_LIVE_KEY;
+      else process.env.OPENPALS_OPENAI_LIVE_KEY = envKey;
       rmSync(path, { force: true });
     });
 
@@ -1994,7 +1994,7 @@ describe("live settings", () => {
     it("keeps a key from the desktop credential store, which reaches the harness as env", () => {
       // the desktop leaves an empty tombstone in the file and hands the key over as env
       saveConfig({ live: { key: "" } });
-      process.env.OMB_OPENAI_LIVE_KEY = "sk-from-keychain";
+      process.env.OPENPALS_OPENAI_LIVE_KEY = "sk-from-keychain";
       saveConfig({ live: { readTypedReplies: false, voice: "cedar" } });
       expect(loadConfig().live).toEqual({ key: "sk-from-keychain", readTypedReplies: false, voice: "cedar" });
       expect(JSON.parse(readFileSync(path, "utf8")).live).toEqual({ key: "", readTypedReplies: false, voice: "cedar" });
@@ -2200,7 +2200,7 @@ describe("X research's treg key", () => {
   });
 
   it("keeps the person's own treg key as a workspace credential that never reaches an engine", () => {
-    expect(WORKSPACE_CREDENTIAL_ENV).toContain("OMB_TREG_KEY");
+    expect(WORKSPACE_CREDENTIAL_ENV).toContain("OPENPALS_TREG_KEY");
   });
 });
 
@@ -2208,15 +2208,15 @@ describe("a key the desktop app hands the server as an environment variable", ()
   afterEach(() => vi.unstubAllEnvs());
 
   it.each([
-    ["OMB_OPENAI_API_KEY", "openai", "OMB_OPENAI_API_KEY"],
-    ["OMB_ANTHROPIC_API_KEY", "claudeApi", "ANTHROPIC_API_KEY"],
-    ["OMB_OPENROUTER_API_KEY", "openrouter", "OMB_OPENROUTER_API_KEY"],
+    ["OPENPALS_OPENAI_API_KEY", "openai", "OPENPALS_OPENAI_API_KEY"],
+    ["OPENPALS_ANTHROPIC_API_KEY", "claudeApi", "ANTHROPIC_API_KEY"],
+    ["OPENPALS_OPENROUTER_API_KEY", "openrouter", "OPENPALS_OPENROUTER_API_KEY"],
     ["MISTRAL_API_KEY", "mistral", "MISTRAL_API_KEY"],
     ["CEREBRAS_API_KEY", "cerebras", "CEREBRAS_API_KEY"],
-    ["OMB_GROQ_API_KEY", "groq", "GROQ_API_KEY"],
-    ["OMB_GREENFERENCE_API_KEY", "greenference", "GREENFERENCE_API_KEY"],
-    ["OMB_META_API_KEY", "meta", "META_API_KEY"],
-    ["OMB_DEEPSEEK_API_KEY", "deepseek", "DEEPSEEK_API_KEY"],
+    ["OPENPALS_GROQ_API_KEY", "groq", "GROQ_API_KEY"],
+    ["OPENPALS_GREENFERENCE_API_KEY", "greenference", "GREENFERENCE_API_KEY"],
+    ["OPENPALS_META_API_KEY", "meta", "META_API_KEY"],
+    ["OPENPALS_DEEPSEEK_API_KEY", "deepseek", "DEEPSEEK_API_KEY"],
     ["OPENAI_COMPAT_API_KEY", "openaiCompat", "OPENAI_COMPAT_API_KEY"],
   ])("reaches its engine: %s", (variable, instanceId, engineEnv) => {
     vi.stubEnv(variable, `fixture-${variable}`);

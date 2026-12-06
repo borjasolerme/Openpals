@@ -540,7 +540,7 @@ export function createPreviewFramePainter(
 /** A malformed reason still stops the viewer, with the sandbox steps. */
 const decodeHostSetup = (reason: string): PreviewStreamHostSetup => {
   try {
-    // An older server's command for either need was `openmausbot browser setup`, which never existed.
+    // An older server's command for either need was `openpals browser setup`, which never existed.
     if ((JSON.parse(reason) as { need?: unknown }).need === "libraries") return { need: "libraries", command: PREVIEW_STREAM_LIBRARIES_COMMAND };
   } catch {}
   return { need: "sandbox" };

@@ -1,5 +1,7 @@
+import { existsSync } from "node:fs";
 import { homedir, userInfo } from "node:os";
 import { posix } from "node:path";
+import { FORMER_LAUNCHD_LABEL, FORMER_SENTINEL_LAUNCHD_LABEL, FORMER_SENTINEL_SYSTEMD_UNIT, FORMER_SYSTEMD_UNIT } from "../electron/former-names.mjs";
 
 // Unit files describe a Linux or macOS machine: POSIX paths whatever host renders them (Windows CI included).
 const { basename, dirname, join } = posix;
@@ -15,8 +17,8 @@ export interface ServiceSpec {
   label?: string;
 }
 
-const SYSTEMD_UNIT_NAME = "openmausbot.service";
-const LAUNCHD_LABEL = "com.openmausbot.serve";
+const SYSTEMD_UNIT_NAME = "openpals.service";
+const LAUNCHD_LABEL = "com.openpals.serve";
 
 function quoteSystemd(value: string): string {
   // systemd's ExecStart splits on whitespace and understands double quotes.
@@ -44,7 +46,7 @@ export function systemdUnit(spec: ServiceSpec): string {
     `User=${spec.user}`,
     `WorkingDirectory=${spec.home}`,
     `Environment=HOME=${spec.home}`,
-    `Environment=OMB_DATA_DIR=${spec.dataDir}`,
+    `Environment=OPENPALS_DATA_DIR=${spec.dataDir}`,
     `ExecStart=${serviceCommand(spec).map(quoteSystemd).join(" ")}`,
     "Restart=always",
     "RestartSec=3",
@@ -81,7 +83,7 @@ export function launchdPlist(spec: ServiceSpec): string {
     "\t<dict>",
     "\t\t<key>HOME</key>",
     `\t\t<string>${xml(spec.home)}</string>`,
-    "\t\t<key>OMB_DATA_DIR</key>",
+    "\t\t<key>OPENPALS_DATA_DIR</key>",
     `\t\t<string>${xml(spec.dataDir)}</string>`,
     "\t\t<key>PATH</key>",
     "\t\t<string>/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin</string>",
@@ -111,21 +113,26 @@ export function unstableInstallWarning(script: string): string | null {
   return null;
 }
 
-export function servicePlan(platform: NodeJS.Platform, dataDir: string, home = homedir()): { file: string; installed: string; activate: string[]; deactivate: string[] } | null {
+/** `replaces` removes the service an earlier version installed under its former name, when `exists` finds one. */
+export function servicePlan(platform: NodeJS.Platform, dataDir: string, home = homedir(), exists: (path: string) => boolean = existsSync): { file: string; installed: string; replaces: string[]; activate: string[]; deactivate: string[] } | null {
   if (platform === "linux") {
     const installed = `/etc/systemd/system/${SYSTEMD_UNIT_NAME}`;
+    const former = `/etc/systemd/system/${FORMER_SYSTEMD_UNIT}.service`;
     return {
       file: join(dataDir, SYSTEMD_UNIT_NAME),
       installed,
+      replaces: exists(former) ? [`sudo systemctl disable --now ${FORMER_SYSTEMD_UNIT}`, `sudo rm ${former}`] : [],
       activate: [`sudo install -m 644 ${join(dataDir, SYSTEMD_UNIT_NAME)} ${installed}`, "sudo systemctl daemon-reload", `sudo systemctl enable --now ${basename(SYSTEMD_UNIT_NAME, ".service")}`],
       deactivate: [`sudo systemctl disable --now ${basename(SYSTEMD_UNIT_NAME, ".service")}`, `sudo rm ${installed}`, "sudo systemctl daemon-reload"],
     };
   }
   if (platform === "darwin") {
     const installed = join(home, "Library", "LaunchAgents", `${LAUNCHD_LABEL}.plist`);
+    const former = join(home, "Library", "LaunchAgents", `${FORMER_LAUNCHD_LABEL}.plist`);
     return {
       file: join(dataDir, `${LAUNCHD_LABEL}.plist`),
       installed,
+      replaces: exists(former) ? [`launchctl bootout gui/$(id -u)/${FORMER_LAUNCHD_LABEL}`, `rm ${former}`] : [],
       activate: [`mkdir -p ${dirname(installed)} && cp ${join(dataDir, `${LAUNCHD_LABEL}.plist`)} ${installed}`, `launchctl bootstrap gui/$(id -u) ${installed}`],
       deactivate: [`launchctl bootout gui/$(id -u)/${LAUNCHD_LABEL}`, `rm ${installed}`],
     };
@@ -133,8 +140,8 @@ export function servicePlan(platform: NodeJS.Platform, dataDir: string, home = h
   return null;
 }
 
-const SENTINEL_LAUNCHD_LABEL = "com.openmausbot.sentinel";
-const SENTINEL_SYSTEMD_NAME = "openmausbot-sentinel";
+const SENTINEL_LAUNCHD_LABEL = "com.openpals.sentinel";
+const SENTINEL_SYSTEMD_NAME = "openpals-sentinel";
 const SENTINEL_INTERVAL_SECONDS = 120;
 
 export type SentinelServiceSpec = Pick<ServiceSpec, "node" | "script" | "dataDir" | "home"> & {
@@ -149,9 +156,9 @@ export function shippedSentinelCli(
 ): { node: string; script: string } | null {
   const candidates = platform === "darwin"
     ? ["/Applications/Openpals.app", join(home, "Applications", "Openpals.app")].map((app) => ({
-      node: join(app, "Contents", "MacOS", "Openpals"), script: join(app, "Contents", "Resources", "server", "openmausbot.js"),
+      node: join(app, "Contents", "MacOS", "Openpals"), script: join(app, "Contents", "Resources", "server", "openpals.js"),
     }))
-    : platform === "linux" ? [{ node: "/opt/Openpals/openmausbot", script: "/opt/Openpals/resources/server/openmausbot.js" }] : [];
+    : platform === "linux" ? [{ node: "/opt/Openpals/openpals", script: "/opt/Openpals/resources/server/openpals.js" }] : [];
   return candidates.find((cli) => exists(cli.node) && exists(cli.script) && hasSentinel(cli.script)) ?? null;
 }
 
@@ -247,12 +254,14 @@ export function sentinelSystemdTimer(): string {
   ].join("\n");
 }
 
-export function sentinelServicePlan(platform: NodeJS.Platform, out: string, home = homedir()): { files: Array<{ name: string; installed: string }>; activate: string[]; deactivate: string[] } | null {
+export function sentinelServicePlan(platform: NodeJS.Platform, out: string, home = homedir(), exists: (path: string) => boolean = existsSync): { files: Array<{ name: string; installed: string }>; replaces: string[]; activate: string[]; deactivate: string[] } | null {
   if (platform === "linux") {
     const dir = join(home, ".config", "systemd", "user");
+    const former = [`${FORMER_SENTINEL_SYSTEMD_UNIT}.service`, `${FORMER_SENTINEL_SYSTEMD_UNIT}.timer`].map((name) => join(dir, name));
     const files = [`${SENTINEL_SYSTEMD_NAME}.service`, `${SENTINEL_SYSTEMD_NAME}.timer`].map((name) => ({ name, installed: join(dir, name) }));
     return {
       files,
+      replaces: former.some(exists) ? [`systemctl --user disable --now ${FORMER_SENTINEL_SYSTEMD_UNIT}.timer`, `rm -f ${former.map(shellArg).join(" ")}`] : [],
       activate: [`mkdir -p ${shellArg(dir)} && cp ${files.map((file) => shellArg(join(out, file.name))).join(" ")} ${shellArg(dir)}/`, "systemctl --user daemon-reload", `systemctl --user enable --now ${SENTINEL_SYSTEMD_NAME}.timer`],
       deactivate: [`systemctl --user disable --now ${SENTINEL_SYSTEMD_NAME}.timer`, `rm ${files.map((file) => shellArg(file.installed)).join(" ")}`, "systemctl --user daemon-reload"],
     };
@@ -260,8 +269,10 @@ export function sentinelServicePlan(platform: NodeJS.Platform, out: string, home
   if (platform === "darwin") {
     const name = `${SENTINEL_LAUNCHD_LABEL}.plist`;
     const installed = join(home, "Library", "LaunchAgents", name);
+    const former = join(home, "Library", "LaunchAgents", `${FORMER_SENTINEL_LAUNCHD_LABEL}.plist`);
     return {
       files: [{ name, installed }],
+      replaces: exists(former) ? [`launchctl bootout gui/$(id -u)/${FORMER_SENTINEL_LAUNCHD_LABEL}`, `rm ${shellArg(former)}`] : [],
       activate: [`mkdir -p ${shellArg(dirname(installed))} && cp ${shellArg(join(out, name))} ${shellArg(installed)}`, `launchctl bootstrap gui/$(id -u) ${shellArg(installed)}`],
       deactivate: [`launchctl bootout gui/$(id -u)/${SENTINEL_LAUNCHD_LABEL}`, `rm ${shellArg(installed)}`],
     };
@@ -313,6 +324,6 @@ export function currentUser(): string {
   try {
     return userInfo().username;
   } catch {
-    return process.env.USER || process.env.USERNAME || "openmausbot";
+    return process.env.USER || process.env.USERNAME || "openpals";
   }
 }

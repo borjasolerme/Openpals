@@ -10,10 +10,10 @@ import { UI_TOOLS_DIR } from "./control-openpals-ui.ts";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const binary = resolveAgentBrowserBinary({ dataDir: UI_TOOLS_DIR, env: process.env });
-const forced = process.env.OMB_UI_E2E === "1";
+const forced = process.env.OPENPALS_UI_E2E === "1";
 const enabled = forced || Boolean(binary);
 const launchTimeout = forced && !binary ? 600_000 : 180_000;
-if (!enabled) console.log("skipping share-team UI e2e: set OMB_UI_E2E=1 to install the pinned browser");
+if (!enabled) console.log("skipping share-team UI e2e: set OPENPALS_UI_E2E=1 to install the pinned browser");
 
 describe("Share team in the real renderer", () => {
   let child: ChildProcess | undefined;
@@ -77,7 +77,7 @@ describe("Share team in the real renderer", () => {
     for (const line of ["research-brief", "fill-01", "fill-30", "Starter notes are included", "Save file"]) expect(dialog).toContain(line);
     expect(dialog).not.toContain("What's in the file");
     expect(await saveDisabled()).toBe(true);
-    await ui("screenshot", "--out", join(ROOT, ".omb-scratch", "verify-evidence", "share-team-refused.png"));
+    await ui("screenshot", "--out", join(ROOT, ".openpals-scratch", "verify-evidence", "share-team-refused.png"));
     // Leaving out one long skill is a choice that fits.
     await click("fill-01");
     await expect.poll(snapshot, { timeout: 20_000 }).toContain("What's in the file");
@@ -101,14 +101,14 @@ describe("Share team in the real renderer", () => {
     expect(await snapshot()).not.toContain("Scout has more than 30 skills");
     expect(await saveDisabled()).toBe(false);
     await expect.poll(snapshot, { timeout: 10_000 }).toContain("Removed what looked like a key or password from:");
-    await ui("screenshot", "--out", join(ROOT, ".omb-scratch", "verify-evidence", "share-team-dialog.png"));
+    await ui("screenshot", "--out", join(ROOT, ".openpals-scratch", "verify-evidence", "share-team-dialog.png"));
     await click("Save file");
     await expect.poll(snapshot, { timeout: 10_000 }).toContain("Saved your-bots-1.0.0.openpals.json");
     await evaluate("window.__shareBlob.text().then((text) => { window.__shareText = text; }); true");
     await expect.poll(async () => typeof (await evaluate("window.__shareText")), { timeout: 5_000 }).toBe("string");
     const saved = JSON.parse(await evaluate("window.__shareText") as string);
     expect(await evaluate("window.__shareDownload")).toBe("your-bots-1.0.0.openpals.json");
-    expect(saved).toMatchObject({ format: "openmaus.package", version: 2, package: { id: "your-bots", team: { name: "Your bots" } } });
+    expect(saved).toMatchObject({ format: "openpals.package", version: 2, package: { id: "your-bots", team: { name: "Your bots" } } });
     expect(saved.package.team).not.toHaveProperty("brief");
     const savedNames: string[] = saved.package.agents.map((agent: { name: string }) => agent.name);
     expect(savedNames).toContain("Scout");
@@ -117,7 +117,7 @@ describe("Share team in the real renderer", () => {
     for (const name of ["research-brief", "fill-01", "fill-30"]) expect(savedScout.skills).toContain(name);
     expect(savedScout.skills).not.toContain("fill-02");
     expect(JSON.stringify(saved)).not.toContain("UiFixture-Secret-1");
-    await ui("screenshot", "--out", join(ROOT, ".omb-scratch", "verify-evidence", "share-team-saved.png"));
+    await ui("screenshot", "--out", join(ROOT, ".openpals-scratch", "verify-evidence", "share-team-saved.png"));
     await click("Done");
 
     // Add the saved file back through Import: the preview names every part.
@@ -130,7 +130,7 @@ describe("Share team in the real renderer", () => {
       expect(preview).toContain(line);
     }
     expect(preview).not.toContain("Connections to finish");
-    await ui("screenshot", "--out", join(ROOT, ".omb-scratch", "verify-evidence", "share-team-import-preview.png"));
+    await ui("screenshot", "--out", join(ROOT, ".openpals-scratch", "verify-evidence", "share-team-import-preview.png"));
     await click("Add team");
     const copies = async () => ((await api("/api/bots")).bots as Array<{ id: string; name: string }>)
       .filter((bot) => savedNames.some((name) => bot.name === `${name} 2`));

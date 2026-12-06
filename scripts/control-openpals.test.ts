@@ -7,12 +7,12 @@ import { describe, expect, it } from "vitest";
 
 import { verificationServerEnvironment } from "./control-openpals.ts";
 
-const childEnv = (parentEnv: NodeJS.ProcessEnv) => verificationServerEnvironment(parentEnv, join(tmpdir(), "omb-fixture-env"), 9100);
+const childEnv = (parentEnv: NodeJS.ProcessEnv) => verificationServerEnvironment(parentEnv, join(tmpdir(), "openpals-fixture-env"), 9100);
 
 describe("a fixture driven from a real browser", () => {
   it("trusts this machine's browsers as `pnpm dev` does, unless the caller tests the sign-in", () => {
-    expect(childEnv({}).OMB_DEV_TRUST_LOCAL_BROWSER).toBe("1");
-    expect(childEnv({ OMB_DEV_TRUST_LOCAL_BROWSER: "0" })).not.toHaveProperty("OMB_DEV_TRUST_LOCAL_BROWSER");
+    expect(childEnv({}).OPENPALS_DEV_TRUST_LOCAL_BROWSER).toBe("1");
+    expect(childEnv({ OPENPALS_DEV_TRUST_LOCAL_BROWSER: "0" })).not.toHaveProperty("OPENPALS_DEV_TRUST_LOCAL_BROWSER");
   });
 });
 
@@ -35,27 +35,27 @@ describe("the fixture's fake engine knobs", () => {
 
 describe("the fixture's Live call environment", () => {
   it("passes a loopback fake GPT-Live and its key through", () => {
-    expect(childEnv({ OMB_OPENAI_LIVE_URL: " http://127.0.0.1:4100 ", OMB_OPENAI_LIVE_KEY: "sk-fake" }))
-      .toMatchObject({ OMB_OPENAI_LIVE_URL: "http://127.0.0.1:4100", OMB_OPENAI_LIVE_KEY: "sk-fake" });
-    const noKey = childEnv({ OMB_OPENAI_LIVE_URL: "http://127.0.0.1:4100" });
-    expect(noKey.OMB_OPENAI_LIVE_URL).toBe("http://127.0.0.1:4100");
-    expect(noKey).not.toHaveProperty("OMB_OPENAI_LIVE_KEY");
+    expect(childEnv({ OPENPALS_OPENAI_LIVE_URL: " http://127.0.0.1:4100 ", OPENPALS_OPENAI_LIVE_KEY: "sk-fake" }))
+      .toMatchObject({ OPENPALS_OPENAI_LIVE_URL: "http://127.0.0.1:4100", OPENPALS_OPENAI_LIVE_KEY: "sk-fake" });
+    const noKey = childEnv({ OPENPALS_OPENAI_LIVE_URL: "http://127.0.0.1:4100" });
+    expect(noKey.OPENPALS_OPENAI_LIVE_URL).toBe("http://127.0.0.1:4100");
+    expect(noKey).not.toHaveProperty("OPENPALS_OPENAI_LIVE_KEY");
   });
 
   it("drops any other Live URL, and never lets the key cross without the fake", () => {
     for (const url of ["https://api.openai.com", "http://localhost:4100", "http://127.0.0.1:4100/v1", "http://192.0.2.1:4100", "http://127.0.0.1", ""]) {
-      const env = childEnv({ OMB_OPENAI_LIVE_URL: url, OMB_OPENAI_LIVE_KEY: "sk-real" });
-      expect(env, url).not.toHaveProperty("OMB_OPENAI_LIVE_URL");
-      expect(env, url).not.toHaveProperty("OMB_OPENAI_LIVE_KEY");
+      const env = childEnv({ OPENPALS_OPENAI_LIVE_URL: url, OPENPALS_OPENAI_LIVE_KEY: "sk-real" });
+      expect(env, url).not.toHaveProperty("OPENPALS_OPENAI_LIVE_URL");
+      expect(env, url).not.toHaveProperty("OPENPALS_OPENAI_LIVE_KEY");
     }
-    expect(childEnv({ OMB_OPENAI_LIVE_KEY: "sk-real" })).not.toHaveProperty("OMB_OPENAI_LIVE_KEY");
+    expect(childEnv({ OPENPALS_OPENAI_LIVE_KEY: "sk-real" })).not.toHaveProperty("OPENPALS_OPENAI_LIVE_KEY");
   });
 });
 
 describe("the fixture's treg stand-in", () => {
   it("passes only a loopback treg stand-in through", () => {
-    expect(childEnv({ OMB_TREG_URL: " http://127.0.0.1:4300 " })).toMatchObject({ OMB_TREG_URL: "http://127.0.0.1:4300" });
-    for (const url of ["https://treg.to", "http://localhost:4300", "http://127.0.0.1:4300/x", ""]) expect(childEnv({ OMB_TREG_URL: url }), url).not.toHaveProperty("OMB_TREG_URL");
+    expect(childEnv({ OPENPALS_TREG_URL: " http://127.0.0.1:4300 " })).toMatchObject({ OPENPALS_TREG_URL: "http://127.0.0.1:4300" });
+    for (const url of ["https://treg.to", "http://localhost:4300", "http://127.0.0.1:4300/x", ""]) expect(childEnv({ OPENPALS_TREG_URL: url }), url).not.toHaveProperty("OPENPALS_TREG_URL");
   });
 });
 

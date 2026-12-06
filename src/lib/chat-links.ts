@@ -1,10 +1,11 @@
+import { FORMER_URL_SCHEME } from "../../electron/former-names.mjs";
 export interface ChatLinkAddress {
   /** A bot's or a room's id. */
   botId?: string;
   threadId?: string;
 }
 
-const LINK_SCHEMES = ["openpals", "openmausbot"] as const;
+const LINK_SCHEMES = ["openpals", FORMER_URL_SCHEME];
 const ID_LIMIT = 256;
 
 const plainId = (value: string): string | null => {
@@ -36,7 +37,7 @@ function chatUrl(value: string, host: string): { url: URL; id: string } | null {
   return plain ? { url, id: plain } : null;
 }
 
-/** openpals://thread/<thread-id>?bot=<owner-id> and openpals://bot/<owner-id> (or openmausbot://, the scheme from
+/** openpals://thread/<thread-id>?bot=<owner-id> and openpals://bot/<owner-id> (or openpals://, the scheme from
  * before the rename), the links Electron forwards. */
 export function parseChatLink(value: string): ChatLinkAddress | null {
   const bot = chatUrl(value, "bot");

@@ -54,12 +54,12 @@ describe("lazy host claim and pin on use (issue #1650)", () => {
     if (!existsSync(dumpFile)) return null;
     try {
       const sent = JSON.parse(readFileSync(dumpFile, "utf8"));
-      return sent.mcpConfig?.mcpServers?.computer?.env?.OMB_CONTROL_URL?.includes(botId) ? sent : null;
+      return sent.mcpConfig?.mcpServers?.computer?.env?.OPENPALS_CONTROL_URL?.includes(botId) ? sent : null;
     } catch { return null; }
   }, Boolean);
   const mountedComputer = (sent: any) => sent.mcpConfig.mcpServers.computer;
   const gate = (computer: any) =>
-    createControlClient({ url: computer.env.OMB_CONTROL_URL, token: computer.env.OMB_CONTROL_TOKEN }).state(true);
+    createControlClient({ url: computer.env.OPENPALS_CONTROL_URL, token: computer.env.OPENPALS_CONTROL_TOKEN }).state(true);
   const timed = async <T>(work: Promise<T>) => {
     const started = Date.now();
     const value = await work;
@@ -82,13 +82,13 @@ describe("lazy host claim and pin on use (issue #1650)", () => {
     const proc = spawn(process.execPath, ["--import", pathToFileURL(join(ROOT, "server/testing/desktop-parent.mjs")).href, join(ROOT, "server/index.ts")], {
       cwd: ROOT, env: {
         PATH: dirname(process.execPath), ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}),
-        HOME: home, USERPROFILE: home, OMB_DATA_DIR: data,
+        HOME: home, USERPROFILE: home, OPENPALS_DATA_DIR: data,
         APPDATA: join(home, "appdata"), LOCALAPPDATA: join(home, "localappdata"),
         TEMP: home, TMP: home, TMPDIR: home,
-        OMB_PORT: String(port), OMB_WEBHOOK_PORT: String(port + 1), OMB_STATIC_DIR: ui,
-        OMB_USER_DATA: join(home, "user-data"), OMB_TEST_DESKTOP_CUA_CONNECTION: join(home, "user-data", "cua-connection.json"),
-        OMB_COMPUTER_CALL_WAIT_MS: String(CALL_WAIT_MS),
-        OMB_COMPUTER_CALL_ACT_WITHIN_MS: String(ACT_WITHIN_MS), ...env,
+        OPENPALS_PORT: String(port), OPENPALS_WEBHOOK_PORT: String(port + 1), OPENPALS_STATIC_DIR: ui,
+        OPENPALS_USER_DATA: join(home, "user-data"), OPENPALS_TEST_DESKTOP_CUA_CONNECTION: join(home, "user-data", "cua-connection.json"),
+        OPENPALS_COMPUTER_CALL_WAIT_MS: String(CALL_WAIT_MS),
+        OPENPALS_COMPUTER_CALL_ACT_WITHIN_MS: String(ACT_WITHIN_MS), ...env,
       }, stdio: ["ignore", "pipe", "pipe"],
     });
     child = proc;
@@ -112,7 +112,7 @@ describe("lazy host claim and pin on use (issue #1650)", () => {
   const ASKS = "ask";
 
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), "omb-host-lazy-claim-"));
+    home = mkdtempSync(join(tmpdir(), "openpals-host-lazy-claim-"));
     data = join(home, "data");
     ui = join(home, "static");
     dumpFile = join(home, "dump.json");
@@ -145,7 +145,7 @@ describe("lazy host claim and pin on use (issue #1650)", () => {
     await apiOk("POST", `/api/bots/${holder.id}/messages`, { text: "Work slowly without touching the screen.", threadId: task.threadId });
     await busy(holder.id, task.threadId);
     const computer = mountedComputer(await dumpFor(holder.id));
-    expect(computer.env.OMB_CUA_COMMAND).toBe("/fixture/cua-driver");
+    expect(computer.env.OPENPALS_CUA_COMMAND).toBe("/fixture/cua-driver");
     expect(computer.args.some((arg: string) => arg.includes("local-computer-proxy"))).toBe(true);
     expect(savedTask(holder.id, task.threadId)).not.toHaveProperty("surface");
     const { bot: claimer } = await apiOk("POST", "/api/bots", { name: "Host Claim Bot", settings: { approvalMode: ASKS } });
@@ -239,7 +239,7 @@ describe("lazy host claim and pin on use (issue #1650)", () => {
 
   itAutoHost("a person's hold past the wait ceiling is not waited for: the turn is told to stop and say so", async () => {
     const ceilingMs = 2_000;
-    await start({ OMB_COMPUTER_WAIT_MAX_MS: String(ceilingMs) });
+    await start({ OPENPALS_COMPUTER_WAIT_MAX_MS: String(ceilingMs) });
     const { bot } = await apiOk("POST", "/api/bots", { name: "Host Away Bot", settings: { approvalMode: ASKS } });
     const { task } = await apiOk("POST", `/api/bots/${bot.id}/tasks`, {});
     await apiOk("POST", `/api/bots/${bot.id}/messages`, { text: "Work slowly on the screen.", threadId: task.threadId });
@@ -299,7 +299,7 @@ describe("lazy host claim and pin on use (issue #1650)", () => {
     await apiOk("POST", `/api/bots/${bot.id}/messages`, { text: "Look at my calendar slowly.", threadId: task.threadId });
     await busy(bot.id, task.threadId);
     const computer = mountedComputer(await dumpFor(bot.id));
-    const client = createControlClient({ url: computer.env.OMB_CONTROL_URL, token: computer.env.OMB_CONTROL_TOKEN });
+    const client = createControlClient({ url: computer.env.OPENPALS_CONTROL_URL, token: computer.env.OPENPALS_CONTROL_TOKEN });
     expect(await client.state(true, { app: "Chrome", site: "calendar.google.com" })).toEqual({ held: false, helpOpen: false });
     const cards = (await apiOk("GET", `/api/threads/${task.threadId}/messages?limit=200`)).messages
       .filter((message: any) => message.card?.tool === "use_your_computer");
@@ -316,7 +316,7 @@ describe("lazy host claim and pin on use (issue #1650)", () => {
     await apiOk("POST", `/api/bots/${bot.id}/messages`, { text: "Look at my calendar slowly.", threadId: task.threadId });
     await busy(bot.id, task.threadId);
     const computer = mountedComputer(await dumpFor(bot.id));
-    const client = createControlClient({ url: computer.env.OMB_CONTROL_URL, token: computer.env.OMB_CONTROL_TOKEN });
+    const client = createControlClient({ url: computer.env.OPENPALS_CONTROL_URL, token: computer.env.OPENPALS_CONTROL_TOKEN });
     // Exactly what the mounted proxy sends for launch_app { bundle_id: "com.google.Chrome", urls: [...] }.
     const first = timed(client.state(true, { app: "Chrome", site: "calendar.google.com" }));
     const card = await openYourComputerCard(base, task.threadId);

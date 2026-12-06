@@ -62,7 +62,7 @@ sudo apt install ./release/Openpals-<version>-amd64.deb
 Then open **Openpals** from the GNOME application launcher. To remove it:
 
 ```sh
-sudo apt remove openmausbot
+sudo apt remove openpals
 ```
 
 The portable AppImage does not install system files:
@@ -122,7 +122,7 @@ For a package-shaped build without creating `.deb` or AppImage artifacts:
 
 ```sh
 pnpm package:linux:dir
-./release/linux-unpacked/openmausbot
+./release/linux-unpacked/openpals
 ```
 
 ## Agent CLI discovery
@@ -143,7 +143,7 @@ It also probes the login shell in the background. If a CLI still is not detected
 path before launching the app from a terminal and verify it there:
 
 ```sh
-OMB_EXTRA_PATH=/your/custom/bin ./release/Openpals-*-x86_64.AppImage
+OPENPALS_EXTRA_PATH=/your/custom/bin ./release/Openpals-*-x86_64.AppImage
 ```
 
 Restart Openpals after installing or signing in to a CLI.
@@ -177,8 +177,8 @@ to **This computer**. No driver download, terminal command, `chmod`, or daemon s
 starts with `--no-overlay`, so Cua's decorative full-screen X11 cursor surface is never created. Openpals also
 uses Electron software rendering when the NVIDIA driver is loaded, to avoid the reproduced NVIDIA/libGLES
 GPU-process failure that could leave an invisible focused app window receiving input. Other GPUs keep hardware
-acceleration, because software rendering costs about a CPU core while the window animates. Set `OMB_LINUX_GPU=off`
-to force software rendering or `OMB_LINUX_GPU=on` to force the GPU.
+acceleration, because software rendering costs about a CPU core while the window animates. Set `OPENPALS_LINUX_GPU=off`
+to force software rendering or `OPENPALS_LINUX_GPU=on` to force the GPU.
 
 Cua actions use a private logical cursor. With the decorative overlay disabled, `move_cursor` does not move the
 user's physical pointer; approved click and typing actions still target the requested window, while the user's own
@@ -234,7 +234,7 @@ pnpm smoke:linux-package
 The verifier checks `.deb` metadata, desktop identity, the exact dormant Cua resource tree and provenance,
 SquashFS/DEB directory modes, runtime path policy, and matching binary hashes across all artifacts. The local smoke
 launches the unpacked app and AppImage without `--no-sandbox`; CI first reproduces a `0.1.7` in-place DEB upgrade and
-then runs the same smoke against `/opt/Openpals/openmausbot`. These lanes prove the embedded server and UI are
+then runs the same smoke against `/opt/Openpals/openpals`. These lanes prove the embedded server and UI are
 usable while an optional Composio connection stalls, verify that an old local-control opt-in is cleared, and assert that
 no Cua executable starts on Xorg or simulated Wayland. Low-level runtime tests retain the future private-daemon
 contract without activating it in a packaged app. Only a real-seat acceptance matrix can authorize re-enablement.
@@ -244,7 +244,7 @@ contract without activating it in a packaged app. Only a real-seat acceptance ma
 ### An agent CLI is missing
 
 Run the CLI directly in a terminal, finish its sign-in flow, then restart Openpals. If it lives outside the
-common directories above, use `OMB_EXTRA_PATH` while testing and report the install location so it can be
+common directories above, use `OPENPALS_EXTRA_PATH` while testing and report the install location so it can be
 considered for automatic discovery.
 
 ### A bot needs computer tools

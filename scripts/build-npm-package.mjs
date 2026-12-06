@@ -1,12 +1,13 @@
-// Assemble the `openmausbot` npm package: the self-contained server bundle,
+// Assemble the `openpals` npm package: the self-contained server bundle,
 // the built UI, the bundled skills and the CLI, with a package.json of its
-// own. `npx openmausbot serve` then needs Node 24+ and nothing else.
+// own. `npx openpals serve` then needs Node 24+ and nothing else.
 //
 //   pnpm build:server && pnpm exec vite build && node scripts/build-npm-package.mjs
 //   cd release/npm && npm pack        # or npm publish --access public
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { FORMER_COMMAND_NAME } from "../electron/former-names.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(root, "release", "npm");
@@ -38,8 +39,7 @@ writeFileSync(
       description: "Run the Openpals server anywhere and pair your devices to it",
       license: "Apache-2.0",
       type: "module",
-      // `openmausbot` is the command's name from before the rename; scripts that call it keep working.
-      bin: { openpals: "cli.js", openmausbot: "cli.js" },
+      bin: { openpals: "cli.js", [FORMER_COMMAND_NAME]: "cli.js" },
       // Never bundled, so npm installs them beside the server: DuckDB and
       // resvg are native addons that npm picks per platform from their
       // optional packages, and the 1Password SDK reads its WebAssembly core
@@ -128,7 +128,7 @@ access checked when you send a message. API billing is separate from
 ChatGPT/Claude subscriptions. New API keys in config.json are plaintext,
 not encrypted, with owner-only permissions (0600 on Unix). Keep these files private.
 
-Ctrl-C before saving AI setup leaves its pending OMB changes unapplied.
+Ctrl-C before saving AI setup leaves its pending Openpals changes unapplied.
 During the later phone step, it keeps the AI setup already saved and exits
 without starting a server. Completed installs and sign-ins remain; run
 \`openpals setup\` to continue without deleting your data.

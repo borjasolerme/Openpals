@@ -73,7 +73,7 @@ async function control(method, urlPath, body, { timeoutMs = 4_000 } = {}) {
   const options = {
     method,
     signal: AbortSignal.timeout(timeoutMs),
-    headers: { "x-openmausbot-control-token": controlToken },
+    headers: { "x-openpals-control-token": controlToken },
   };
   if (body !== undefined) {
     options.body = JSON.stringify(body);
@@ -128,9 +128,9 @@ async function start({ resourcesPath, harnessPort, mutationToken, secretPublicKe
   log?.(`companion fork ${resolved.entry}`);
 
   const childEnvironment = { ...process.env };
-  delete childEnvironment.OMB_PHONE_SECRET_PUBLIC_KEY;
+  delete childEnvironment.OPENPALS_PHONE_SECRET_PUBLIC_KEY;
   if (/^[A-Za-z0-9_-]{87}$/.test(String(secretPublicKey ?? ""))) {
-    childEnvironment.OMB_PHONE_SECRET_PUBLIC_KEY = secretPublicKey;
+    childEnvironment.OPENPALS_PHONE_SECRET_PUBLIC_KEY = secretPublicKey;
   }
 
   controlToken = randomBytes(32).toString("base64url");
@@ -139,9 +139,9 @@ async function start({ resourcesPath, harnessPort, mutationToken, secretPublicKe
     child = utilityProcess.fork(resolved.entry, [], {
       env: {
         ...childEnvironment,
-        OMB_PORT: String(harnessPort),
-        OMB_COMPANION_PORT: String(COMPANION_PORT),
-        OMB_CONTROL_PORT: String(CONTROL_PORT),
+        OPENPALS_PORT: String(harnessPort),
+        OPENPALS_COMPANION_PORT: String(COMPANION_PORT),
+        OPENPALS_CONTROL_PORT: String(CONTROL_PORT),
       },
       execArgv: resolved.execArgv,
       stdio: ["ignore", "pipe", "pipe"],
@@ -153,7 +153,7 @@ async function start({ resourcesPath, harnessPort, mutationToken, secretPublicKe
   child.once("spawn", () => {
     // Never expose this capability in argv, environment, logs or the renderer.
     try {
-      child.postMessage({ type: "openmausbot:companion-mutation-token", token: mutationToken, controlToken });
+      child.postMessage({ type: "openpals:companion-mutation-token", token: mutationToken, controlToken });
     } catch {
       log?.("companion authorization could not be initialized");
       child.kill();

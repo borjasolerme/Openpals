@@ -9,13 +9,13 @@ import { ALWAYS_LOAD_META, CLAUDE_ALWAYS_LOADED_TOOL_NAMES, DEFER_TOOLS_ENV, cla
 import { agentsToolList } from "./agents-mcp.ts";
 
 const PROXY_SOURCE = join(dirname(fileURLToPath(import.meta.url)), "agents-proxy.ts");
-const BASE = { OMB_BOT_ID: "bot-defer", OMB_COMPUTER_SELECTION: "1", OMB_SKILL_AUTHORING_ENABLED: "0", OMB_SHARED_COMPUTERS_ENABLED: "0", OMB_VOICE_NOTES: "0" };
+const BASE = { OPENPALS_BOT_ID: "bot-defer", OPENPALS_COMPUTER_SELECTION: "1", OPENPALS_SKILL_AUTHORING_ENABLED: "0", OPENPALS_SHARED_COMPUTERS_ENABLED: "0", OPENPALS_VOICE_NOTES: "0" };
 /** The catalog wire test's default and fullest profiles. */
 const PROFILES: Record<string, Record<string, string>> = {
   default: BASE,
   fullest: {
-    ...BASE, OMB_SKILL_AUTHORING_ENABLED: "1", OMB_SHARED_COMPUTERS_ENABLED: "1", OMB_VOICE_NOTES: "1", OMB_X_RESEARCH: "1", OMB_RESEARCH: "1",
-    OMB_TEAM_PEOPLE: "1", OMB_IMAGE_GENERATION: "1", OMB_APP_HOSTING: "1",
+    ...BASE, OPENPALS_SKILL_AUTHORING_ENABLED: "1", OPENPALS_SHARED_COMPUTERS_ENABLED: "1", OPENPALS_VOICE_NOTES: "1", OPENPALS_X_RESEARCH: "1", OPENPALS_RESEARCH: "1",
+    OPENPALS_TEAM_PEOPLE: "1", OPENPALS_IMAGE_GENERATION: "1", OPENPALS_APP_HOSTING: "1",
   },
 };
 const DEFER = { [DEFER_TOOLS_ENV]: "1" };
@@ -44,7 +44,7 @@ describe("agents tools deferred on a Claude turn", () => {
   it("names only real catalog tools as always loaded", () => {
     const names = new Set([
       ...listed(PROFILES.fullest!).map((tool) => tool.name),
-      ...listed({ ...BASE, OMB_BOT_ID: WATCHER_OPTIONS_CARD_BOT_ID }).map((tool) => tool.name),
+      ...listed({ ...BASE, OPENPALS_BOT_ID: WATCHER_OPTIONS_CARD_BOT_ID }).map((tool) => tool.name),
     ]);
     expect([...CLAUDE_ALWAYS_LOADED_TOOL_NAMES].filter((name) => !names.has(name))).toEqual([]);
   });
@@ -65,9 +65,9 @@ describe("agents tools deferred on a Claude turn", () => {
   });
 
   it("puts the marks on the proxy's tools/list wire", async () => {
-    const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("OMB_")));
+    const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("OPENPALS_")));
     const child = spawn(process.execPath, [PROXY_SOURCE], {
-      env: { ...inherited, OMB_HARNESS_URL: "http://127.0.0.1:9", OMB_COMMS_TOKEN: "unused", OMB_TURN_DEPTH: "0", ...BASE, ...DEFER },
+      env: { ...inherited, OPENPALS_HARNESS_URL: "http://127.0.0.1:9", OPENPALS_COMMS_TOKEN: "unused", OPENPALS_TURN_DEPTH: "0", ...BASE, ...DEFER },
       stdio: ["pipe", "pipe", "inherit"],
     });
     try {

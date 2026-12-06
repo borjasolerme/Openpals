@@ -45,14 +45,14 @@ Bots have tools:
      or loopback, and it carries no proxy headers (`X-Forwarded-*`,
      `Forwarded`).
    - A request on an IPC listener, such as the tunnel socket
-     (`OMB_TUNNEL_SOCKET`), is never loopback.
+     (`OPENPALS_TUNNEL_SOCKET`), is never loopback.
    - A browser never gets loopback trust. That covers any request with
      `Sec-Fetch-Site` or `Sec-Fetch-Dest`, and any WebSocket handshake with an
      `Origin`. A web page on the same machine, including a page a bot opened,
      must sign in.
 2. **Desktop per-launch capability and paired sessions.**
    - In the desktop app, every public loopback mutation must carry the app's
-     private per-launch token (`x-openpals-desktop-owner`; `x-openmausbot-desktop-owner` from before the rename is still accepted), which only the
+     private per-launch token (`x-openpals-desktop-owner`; `x-openpals-desktop-owner` from before the rename is still accepted), which only the
      app's own window sends. GETs that cause effects are classed as
      mutations (`mutatingPublicRoute`).
    - Off-machine access needs a **paired session**: a bearer token, or a
@@ -69,7 +69,7 @@ Bots have tools:
      active turn. It is revoked when the turn ends or a newer turn starts.
    - One bot or turn must never act with another's capability.
 4. **`SERVICE_ALLOW` on shared servers.**
-   - On a hosted workspace, or with `OMB_LOOPBACK_TRUST=service`, every bot's
+   - On a hosted workspace, or with `OPENPALS_LOOPBACK_TRUST=service`, every bot's
      shell is a loopback caller.
    - A loopback request without a session may use only the routes in
      `SERVICE_ALLOW`.
@@ -117,7 +117,7 @@ Bots have tools:
      1Password token are in a separately sealed store (`server/login-store.ts`).
    - Text that crosses a boundary is redacted (`shared/redact.ts`).
 9. **Per-bot workspaces and memory.**
-   - Each bot's workspace (`~/.openmausbot/workspaces/<botId>`) holds its
+   - Each bot's workspace (`~/.openpals/workspaces/<botId>`) holds its
      memory. Harness tools such as memory, `session_search`, recall and the
      recent-work brief must return only the calling bot's own conversations
      and the rooms it belongs to.
@@ -125,7 +125,7 @@ Bots have tools:
    - Paths that the harness builds from IDs or from request input must stay
      inside the intended directory.
 11. **Webhook ingress.**
-    - Webhooks arrive on a separate listener (`OMB_WEBHOOK_PORT`;
+    - Webhooks arrive on a separate listener (`OPENPALS_WEBHOOK_PORT`;
       `server/webhook-ingress.ts`, `server/webhooks.ts`).
     - Each hook has its own random secret, stored only as a SHA-256 hash and
       compared in constant time.
@@ -287,7 +287,7 @@ The whole suite runs one file at a time and takes over an hour, so run
 focused files. Tests that need a real Electron binary, Chrome or a display
 cannot run here. Some skip themselves; for example
 `server/browser/egress/hostile-pages.e2e.test.ts` skips without
-`OMB_TEST_CHROME`. Every test file gets its own throwaway `HOME`.
+`OPENPALS_TEST_CHROME`. Every test file gets its own throwaway `HOME`.
 
 To reproduce against a live server, run it from source with a throwaway data
 directory. It prints a pairing code:
@@ -298,7 +298,7 @@ node --experimental-strip-types server/openpals.ts serve --data-dir "$D" --port 
 curl -s http://127.0.0.1:8799/api/health
 ```
 
-Set `OMB_LOOPBACK_TRUST=service` to act as a shared workspace. Send a
+Set `OPENPALS_LOOPBACK_TRUST=service` to act as a shared workspace. Send a
 `Sec-Fetch-Site` header to act as a browser.
 
 ## Reports and patches

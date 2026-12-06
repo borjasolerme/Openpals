@@ -50,7 +50,7 @@ export interface BrandStatus {
 }
 
 function brandFile(): string {
-  return process.env.OMB_BRAND_FILE || join(DATA_DIR, "brand.json");
+  return process.env.OPENPALS_BRAND_FILE || join(DATA_DIR, "brand.json");
 }
 
 /** Never throws. */

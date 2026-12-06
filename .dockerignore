@@ -10,7 +10,7 @@ release
 *.dmg
 *.zip
 *.log
-.omb-scratch
+.openpals-scratch
 .env
 **/.env
 **/.env.*

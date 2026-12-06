@@ -79,7 +79,7 @@ export function createSharedComputerRoutes(deps: SharedComputerRouteDeps): Route
     const body = await readBody(req, 4_000_000);
     if (!deps.accepted()) return refuse(404, `no route: ${method} ${path}`);
     if (!deps.sessionLive(auth.session.id)) return refuse(401, "Session ended");
-    const secret = String(req.headers["x-omb-computer-secret"] ?? "");
+    const secret = String(req.headers["x-openpals-computer-secret"] ?? "");
     if (path === "/api/shared-computers/connect") {
       const parsed = sharedComputerRegistration.safeParse(body);
       if (!parsed.success) return refuse(400, `Invalid computer registration: ${parsed.error.issues.map((issue) => issue.path.join(".")).join(", ").slice(0, 200)}`);

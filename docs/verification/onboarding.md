@@ -33,7 +33,7 @@ install that has already been through its welcome.
 In a second terminal, pass its exact printed handle:
 
 ```sh
-node --experimental-strip-types scripts/verify-onboarding-ui.ts /tmp/openmausbot-verify-data-XXXXXX/ui.json
+node --experimental-strip-types scripts/verify-onboarding-ui.ts /tmp/openpals-verify-data-XXXXXX/ui.json
 ```
 
 Use a fresh fixture. The recipe clears only its browser storage, then enables
@@ -49,7 +49,7 @@ starter-model selection and a successful first composer message without opening
 the model picker; every app tour step from Settings, persistence after reload,
 Settings replay, skipping while Next is saving, closing a welcome replay while
 its save is pending, and replay on legacy installs with a failed-save retry.
-Screenshots are retained in `.omb-scratch/verify-evidence/onboarding/` with a
+Screenshots are retained in `.openpals-scratch/verify-evidence/onboarding/` with a
 PASS line for each workflow. Actual provider authentication and native Electron
 permissions remain covered by their separate platform recipes, not this browser
 fixture.
@@ -106,7 +106,7 @@ That run also showed the member note, which review then limited to hosted
 workspaces (the fixture is not hosted). The hosted-only rule is covered by the
 tests above, not by a rerun. In that run, "Got it" made no `/api/config`
 write, and the note stayed away after a reload. Screenshots are in
-`.omb-scratch/verify-evidence/onboarding/`.
+`.openpals-scratch/verify-evidence/onboarding/`.
 
 Not covered here: a real hosted tenant's browser. The hosted beat set was
 rendered from a temporary preview entry, not reached through a hosted sign-in.
@@ -127,7 +127,7 @@ touches, and checks that none of them was listed or opened and that the
 sentinel reaches no answer, saved server or copied skill. The route test
 refuses a paired device, a service loopback and a hosted server; the
 end-to-end test runs the real server from `launchVerificationServer` against a
-planted home, as the desktop app runs it (`OMB_TEST_DESKTOP_OWNER_TOKEN`), checks
+planted home, as the desktop app runs it (`OPENPALS_TEST_DESKTOP_OWNER_TOKEN`), checks
 that a headless server (`openpals serve`) refuses the step, and checks that the starter bot and a bot made afterwards both
 get the skills in their turn's index, task folder links and `/name`, that a
 Claude turn with "Also use my Claude Code skills" on sees a Claude Code skill

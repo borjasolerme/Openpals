@@ -448,7 +448,7 @@ describe("X research tools", () => {
   it("sends each tool's arguments to its route and returns the JSON the route gave", async () => {
     for (const [tool, route] of Object.entries(ROUTES)) {
       const calls: Array<{ path: string; body: unknown }> = [];
-      const result = await callTool(tool, { query: "maus", handle: "@maus", post: "42" }, context({
+      const result = await callTool(tool, { query: "pal", handle: "@pal", post: "42" }, context({
         client: {
           api: async () => ({}),
           apiResponse: async (path, init) => {
@@ -457,14 +457,14 @@ describe("X research tools", () => {
           },
         },
       }));
-      expect(calls).toEqual([{ path: `/api/internal/x/${route}`, body: { query: "maus", handle: "@maus", post: "42" } }]);
+      expect(calls).toEqual([{ path: `/api/internal/x/${route}`, body: { query: "pal", handle: "@pal", post: "42" } }]);
       expect(result.isError).toBeUndefined();
       expect(JSON.parse(result.text)).toEqual({ posts: [{ id: "1" }], more: false });
     }
   });
 
   it("hands the bot the route's own sentence when it refuses", async () => {
-    const result = await callTool("x_search", { query: "maus" }, context({
+    const result = await callTool("x_search", { query: "pal" }, context({
       client: {
         api: async () => ({}),
         apiResponse: async () => ({ ok: false, status: 403, body: { error: "X research is off for this bot. Turn it on in this bot's settings under Access." } }),

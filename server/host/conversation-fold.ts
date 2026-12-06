@@ -36,7 +36,7 @@ import { decodeGeneratedImage } from "../generated-image.ts";
 import type { createMcpServersHost } from "./mcp-servers-host.ts";
 import { type createLimitTakeover, signedOutStop } from "./limit-takeover.ts";
 import { mcpToolProblem } from "../mcp-failure.ts";
-import { groupGoalCompletionTurnId, parseGroupGoalDecision, visibleCoordinatorText } from "../group-goal-run.ts";
+import { groupGoalCompletionTurnId, hasGoalEnvelope, parseGroupGoalDecision, visibleCoordinatorText } from "../group-goal-run.ts";
 import type { createGoalTurns } from "./goal-turns.ts";
 import { escalationsSwitchedOn, NEEDS_INPUT_GATE } from "../escalations.ts";
 import type { createTeammateNotices } from "./teammate-notices.ts";
@@ -294,7 +294,7 @@ export function createConversationFold(deps: ConversationFoldDeps) {
         break;
       case "item.completed":
         if (event.itemType === "assistant_text") {
-          const shown = event.text.includes("openmaus-goal>") ? visibleCoordinatorText(event.text) : event.text; if (shown) pushAssistantText(shown, event.turnId);
+          const shown = hasGoalEnvelope(event.text) ? visibleCoordinatorText(event.text) : event.text; if (shown) pushAssistantText(shown, event.turnId);
         } else if (event.itemType === "assistant_image") {
           try {
             const decoded = decodeGeneratedImage(event.data);

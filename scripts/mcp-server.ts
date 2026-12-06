@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Model Context Protocol (MCP) server for Openpals over JSON-RPC 2.0 stdio,
 // for external agents (Hermes, Claude Desktop, Cursor, etc.).
-import "../electron/adopt-openpals-env.mjs";
+import "../electron/adopt-former-names.mjs";
 import readline from "node:readline";
 import { isRecord, projectMessage } from "./mcp-message-projection.ts";
 
@@ -32,28 +32,28 @@ export function validateBaseUrl(url: string): string {
   return parsed.origin;
 }
 
-const configuredUrl = process.env.OPENMAUSBOT_URL ||
-  (process.env.OMB_PORT ? `http://127.0.0.1:${process.env.OMB_PORT}` : undefined);
+const configuredUrl = process.env.OPENPALS_URL ||
+  (process.env.OPENPALS_PORT ? `http://127.0.0.1:${process.env.OPENPALS_PORT}` : undefined);
 
-export const OMB_BASE_URL = validateBaseUrl(configuredUrl || "http://127.0.0.1:8799");
+export const OPENPALS_BASE_URL = validateBaseUrl(configuredUrl || "http://127.0.0.1:8799");
 const DISCOVERY_URLS = configuredUrl
-  ? [OMB_BASE_URL]
+  ? [OPENPALS_BASE_URL]
   : [8799, 18799, 28799].map((port) => `http://127.0.0.1:${port}`);
 let discoveredBaseUrl: string | undefined;
 
 export function log(msg: string) {
-  process.stderr.write(`[openmausbot-mcp] ${msg}\n`);
+  process.stderr.write(`[openpals-mcp] ${msg}\n`);
 }
 
 export const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
 
 function requestTimeoutMs(): number {
-  const raw = Number(process.env.OPENMAUSBOT_MCP_TIMEOUT_MS);
+  const raw = Number(process.env.OPENPALS_MCP_TIMEOUT_MS);
   return Number.isFinite(raw) && raw >= 1_000 && raw <= 120_000 ? Math.floor(raw) : DEFAULT_REQUEST_TIMEOUT_MS;
 }
 
 function requestHeaders(options: RequestInit): NonNullable<RequestInit["headers"]> {
-  const token = process.env.OPENMAUSBOT_TOKEN?.trim();
+  const token = process.env.OPENPALS_TOKEN?.trim();
   const headers = new Headers(options.headers);
   if (!headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   if (token && !headers.has("Authorization")) headers.set("Authorization", `Bearer ${token}`);
@@ -113,8 +113,8 @@ export async function probeBaseUrls(candidates: string[]): Promise<string> {
 
 export async function resolveBaseUrl(): Promise<string> {
   if (discoveredBaseUrl) return discoveredBaseUrl;
-  if (process.env.OPENMAUSBOT_TOKEN?.trim() && !configuredUrl) {
-    throw new Error("Set OPENPALS_URL or OMB_PORT when using OPENPALS_TOKEN so credentials are never sent during port discovery");
+  if (process.env.OPENPALS_TOKEN?.trim() && !configuredUrl) {
+    throw new Error("Set OPENPALS_URL or OPENPALS_PORT when using OPENPALS_TOKEN so credentials are never sent during port discovery");
   }
   discoveredBaseUrl = await probeBaseUrls(DISCOVERY_URLS);
   return discoveredBaseUrl;
@@ -747,7 +747,7 @@ function sendReceipt(receipt: unknown) {
   };
 }
 
-/** Hooks a caller can give a long tool call (the openmausbot CLI streams progress). */
+/** Hooks a caller can give a long tool call (the openpals CLI streams progress). */
 export interface ToolCallHooks {
   /** Each new state of the job a wait watches. */
   onProgress?(job: Record<string, any>): void;
@@ -802,7 +802,7 @@ export async function handleToolCall(
       if (res?.app !== "openmausbot") throw new Error("The configured endpoint is not an Openpals server");
       return {
         status: "connected",
-        endpoint: discoveredBaseUrl ?? OMB_BASE_URL,
+        endpoint: discoveredBaseUrl ?? OPENPALS_BASE_URL,
         app: "openmausbot",
         packaged: Boolean(res.static),
       };
@@ -1268,7 +1268,7 @@ export async function processMcpMessage(
           tools: {},
         },
         serverInfo: {
-          name: "openmausbot-mcp",
+          name: "openpals-mcp",
           version: "1.1.0",
         },
         instructions: "Use bounded read tools before mutating the Openpals team. Approval grants, deletion, and computer lifecycle are intentionally unavailable.",
@@ -1356,7 +1356,7 @@ export async function processMcpMessage(
 }
 
 /** Serve MCP on this process's stdin and stdout until stdin closes (then
- * resolves): what `pnpm mcp`, dist-server/mcp-server.js and `openmausbot mcp` run. */
+ * resolves): what `pnpm mcp`, dist-server/mcp-server.js and `openpals mcp` run. */
 export function runStdio(): Promise<void> {
   log("Openpals MCP server running on stdio");
   const rl = readline.createInterface({

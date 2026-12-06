@@ -68,9 +68,9 @@ describe("a slow cloud computer start", () => {
   };
   const screenshot = async (sent: any) => {
     const env = sent.mcpConfig.mcpServers.computer.env;
-    const response = await fetch(new URL("/api/internal/computer/mcp", env.OMB_HARNESS_URL), {
+    const response = await fetch(new URL("/api/internal/computer/mcp", env.OPENPALS_HARNESS_URL), {
       method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${env.OMB_MCP_TOKEN_COMPUTER}` },
+      headers: { "content-type": "application/json", authorization: `Bearer ${env.OPENPALS_MCP_TOKEN_COMPUTER}` },
       body: JSON.stringify({ method: "tools/call", params: { name: "screenshot", arguments: {} } }),
     });
     const body = await response.json() as any;
@@ -134,7 +134,7 @@ describe("a slow cloud computer start", () => {
     await new Promise<void>(resolve => boat.listen(0, "127.0.0.1", resolve));
     const boatBase = `http://127.0.0.1:${(boat.address() as { port: number }).port}`;
 
-    home = mkdtempSync(join(tmpdir(), "omb-cloud-slow-"));
+    home = mkdtempSync(join(tmpdir(), "openpals-cloud-slow-"));
     const data = join(home, "data");
     dumpFile = join(home, "dump.json");
     finishFile = join(home, "finish");
@@ -151,12 +151,12 @@ describe("a slow cloud computer start", () => {
       cwd: ROOT,
       env: {
         PATH: process.env.PATH, ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}),
-        HOME: home, USERPROFILE: home, OMB_DATA_DIR: data, TEMP: home, TMP: home, TMPDIR: home,
-        OMB_PORT: String(port), OMB_WEBHOOK_PORT: String(port + 1),
-        OMB_BOAT_API: `${boatBase}/boat/api/v1`,
+        HOME: home, USERPROFILE: home, OPENPALS_DATA_DIR: data, TEMP: home, TMP: home, TMPDIR: home,
+        OPENPALS_PORT: String(port), OPENPALS_WEBHOOK_PORT: String(port + 1),
+        OPENPALS_BOAT_API: `${boatBase}/boat/api/v1`,
         BOX_TOKEN: OWN_KEY,
-        OMB_COMPUTER_CALL_WAIT_MS: String(CALL_WAIT_MS),
-        OMB_CLOUD_COMPUTER_START_BUDGET_MS: String(START_BUDGET_MS),
+        OPENPALS_COMPUTER_CALL_WAIT_MS: String(CALL_WAIT_MS),
+        OPENPALS_CLOUD_COMPUTER_START_BUDGET_MS: String(START_BUDGET_MS),
       },
       stdio: ["ignore", "pipe", "pipe"],
     });

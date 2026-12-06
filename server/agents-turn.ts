@@ -32,19 +32,19 @@ export function agentsServerEnv(conversation: AgentsConversation, turn: AgentsTu
   const { bot, host } = conversation;
   return {
     ...AGENTS_PROXY_ENV,
-    OMB_HARNESS_URL: harnessUrl,
-    OMB_BOT_ID: bot.id,
-    OMB_THREAD_ID: conversation.threadId,
-    OMB_COMMS_TOKEN: bearer(turn),
-    OMB_TURN_DEPTH: String(turn.depth),
-    OMB_SKILL_AUTHORING_ENABLED: flag(host.skillAuthoring),
-    OMB_MEMORY_ENABLED: flag(bot.memoryEnabled !== false),
-    OMB_ROOM: flag(conversation.room),
-    OMB_VOICE_NOTES: flag(host.voiceNotes),
-    OMB_X_RESEARCH: flag(host.x && bot.xResearch !== false),
-    OMB_RESEARCH: flag(host.x && bot.xResearch !== false),
-    OMB_ESCALATIONS: flag(host.escalations),
-    OMB_COMPUTER_SELECTION: flag(!conversation.room && bot.computer !== "off" && !conversation.botDriven),
+    OPENPALS_HARNESS_URL: harnessUrl,
+    OPENPALS_BOT_ID: bot.id,
+    OPENPALS_THREAD_ID: conversation.threadId,
+    OPENPALS_COMMS_TOKEN: bearer(turn),
+    OPENPALS_TURN_DEPTH: String(turn.depth),
+    OPENPALS_SKILL_AUTHORING_ENABLED: flag(host.skillAuthoring),
+    OPENPALS_MEMORY_ENABLED: flag(bot.memoryEnabled !== false),
+    OPENPALS_ROOM: flag(conversation.room),
+    OPENPALS_VOICE_NOTES: flag(host.voiceNotes),
+    OPENPALS_X_RESEARCH: flag(host.x && bot.xResearch !== false),
+    OPENPALS_RESEARCH: flag(host.x && bot.xResearch !== false),
+    OPENPALS_ESCALATIONS: flag(host.escalations),
+    OPENPALS_COMPUTER_SELECTION: flag(!conversation.room && bot.computer !== "off" && !conversation.botDriven),
   };
 }
 

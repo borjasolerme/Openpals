@@ -12,12 +12,12 @@ describe("spend cap inside a team goal run", () => {
   let layerDir: string;
 
   beforeEach(async () => {
-    layerDir = mkdtempSync(join(tmpdir(), "omb-spend-cap-goal-"));
+    layerDir = mkdtempSync(join(tmpdir(), "openpals-spend-cap-goal-"));
     session = await launchVerificationServer({
       ...process.env,
       // FAKE_CLAUDE_REPLY_STATE unset: every invocation replays index 0, so an accidental retry would price another turn.
       FAKE_CLAUDE_REPLIES: JSON.stringify([
-        'The plan is ready.\n<openmaus-goal>{"status":"continue","next":"Worker","instruction":"Do the thing","detail":"Plan ready"}</openmaus-goal>',
+        'The plan is ready.\n<openpals-goal>{"status":"continue","next":"Worker","instruction":"Do the thing","detail":"Plan ready"}</openpals-goal>',
       ]),
     });
   }, 60_000);
@@ -88,12 +88,12 @@ describe("spend cap inside a one-on-one goal", () => {
   let layerDir: string;
 
   beforeEach(async () => {
-    layerDir = mkdtempSync(join(tmpdir(), "omb-spend-cap-solo-goal-"));
+    layerDir = mkdtempSync(join(tmpdir(), "openpals-spend-cap-solo-goal-"));
     session = await launchVerificationServer({
       ...process.env,
       // Every invocation replays index 0, so an accidental retry would price another turn.
       FAKE_CLAUDE_REPLIES: JSON.stringify([
-        'Half done.\n<openmaus-goal>{"status":"continue","next":"Solo","instruction":"Finish the thing","detail":"Half done"}</openmaus-goal>',
+        'Half done.\n<openpals-goal>{"status":"continue","next":"Solo","instruction":"Finish the thing","detail":"Half done"}</openpals-goal>',
       ]),
     });
   }, 60_000);

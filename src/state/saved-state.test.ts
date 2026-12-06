@@ -7,7 +7,7 @@ import type { AppState, Bot, Group, Message } from "./store-types";
 
 const said = { id: "m1", at: 1, role: "user", kind: "text", text: "Keep this" } as Message;
 const bot = {
-  id: "bot-1", threadId: "first", name: "Maus", messages: [said], activeLeafId: "m1",
+  id: "bot-1", threadId: "first", name: "Pal", messages: [said], activeLeafId: "m1",
   tasks: [{ threadId: "first", title: "First", createdAt: 1 }],
 } as unknown as Bot;
 const room = {

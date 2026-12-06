@@ -25,15 +25,15 @@ that WSL can access through `/mnt/c`, `/mnt/d`, etc. From the repository root:
 .\deploy\podman\openpals.ps1 ps
 ```
 
-Setup creates/starts a WSL2 machine named `openmausbot` (4 CPUs, 10 GiB RAM,
+Setup creates/starts a WSL2 machine named `openpals` (4 CPUs, 10 GiB RAM,
 60 GiB requested disk), installs `podman-compose` inside it if missing, and
 generates `.env`. WSL resource limits still apply.
-It preserves an existing `.env`. Use `OMB_PODMAN_MACHINE` to select a different
+It preserves an existing `.env`. Use `OPENPALS_PODMAN_MACHINE` to select a different
 machine. The wrapper refuses a stopped machine for normal Compose commands;
-after a reboot, use `podman machine start openmausbot` before `up -d`.
+after a reboot, use `podman machine start openpals` before `up -d`.
 
 Compose runs **inside** the machine, so bind paths have the same meaning there
-as for the server. `OMB_PODMAN_ENV_FILE` selects an alternate
+as for the server. `OPENPALS_PODMAN_ENV_FILE` selects an alternate
 environment file (relative to `deploy/podman`), useful for an isolated fixture.
 
 ## Linux x64 / systemd
@@ -60,16 +60,16 @@ Podman restart service configured according to the host's administration policy.
 ## Engines
 
 Open <http://localhost:8080>. Sign the selected engines in inside the container,
-for example `openpals.ps1 exec omb claude`. Their logins persist under `OMB_DATA_ROOT`.
+for example `openpals.ps1 exec openpals claude`. Their logins persist under `OPENPALS_DATA_ROOT`.
 For the Linux commands, substitute the `podman compose --env-file .env -f
 compose.yaml` prefix for `openpals.ps1`.
 
 ## Access and trust boundary
 
 Caddy listens on loopback only. To use Tailscale Serve, route the tailnet HTTPS
-endpoint to `http://127.0.0.1:8080`, set `OMB_PUBLIC_URL` to that HTTPS URL and
-`OMB_HTTPS_HOST` to its hostname, then recreate the services with `up -d`.
-Mint a pairing code with `openpals.ps1 exec omb node dist-server/openpals.js pair`.
+endpoint to `http://127.0.0.1:8080`, set `OPENPALS_PUBLIC_URL` to that HTTPS URL and
+`OPENPALS_HTTPS_HOST` to its hostname, then recreate the services with `up -d`.
+Mint a pairing code with `openpals.ps1 exec openpals node dist-server/openpals.js pair`.
 The proxy forwards the client address and scheme so the server's pairing checks
 remain in force. Do not publish the server or webhook listener directly. For public-domain HTTPS, use the existing Docker deployment or design
 and verify an authenticated edge for this recipe.
@@ -81,7 +81,7 @@ CLIs execute in the shared app container.
 
 - Update the checkout and run `up -d --build`; there is no published Podman app
   image/update channel in this recipe.
-- Data, chats, credentials, and workspaces live under `OMB_DATA_ROOT`.
+- Data, chats, credentials, and workspaces live under `OPENPALS_DATA_ROOT`.
   Stop the app before archiving that Linux directory. Do not
   copy a live SQLite database. Preserve ownership and the absolute path on restore.
 - Docker deployments keep their existing commands, volumes, and files. This

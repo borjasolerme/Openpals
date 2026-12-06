@@ -7,17 +7,17 @@ export type SidebarToolsLayout = "rows" | "toolbar";
 
 export const SIDEBAR_TOOLS_LAYOUTS: readonly SidebarToolsLayout[] = ["rows", "toolbar"];
 
-export const SIDEBAR_DENSITY_KEY = "openmausbot.sidebarDensity";
+export const SIDEBAR_DENSITY_KEY = "openpals.sidebarDensity";
 const SIDEBAR_HIDDEN_KEY = "openpals.sidebarHidden";
-export const SIDEBAR_TOOLS_LAYOUT_KEY = "openmausbot.sidebarToolsLayout";
-export const SIDEBAR_WIDTH_KEY = "openmausbot.sidebarWidth";
-export const SIMPLE_SIDEBAR_WIDTH_KEY = "openmausbot.sidebarWidth.simple";
-export const SIDEBAR_COLLAPSED_SECTIONS_KEY = "openmausbot.sidebarCollapsedSections.v1";
-export const SIDEBAR_SECTION_ORDER_KEY = "openmausbot.sidebarSectionOrder.v1";
-export const SIMPLE_SIDEBAR_SECTION_ORDER_KEY = "openmausbot.sidebarSectionOrder.simple.v1";
-export const PINNED_CIRCLES_KEY = "openmausbot.pinnedCircles";
-export const UNIVERSAL_PINS_KEY = "openmausbot.universalPins";
-export const PINNED_CIRCLE_ORDER_KEY = "openmausbot.pinnedCircleOrder.v1";
+export const SIDEBAR_TOOLS_LAYOUT_KEY = "openpals.sidebarToolsLayout";
+export const SIDEBAR_WIDTH_KEY = "openpals.sidebarWidth";
+export const SIMPLE_SIDEBAR_WIDTH_KEY = "openpals.sidebarWidth.simple";
+export const SIDEBAR_COLLAPSED_SECTIONS_KEY = "openpals.sidebarCollapsedSections.v1";
+export const SIDEBAR_SECTION_ORDER_KEY = "openpals.sidebarSectionOrder.v1";
+export const SIMPLE_SIDEBAR_SECTION_ORDER_KEY = "openpals.sidebarSectionOrder.simple.v1";
+export const PINNED_CIRCLES_KEY = "openpals.pinnedCircles";
+export const UNIVERSAL_PINS_KEY = "openpals.universalPins";
+export const PINNED_CIRCLE_ORDER_KEY = "openpals.pinnedCircleOrder.v1";
 
 /** What the sidebar's key keeps for the column of avatars. The values an older app kept there ("compact", "icons") open
  * the sidebar as it is. */

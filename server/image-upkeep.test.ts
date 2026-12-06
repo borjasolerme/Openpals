@@ -3,8 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 
-const DATA_ROOT = mkdtempSync(join(tmpdir(), "omb-image-upkeep-"));
-process.env.OMB_DATA_DIR = join(DATA_ROOT, "data");
+const DATA_ROOT = mkdtempSync(join(tmpdir(), "openpals-image-upkeep-"));
+process.env.OPENPALS_DATA_DIR = join(DATA_ROOT, "data");
 const { ATTACHMENTS_DIR, ensureAttachmentsDir } = await import("./attachments.ts");
 const { sweepOldImages } = await import("./image-upkeep.ts");
 afterAll(() => rmSync(DATA_ROOT, { recursive: true, force: true }));

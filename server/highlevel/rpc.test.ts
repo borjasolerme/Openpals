@@ -31,7 +31,7 @@ const READ = HIGHLEVEL_TOOL_NAMES.filter((name) => !isHighLevelWrite(name));
 const WRITE = HIGHLEVEL_TOOL_NAMES.filter((name) => isHighLevelWrite(name));
 
 function harness(bot: HighLevelBot, options: { connected?: boolean } = {}) {
-  const dir = mkdtempSync(join(tmpdir(), "omb-highlevel-rpc-"));
+  const dir = mkdtempSync(join(tmpdir(), "openpals-highlevel-rpc-"));
   dirs.push(dir);
   const store = new HighLevelStore({ dataDir: dir });
   if (options.connected !== false) store.put({ kind: "oauth", accessToken: "hl_access_seed", refreshToken: "r", expiresAt: Date.now() + 3_600_000, locationId: FAKE_LOCATION_ID, scopes: "" });
@@ -201,9 +201,9 @@ describe("highlevelRpc", () => {
 
 describe("host", () => {
   it("mounts only with a connection and an allowed bot, and records writes as activity rows", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "omb-highlevel-host-"));
+    const dir = mkdtempSync(join(tmpdir(), "openpals-highlevel-host-"));
     dirs.push(dir);
-    const service = createHighLevelService({ dataDir: dir, env: { OMB_HIGHLEVEL_RELAY_URL: "http://127.0.0.1:9", OMB_HIGHLEVEL_API_URL: hl.url } });
+    const service = createHighLevelService({ dataDir: dir, env: { OPENPALS_HIGHLEVEL_RELAY_URL: "http://127.0.0.1:9", OPENPALS_HIGHLEVEL_API_URL: hl.url } });
     const bots = new Map<string, HighLevelBot & { color?: string }>([["b1", { ...legacy, color: "#abc" }], ["b4", { id: "b4", name: "Off", composio: false }]]);
     const rows: Array<{ threadId: string; message: Record<string, unknown> }> = [];
     const host = createHighLevelHost({ service, dataDir: dir, bot: (id) => bots.get(id), inRoom: (threadId) => threadId.startsWith("room"), appendMessage: (threadId, message) => { rows.push({ threadId, message }); } });
@@ -215,7 +215,7 @@ describe("host", () => {
     expect(host.mounts({ id: "b4", name: "Off", composio: false })).toBe(false);
     const mounted = host.integration(legacy, () => "turn-token", "http://127.0.0.1:1")!;
     expect(mounted.args.at(-1)).toBe("highlevel");
-    expect(mounted.env).toMatchObject({ OMB_MCP_TOKEN_HIGHLEVEL: "turn-token", OMB_HARNESS_URL: "http://127.0.0.1:1" });
+    expect(mounted.env).toMatchObject({ OPENPALS_MCP_TOKEN_HIGHLEVEL: "turn-token", OPENPALS_HARNESS_URL: "http://127.0.0.1:1" });
     const result = await host.handle(call("HIGHLEVEL_ADD_NOTE", { contactId: "contact_1", body: "Secret body" }), { botId: "b1", threadId: "room-1" }, () => {}) as { isError?: boolean };
     expect(result.isError).toBeUndefined();
     expect(rows).toEqual([{ threadId: "room-1", message: { role: "bot", kind: "activity", tool: { name: "mcp__highlevel__HIGHLEVEL_ADD_NOTE", ok: true, summary: "note note_new: body" }, from: { botId: "b1", name: "Scout", color: "#abc" } } }]);

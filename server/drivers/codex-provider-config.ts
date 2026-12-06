@@ -14,14 +14,14 @@ export function chatgptPlanCodexArgs(dynamic = false): string[] {
       "-c", `model_providers.openai_chatgpt_plan.auth.args=[${JSON.stringify(SPAWNED_PROXIES.chatgptPlanToken)}]`,
       "-c", "model_providers.openai_chatgpt_plan.auth.refresh_interval_ms=30000",
       "-c", "model_providers.openai_chatgpt_plan.auth.timeout_ms=60000",
-    ] : ["-c", 'model_providers.openai_chatgpt_plan.env_key="OPENMAUSBOT_CHATGPT_TOKEN"']),
+    ] : ["-c", 'model_providers.openai_chatgpt_plan.env_key="OPENPALS_CHATGPT_TOKEN"']),
     "-c", 'model_providers.openai_chatgpt_plan.wire_api="responses"',
     "-c", "model_providers.openai_chatgpt_plan.requires_openai_auth=false",
     "-c", "model_providers.openai_chatgpt_plan.supports_websockets=false",
     "-c", 'cli_auth_credentials_store="ephemeral"',
     "-c", "features.tool_search=false",
     "-c", "shell_environment_policy.ignore_default_excludes=false",
-    // OPENMAUSBOT_CHATGPT_TOKEN is excluded via extendShellExclusions: a `-c exclude` here would replace the lower layers' list.
+    // OPENPALS_CHATGPT_TOKEN is excluded via extendShellExclusions: a `-c exclude` here would replace the lower layers' list.
   ];
 }
 
@@ -41,12 +41,12 @@ export function managedCodexArgs(config: NonNullable<CodexConfig["managed"]>): s
   // Credential stays in the instance environment, never argv or config.toml.
   // https://learn.chatgpt.com/docs/config-file/config-reference
   return [
-    "-c", 'model_provider="openmaus_company"',
-    "-c", 'model_providers.openmaus_company.name="Company"',
-    "-c", `model_providers.openmaus_company.base_url=${JSON.stringify(config.url)}`,
-    "-c", 'model_providers.openmaus_company.env_key="OPENMAUSBOT_COMPANY_API_KEY"',
-    "-c", 'model_providers.openmaus_company.wire_api="responses"',
-    "-c", "model_providers.openmaus_company.requires_openai_auth=false",
+    "-c", 'model_provider="openpals_company"',
+    "-c", 'model_providers.openpals_company.name="Company"',
+    "-c", `model_providers.openpals_company.base_url=${JSON.stringify(config.url)}`,
+    "-c", 'model_providers.openpals_company.env_key="OPENPALS_COMPANY_API_KEY"',
+    "-c", 'model_providers.openpals_company.wire_api="responses"',
+    "-c", "model_providers.openpals_company.requires_openai_auth=false",
     "-c", 'cli_auth_credentials_store="ephemeral"',
     "-c", "shell_environment_policy.ignore_default_excludes=false",
   ];

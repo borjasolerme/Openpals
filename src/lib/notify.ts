@@ -22,7 +22,7 @@ export interface NotificationBotIdentity {
 }
 
 export function buildNotificationOptions(bot: NotificationBotIdentity): NotificationOptions {
-  return { tag: `openmausbot:${bot.id}`, icon: bot.avatarUrl ?? undefined };
+  return { tag: `openpals:${bot.id}`, icon: bot.avatarUrl ?? undefined };
 }
 
 export function showNotification(
@@ -46,7 +46,7 @@ export function showNotification(
       // Entries saved before the harness spoke plain text still carry Markdown.
       body: plainPreviewText(frame.body),
       ...buildNotificationOptions({ id: frame.botId, avatarUrl }),
-      ...(spend ? { tag: "openmausbot:spend", icon: undefined } : {}),
+      ...(spend ? { tag: "openpals:spend", icon: undefined } : {}),
       ...(notificationSoundsEnabled() ? {} : { silent: true }),
     };
     new Notification(frame.title, options).onclick = open;

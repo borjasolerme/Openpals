@@ -38,7 +38,7 @@ export async function spawnLiveServer(
   passEnvNames: string[],
 ): Promise<LiveServerSession> {
   const port = await freePortBlock([0, 1]);
-  const dataDir = mkdtempSync(join(tmpdir(), "omb-live-eval-"));
+  const dataDir = mkdtempSync(join(tmpdir(), "openpals-live-eval-"));
   const fixtureTemp = join(dataDir, "tmp");
   mkdirSync(fixtureTemp, { recursive: true });
   const environment = resolveLiveEnvironment(instance, parentEnv);

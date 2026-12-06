@@ -1,13 +1,13 @@
 import { DEFER_TOOLS_ENV, claudeUpFrontBytes } from "../../server/drivers/agents-claude-defer.ts";
 import { agentsToolList } from "../../server/drivers/agents-mcp.ts";
 
-const BASE = { OMB_BOT_ID: "bot-context", OMB_COMPUTER_SELECTION: "1" };
+const BASE = { OPENPALS_BOT_ID: "bot-context", OPENPALS_COMPUTER_SELECTION: "1" };
 /** A bot's direct chat with nothing extra, and with every switch the catalog has. */
 export const CONTEXT_PROFILES: Record<string, Record<string, string>> = {
   default: BASE,
   fullest: {
-    ...BASE, OMB_SKILL_AUTHORING_ENABLED: "1", OMB_SHARED_COMPUTERS_ENABLED: "1", OMB_VOICE_NOTES: "1", OMB_X_RESEARCH: "1", OMB_RESEARCH: "1",
-    OMB_TEAM_PEOPLE: "1", OMB_IMAGE_GENERATION: "1", OMB_APP_HOSTING: "1",
+    ...BASE, OPENPALS_SKILL_AUTHORING_ENABLED: "1", OPENPALS_SHARED_COMPUTERS_ENABLED: "1", OPENPALS_VOICE_NOTES: "1", OPENPALS_X_RESEARCH: "1", OPENPALS_RESEARCH: "1",
+    OPENPALS_TEAM_PEOPLE: "1", OPENPALS_IMAGE_GENERATION: "1", OPENPALS_APP_HOSTING: "1",
   },
 };
 

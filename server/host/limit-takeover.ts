@@ -62,7 +62,7 @@ export interface LimitTakeoverDeps {
   tell(bot: Bot, text: string): void;
   /** A conversation moved off a limited or signed-out AI: it goes back once that ends. */
   record(failover: LimitFailover): void;
-  /** OMB_QUOTA_SWITCH: off, nothing carries on by itself. */
+  /** OPENPALS_QUOTA_SWITCH: off, nothing carries on by itself. */
   enabled?(): boolean;
   /** The AI's status, as last read, says it is signed out. */
   signedOutNow?(instanceId: string): boolean;

@@ -130,7 +130,7 @@ function desktopApp(saved: string | null = null) {
 async function openPage(app: ReturnType<typeof desktopApp>, stored: string | null = null) {
   vi.resetModules();
   local = memoryStorage();
-  if (stored !== null) local.setItem("omb-language", stored);
+  if (stored !== null) local.setItem("openpals-language", stored);
   const bridge = app.page();
   browser = Object.assign(new EventTarget(), { ogb: { desktopLanguage: bridge } });
   vi.stubGlobal("localStorage", local);
@@ -147,7 +147,7 @@ describe("app language in the desktop app", () => {
     expect(app.saved()).toBe("en");
 
     const server = await openPage(app);
-    expect(server.storage.getItem("omb-language"), "the server's page has its own storage").toBeNull();
+    expect(server.storage.getItem("openpals-language"), "the server's page has its own storage").toBeNull();
     expect(server.preference.languageChoice()).toBe("en");
     expect(server.preference.effectiveLanguage(server.preference.useLanguageChoice(), "de")).toBe("en");
 

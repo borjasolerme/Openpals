@@ -38,7 +38,7 @@ describe("useExternalChatLinks", () => {
 
     const [cleanup] = render(loading, dispatch);
     expect(cleanup).toBe(unsubscribe);
-    deliver!("openmausbot://bot/scout");
+    deliver!("openpals://bot/scout");
     render(loading, dispatch);
     expect(dispatch).not.toHaveBeenCalled();
 
@@ -55,7 +55,7 @@ describe("useExternalChatLinks", () => {
 
   it("closes Settings and the shortcuts list so the linked chat is not left behind them", () => {
     vi.stubGlobal("window", {});
-    fixture.link = "openmausbot://bot/scout";
+    fixture.link = "openpals://bot/scout";
     const dispatch = vi.fn();
     render({ ...loaded, appSettingsOpen: true, shortcutsOpen: true }, dispatch);
     expect(dispatch.mock.calls.map(([action]) => action)).toEqual([
@@ -67,7 +67,7 @@ describe("useExternalChatLinks", () => {
 
   it("opens a bot's link as its row would: at its main thread", () => {
     vi.stubGlobal("window", {});
-    fixture.link = "openmausbot://bot/scout";
+    fixture.link = "openpals://bot/scout";
     const dispatch = vi.fn();
     const left = { ...scout, threadId: "scout-report", mainThreadId: "scout-main",
       tasks: [...scout.tasks!, { threadId: "scout-report", title: "Report", createdAt: 2, unread: true }] };
@@ -101,26 +101,26 @@ describe("openChatLink", () => {
   };
 
   it("opens a bot's thread link at the bot's one chat, whichever of its threads it names", () => {
-    for (const link of ["openmausbot://thread/scout-report?bot=scout", "openmausbot://thread/scout-report", "openmausbot://thread/gone?bot=scout"]) {
+    for (const link of ["openpals://thread/scout-report?bot=scout", "openpals://thread/scout-report", "openpals://thread/gone?bot=scout"]) {
       expect(opened(link)).toEqual({ ok: true, actions: [{ type: "switchTask", botId: "scout", threadId: "scout-main" }] });
     }
   });
 
   it("opens a room's thread, or the room for its own link, never a bot-to-bot channel", () => {
-    expect(opened("openmausbot://thread/standup-2?bot=standup")).toEqual({ ok: true, actions: [
+    expect(opened("openpals://thread/standup-2?bot=standup")).toEqual({ ok: true, actions: [
       { type: "select", id: "standup" },
       { type: "switchGroupTask", groupId: "standup", threadId: "standup-2" },
       { type: "revealThread", threadId: "standup-2" },
     ] });
-    expect(opened("openmausbot://bot/standup")).toEqual({ ok: true, actions: [{ type: "select", id: "standup" }] });
-    expect(opened("openmausbot://bot/dm")).toEqual({ ok: false, actions: [{ type: "notice", notice: { kind: "bot-gone", botName: null } }] });
+    expect(opened("openpals://bot/standup")).toEqual({ ok: true, actions: [{ type: "select", id: "standup" }] });
+    expect(opened("openpals://bot/dm")).toEqual({ ok: false, actions: [{ type: "notice", notice: { kind: "bot-gone", botName: null } }] });
   });
 
   it("says so for a chat or link it does not know, from the team map back in the open chat", () => {
-    for (const link of ["openmausbot://thread/missing?bot=nobody", "openmausbot://thread/x/extra", "openmausbot://bots/scout", "not a link"]) {
+    for (const link of ["openpals://thread/missing?bot=nobody", "openpals://thread/x/extra", "openpals://bots/scout", "not a link"]) {
       expect(opened(link)).toEqual({ ok: false, actions: [{ type: "notice", notice: { kind: "thread-gone", botName: null } }] });
     }
-    expect(opened("openmausbot://bot/nobody", { ...state, activeView: "web-panel" })).toEqual({ ok: false, actions: [
+    expect(opened("openpals://bot/nobody", { ...state, activeView: "web-panel" })).toEqual({ ok: false, actions: [
       { type: "select", id: "other" },
       { type: "notice", notice: { kind: "bot-gone", botName: null } },
     ] });

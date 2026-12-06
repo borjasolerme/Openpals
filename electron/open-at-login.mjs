@@ -1,6 +1,7 @@
 // Open at Login: the person's own login item, which opens the window.
 import fs from "node:fs";
 import path from "node:path";
+import { FORMER_AUTOSTART_FILE } from "./former-names.mjs";
 
 /** Windows keeps one Run entry per name: the person's is under this one. */
 const CHOSEN_NAME = "Openpals at login";
@@ -12,9 +13,20 @@ export function autostartEntry(exec) {
   return ["[Desktop Entry]", "Type=Application", "Name=Openpals", `Exec=${quoted(exec)}`, "NoDisplay=true", "X-GNOME-Autostart-enabled=true", ""].join("\n");
 }
 
+/** Keeps the person's choice across the rename: the entry an earlier version wrote becomes this one. */
+function adoptFormerAutostart(autostart) {
+  const former = path.join(path.dirname(autostart), FORMER_AUTOSTART_FILE);
+  try {
+    if (!fs.existsSync(former)) return;
+    if (fs.existsSync(autostart)) fs.rmSync(former);
+    else fs.renameSync(former, autostart);
+  } catch {}
+}
+
 /** `chosen()` and `choose(on)`: on Windows, whether Windows starts the app at sign-in at all, as its Startup apps list shows. */
 export function createOpenAtLogin({ app, platform = process.platform, env = process.env, home, execPath = process.execPath }) {
-  const autostart = path.join(env.XDG_CONFIG_HOME || path.join(home, ".config"), "autostart", "openmausbot.desktop");
+  const autostart = path.join(env.XDG_CONFIG_HOME || path.join(home, ".config"), "autostart", "openpals.desktop");
+  if (platform === "linux") adoptFormerAutostart(autostart);
   /** Electron 43.7 on Windows: `openAtLogin` compares the Run entry's arguments with the `args` asked about, so an entry
    * with other arguments reads as off; `launchItems` lists the entries that start this executable, each with its name,
    * arguments and whether Task Manager has it enabled. */

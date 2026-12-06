@@ -41,7 +41,7 @@ async function send(botId: string, threadId: string, text: string): Promise<void
 }
 
 beforeAll(async () => {
-  script = mkdtempSync(join(tmpdir(), "omb-setup-recovered-e2e-"));
+  script = mkdtempSync(join(tmpdir(), "openpals-setup-recovered-e2e-"));
   writeFileSync(join(script, "reply.txt"), "Done.");
   fixture = await launchVerificationServer({
     ...process.env,

@@ -1,8 +1,9 @@
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { FORMER_BROWSER_PROFILE_RECORD } from "../../../electron/former-names.mjs";
 
-/** Every Chrome-related file OMB keeps lives under `<data dir>/browser`. */
+/** Every Chrome-related file Openpals keeps lives under `<data dir>/browser`. */
 export function browserRoot(dataDir: string): string {
   return join(dataDir, "browser");
 }
@@ -62,10 +63,14 @@ export interface ProfileRecord {
   migratedFrom?: string;
 }
 
-const RECORD_FILE = "omb-profile.json";
+const RECORD_FILE = "openpals-profile.json";
 
 function readProfileRecord(dir: string): ProfileRecord | null {
-  const record = readJson(join(dir, RECORD_FILE)) as ProfileRecord | null;
+  const former = join(dir, FORMER_BROWSER_PROFILE_RECORD);
+  if (!existsSync(join(dir, RECORD_FILE)) && existsSync(former)) {
+    try { renameSync(former, join(dir, RECORD_FILE)); } catch {}
+  }
+  const record = (readJson(join(dir, RECORD_FILE)) ?? readJson(former)) as ProfileRecord | null;
   return record && typeof record.key === "string" ? record : null;
 }
 

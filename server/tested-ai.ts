@@ -5,7 +5,7 @@
 // miss demotes nothing: that AI is tried again in two minutes, and only two misses in a row count as "didn't answer"
 // (selectDefaultModelSelection's `answered`), when the default moves to the best AI that did; a failed AI is tried once
 // more ten minutes later. Results are kept for a day per instance and sign-in, so a start or a settings save doesn't send
-// another test message. A saved default (Settings, `openmausbot setup`, the New Bot defaults) or a hosted workspace's is
+// another test message. A saved default (Settings, `openpals setup`, the New Bot defaults) or a hosted workspace's is
 // never tested here and never moves.
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync } from "node:fs";
@@ -48,12 +48,12 @@ const SLOW_RETRY_MS = 60 * 60_000;
 const MISSES_TO_FAIL = 2;
 const RESULT_TTL_MS = 24 * 60 * 60_000;
 
-/** On unless OMB_AI_CHECKS=0. Under vitest or a sealed test fixture (env-path.ts) only with OMB_AI_CHECKS=1, as
+/** On unless OPENPALS_AI_CHECKS=0. Under vitest or a sealed test fixture (env-path.ts) only with OPENPALS_AI_CHECKS=1, as
  * local-inject's probe: a fake engine's turn log then holds only the turns a test sends. */
 export function backgroundAiChecks(env: NodeJS.ProcessEnv = process.env): boolean {
-  const flag = env.OMB_AI_CHECKS?.trim();
+  const flag = env.OPENPALS_AI_CHECKS?.trim();
   if (flag === "0") return false;
-  return (env.VITEST !== "true" && env.OMB_TEST_SEALED_PATH !== "1") || flag === "1";
+  return (env.VITEST !== "true" && env.OPENPALS_TEST_SEALED_PATH !== "1") || flag === "1";
 }
 
 /** What makes an engine sign in: its driver, settings and environment (keys among them), never its name or icon. Kept as a

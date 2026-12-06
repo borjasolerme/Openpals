@@ -7,7 +7,7 @@ import { HighLevelRelayError, type RelayTokens } from "./relay.ts";
 import { sameTokens, type HighLevelConnection, type HighLevelStore } from "./store.ts";
 
 const HIGHLEVEL_API_URL = "https://services.leadconnectorhq.com";
-export const HIGHLEVEL_API_ENV = "OMB_HIGHLEVEL_API_URL";
+export const HIGHLEVEL_API_ENV = "OPENPALS_HIGHLEVEL_API_URL";
 export const HIGHLEVEL_VERSION = "2021-07-28";
 export const HIGHLEVEL_CONVERSATIONS_VERSION = "2021-04-15";
 

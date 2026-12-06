@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { withCurrentFormat } from "../electron/former-names.mjs";
 
 import { schemaIssue, type JsonValue } from "./schema.ts";
 import type { BotColor } from "./store.ts";
@@ -8,7 +9,7 @@ import { BOT_COLOR_NAMES } from "../shared/wire.ts";
 import { BOT_PROFILE_LIMITS } from "../shared/bot-profile.ts";
 import { optionalText, requiredText } from "../shared/package-format.ts";
 
-export const TEAM_MANIFEST_FORMAT = "openmaus.team" as const;
+export const TEAM_MANIFEST_FORMAT = "openpals.team" as const;
 export const TEAM_MANIFEST_VERSION = 2 as const;
 const LEGACY_TEAM_MANIFEST_VERSION = 1 as const;
 const MAX_TEAM_MEMBERS = 200;
@@ -143,7 +144,7 @@ interface ExportableTeam {
 export function parseTeamManifest(value: TeamManifestV2): TeamManifestV2;
 export function parseTeamManifest(value: TeamManifestInput): ParsedTeamManifest;
 export function parseTeamManifest(value: TeamManifestInput): ParsedTeamManifest {
-  const parsed = manifestSchema.safeParse(value);
+  const parsed = manifestSchema.safeParse(withCurrentFormat(value));
   if (!parsed.success) {
     const formatIssue = parsed.error.issues.find((issue) => issue.path[0] === "format");
     if (formatIssue) throw new Error(formatIssue.message);

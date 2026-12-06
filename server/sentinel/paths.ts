@@ -1,11 +1,12 @@
 // Sentinel's files live outside the data dir it scans: it never writes where it only reads, and backups never carry them.
 import { isDefaultDataDir } from "../../electron/app-identity.mjs";
+import { FORMER_SENTINEL_FOLDER } from "../../electron/former-names.mjs";
 import { createHash } from "node:crypto";
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync, realpathSync, renameSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, dirname, join, posix, resolve, win32 } from "node:path";
+import { basename, dirname, join, posix, resolve, sep, win32 } from "node:path";
 
-const FOLDER = "openmausbot-sentinel";
+const FOLDER = "openpals-sentinel";
 
 export function defaultSentinelOut(dataDir: string, platform: NodeJS.Platform = process.platform, home = homedir(), env: NodeJS.ProcessEnv = process.env): string {
   const path = platform === "win32" ? win32 : posix;
@@ -17,6 +18,17 @@ export function defaultSentinelOut(dataDir: string, platform: NodeJS.Platform = 
   const resolved = path.resolve(dataDir);
   if (isDefaultDataDir(resolved, home, path)) return base;
   return path.join(base, `data-${createHash("sha256").update(resolved).digest("hex").slice(0, 12)}`);
+}
+
+/** Moves the findings an earlier version kept under its former folder name to where the default `out` now is, once. */
+export function adoptFormerSentinelOut(out: string): void {
+  const segments = out.split(sep);
+  const at = segments.lastIndexOf(FOLDER);
+  if (at < 0) return;
+  const base = segments.slice(0, at + 1).join(sep);
+  const former = join(dirname(base), FORMER_SENTINEL_FOLDER);
+  if (existsSync(base) || !existsSync(former)) return;
+  try { renameSync(former, base); } catch {}
 }
 
 /** A link into a repository or the data dir is judged by where it leads. */

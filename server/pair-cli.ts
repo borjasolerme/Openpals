@@ -1,5 +1,5 @@
 // Alias for `openpals pair`: docs and images reference dist-server/pair-cli.js.
-import "../electron/adopt-openpals-env.mjs";
+import "../electron/adopt-former-names.mjs";
 import { main } from "./cli.ts";
 import { exitAfterFlush } from "./exit.ts";
 

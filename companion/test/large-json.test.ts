@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createProxyHandler, type ProxyOptions } from "../src/proxy.ts";
 import { scrub } from "../src/wire.ts";
 
-const TOKEN = "omb_test_token";
+const TOKEN = "openpals_test_token";
 const MiB = 1024 * 1024;
 const LOW_CEILING = 256 * 1024;
 

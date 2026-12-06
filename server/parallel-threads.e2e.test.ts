@@ -17,8 +17,8 @@ const SERVER_DIR = dirname(fileURLToPath(import.meta.url));
 type Role = "desktop";
 
 class Fixture {
-  home = mkdtempSync(join(tmpdir(), "omb-parallel-"));
-  dataDir = join(this.home, ".openmausbot");
+  home = mkdtempSync(join(tmpdir(), "openpals-parallel-"));
+  dataDir = join(this.home, ".openpals");
   gates = join(this.home, "gates");
   base = "";
   log = "";
@@ -100,7 +100,7 @@ await import(${JSON.stringify(pathToFileURL(join(SERVER_DIR, "testing", "fake-ac
     const prelude = `data:text/javascript,${encodeURIComponent('const real = globalThis.fetch; globalThis.fetch = async (url, init) => String(url).startsWith("http://127.0.0.1:") ? real(url, init) : new Response("offline fixture", { status: 503 });')}`;
     this.child = spawn(process.execPath, ["--import", prelude, join(SERVER_DIR, "index.ts")], {
       cwd: join(SERVER_DIR, ".."),
-      env: { PATH: process.env.PATH, HOME: this.home, USERPROFILE: this.home, OMB_DATA_DIR: this.dataDir, OMB_PORT: String(port), OMB_WEBHOOK_PORT: String(port + 1), ...this.extraEnv },
+      env: { PATH: process.env.PATH, HOME: this.home, USERPROFILE: this.home, OPENPALS_DATA_DIR: this.dataDir, OPENPALS_PORT: String(port), OPENPALS_WEBHOOK_PORT: String(port + 1), ...this.extraEnv },
       stdio: ["ignore", "pipe", "pipe"],
     });
     this.child.stdout?.on("data", (chunk) => { this.log += chunk; });
@@ -227,7 +227,7 @@ function inertBrowser(dir: string) {
   ].join("\n"), { mode: 0o755 });
   return browser;
 }
-const browse = (f: Fixture, threadId: string) => internal(f, "/api/internal/browser/mcp", f.servers(threadId).browser.env.OMB_MCP_TOKEN_BROWSER, {
+const browse = (f: Fixture, threadId: string) => internal(f, "/api/internal/browser/mcp", f.servers(threadId).browser.env.OPENPALS_MCP_TOKEN_BROWSER, {
   method: "tools/call", params: { name: "agent_browser_snapshot", arguments: {} },
 });
 
@@ -237,7 +237,7 @@ describe.skipIf(process.platform === "win32").each(["desktop"] as const)("two th
   afterEach(async () => { await f?.stop(); });
   const running = async (env: Record<string, string>) => {
     f = new Fixture(role);
-    f.extraEnv = { OMB_AGENT_BROWSER_PATH: inertBrowser(f.home), OMB_COMPUTER_CALL_WAIT_MS: "500", ...env };
+    f.extraEnv = { OPENPALS_AGENT_BROWSER_PATH: inertBrowser(f.home), OPENPALS_COMPUTER_CALL_WAIT_MS: "500", ...env };
     await f.start();
     const { botId, threads } = await botWithThreads(f, CLAUDE, 2);
     await send(f, botId, threads[0]!, "First job");
@@ -262,7 +262,7 @@ describe.skipIf(process.platform === "win32").each(["desktop"] as const)("two th
   }, 90_000);
 
   it("hand the browser over once its holder has stopped using it, and the holder does not act on a page it did not open", async () => {
-    const { botId, threads } = await running({ OMB_BROWSER_IDLE_HANDOVER_MS: "200", OMB_COMPUTER_CALL_WAIT_MS: "5000" });
+    const { botId, threads } = await running({ OPENPALS_BROWSER_IDLE_HANDOVER_MS: "200", OPENPALS_COMPUTER_CALL_WAIT_MS: "5000" });
     expect((await browse(f, threads[0]!)).body.result.isError).toBeFalsy();
     expect((await browse(f, threads[1]!)).body.result.isError, "taken from a holder that went quiet, with both turns still running").toBeFalsy();
     expect((await busyThreads(f, botId)).sort()).toEqual([...threads].sort());
@@ -317,7 +317,7 @@ describe.each(["desktop"] as const)("two threads of a bot on its cloud computer 
     await new Promise<void>((resolve) => boat.listen(0, "127.0.0.1", resolve));
     const boatBase = `http://127.0.0.1:${(boat.address() as AddressInfo).port}`;
     f = new Fixture(role);
-    f.extraEnv = { OMB_BOAT_API: `${boatBase}/boat/api/v1`, BOX_TOKEN: OWN_KEY, OMB_COMPUTER_CALL_WAIT_MS: "500" };
+    f.extraEnv = { OPENPALS_BOAT_API: `${boatBase}/boat/api/v1`, BOX_TOKEN: OWN_KEY, OPENPALS_COMPUTER_CALL_WAIT_MS: "500" };
     await f.start();
     const { botId, threads } = await botWithThreads(f, CLAUDE, 2);
     expect((await f.api("PATCH", `/api/bots/${botId}`, { computer: "cloud" })).status).toBe(200);
@@ -330,7 +330,7 @@ describe.each(["desktop"] as const)("two threads of a bot on its cloud computer 
 
     const screenshot = (threadId: string) => {
       const env = f.servers(threadId).computer.env;
-      return internal(f, "/api/internal/computer/mcp", env.OMB_MCP_TOKEN_COMPUTER, { method: "tools/call", params: { name: "screenshot", arguments: {} } });
+      return internal(f, "/api/internal/computer/mcp", env.OPENPALS_MCP_TOKEN_COMPUTER, { method: "tools/call", params: { name: "screenshot", arguments: {} } });
     };
     let first = await screenshot(threads[0]!);
     for (let attempt = 0; attempt < 40 && first.body.result?.isError; attempt++) first = await screenshot(threads[0]!);

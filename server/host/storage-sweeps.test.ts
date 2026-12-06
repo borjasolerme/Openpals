@@ -22,9 +22,9 @@ describe("the storage sweeps", () => {
     vi.useFakeTimers();
     try {
       expect(startStorageSweeps(deps({}))).toEqual({ threadLogs: true, toolResults: true, engineSessions: true });
-      expect(startStorageSweeps(deps({ OMB_THREAD_LOG_SWEEP: "off", OMB_TOOL_RESULTS_SWEEP: "off", OMB_ENGINE_SESSION_SWEEP: "off" })))
+      expect(startStorageSweeps(deps({ OPENPALS_THREAD_LOG_SWEEP: "off", OPENPALS_TOOL_RESULTS_SWEEP: "off", OPENPALS_ENGINE_SESSION_SWEEP: "off" })))
         .toEqual({ threadLogs: false, toolResults: false, engineSessions: false });
-      expect(startStorageSweeps(deps({ OMB_THREAD_LOG_SWEEP: "report", OMB_TOOL_RESULTS_SWEEP: "off" })))
+      expect(startStorageSweeps(deps({ OPENPALS_THREAD_LOG_SWEEP: "report", OPENPALS_TOOL_RESULTS_SWEEP: "off" })))
         .toEqual({ threadLogs: true, toolResults: false, engineSessions: true });
     } finally {
       vi.clearAllTimers();
@@ -34,7 +34,7 @@ describe("the storage sweeps", () => {
 
   it("looks in each Claude account's own folder, never another engine's configDir, and in every ChatGPT plan's Codex home", () => {
     const home = join(root, "home");
-    const dataDir = join(home, ".openmausbot");
+    const dataDir = join(home, ".openpals");
     const account = join(dataDir, "providers", "claude-1");
     mkdirSync(join(dataDir, "providers", "chatgpt-plan", "abc"), { recursive: true });
     const environments = engineEnvironments({ HOME: home }, [

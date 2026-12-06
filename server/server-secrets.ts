@@ -3,31 +3,32 @@
 // Precedence: environment, then those files, then config.json. A key set outside the app is read-only in Settings.
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { currentEnvName, formerEnvNames } from "../electron/former-names.mjs";
 
 /** Every credential config.json keeps under a fixed name, by the environment variable that overrides it. */
 export const SERVER_SECRETS = [
-  { section: "openai", field: "key", env: "OMB_OPENAI_API_KEY" },
-  { section: "anthropic", field: "key", env: "OMB_ANTHROPIC_API_KEY" },
-  { section: "openrouter", field: "key", env: "OMB_OPENROUTER_API_KEY" },
+  { section: "openai", field: "key", env: "OPENPALS_OPENAI_API_KEY" },
+  { section: "anthropic", field: "key", env: "OPENPALS_ANTHROPIC_API_KEY" },
+  { section: "openrouter", field: "key", env: "OPENPALS_OPENROUTER_API_KEY" },
   { section: "mistral", field: "key", env: "MISTRAL_API_KEY" },
   { section: "cerebras", field: "key", env: "CEREBRAS_API_KEY" },
-  { section: "groq", field: "key", env: "OMB_GROQ_API_KEY" },
-  { section: "greenference", field: "key", env: "OMB_GREENFERENCE_API_KEY" },
-  { section: "meta", field: "key", env: "OMB_META_API_KEY" },
-  { section: "deepseek", field: "key", env: "OMB_DEEPSEEK_API_KEY" },
+  { section: "groq", field: "key", env: "OPENPALS_GROQ_API_KEY" },
+  { section: "greenference", field: "key", env: "OPENPALS_GREENFERENCE_API_KEY" },
+  { section: "meta", field: "key", env: "OPENPALS_META_API_KEY" },
+  { section: "deepseek", field: "key", env: "OPENPALS_DEEPSEEK_API_KEY" },
   { section: "openaiCompat", field: "key", env: "OPENAI_COMPAT_API_KEY" },
   { section: "xai", field: "key", env: "XAI_API_KEY" },
   { section: "box", field: "token", env: "BOX_TOKEN" },
-  { section: "tts", field: "key", env: "OMB_TTS_KEY" },
-  { section: "tts", field: "fishKey", env: "OMB_FISH_AUDIO_API_KEY" },
-  { section: "decider", field: "key", env: "OMB_JEV_API_KEY" },
-  { section: "decider", field: "openrouterKey", env: "OMB_OPENROUTER_DECIDER_KEY" },
-  { section: "decider", field: "workersAiToken", env: "OMB_WORKERS_AI_TOKEN" },
-  { section: "imageGen", field: "key", env: "OMB_OPENAI_IMAGE_KEY" },
-  { section: "imageGen", field: "customApiKey", env: "OMB_CUSTOM_IMAGE_KEY" },
-  { section: "live", field: "key", env: "OMB_OPENAI_LIVE_KEY" },
-  { section: "treg", field: "key", env: "OMB_TREG_KEY" },
-  { section: "postiz", field: "key", env: "OMB_POSTIZ_API_KEY" },
+  { section: "tts", field: "key", env: "OPENPALS_TTS_KEY" },
+  { section: "tts", field: "fishKey", env: "OPENPALS_FISH_AUDIO_API_KEY" },
+  { section: "decider", field: "key", env: "OPENPALS_JEV_API_KEY" },
+  { section: "decider", field: "openrouterKey", env: "OPENPALS_OPENROUTER_DECIDER_KEY" },
+  { section: "decider", field: "workersAiToken", env: "OPENPALS_WORKERS_AI_TOKEN" },
+  { section: "imageGen", field: "key", env: "OPENPALS_OPENAI_IMAGE_KEY" },
+  { section: "imageGen", field: "customApiKey", env: "OPENPALS_CUSTOM_IMAGE_KEY" },
+  { section: "live", field: "key", env: "OPENPALS_OPENAI_LIVE_KEY" },
+  { section: "treg", field: "key", env: "OPENPALS_TREG_KEY" },
+  { section: "postiz", field: "key", env: "OPENPALS_POSTIZ_API_KEY" },
   { section: "opencodeGo", field: "apiKey", env: "OPENCODE_API_KEY" },
   { section: "composio", field: "apiKey", env: "COMPOSIO_API_KEY" },
 ] as const;
@@ -66,12 +67,10 @@ export interface SecretSourceOptions {
 
 const KNOWN: ReadonlySet<string> = new Set([...SERVER_SECRETS.map((secret) => secret.env), LOGINS_KEY_ENV]);
 
-/** The name the server reads for a name written in a file: the OPENPALS_ spelling of an OMB_ name is accepted too. */
+/** The name the server reads for a name written in a file. */
 export function secretName(written: string): string | undefined {
-  const upper = written.toUpperCase();
-  if (KNOWN.has(upper)) return upper;
-  const legacy = upper.startsWith("OPENPALS_") ? `OMB_${upper.slice("OPENPALS_".length)}` : "";
-  return KNOWN.has(legacy) ? legacy : undefined;
+  const name = currentEnvName(written.toUpperCase());
+  return KNOWN.has(name) ? name : undefined;
 }
 
 /** The real path, through the nearest folder that exists for a path not made yet. */
@@ -158,8 +157,7 @@ function directoryValues(dir: string, unknown: Set<string>): FileValues[] {
   }
   const single = new Map<string, string>();
   for (const name of KNOWN) {
-    const spellings = [name, name.toLowerCase()];
-    if (name.startsWith("OMB_")) spellings.push(`OPENPALS_${name.slice(4)}`, `openpals_${name.slice(4).toLowerCase()}`);
+    const spellings = [name, ...formerEnvNames(name)].flatMap((spelling) => [spelling, spelling.toLowerCase()]);
     const path = spellings.map((spelling) => join(dir, spelling)).find(isFile);
     const value = path ? readText(path, "The secret").trim() : "";
     if (value) single.set(name, value);
@@ -181,7 +179,7 @@ function validLoginsKey(value: string, from: string): string {
 export function readServerSecrets(options: SecretSourceOptions): ServerSecrets {
   const env = options.env ?? process.env;
   const result: ServerSecrets = { fromFiles: new Map(), outside: new Set(), sources: [], unknown: [] };
-  if (env.OMB_DESKTOP_PARENT === "1") return result;
+  if (env.OPENPALS_DESKTOP_PARENT === "1") return result;
   for (const name of KNOWN) if (env[name]) result.outside.add(name);
   const unknown = new Set<string>();
   const files: FileValues[] = [];

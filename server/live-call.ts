@@ -22,7 +22,7 @@ const LIVE_DATA_CHANNEL = {
 
 /** Only a loopback http URL is accepted, read at call time. */
 export function liveBaseUrl(env: NodeJS.ProcessEnv = process.env): string {
-  const override = env.OMB_OPENAI_LIVE_URL?.trim() ?? "";
+  const override = env.OPENPALS_OPENAI_LIVE_URL?.trim() ?? "";
   return /^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(override) ? override : OPENAI_BASE;
 }
 

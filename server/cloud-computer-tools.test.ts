@@ -28,7 +28,7 @@ beforeAll(async () => {
   await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
   const address = server.address();
   if (!address || typeof address === "string") throw new Error("fixture did not bind");
-  vi.stubEnv("OMB_BOAT_API", `http://127.0.0.1:${address.port}`);
+  vi.stubEnv("OPENPALS_BOAT_API", `http://127.0.0.1:${address.port}`);
   tools = await import("./cloud-computer-tools.ts");
 });
 beforeEach(() => { calls.length = 0; holdCommand = false; commandStarted = undefined; });

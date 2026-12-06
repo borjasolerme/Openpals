@@ -11,7 +11,7 @@ async function boot() {
   const [{ settleAdvancedModeDefault, readAdvancedMode }, skins] = await Promise.all([import("./interface-mode"), import("./skins")]);
   settleAdvancedModeDefault();
   skins.applySkinChoice(skins.readSkinChoice());
-  return { skin: document.documentElement.dataset.skin, advanced: readAdvancedMode(), stored: values.get("omb-skin") };
+  return { skin: document.documentElement.dataset.skin, advanced: readAdvancedMode(), stored: values.get("openpals-skin") };
 }
 
 function setOsDark(dark: boolean) {
@@ -41,7 +41,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 describe("default skin", () => {
   it("opens a fresh install following the computer's light or dark setting, in Simple mode, and keeps following it", async () => {
     expect(await boot()).toEqual({ skin: "daylight", advanced: false, stored: "system" });
-    values.set("omb-installed", "2026-10-17T00:00:00.000Z");
+    values.set("openpals-installed", "2026-10-17T00:00:00.000Z");
     os.dark = true;
     expect(await boot()).toEqual({ skin: "midnight", advanced: false, stored: "system" });
   });
@@ -60,33 +60,33 @@ describe("default skin", () => {
     skins.applySkin("meadow");
     setOsDark(true);
     expect(document.documentElement.dataset.skin).toBe("meadow");
-    expect(values.get("omb-skin")).toBe("meadow");
+    expect(values.get("openpals-skin")).toBe("meadow");
   });
 
   it("keeps an install that ran before in Midnight when nobody picked a skin", async () => {
-    values.set("omb-skin", "midnight");
+    values.set("openpals-skin", "midnight");
     expect(await boot()).toMatchObject({ skin: "midnight", stored: "midnight" });
   });
 
   it("keeps Midnight for an earlier install whose saved skin is missing or no longer exists", async () => {
-    values.set("omb-installed", "2026-01-01T00:00:00.000Z");
+    values.set("openpals-installed", "2026-01-01T00:00:00.000Z");
     expect(await boot()).toEqual({ skin: "midnight", advanced: true, stored: "midnight" });
-    values.set("omb-skin", "retired-skin");
+    values.set("openpals-skin", "retired-skin");
     expect(await boot()).toMatchObject({ skin: "midnight", stored: "midnight" });
   });
 
   it("opens someone who wore the retired Halloween skin in Dusk, and keeps Dusk as their choice", async () => {
-    values.set("omb-skin", "halloween");
+    values.set("openpals-skin", "halloween");
     expect(await boot()).toMatchObject({ skin: "dusk", stored: "dusk" });
     expect(await boot()).toMatchObject({ skin: "dusk", stored: "dusk" });
   });
 
   it("always honours a skin someone chose", async () => {
-    values.set("omb-skin", "lagoon");
+    values.set("openpals-skin", "lagoon");
     expect(await boot()).toMatchObject({ skin: "lagoon" });
     values.clear();
-    values.set("omb-skin", "midnight");
-    values.set("omb-advanced-mode", "0");
+    values.set("openpals-skin", "midnight");
+    values.set("openpals-advanced-mode", "0");
     expect(await boot()).toMatchObject({ skin: "midnight", advanced: false });
   });
 

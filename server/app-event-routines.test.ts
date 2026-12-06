@@ -13,7 +13,7 @@ const dirs: string[] = [];
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 
 function tempDir() {
-  const dir = mkdtempSync(join(tmpdir(), "omb-app-events-"));
+  const dir = mkdtempSync(join(tmpdir(), "openpals-app-events-"));
   dirs.push(dir);
   return dir;
 }

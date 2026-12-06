@@ -1,5 +1,6 @@
 // Peers' words arrive as user-role lines; keyed on role alone they would read as the person's own.
 import type { WireMessage as Message } from "../../shared/wire.ts";
+import { FORMER_APP_NAME } from "../../electron/former-names.mjs";
 
 type PeerDelivery = "ask_bot" | "delegate_bot" | "start_thread" | "coordinate_bots";
 
@@ -12,8 +13,9 @@ export interface PeerLine {
 }
 
 /** The one note, `[From @X (bot) · message | assignment · …]`, and the openings rows stored before it carry. */
-const PROVENANCE_NOTE =
-  /^\[(?:From @([^·\]]+?) \(bot\) · (message|assignment) · |(Message from|Delegated by|Thread opened by) @([^,\]]+), another bot in this (?:Openpals|OpenMausBot) workspace)[^\]]*\]\s*/;
+const PROVENANCE_NOTE = new RegExp(
+  `^\\[(?:From @([^·\\]]+?) \\(bot\\) · (message|assignment) · |(Message from|Delegated by|Thread opened by) @([^,\\]]+), another bot in this (?:Openpals|${FORMER_APP_NAME}) workspace)[^\\]]*\\]\\s*`,
+);
 
 const DELIVERY: Record<string, PeerDelivery> = {
   message: "ask_bot",

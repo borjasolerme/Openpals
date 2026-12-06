@@ -1,6 +1,6 @@
 # The bot box
 
-With `OMB_BOT_BOX=1` (off by default) every bot turn runs in a box: the engine (Claude Code, Codex, Grok, OpenCode, the ACP agents),
+With `OPENPALS_BOT_BOX=1` (off by default) every bot turn runs in a box: the engine (Claude Code, Codex, Grok, OpenCode, the ACP agents),
 every shell command it runs, the MCP servers it starts and Openpals' own helper proxies all live inside one
 unprivileged [bubblewrap](https://github.com/containers/bubblewrap) sandbox for that process's lifetime. The server,
 its database, its settings, other bots' folders and other turns' processes are not in it. Code: `server/bot-box/`.
@@ -19,8 +19,8 @@ its database, its settings, other bots' folders and other turns' processes are n
 | a network namespace with loopback only | Two loopback ports are bridged to unix sockets from outside (below); nothing else on the machine's loopback is reachable, and there is no route out |
 
 The environment is an allow-list (`server/bot-box/env.ts`): the engine's own settings and keys, the harness capability
-tokens and a few names a shell expects. Every `OMB_CLOUD_*` setting, the server's own placement (`OMB_DATA_DIR`,
-`OMB_PORT`) and the workspace credentials are refused whatever a driver passed.
+tokens and a few names a shell expects. Every `OPENPALS_CLOUD_*` setting, the server's own placement (`OPENPALS_DATA_DIR`,
+`OPENPALS_PORT`) and the workspace credentials are refused whatever a driver passed.
 
 ## The two gates
 
@@ -38,7 +38,7 @@ neither bridge.
 
 ## When it is on
 
-`server/bot-box/detect.ts`: off unless `OMB_BOT_BOX=1`. It is never on without a working unprivileged bubblewrap: if the
+`server/bot-box/detect.ts`: off unless `OPENPALS_BOT_BOX=1`. It is never on without a working unprivileged bubblewrap: if the
 kernel refuses user namespaces or the image has no `bwrap`, the box reports `off` with the reason, and the Admin shows
 it. Install `bubblewrap` and `socat` on the server (the in-box bridges; without socat a bundled Node bridge does the
 same).
@@ -66,7 +66,7 @@ checks it guards.
 
 Keys stay in the server process; boxes get tokens (`server/bot-box/broker.ts`). When a bot spawn is boxed, each provider
 key in its environment (`ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `OPENAI_API_KEY`, `GEMINI_API_KEY`/`GOOGLE_API_KEY`)
-is replaced by a per-process token (`omb_t0_…`, random, bound to the bot and the conversation, 24 h at most, revoked
+is replaced by a per-process token (`openpals_t0_…`, random, bound to the bot and the conversation, 24 h at most, revoked
 when the process exits), and the provider's base URL (`ANTHROPIC_BASE_URL`, `OPENAI_BASE_URL`, `GOOGLE_GEMINI_BASE_URL`)
 points at `http://127.0.0.1:18080/b/<token>/<provider>` inside the box, bridged to the broker's unix socket. The broker
 drops whatever credential header the client sent, adds the real key, and forwards to the provider's fixed upstream
@@ -97,15 +97,15 @@ or files, the base URL is the broker, a call with the token reaches the upstream
 | Mount namespace (bubblewrap) | every boxed process | reading the server's data folder, other bots' folders, other turns' files in `/tmp`, `/.fly`; writing anywhere but its own folders | reading HOME's engine logins (the engine's own identity); a path a driver puts back on purpose |
 | PID namespace | every boxed process | seeing, reading the environment of, or signalling another turn's or the server's processes | nothing inside the same box |
 | Network namespace + the two gates | every boxed process with its own network | reaching this machine's other listeners, the local network, link-local, metadata, Fly's private network; any route out except the egress gate; any server route except `/api/internal/*` | what the harness routes allow with a valid per-turn bearer; a public destination |
-| Environment allow-list | every boxed process | `OMB_CLOUD_*`, the server's placement, workspace credentials, any unlisted name | the engines' own settings |
+| Environment allow-list | every boxed process | `OPENPALS_CLOUD_*`, the server's placement, workspace credentials, any unlisted name | the engines' own settings |
 | Credential broker (T0b) | every boxed process with its own network | holding a provider key or an MCP header; using a token after its process or conversation ends; choosing the upstream | keys with no base-URL setting (named in the report); subscription logins |
 | seccomp filter (T0c) | every boxed process on x86-64 | 34 system calls that only reach the kernel's attack surface: mount family, kernel modules, bpf, perf, userfaultfd, the kernel keyring, `open_by_handle_at`, `setns`, kexec, reboot, swap, clock setting, I/O ports (EPERM); a process of another architecture (killed) | anything an engine, shell, git, npm, python or Chrome uses: all allowed |
-| `hidepid=invisible` on the host's /proc (T0c) | the whole machine, set by the root supervisor at boot | a `maus` process outside a box (the browser engine, a helper) listing or reading root's processes | `maus` processes seeing each other; a box has its own /proc anyway |
-| `/.fly` root-only (T0c) | the whole machine | a `maus` process reaching Fly's local API socket | nothing else |
+| `hidepid=invisible` on the host's /proc (T0c) | the whole machine, set by the root supervisor at boot | a `openpals` process outside a box (the browser engine, a helper) listing or reading root's processes | `openpals` processes seeing each other; a box has its own /proc anyway |
+| `/.fly` root-only (T0c) | the whole machine | a `openpals` process reaching Fly's local API socket | nothing else |
 
-Not built, and why: a **separate Linux user per bot**. The server runs as `maus` under a root supervisor and cannot
+Not built, and why: a **separate Linux user per bot**. The server runs as `openpals` under a root supervisor and cannot
 switch uid; a per-bot uid needs a privileged spawn service (stdio over FIFOs, kills by proxy, file ownership across
 everything the server reads from the workspaces) which is a slice of its own, and with the user namespace the host
-sees the box as `maus` anyway. **nftables** rules would add nothing to a box with its own network namespace, and for
+sees the box as `openpals` anyway. **nftables** rules would add nothing to a box with its own network namespace, and for
 the whole machine they would have to allow Fly's resolver on the private network; left for the separate-user design.
-`OMB_CLOUD_HARDEN=0` skips the two supervisor steps if a machine ever needs that.
+`OPENPALS_CLOUD_HARDEN=0` skips the two supervisor steps if a machine ever needs that.

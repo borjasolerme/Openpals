@@ -36,7 +36,7 @@ function parseSecretsArgs(argv: string[], env: NodeJS.ProcessEnv = process.env):
   const [action, ...rest] = argv;
   if (!action || action === "help" || action === "--help" || action === "-h") return { action: "help", dataDir: "", dryRun: false, json };
   if (action !== "move" && action !== "rekey-logins") return { error: `unknown secrets command "${action}"; use move or rekey-logins`, json };
-  const args: SecretsArgs = { action, dataDir: env.OMB_DATA_DIR || join(homedir(), ".openmausbot"), dryRun: false, json };
+  const args: SecretsArgs = { action, dataDir: env.OPENPALS_DATA_DIR || join(homedir(), ".openpals"), dryRun: false, json };
   const fromEnv = env[SECRETS_FILE_ENV]?.trim();
   if (fromEnv) args.secretsFile = resolve(fromEnv);
   for (let i = 0; i < rest.length; i += 1) {

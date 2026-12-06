@@ -46,8 +46,8 @@ it("creates and manages a room through a bot's mounted agents MCP proxy", async 
         agents: z.object({ command: z.string(), args: z.array(z.string()), env: z.record(z.string(), z.string()) }),
       }) }) }).parse(JSON.parse(readFileSync(fixture.fixtureDumpPath, "utf8")));
       const mounted = mcpConfig.mcpServers.agents;
-      expect(mounted.env.OMB_BOT_ID).toBe(bot.id);
-      expect(mounted.env.OMB_HARNESS_URL).toBe(fixture.info.url);
+      expect(mounted.env.OPENPALS_BOT_ID).toBe(bot.id);
+      expect(mounted.env.OPENPALS_HARNESS_URL).toBe(fixture.info.url);
       return mounted;
     };
     const connect = (mounted: Mounted) => {
@@ -74,7 +74,7 @@ it("creates and manages a room through a bot's mounted agents MCP proxy", async 
       (await rpc<{ tools: Array<{ name: string }> }>("tools/list")).tools.map((entry) => entry.name);
 
     const peerMount = await mount(peer, "Say hello.");
-    expect(peerMount.env).not.toHaveProperty("OMB_CHIEF_OF_STAFF");
+    expect(peerMount.env).not.toHaveProperty("OPENPALS_CHIEF_OF_STAFF");
     const peerTools = await toolNames(connect(peerMount));
     expect(peerTools).toEqual(expect.arrayContaining(["list_rooms", ...TEAM_TOOLS]));
     evidence.push({ peerTools });

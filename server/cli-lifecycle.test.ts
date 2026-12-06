@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
   // the fleet path is off in these tests: no credential in the environment
   fleetCredential: vi.fn(() => null),
   fleetAccess: vi.fn(),
-  FLEET_CREDENTIAL_ENV: "OMB_INSTALLATION_CREDENTIAL",
+  FLEET_CREDENTIAL_ENV: "OPENPALS_INSTALLATION_CREDENTIAL",
   denyLogOpen: false,
   spawn: vi.fn(),
   tailscaleStatus: vi.fn(), tailscaleServe: vi.fn(), tailscaleServeOff: vi.fn(),
@@ -140,10 +140,10 @@ describe("CLI startup lifecycle", () => {
 
   it("reopens a matching desktop workspace even when its server PID differs from the lease owner", async () => {
     writeFileSync(join(dataDir, "environment-id"), workspaceId);
-    writeFileSync(join(dataDir, "openmausbot-server.lease"), JSON.stringify({
+    writeFileSync(join(dataDir, "openpals-server.lease"), JSON.stringify({
       version: 1, pid: process.pid, host: hostname(), token: workspaceId, createdAt: Date.now(),
     }));
-    vi.stubEnv("OMB_DATA_DIR", process.env.OMB_DATA_DIR);
+    vi.stubEnv("OPENPALS_DATA_DIR", process.env.OPENPALS_DATA_DIR);
     for (const stream of [process.stdin, process.stdout]) Object.defineProperty(stream, "isTTY", { value: true, configurable: true });
     vi.stubGlobal("fetch", vi.fn(async (url: string | URL | Request) => String(url).endsWith("/api/health")
       ? Response.json({ app: "openmausbot", pid: childPid })
@@ -176,7 +176,7 @@ describe("CLI startup lifecycle", () => {
       expect(address).toBe(`http://127.0.0.1:${options.port}/api/auth/pairing`);
       expect(init?.method).toBe("POST");
       pairings.push(JSON.parse(String(init?.body)));
-      return Response.json({ code, url: null, expiresAt: Date.now() + 120_000, hint: "set OMB_PUBLIC_URL" });
+      return Response.json({ code, url: null, expiresAt: Date.now() + 120_000, hint: "set OPENPALS_PUBLIC_URL" });
     }));
     const log = vi.fn((line: string) => { if (line.includes(guided ? "Keep this terminal open" : "stop with Ctrl+C")) interrupt(); });
     expect(await runServe({ ...options, guided, pair: true }, log)).toBe(0);
@@ -227,10 +227,10 @@ describe("CLI startup lifecycle", () => {
       if (address === `http://127.0.0.1:${options.port}/api/auth/pairing`) {
         expect(init?.method).toBe("POST");
         expect(JSON.parse(String(init?.body))).toEqual({ label: "Android", scopes: ["client"] });
-        // A server started without OMB_PUBLIC_URL: it mints the credential but
+        // A server started without OPENPALS_PUBLIC_URL: it mints the credential but
         // cannot name itself, so it returns no links at all. The CLI was told
         // the public address with --public-url and must build both from that.
-        return Response.json({ code, url: null, expiresAt, credential, serverName: "fixture", hint: "set OMB_PUBLIC_URL" });
+        return Response.json({ code, url: null, expiresAt, credential, serverName: "fixture", hint: "set OPENPALS_PUBLIC_URL" });
       }
       expect(address).toMatch(/\/\.well-known\/openmausbot\/environment$/);
       expect(init?.method).not.toBe("POST");

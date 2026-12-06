@@ -27,7 +27,7 @@ describe("Fish Audio redirects", () => {
 
   beforeAll(async () => {
     elsewhereBase = await listen(elsewhere);
-    vi.stubEnv("OMB_FISH_AUDIO_API", await listen(redirector));
+    vi.stubEnv("OPENPALS_FISH_AUDIO_API", await listen(redirector));
   });
 
   afterAll(async () => {

@@ -15,12 +15,12 @@ describe("decider config", () => {
   beforeEach(() => {
     rmSync(DATA_DIR, { recursive: true, force: true });
     mkdirSync(DATA_DIR, { recursive: true });
-    delete process.env.OMB_JEV_API_KEY;
-    delete process.env.OMB_OPENROUTER_DECIDER_KEY;
+    delete process.env.OPENPALS_JEV_API_KEY;
+    delete process.env.OPENPALS_OPENROUTER_DECIDER_KEY;
   });
   afterEach(() => {
-    delete process.env.OMB_JEV_API_KEY;
-    delete process.env.OMB_OPENROUTER_DECIDER_KEY;
+    delete process.env.OPENPALS_JEV_API_KEY;
+    delete process.env.OPENPALS_OPENROUTER_DECIDER_KEY;
   });
 
   it("saving decision-model settings never reloads the engine fleet", () => {
@@ -30,7 +30,7 @@ describe("decider config", () => {
 
   it("engines never inherit the key", () => {
     const childEnv: Record<string, string | undefined> = {
-      OMB_JEV_API_KEY: KEY, OMB_OPENROUTER_DECIDER_KEY: OR_KEY, PATH: "/usr/bin",
+      OPENPALS_JEV_API_KEY: KEY, OPENPALS_OPENROUTER_DECIDER_KEY: OR_KEY, PATH: "/usr/bin",
     };
     stripWorkspaceCredentialEnv(childEnv);
     expect(childEnv).toEqual({ PATH: "/usr/bin" });
@@ -38,12 +38,12 @@ describe("decider config", () => {
 
   it("the env key wins over the file, and a save keeps the env in step", () => {
     writeFileSync(join(DATA_DIR, "config.json"), JSON.stringify({ decider: { enabled: true, key: "" } }));
-    process.env.OMB_JEV_API_KEY = KEY;
+    process.env.OPENPALS_JEV_API_KEY = KEY;
     expect(loadConfig().decider?.key).toBe(KEY);
     syncCredentialEnv({ decider: { key: "tsk_new" } });
-    expect(process.env.OMB_JEV_API_KEY).toBe("tsk_new");
+    expect(process.env.OPENPALS_JEV_API_KEY).toBe("tsk_new");
     syncCredentialEnv({ decider: { key: "" } });
-    expect(process.env.OMB_JEV_API_KEY).toBeUndefined();
+    expect(process.env.OPENPALS_JEV_API_KEY).toBeUndefined();
   });
 
   it("saving a key persists the switch and the room job on, merged into the section", () => {
@@ -58,14 +58,14 @@ describe("decider config", () => {
 
   it("the OpenRouter key is its own: env wins over the file, a save keeps env in step, the engine's key is untouched", () => {
     writeFileSync(join(DATA_DIR, "config.json"), JSON.stringify({ decider: { provider: "openrouter", openrouterKey: "" }, openrouter: { key: "engine-key" } }));
-    process.env.OMB_OPENROUTER_DECIDER_KEY = OR_KEY;
+    process.env.OPENPALS_OPENROUTER_DECIDER_KEY = OR_KEY;
     expect(loadConfig().decider?.openrouterKey).toBe(OR_KEY);
     expect(loadConfig().openrouter?.key).toBe("engine-key");
     syncCredentialEnv({ decider: { openrouterKey: "sk-or-new" } });
-    expect(process.env.OMB_OPENROUTER_DECIDER_KEY).toBe("sk-or-new");
-    expect(process.env.OMB_JEV_API_KEY).toBeUndefined();
+    expect(process.env.OPENPALS_OPENROUTER_DECIDER_KEY).toBe("sk-or-new");
+    expect(process.env.OPENPALS_JEV_API_KEY).toBeUndefined();
     syncCredentialEnv({ decider: { openrouterKey: "" } });
-    expect(process.env.OMB_OPENROUTER_DECIDER_KEY).toBeUndefined();
+    expect(process.env.OPENPALS_OPENROUTER_DECIDER_KEY).toBeUndefined();
   });
 
   it("saving the OpenRouter key persists provider, model, switch and room job, merged into the section", () => {
@@ -83,7 +83,7 @@ describe("decider config", () => {
   });
 
   it("the OpenRouter key under API keys, from the file or the environment, backs the decision model until it has its own", async () => {
-    delete process.env.OMB_OPENROUTER_API_KEY;
+    delete process.env.OPENPALS_OPENROUTER_API_KEY;
     writeFileSync(join(DATA_DIR, "config.json"), JSON.stringify({ decider: { provider: "openrouter", enabled: true }, openrouter: { key: OR_KEY } }));
     const described = () => describeDecider(loadConfig());
     expect(described()).toMatchObject({ provider: "openrouter", configured: true, keySource: "shared", sharedKey: true, enabled: true });
@@ -101,7 +101,7 @@ describe("decider config", () => {
 
     saveConfig({ openrouter: { key: "" } });
     expect(described()).toMatchObject({ configured: false, enabled: false });
-    vi.stubEnv("OMB_OPENROUTER_API_KEY", OR_KEY);
+    vi.stubEnv("OPENPALS_OPENROUTER_API_KEY", OR_KEY);
     try {
       expect(described()).toMatchObject({ configured: true, keySource: "shared", enabled: true });
     } finally {

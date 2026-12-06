@@ -34,7 +34,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   // The shared test setup supplies a throwaway HOME before module imports.
   dataDir = mkdtempSync(join(process.env.HOME!, "cli-pair-"));
-  vi.stubEnv("OMB_DATA_DIR", dataDir);
+  vi.stubEnv("OPENPALS_DATA_DIR", dataDir);
   options = { command: "pair", port: 18451, dataDir, tailscale: false, client: false, pair: true, json: false };
   publicUrl = advertisedOrigin;
   remoteWorkspaceId = workspaceId;
@@ -152,9 +152,9 @@ describe("guided phone pairing address discovery", () => {
   });
 });
 
-// `openmausbot pair` talks to 127.0.0.1, so the server answers as its owner and builds the phone-app invite from its own
+// `openpals pair` talks to 127.0.0.1, so the server answers as its owner and builds the phone-app invite from its own
 // public address; the CLI prints it as it is and builds its own only for --public-url.
-describe("the phone-app link `openmausbot pair` prints", () => {
+describe("the phone-app link `openpals pair` prints", () => {
   const credential = `omb_pair_${"b".repeat(43)}`;
   const serverName = "Miguel's computer";
   const pairingResponse = (fields: Record<string, unknown>) => {
@@ -187,11 +187,11 @@ describe("the phone-app link `openmausbot pair` prints", () => {
     expect(printed()).not.toContain(encodeURIComponent(advertisedOrigin));
   });
 
-  // OMB_PUBLIC_URL may name a path behind a proxy; phones dial an origin, so re-deriving an invite would point at the proxy's root.
+  // OPENPALS_PUBLIC_URL may name a path behind a proxy; phones dial an origin, so re-deriving an invite would point at the proxy's root.
   it("prints no invite for a server whose public address has a path", async () => {
-    pairingResponse({ url: `https://proxy.example.test/omb/pair#code=${code}`, inviteUrl: null });
+    pairingResponse({ url: `https://proxy.example.test/openpals/pair#code=${code}`, inviteUrl: null });
     expect(await runPair({ ...options, label: "Pixel" })).toBe(0);
-    expect(printed()).toContain(`https://proxy.example.test/omb/pair#code=${code}`);
+    expect(printed()).toContain(`https://proxy.example.test/openpals/pair#code=${code}`);
     expect(printed()).not.toContain("phone app:");
   });
 });
@@ -202,7 +202,7 @@ describe("pair --ttl", () => {
     fetchMock.mockImplementation(async (input, init) => {
       const url = String(input);
       if (url.endsWith("/api/health")) return Response.json({ app: "openmausbot", pid: 12345 });
-      if (url.endsWith("/api/auth/pairing") && init?.method === "POST") return Response.json({ code, expiresAt: day, url: null, hint: "set OMB_PUBLIC_URL" });
+      if (url.endsWith("/api/auth/pairing") && init?.method === "POST") return Response.json({ code, expiresAt: day, url: null, hint: "set OPENPALS_PUBLIC_URL" });
       throw new Error(`Unexpected fixture request: ${url}`);
     });
     expect(await runPair({ ...options, pairTtlMs: 86_400_000 })).toBe(0);

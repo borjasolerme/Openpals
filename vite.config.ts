@@ -13,7 +13,7 @@ const { version } = JSON.parse(
 ) as { version: string };
 
 const E2E_FILES = ["**/*.e2e.test.ts"];
-const E2E_WORKERS = Math.max(1, Number(process.env.OMB_E2E_WORKERS) || 1);
+const E2E_WORKERS = Math.max(1, Number(process.env.OPENPALS_E2E_WORKERS) || 1);
 
 const include = [
   "evals/**/*.test.ts",
@@ -43,7 +43,7 @@ export default defineConfig({
       // Some unit files still spawn fake CLIs or a server: half the cores leaves them room.
       { extends: true, test: { name: "unit", include, exclude: [...configDefaults.exclude, ...E2E_FILES], maxWorkers: "50%" } },
       // An e2e file boots a real harness server and spawns a fake CLI per turn, so several at once starve each other's
-      // waits; they run one by one unless OMB_E2E_WORKERS asks for more on a quiet machine.
+      // waits; they run one by one unless OPENPALS_E2E_WORKERS asks for more on a quiet machine.
       { extends: true, test: { name: "e2e", include: E2E_FILES, maxWorkers: E2E_WORKERS, sequence: { groupOrder: 1 } } },
     ],
   },
@@ -56,7 +56,7 @@ export default defineConfig({
     // IPv4 explicitly — a bare ::1 bind makes localhost a coin-flip for
     // clients that resolve IPv4 first
     host: "127.0.0.1",
-    port: Number(process.env.OMB_UI_PORT) || 5199,
+    port: Number(process.env.OPENPALS_UI_PORT) || 5199,
     // packager output lands inside the repo — its HTML files must never
     // trigger dev full-page reloads
     watch: {
@@ -67,10 +67,10 @@ export default defineConfig({
     proxy: {
       "/api": {
         ws: true,
-        target: `http://127.0.0.1:${process.env.OMB_PORT || process.env.OGB_PORT || 8799}`,
+        target: `http://127.0.0.1:${process.env.OPENPALS_PORT || process.env.OGB_PORT || 8799}`,
       },
       "/.well-known/openmausbot/environment": {
-        target: `http://127.0.0.1:${process.env.OMB_PORT || process.env.OGB_PORT || 8799}`,
+        target: `http://127.0.0.1:${process.env.OPENPALS_PORT || process.env.OGB_PORT || 8799}`,
       },
     },
   },

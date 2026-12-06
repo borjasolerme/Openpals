@@ -9,7 +9,7 @@ import { LICENSE_FILES } from "./cua-linux-release.mjs";
 const temporaryDirectories = [];
 
 function fixture() {
-  const appOutDir = fs.mkdtempSync(path.join(os.tmpdir(), "omb-after-pack-"));
+  const appOutDir = fs.mkdtempSync(path.join(os.tmpdir(), "openpals-after-pack-"));
   temporaryDirectories.push(appOutDir);
   const resources = path.join(appOutDir, "resources");
   const cua = path.join(resources, "cua-linux-x64");
@@ -102,7 +102,7 @@ describe.skipIf(!canBuildMachO)("macOS afterPack platform-tools slices", () => {
   const archs = (file) => execFileSync("/usr/bin/lipo", ["-archs", file], { encoding: "utf8" }).trim();
 
   beforeAll(() => {
-    directory = fs.mkdtempSync(path.join(os.tmpdir(), "omb-macho-"));
+    directory = fs.mkdtempSync(path.join(os.tmpdir(), "openpals-macho-"));
     fs.writeFileSync(path.join(directory, "main.c"), "int main(void) { return 0; }\n");
     for (const arch of ["arm64", "x86_64"]) {
       binaries[arch] = path.join(directory, arch);
@@ -114,7 +114,7 @@ describe.skipIf(!canBuildMachO)("macOS afterPack platform-tools slices", () => {
   afterAll(() => fs.rmSync(directory, { recursive: true, force: true }));
 
   function macApp() {
-    const appOutDir = fs.mkdtempSync(path.join(os.tmpdir(), "omb-after-pack-mac-"));
+    const appOutDir = fs.mkdtempSync(path.join(os.tmpdir(), "openpals-after-pack-mac-"));
     temporaryDirectories.push(appOutDir);
     const tools = path.join(appOutDir, "Openpals.app", "Contents", "Resources", "android-platform-tools", "darwin");
     fs.mkdirSync(path.join(tools, "lib64"), { recursive: true });
@@ -161,7 +161,7 @@ describe.skipIf(!canBuildMachO)("macOS afterPack platform-tools slices", () => {
 
 describe("build info", () => {
   it("writes the full commit and build time the app's update check reads, and refuses anything but a full sha", async () => {
-    const resources = fs.mkdtempSync(path.join(os.tmpdir(), "omb-build-info-"));
+    const resources = fs.mkdtempSync(path.join(os.tmpdir(), "openpals-build-info-"));
     temporaryDirectories.push(resources);
     const commit = "A".repeat(40);
     await writeBuildInfo(resources, { commit: `${commit}\n`, builtAt: "2026-11-18T10:00:00.000Z" });
@@ -171,7 +171,7 @@ describe("build info", () => {
   });
 
   it("defaults to this checkout's HEAD", async () => {
-    const resources = fs.mkdtempSync(path.join(os.tmpdir(), "omb-build-info-"));
+    const resources = fs.mkdtempSync(path.join(os.tmpdir(), "openpals-build-info-"));
     temporaryDirectories.push(resources);
     await writeBuildInfo(resources);
     const head = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();

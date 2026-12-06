@@ -84,8 +84,8 @@ describe("the bots' browser host with browserEngine.engine set to chrome", () =>
   it("gives a bot's turn the browser MCP server over its own profile on the new engine", async () => {
     const { host, minted } = setup("chrome");
     const browser = await host.browserIntegration("scout", undefined, turn);
-    expect(browser?.spec).toEqual({ command: "omb-cdp", args: ["bot:scout"], env: {} });
-    expect(browser?.integration).toMatchObject({ command: process.execPath, env: { OMB_HARNESS_URL: "http://127.0.0.1:4100" } });
+    expect(browser?.spec).toEqual({ command: "openpals-cdp", args: ["bot:scout"], env: {} });
+    expect(browser?.integration).toMatchObject({ command: process.execPath, env: { OPENPALS_HARNESS_URL: "http://127.0.0.1:4100" } });
     expect(minted).toEqual([expect.objectContaining({ botId: "scout", browserSession: browser?.session, kind: "browser", ...turn })]);
     expect(host.usedBrowserSessions.get(browser!.session)).toEqual(browser?.spec);
   });
@@ -158,7 +158,7 @@ describe("the bots' browser host by default", () => {
 
 describe("a deleted bot's browser", () => {
   const PATH_ENGINE = "/usr/local/bin/agent-browser";
-  const MANAGED_ENGINE = "/data/.openmausbot/tools/agent-browser";
+  const MANAGED_ENGINE = "/data/.openpals/tools/agent-browser";
   const folders: string[] = [];
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -173,14 +173,14 @@ describe("a deleted bot's browser", () => {
     vi.mocked(closeBrowserSession).mockClear().mockResolvedValue(true);
   }
   function daemons(sessions: string[]) {
-    const folder = mkdtempSync(join(tmpdir(), "omb-host-sweep-"));
+    const folder = mkdtempSync(join(tmpdir(), "openpals-host-sweep-"));
     folders.push(folder);
     mkdirSync(join(folder, "agent-browser"));
     for (const session of sessions) writeFileSync(join(folder, "agent-browser", `${session}.pid`), "0");
     vi.stubEnv("XDG_RUNTIME_DIR", folder);
     vi.mocked(runningBrowserSessionNames).mockResolvedValue(sessions);
   }
-  const deleted = { type: "openmausbot:browser-bot-deleted" as const, requestId: "00000000-0000-4000-8000-000000000000", botId: "gone" };
+  const deleted = { type: "openpals:browser-bot-deleted" as const, requestId: "00000000-0000-4000-8000-000000000000", botId: "gone" };
   const closed = () => vi.mocked(closeBrowserSession).mock.calls.map(([binary, env]) => `${binary} ${env.AGENT_BROWSER_SESSION}`);
 
   it("is erased only with the agent-browser Openpals installed, and otherwise just closed", async () => {
@@ -213,7 +213,7 @@ describe("a bot turning on a shared profile nobody used yet", () => {
   });
 
   it("closes both browsers, then brings the bot's sign-ins along; never into My Chrome or the new engine's profiles", async () => {
-    vi.stubEnv("HOME", mkdtempSync(join(tmpdir(), "omb-host-carry-")));
+    vi.stubEnv("HOME", mkdtempSync(join(tmpdir(), "openpals-host-carry-")));
     vi.mocked(browserEngineStatus).mockReturnValue({ kind: "ready", binaryPath: "/usr/local/bin/agent-browser", version: "0.37.0", managed: true });
     vi.mocked(closeBrowserSession).mockClear().mockResolvedValue(true);
     mkdirSync(join(browserProfileDirectory("bot-scout"), "Default"), { recursive: true });
@@ -235,7 +235,7 @@ describe("a bot turning on a shared profile nobody used yet", () => {
   });
 
   it("copies nothing when a browser does not close", async () => {
-    vi.stubEnv("HOME", mkdtempSync(join(tmpdir(), "omb-host-carry-")));
+    vi.stubEnv("HOME", mkdtempSync(join(tmpdir(), "openpals-host-carry-")));
     vi.mocked(browserEngineStatus).mockReturnValue({ kind: "ready", binaryPath: "/usr/local/bin/agent-browser", version: "0.37.0", managed: true });
     vi.mocked(closeBrowserSession).mockClear().mockResolvedValue(false);
     mkdirSync(join(browserProfileDirectory("bot-scout"), "Default"), { recursive: true });

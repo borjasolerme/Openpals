@@ -4,7 +4,7 @@
 
 This is the legacy partial team-copy format. The sidebar no longer offers it;
 use **Settings → Backups** for a [full workspace backup](workspace-backups.md).
-Existing `.mausbackup.json` files remain importable through
+Existing `.openpals-backup.json` files remain importable through
 Teams → Import → choose the file → review → **Import backup**.
 Import always adds independent copies; existing bots, rooms and
 chats are never archived, overwritten or merged. Repeated imports number
@@ -28,7 +28,7 @@ remaining members; orphaned direct messages become ordinary rooms. Routines
 whose bot/room/coordinator was deleted are omitted. These cases produce
 explicit notes in the backup, download confirmation and import preview.
 
-Existing `.mausteam.json` and BotMRR Markdown templates remain importable;
+Existing `.openpals-team.json` and BotMRR Markdown templates remain importable;
 they contain setup only, not conversation history. Every template import adds
 its bots and any imported rooms beside the existing ones; a bot whose name is
 taken is numbered (for example, "Scout 2"). A project import also puts the new
@@ -71,7 +71,7 @@ download UI; verify those separately in a renderer connected to a fixture.
 ### Template sidebar UI
 
 ```sh
-OMB_UI_E2E=1 pnpm exec vitest run scripts/testing/team-template-ui.e2e.test.ts --silent=false
+OPENPALS_UI_E2E=1 pnpm exec vitest run scripts/testing/team-template-ui.e2e.test.ts --silent=false
 ```
 
 This owns a disposable `control-openpals ui` app. It sends a fixture conversation,
@@ -81,7 +81,7 @@ ones, and preservation of existing bots and their conversation.
 The catalog download is simulated; the renderer, import API and persistence
 are real. The file-input change handler is exercised, not the OS file picker.
 The output includes the fixture log path and a sidebar screenshot saved at
-`.omb-scratch/verify-evidence/template-import-sections.png`.
+`.openpals-scratch/verify-evidence/template-import-sections.png`.
 
 ## Explicit skills in setup packages
 

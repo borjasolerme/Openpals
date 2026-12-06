@@ -63,7 +63,7 @@ const CALENDAR_READS_AT_ONCE = 4;
 const CALENDAR_PAGES = 20;
 const CALENDAR_NAME_MAX = 80;
 const MULTI_EXECUTE = "COMPOSIO_MULTI_EXECUTE_TOOL";
-const CALL_ID = "omb-check-call";
+const CALL_ID = "openpals-check-call";
 const PREVIEW_MAX = 300;
 const ADDRESS = /^[\w.+][\w.+-]*@[\w-]+(?:\.[\w-]+)+$/;
 const PRIMARY_CALENDAR = { id: "primary", name: "primary", primary: true, owned: true, read: true } as const;
@@ -335,8 +335,8 @@ export function createConnectedReads(deps: ConnectedReadDeps): ConnectedReads {
 
     async function open(signal: AbortSignal): Promise<string | undefined> {
       const init = await deps.relay({
-        jsonrpc: "2.0", id: "omb-check-init", method: "initialize",
-        params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "openmausbot-checks", version: "1" } },
+        jsonrpc: "2.0", id: "openpals-check-init", method: "initialize",
+        params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "openpals-checks", version: "1" } },
       }, undefined, signal);
       if (init.status !== 200) throw new Error(`connected apps answered HTTP ${init.status}`);
       // Streamable-HTTP MCP servers expect the initialized notification before the first request.

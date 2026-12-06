@@ -1,4 +1,4 @@
-// The Openpals package file ("openmaus.package"), v1 or v2; every reader
+// The Openpals package file ("openpals.package"), v1 or v2; every reader
 // returns v2. The single validation gate for the server, the renderer and the
 // Admin upload, so it imports only zod, yaml, croner and pure shared modules
 // (no Buffer, no node:*). The schema has no field for chat history, secrets,
@@ -7,6 +7,8 @@
 import { parse as parseYaml } from "yaml";
 import { z } from "zod";
 
+import { withCurrentFormat } from "../electron/former-names.mjs";
+
 import { BOT_PROFILE_LIMITS, fitsOnOneLine } from "./bot-profile.ts";
 import { redactSecretsInText } from "./redact.ts";
 import { APP_EVENT_LIMITS, normalizeAppEventSchedule } from "./app-events.ts";
@@ -14,7 +16,7 @@ import { normalizeCronSchedule } from "./routine-schedule.ts";
 import { BOT_COLOR_NAMES } from "./wire.ts";
 import { isSkillName, parseSkillMd, scanSkillText, SKILL_FILE_MAX_BYTES } from "./skill-md.ts";
 
-export const PACKAGE_FORMAT = "openmaus.package";
+export const PACKAGE_FORMAT = "openpals.package";
 /** The newest version this module reads and writes. */
 export const PACKAGE_VERSION = 2;
 /** Canonical UTF-8 bytes of the whole document. */
@@ -714,13 +716,14 @@ function markdownDocument(markdown: string): unknown {
 /** True for a BotMRR Markdown string or an object that says it is a package. */
 export function isPackageDocument(value: unknown): boolean {
   if (typeof value === "string") return /^---\r?\n[\s\S]*?\bbotmrr:\s*1\b/m.test(value);
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value) &&
-    (value as { format?: unknown }).format === PACKAGE_FORMAT;
+  const document = withCurrentFormat(value);
+  return Boolean(document) && typeof document === "object" && !Array.isArray(document) &&
+    (document as { format?: unknown }).format === PACKAGE_FORMAT;
 }
 
 /** Parse exactly one v1 document (JSON object or Markdown) with the v1 rules. */
 export function parsePackageV1(value: unknown): PackageDocumentV1 {
-  const source = typeof value === "string" ? markdownDocument(value) : value;
+  const source = typeof value === "string" ? markdownDocument(value) : withCurrentFormat(value);
   const parsed = packageDocumentV1Schema.safeParse(source);
   if (!parsed.success) throw new PackageFormatError("invalid", v1SchemaSentence(parsed.error));
   checkV1References(parsed.data.package);
@@ -757,7 +760,8 @@ export function upgradeV1(document: PackageDocumentV1): PackageDocument {
 
 /** Accepts v1 (object or BotMRR Markdown string) and v2 (object). Always
  * returns v2. */
-export function parsePackageDocument(value: unknown): PackageDocument {
+export function parsePackageDocument(input: unknown): PackageDocument {
+  const value = withCurrentFormat(input);
   let document: PackageDocument;
   if (typeof value === "string") {
     document = upgradeV1(parsePackageV1(value));

@@ -195,7 +195,7 @@ ensure_secrets_file() {
     as_root install -m 600 -o "$user" -g "$group" /dev/null "$SECRETS_FILE"
     cat >"$SECRETS_FILE" <<EOF
 # Openpals reads API keys from here, one NAME=value per line, such as:
-# OMB_ANTHROPIC_API_KEY=sk-ant-...
+# OPENPALS_ANTHROPIC_API_KEY=sk-ant-...
 # Restart after a change: sudo systemctl restart ${SERVICE_NAME}
 EOF
   fi
@@ -218,9 +218,9 @@ Wants=network-online.target
 Type=simple
 User=$(id -un)
 WorkingDirectory=${INSTALL_DIR}
-Environment=OMB_STATIC_DIR=${INSTALL_DIR}/dist
+Environment=OPENPALS_STATIC_DIR=${INSTALL_DIR}/dist
 # Exit 75 after a restore commits asks for a fresh start; Restart=on-failure gives it one.
-Environment=OMB_SUPERVISED=1
+Environment=OPENPALS_SUPERVISED=1
 Environment=OPENPALS_SECRETS_FILE=${SECRETS_FILE}
 Environment=PATH=$(dirname "$node_bin"):/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 ExecStart=${node_bin} --experimental-strip-types server/openpals.ts serve --port ${PORT} --public-url ${public_url} --label "${label}" --no-pair

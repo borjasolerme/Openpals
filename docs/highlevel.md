@@ -8,7 +8,7 @@ HighLevel brand. Composio is not involved; the server (`server/highlevel/*`) tal
 ## How it works
 
 ```
-OMB server                                 your OAuth relay (optional)                  HighLevel
+Openpals server                                 your OAuth relay (optional)                  HighLevel
   POST /api/highlevel/sign-in ───────────▶ POST /v1/highlevel/start → state + auth URL
   app opens the auth URL in the browser ─────────────────────────────────────────────▶ sign in, pick a location
                                             ◀── GET /v1/highlevel/callback?code&state ── redirect
@@ -68,13 +68,13 @@ HighLevel (see [Per-bot scope](#per-bot-scope)).
 
 | Variable | Meaning |
 |---|---|
-| `OMB_HIGHLEVEL_RELAY_URL` | An OAuth relay you run, holding HighLevel's client secret. Unset (the default) or `off`: no OAuth sign-in (`state: "unavailable"`); a Private Integration token still works. Loopback `http://` is accepted for tests. |
-| `OMB_HIGHLEVEL_API_URL` | Tests only: a fake HighLevel in place of `https://services.leadconnectorhq.com`. |
+| `OPENPALS_HIGHLEVEL_RELAY_URL` | An OAuth relay you run, holding HighLevel's client secret. Unset (the default) or `off`: no OAuth sign-in (`state: "unavailable"`); a Private Integration token still works. Loopback `http://` is accepted for tests. |
+| `OPENPALS_HIGHLEVEL_API_URL` | Tests only: a fake HighLevel in place of `https://services.leadconnectorhq.com`. |
 
 ## Tools (bots)
 
 Mounted as the MCP server `highlevel` through the harness proxy (`/api/internal/highlevel/mcp`, token env
-`OMB_MCP_TOKEN_HIGHLEVEL`), so drivers see `mcp__highlevel__HIGHLEVEL_GET_CONTACT` and the like. Every call carries the
+`OPENPALS_MCP_TOKEN_HIGHLEVEL`), so drivers see `mcp__highlevel__HIGHLEVEL_GET_CONTACT` and the like. Every call carries the
 turn's capability; the server re-reads the live bot on every call for the verdict.
 
 | Tool | Does | Read/write |

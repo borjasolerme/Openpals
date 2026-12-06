@@ -221,7 +221,7 @@ describe("failures come back as reasons", () => {
 
 describe("the decision log", () => {
   it("writes one 0600 row per call with no message text and no key", async () => {
-    const dataDir = mkdtempSync(join(tmpdir(), "omb-decider-log-"));
+    const dataDir = mkdtempSync(join(tmpdir(), "openpals-decider-log-"));
     const logs: string[] = [];
     for (const method of ["log", "warn", "error", "info", "debug"] as const) {
       vi.spyOn(console, method).mockImplementation((...args: unknown[]) => { logs.push(args.map(String).join(" ")); });
@@ -344,7 +344,7 @@ describe("OpenRouter as the provider", () => {
   });
 
   it("logs the provider and model, with no message text and no key", async () => {
-    const dataDir = mkdtempSync(join(tmpdir(), "omb-decider-or-log-"));
+    const dataDir = mkdtempSync(join(tmpdir(), "openpals-decider-or-log-"));
     const fetchImpl = vi.fn<typeof fetch>()
       .mockResolvedValueOnce(answer("theo", { theo: 0.9, maya: 0.1 }))
       .mockResolvedValueOnce(new Response(`echo ${OR_KEY}`, { status: 402 }));
@@ -361,7 +361,7 @@ describe("OpenRouter as the provider", () => {
   });
 
   it("a Jev log row stays without a model", async () => {
-    const dataDir = mkdtempSync(join(tmpdir(), "omb-decider-jev-log-"));
+    const dataDir = mkdtempSync(join(tmpdir(), "openpals-decider-jev-log-"));
     await decider(ON, vi.fn<typeof fetch>(async () => jsonResponse(choiceBody("theo", { theo: 0.94, maya: 0.06 }))), dataDir).choose("roomRouting", STATE, QUESTION);
     await flushDeciderLog(dataDir);
     const dir = join(dataDir, DECIDER_LOG_DIR);

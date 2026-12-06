@@ -18,8 +18,8 @@ const CLIPBOARD_TEXT_LIMIT = 1024 * 1024;
  * cut that a real key press makes is captured here instead of read back from it.
  */
 const BOOTSTRAP = `(() => {
-  if (globalThis.__ombBootstrapped) return;
-  globalThis.__ombBootstrapped = true;
+  if (globalThis.__openpalsBootstrapped) return;
+  globalThis.__openpalsBootstrapped = true;
   let keying = false;
   let copied = "";
   addEventListener("keydown", (event) => {
@@ -44,7 +44,7 @@ const BOOTSTRAP = `(() => {
     addEventListener(type, snapshot, true);
     addEventListener(type, replace);
   }
-  globalThis.__ombTakeCopy = () => { const text = copied; copied = ""; return text; };
+  globalThis.__openpalsTakeCopy = () => { const text = copied; copied = ""; return text; };
 })();`;
 
 export interface TargetSetup {

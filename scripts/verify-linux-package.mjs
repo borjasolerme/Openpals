@@ -135,7 +135,7 @@ function verifyCompliance(licenses, label) {
   const registryIds = new Set();
   for (const component of registry) {
     const packageId = component.properties?.find(
-      (property) => property.name === "openmausbot:cargo:package-id",
+      (property) => property.name === "openpals:cargo:package-id",
     )?.value;
     if (typeof packageId !== "string" || !packageId.startsWith("registry+")) {
       fail(`${label} SBOM registry component has no exact Cargo package ID`);
@@ -325,7 +325,7 @@ function verifyCuaResources(resources, label, {
 const appImage = exactlyOne(".AppImage");
 const deb = exactlyOne(".deb");
 const unpacked = path.join(releaseDir, "linux-unpacked");
-const executable = path.join(unpacked, "openmausbot");
+const executable = path.join(unpacked, "openpals");
 const resources = path.join(unpacked, "resources");
 
 requireExecutable(appImage);
@@ -347,7 +347,7 @@ const fields = execFileSync(
   { encoding: "utf8" },
 );
 for (const expected of [
-  "Package: openmausbot",
+  "Package: openpals",
   "Architecture: amd64",
   "Maintainer: Milind Soni",
   "Section: utils",
@@ -356,10 +356,10 @@ for (const expected of [
   if (!fields.includes(expected)) fail(`DEB metadata is missing ${JSON.stringify(expected)}`);
 }
 
-const extracted = mkdtempSync(path.join(tmpdir(), "omb-deb-verify-"));
+const extracted = mkdtempSync(path.join(tmpdir(), "openpals-deb-verify-"));
 try {
   execFileSync("dpkg-deb", ["--extract", deb, extracted]);
-  const debAppRoot = path.join(extracted, "opt", "OpenMausBot");
+  const debAppRoot = path.join(extracted, "opt", "Openpals");
   requireDirectoryMode(debAppRoot, 0o755);
   const debResources = path.join(debAppRoot, "resources");
   const debHashes = verifyCuaResources(debResources, "DEB");
@@ -382,15 +382,15 @@ try {
     "hicolor",
     "scalable",
     "apps",
-    "openmausbot.svg",
+    "openpals.svg",
   );
   requireFile(desktopFile);
   requireFile(scalableIcon);
   const desktop = readFileSync(desktopFile, "utf8");
   for (const expected of [
-    "Name=OpenMausBot",
-    "Exec=/opt/Openpals/openmausbot %U",
-    "Icon=openmausbot",
+    "Name=Openpals",
+    "Exec=/opt/Openpals/openpals %U",
+    "Icon=openpals",
     "StartupWMClass=com.openpals.app",
     "Categories=Utility;",
   ]) {
@@ -401,7 +401,7 @@ try {
   rmSync(extracted, { recursive: true, force: true });
 }
 
-const appImageExtracted = mkdtempSync(path.join(tmpdir(), "omb-appimage-verify-"));
+const appImageExtracted = mkdtempSync(path.join(tmpdir(), "openpals-appimage-verify-"));
 try {
   const offset = execFileSync(appImage, ["--appimage-offset"], {
     encoding: "utf8",

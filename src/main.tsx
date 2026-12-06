@@ -1,3 +1,4 @@
+import "./lib/adopt-former-storage";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { readSessionState, SERVICE_TRUST_REASON, takePairingCodeFromLocation } from "./lib/session";
@@ -14,7 +15,7 @@ import { PageBoundary, reloadOnceForChunk } from "./components/PageBoundary";
 import { endedBeforeReload, forgetEndedSession, SESSION_ENDED_REASON } from "./lib/session-ended";
 import "./styles.css";
 
-// Before first paint; settleAdvancedModeDefault must run before applySkin writes omb-skin.
+// Before first paint; settleAdvancedModeDefault must run before applySkin writes openpals-skin.
 settleAdvancedModeDefault();
 applySkinChoice(readSkinChoice());
 applyFont(readFont());

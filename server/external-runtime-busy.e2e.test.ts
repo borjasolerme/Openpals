@@ -12,7 +12,7 @@ const TOKEN = "external-runtime-busy-fixture-0123456789abcdef";
 it.each(["already busy", "became busy during approval"])(
   "queues an idle external caller's ask behind a peer that is %s, without losing or repeating approval",
   async scenario => {
-    const scratch = mkdtempSync(join(tmpdir(), "omb-external-busy-"));
+    const scratch = mkdtempSync(join(tmpdir(), "openpals-external-busy-"));
     const gate = join(scratch, "finish-peer");
     const prompts = join(scratch, "prompts.jsonl");
     let fixture: VerificationServer | undefined;

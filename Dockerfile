@@ -10,12 +10,12 @@
 # Caddy in the same network namespace to terminate TLS and authentication at
 # the edge.
 #
-#   docker build -t openmausbot .
-#   docker build --build-arg ENGINES="@anthropic-ai/claude-code @openai/codex" -t openmausbot .
-#   docker buildx build --platform linux/arm64 -t openmausbot .   # Raspberry Pi 4/5, ARM servers
+#   docker build -t openpals .
+#   docker build --build-arg ENGINES="@anthropic-ai/claude-code @openai/codex" -t openpals .
+#   docker buildx build --platform linux/arm64 -t openpals .   # Raspberry Pi 4/5, ARM servers
 #
 # HOME is the /data volume, so engine CLI logins (~/.claude, ~/.codex, ~/.grok,
-# ...) and Openpals's own state (~/.openmausbot) persist across container
+# ...) and Openpals's own state (~/.openpals) persist across container
 # restarts. API keys can stay off that volume as Docker secrets: the server
 # reads /run/secrets/openpals_secrets (NAME=value lines) or one file per key
 # (compose.yaml has the example).
@@ -51,7 +51,7 @@ RUN pnpm build:server && pnpm exec vite build && chmod -R go-w dist dist-server 
 # (pnpm-workspace.yaml supportedArchitectures).
 ARG TARGETARCH
 RUN arch=x64 && if [ "$TARGETARCH" = arm64 ]; then arch=arm64; fi \
-  && OMB_DUCKDB_ARCH=$arch node scripts/prepare-duckdb.mjs \
+  && OPENPALS_DUCKDB_ARCH=$arch node scripts/prepare-duckdb.mjs \
   && mv "dist-native/duckdb/linux-$arch" dist-native/duckdb/target && chmod -R go-w dist-native/duckdb
 
 FROM node:24-bookworm-slim AS runtime
@@ -69,7 +69,7 @@ RUN apt-get update \
     libatk-bridge2.0-0 libdrm2 libxkbcommon0 libatspi2.0-0 libcups2 \
     libxshmfence1 libgbm1 fonts-noto-color-emoji fonts-noto-cjk fonts-freefont-ttf \
   && rm -rf /var/lib/apt/lists/* \
-  && useradd --create-home --home-dir /data --shell /bin/bash maus
+  && useradd --create-home --home-dir /data --shell /bin/bash pal
 # The bots' browser: the pinned agent-browser
 # and a Chrome for Testing with its libraries, so a server bot can browse.
 # Pin here and in server/browser-engine-release.ts together.
@@ -88,9 +88,9 @@ RUN echo "agent-browser ${AGENT_BROWSER_VERSION}, Chrome for Testing ${CHROME_CA
   && npm install -g --cache /tmp/npm-cache agent-browser@${AGENT_BROWSER_VERSION} \
   && if [ "$TARGETARCH" = arm64 ]; then \
        apt-get update && apt-get install -y --no-install-recommends chromium && rm -rf /var/lib/apt/lists/* \
-       && mkdir -p /opt/openmausbot-browser && ln -s /usr/lib/chromium/chromium /opt/openmausbot-browser/chrome; \
-     else HOME=/opt/openmausbot-browser agent-browser install \
-       && ln -s /opt/openmausbot-browser/.agent-browser/browsers/chrome-*/chrome /opt/openmausbot-browser/chrome; \
+       && mkdir -p /opt/openpals-browser && ln -s /usr/lib/chromium/chromium /opt/openpals-browser/chrome; \
+     else HOME=/opt/openpals-browser agent-browser install \
+       && ln -s /opt/openpals-browser/.agent-browser/browsers/chrome-*/chrome /opt/openpals-browser/chrome; \
      fi \
   && native="$(readlink -f "$(command -v agent-browser)")" \
   && case "$native" in */agent-browser/bin/agent-browser-linux-*) ;; *) echo "agent-browser is not a native binary: $native" >&2; exit 1;; esac \
@@ -102,13 +102,13 @@ RUN echo "agent-browser ${AGENT_BROWSER_VERSION}, Chrome for Testing ${CHROME_CA
 # which may be an existing mounted volume. Session state still lives in HOME,
 # which each image sets after its last build step, so no build step writes
 # into what a fresh volume starts with.
-#  OMB_DUCKDB_DIR: the DuckDB binding tree the server requires (no node_modules here).
-ENV AGENT_BROWSER_EXECUTABLE_PATH=/opt/openmausbot-browser/chrome \
-    OMB_DUCKDB_DIR=/app/duckdb \
-    OMB_DATA_DIR=/data/.openmausbot \
-    OMB_STATIC_DIR=/app/dist \
-    OMB_PORT=8799 \
-    OMB_WEBHOOK_PORT=8800 \
+#  OPENPALS_DUCKDB_DIR: the DuckDB binding tree the server requires (no node_modules here).
+ENV AGENT_BROWSER_EXECUTABLE_PATH=/opt/openpals-browser/chrome \
+    OPENPALS_DUCKDB_DIR=/app/duckdb \
+    OPENPALS_DATA_DIR=/data/.openpals \
+    OPENPALS_STATIC_DIR=/app/dist \
+    OPENPALS_PORT=8799 \
+    OPENPALS_WEBHOOK_PORT=8800 \
     NODE_ENV=production
 WORKDIR /app
 
@@ -116,7 +116,7 @@ WORKDIR /app
 FROM runtime AS server
 # Optional engine CLIs baked into the image (space-separated npm packages).
 ARG ENGINES=""
-RUN if [ -n "$ENGINES" ]; then HOME=/tmp/omb-build-home npm install -g $ENGINES && rm -rf /tmp/omb-build-home /tmp/node-compile-cache; fi
+RUN if [ -n "$ENGINES" ]; then HOME=/tmp/openpals-build-home npm install -g $ENGINES && rm -rf /tmp/openpals-build-home /tmp/node-compile-cache; fi
 # Optional Grok Build from xAI's own installer, pinned; it signs in from the app
 # with a device code into ~/.grok on the data volume.
 ARG GROK_VERSION=""
@@ -128,15 +128,15 @@ RUN if [ -n "$GROK_VERSION" ]; then \
       && HOME=/tmp/grok-install grok --version | grep -qF "grok $GROK_VERSION " \
       && rm -rf /tmp/grok-install; \
     fi
-COPY --from=build --chown=maus:maus /src/dist-native/duckdb/target ./duckdb
-COPY --from=build --chown=maus:maus /src/dist-server ./dist-server
-COPY --from=build --chown=maus:maus /src/dist ./dist
-COPY --from=build --chown=maus:maus /src/skills ./skills
+COPY --from=build --chown=openpals:openpals /src/dist-native/duckdb/target ./duckdb
+COPY --from=build --chown=openpals:openpals /src/dist-server ./dist-server
+COPY --from=build --chown=openpals:openpals /src/dist ./dist
+COPY --from=build --chown=openpals:openpals /src/skills ./skills
 ENV HOME=/data
 VOLUME ["/data"]
-USER maus
+USER pal
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD curl -sf http://127.0.0.1:8799/api/health | grep -q openmausbot || exit 1
+  CMD curl -sf http://127.0.0.1:8799/api/health | grep -q openpals || exit 1
 # -s: under a runtime's own init (compose's `init: true`) tini is not PID 1,
 # and as a subreaper it still collects what the server's children leave.
 ENTRYPOINT ["/usr/bin/tini", "-s", "--"]

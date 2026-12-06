@@ -1,4 +1,4 @@
-import "./adopt-openpals-env.mjs";
+import "./adopt-former-names.mjs";
 import { app, BrowserWindow, Tray, clipboard, desktopCapturer, dialog, ipcMain, Menu, nativeImage, Notification, powerMonitor, powerSaveBlocker, safeStorage, screen, session, shell, systemPreferences, utilityProcess, nativeTheme } from "electron";
 import { offerMoveToApplications } from "./move-to-applications.mjs";
 import { createLentBrowser } from "./lent-browser.mjs";
@@ -240,7 +240,7 @@ const serverSupervisor = createServerSupervisor({
 
 let resolvedDesktopDataDir = null;
 function desktopDataDir() {
-  // An empty OMB_DATA_DIR falls back here too; server/config.ts would not, so the child gets this path. Resolved once:
+  // An empty OPENPALS_DATA_DIR falls back here too; server/config.ts would not, so the child gets this path. Resolved once:
   // the folder must not change under a running app when another process creates ~/.openpals.
   resolvedDesktopDataDir ??= resolveDataDir(process.env, app.getPath("home"));
   return resolvedDesktopDataDir;
@@ -538,7 +538,7 @@ function syncPhoneSecretKey(proc) {
 function syncDesktopMutationToken(proc) {
   try {
     proc.postMessage({
-      type: "openmausbot:desktop-mutation-token",
+      type: "openpals:desktop-mutation-token",
       token: desktopMutationToken,
       companionToken: companionMutationToken,
     });
@@ -574,25 +574,25 @@ async function startServerOn(port) {
     ...process.env,
     // The parent owns the data-dir lease; a child only validates it, so fallback-port children never replace it.
     ...desktopDataDirLease.utilityServerLeaseEnvironment(),
-    OMB_DATA_DIR: desktopDataDir(),
+    OPENPALS_DATA_DIR: desktopDataDir(),
     // Fail-closed until this process sends the private connection; never a descriptor inherited from the shell.
-    OMB_DESKTOP_PARENT: "1",
-    OMB_DESKTOP_LAUNCH_ID: desktopLaunchId,
-    OMB_STATIC_DIR: path.join(process.resourcesPath, "ui"),
-    OMB_RESOURCES_PATH: process.resourcesPath,
-    OMB_SKILLS_DIR: path.join(process.resourcesPath, "skills"),
-    OMB_PORT: String(port),
-    OMB_APP_VERSION: app.getVersion(),
-    OMB_USER_DATA: app.getPath("userData"),
+    OPENPALS_DESKTOP_PARENT: "1",
+    OPENPALS_DESKTOP_LAUNCH_ID: desktopLaunchId,
+    OPENPALS_STATIC_DIR: path.join(process.resourcesPath, "ui"),
+    OPENPALS_RESOURCES_PATH: process.resourcesPath,
+    OPENPALS_SKILLS_DIR: path.join(process.resourcesPath, "skills"),
+    OPENPALS_PORT: String(port),
+    OPENPALS_APP_VERSION: app.getVersion(),
+    OPENPALS_USER_DATA: app.getPath("userData"),
     ...(secureCredentials.composioApiKey
       ? { COMPOSIO_API_KEY: secureCredentials.composioApiKey }
       : {}),
-    OMB_CREDENTIAL_STORE: credentialStoreUnavailable ? "unavailable" : "ok",
+    OPENPALS_CREDENTIAL_STORE: credentialStoreUnavailable ? "unavailable" : "ok",
     ...workspaceCredentialEnv(secureCredentials),
   };
-  delete childEnv.OMB_BROWSER_CONNECTION;
-  delete childEnv.OMB_SERVER_COMPILE_CACHE;
-  if (compileCacheDir) childEnv.OMB_SERVER_COMPILE_CACHE = compileCacheDir;
+  delete childEnv.OPENPALS_BROWSER_CONNECTION;
+  delete childEnv.OPENPALS_SERVER_COMPILE_CACHE;
+  if (compileCacheDir) childEnv.OPENPALS_SERVER_COMPILE_CACHE = compileCacheDir;
   slog(`fork ${entry} port=${port}`);
   const proc = utilityProcess.fork(entry, [], {
     env: childEnv,
@@ -732,7 +732,7 @@ function openDesktopViewer(owner, rawUrl, rawTitle, contextId) {
       contextIsolation: true,
       sandbox: true,
       // Non-persistent partition: provider cookies stay out of the app renderer and die on exit.
-      partition: "openmausbot-desktop-viewer",
+      partition: "openpals-desktop-viewer",
     },
   });
   desktopViewerWindow = viewer;
@@ -1092,7 +1092,7 @@ function createWindow() {
       sandbox: true,
       nodeIntegration: false,
       preload: path.join(__dirname, "preload.cjs"),
-      additionalArguments: [`--omb-local-origin=${rendererOrigin()}`, `--omb-app-version=${app.getVersion()}`, ...(linuxSoftwareRendering ? [SOFTWARE_RENDERING_ARG] : [])],
+      additionalArguments: [`--openpals-local-origin=${rendererOrigin()}`, `--openpals-app-version=${app.getVersion()}`, ...(linuxSoftwareRendering ? [SOFTWARE_RENDERING_ARG] : [])],
     },
   });
   mainWindow = win;
@@ -1186,14 +1186,14 @@ function createWindow() {
     showContextMenu(win, params);
   });
 
-  if (process.env.OMB_SMOKE_TEST === "1") {
+  if (process.env.OPENPALS_SMOKE_TEST === "1") {
     win.webContents.once("did-finish-load", async () => {
       try {
         const result = await win.webContents.executeJavaScript(`
           (async () => {
             if (!window.ogb?.getCapabilities) throw new Error("desktop preload bridge is unavailable");
             let crashPromise = null;
-            if (${JSON.stringify(process.env.OMB_SMOKE_CUA === "1")}) {
+            if (${JSON.stringify(process.env.OPENPALS_SMOKE_CUA === "1")}) {
               crashPromise = new Promise((resolve, reject) => {
                 const timeout = setTimeout(() => {
                   unsubscribe?.();
@@ -1249,7 +1249,7 @@ function createWindow() {
             `unexpected packaged renderer URL: ${result.location} (expected ${expectedLocation})`,
           );
         }
-        if (process.env.OMB_SMOKE_BUNDLED_CUA === "1") {
+        if (process.env.OPENPALS_SMOKE_BUNDLED_CUA === "1") {
           const connection = await cuaReady;
           const expectedDriver = path.join(
             process.resourcesPath,
@@ -1287,7 +1287,7 @@ function createWindow() {
       } catch (error) {
         console.error(`[smoke] renderer-failed ${error?.stack ?? error}`);
       } finally {
-        if (process.env.OMB_SMOKE_KEEP_OPEN !== "1") win.close();
+        if (process.env.OPENPALS_SMOKE_KEEP_OPEN !== "1") win.close();
       }
     });
   }
@@ -1359,7 +1359,7 @@ ipcMain.handle("desktop:export-diagnostics", localOnly("desktop:export-diagnosti
 }));
 
 // The path is renderer-controlled: it must resolve inside the data folder (~/.openpals, or an older install's
-// ~/.openmausbot) to a regular file, never a symlink escape.
+// ~/.openpals) to a regular file, never a symlink escape.
 ipcMain.handle("desktop:save-file", localOnly("desktop:save-file", async (event, rawPath) => {
   return withSavableFile(rawPath, { home: os.homedir() }, async ({ defaultName, copyTo }) => {
     const parent = BrowserWindow.fromWebContents(event.sender);

@@ -38,7 +38,7 @@ const finishWelcome = async () => {
   await textVisible("Bring your bots and apps");
   await evaluate("document.querySelector('[data-welcome] [data-primary]').click(); true");
 };
-const evidence = resolve(".omb-scratch/verify-evidence/onboarding");
+const evidence = resolve(".openpals-scratch/verify-evidence/onboarding");
 mkdirSync(evidence, { recursive: true });
 const screenshot = (name: string) => ui("screenshot", "--out", resolve(evidence, `${name}.png`));
 const openSettings = async () => {
@@ -68,7 +68,7 @@ const holdConfigWrite = () => evaluate(`(() => {
 // is the one the person already gave (the welcome no longer asks for it).
 await evaluate("fetch('/api/config', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({profile:{name:'Onboarding fixture'}})}).then(r => r.ok)");
 // A new install opens in Simple mode; this page's own writes after the clear would otherwise read as an earlier run.
-await evaluate("localStorage.clear(); sessionStorage.clear(); localStorage.setItem('omb-advanced-mode', '0'); setTimeout(() => { location.search = '?onboarding=1'; }, 0); true");
+await evaluate("localStorage.clear(); sessionStorage.clear(); localStorage.setItem('openpals-advanced-mode', '0'); setTimeout(() => { location.search = '?onboarding=1'; }, 0); true");
 await textVisible("Sign in to your AI");
 await evaluate("document.documentElement.dataset.reducedMotion = 'true'; true");
 await screenshot("ai");
@@ -114,7 +114,7 @@ assert.equal(starter.modelSelection.model, selected.models.default);
 // The failed save left the server's record empty: a browser without this one's local mark shows the welcome again,
 // and this time it is saved.
 // Skipping every step this time lands in the same chat.
-await evaluate("localStorage.removeItem('omb.onboarding.welcomeDraft'); setTimeout(() => location.reload(), 0); true");
+await evaluate("localStorage.removeItem('openpals.onboarding.welcomeDraft'); setTimeout(() => location.reload(), 0); true");
 await textVisible("Sign in to your AI");
 await finishWelcome();
 await poll(() => evaluate("document.querySelectorAll('[data-welcome]').length"), 0, "the end lands in the chat");

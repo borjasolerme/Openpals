@@ -1,9 +1,9 @@
 // An OAuth relay the operator runs holds HighLevel's client secret; this server only ever sees tokens. There is none by
-// default: without OMB_HIGHLEVEL_RELAY_URL HighLevel connects with a Private Integration token only.
+// default: without OPENPALS_HIGHLEVEL_RELAY_URL HighLevel connects with a Private Integration token only.
 // Contract: start → authorizationUrl, claim once → tokens, refresh → new pair.
 import { z } from "zod";
 
-const HIGHLEVEL_RELAY_ENV = "OMB_HIGHLEVEL_RELAY_URL";
+const HIGHLEVEL_RELAY_ENV = "OPENPALS_HIGHLEVEL_RELAY_URL";
 const RELAY_TIMEOUT_MS = 20_000;
 const MAX_RELAY_BYTES = 64_000;
 

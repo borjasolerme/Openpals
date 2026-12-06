@@ -1,3 +1,4 @@
+import { currentFormatId, FORMER_TEAM_FILE_EXTENSION } from "../electron/former-names.mjs";
 import { parseJson, type JsonValue } from "./schema.ts";
 import { isBotPackage, parseBotPackage, parsePackageDocument, upgradeV1, type PackageDocument, type ParsedBotPackage } from "./bot-package.ts";
 import { PACKAGE_V1_VERSION } from "../shared/package-format.ts";
@@ -27,7 +28,7 @@ interface TeamCatalogEntry {
 }
 
 export interface TeamCatalog {
-  format: "openmaus.catalog";
+  format: "openpals.catalog";
   version: 1;
   repositoryUrl: typeof TEAM_LIBRARY_REPOSITORY;
   teams: TeamCatalogEntry[];
@@ -45,14 +46,16 @@ function text(value: unknown, field: string, max: number): string {
   return normalized;
 }
 
-function relativeFile(value: unknown, field: string, suffix: string, prefix: string): string {
+const TEAM_FILE_EXTENSIONS = [".openpals-team.json", FORMER_TEAM_FILE_EXTENSION];
+
+function relativeFile(value: unknown, field: string, suffix: string | readonly string[], prefix: string): string {
   const path = text(value, field, 300);
   if (
     path.startsWith("/") ||
     path.includes("\\") ||
     path.split("/").some((part) => !part || part === "." || part === "..") ||
     !path.startsWith(prefix) ||
-    !path.endsWith(suffix)
+    ![suffix].flat().some((ending) => path.endsWith(ending))
   ) {
     throw new Error(`${field} is not a safe catalog path`);
   }
@@ -66,7 +69,7 @@ function stringList(value: unknown, field: string, maxItems: number): string[] {
 
 /** Validate the remotely maintained index before any of it reaches the renderer. */
 export function parseTeamCatalog(value: unknown): TeamCatalog {
-  if (!isRecord(value) || value.format !== "openmaus.catalog" || value.version !== 1) {
+  if (!isRecord(value) || currentFormatId(value.format) !== "openpals.catalog" || value.version !== 1) {
     throw new Error("The team library catalog is not supported");
   }
   if (!Array.isArray(value.teams) || value.teams.length > 100) {
@@ -96,7 +99,7 @@ export function parseTeamCatalog(value: unknown): TeamCatalog {
       ...(raw.package !== undefined
         ? { package: relativeFile(raw.package, `${field}.package`, ".md", "packages/") }
         : {}),
-      manifest: relativeFile(raw.manifest, `${field}.manifest`, ".mausteam.json", prefix),
+      manifest: relativeFile(raw.manifest, `${field}.manifest`, TEAM_FILE_EXTENSIONS, prefix),
       readme: relativeFile(raw.readme, `${field}.readme`, "README.md", prefix),
       members:
         typeof raw.members === "number" && Number.isSafeInteger(raw.members) && raw.members > 0 && raw.members <= 200
@@ -111,7 +114,7 @@ export function parseTeamCatalog(value: unknown): TeamCatalog {
     };
   });
   return {
-    format: "openmaus.catalog",
+    format: "openpals.catalog",
     version: 1,
     repositoryUrl: TEAM_LIBRARY_REPOSITORY,
     teams,
@@ -232,14 +235,8 @@ export function githubManifestUrls(input: string): string[] {
   if (url.hostname === "github.com" || url.hostname === "www.github.com") {
     if (parts.length === 2) {
       const [owner, repo] = parts;
-      return [
-        `https://raw.githubusercontent.com/${owner}/${repo}/main/botmrr.md`,
-        `https://raw.githubusercontent.com/${owner}/${repo}/main/team.md`,
-        `https://raw.githubusercontent.com/${owner}/${repo}/main/team.mausteam.json`,
-        `https://raw.githubusercontent.com/${owner}/${repo}/master/botmrr.md`,
-        `https://raw.githubusercontent.com/${owner}/${repo}/master/team.md`,
-        `https://raw.githubusercontent.com/${owner}/${repo}/master/team.mausteam.json`,
-      ];
+      return ["main", "master"].flatMap((branch) => ["botmrr.md", "team.md", ...TEAM_FILE_EXTENSIONS.map((ending) => `team${ending}`)]
+        .map((file) => `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${file}`));
     }
     if (parts.length >= 5 && (parts[2] === "blob" || parts[2] === "raw")) {
       const [owner, repo, , ref, ...file] = parts;

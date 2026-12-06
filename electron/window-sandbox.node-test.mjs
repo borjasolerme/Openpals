@@ -27,7 +27,7 @@ test("the main window's preload loads with only what a sandboxed preload gets", 
   sandboxedRequire.exposed = null;
   vm.runInNewContext(readFileSync(new URL("./preload.cjs", import.meta.url), "utf8"), {
     require: sandboxedRequire,
-    process: { platform: "darwin", argv: ["--omb-local-origin=http://127.0.0.1:8799"] },
+    process: { platform: "darwin", argv: ["--openpals-local-origin=http://127.0.0.1:8799"] },
     location: { origin: "http://127.0.0.1:8799" }, navigator: { userActivation: { isActive: false } },
     TextEncoder, localStorage: { getItem: () => null },
   });

@@ -7,7 +7,7 @@ import { afterAll, describe, expect, it } from "vitest";
 
 import { serveStatic } from "./static-files.ts";
 
-const dir = mkdtempSync(join(tmpdir(), "omb-static-"));
+const dir = mkdtempSync(join(tmpdir(), "openpals-static-"));
 writeFileSync(join(dir, "index.html"), "app");
 mkdirSync(join(dir, "assets"));
 writeFileSync(join(dir, "assets", "app-1a2b.js"), "js");

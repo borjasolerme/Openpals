@@ -118,7 +118,7 @@ describe.skipIf(process.platform === "win32")("Muse Code's process", () => {
   });
 
   const fakeMuse = () => {
-    root = mkdtempSync(join(tmpdir(), "omb-muse-launch-"));
+    root = mkdtempSync(join(tmpdir(), "openpals-muse-launch-"));
     const log = join(root, "launches.jsonl");
     writeFileSync(join(root, "fake-muse.mjs"), FAKE_MUSE_SERVE);
     const cli = join(root, "muse");
@@ -130,7 +130,7 @@ describe.skipIf(process.platform === "win32")("Muse Code's process", () => {
   it("starts through the shared launcher and stops with the instance", async () => {
     const { cli, log } = fakeMuse();
     const home = join(root, "home");
-    const dataDir = join(home, ".openmausbot");
+    const dataDir = join(home, ".openpals");
     mkdirSync(dataDir, { recursive: true });
     const spawned = vi.spyOn(procs, "spawnCli");
 

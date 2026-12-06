@@ -25,15 +25,13 @@ const yamlEsmPlugin = {
 // only through a require of its own (esbuild otherwise throws "Dynamic require
 // of "events" is not supported" when it loads).
 const NODE_REQUIRE = {
-  js: 'import { createRequire as __ombCreateRequire } from "node:module";\nconst require = __ombCreateRequire(import.meta.url);',
+  js: 'import { createRequire as __openpalsCreateRequire } from "node:module";\nconst require = __openpalsCreateRequire(import.meta.url);',
 };
 
 // Every file run as its own process.
 const ENTRY_POINTS = [
   "index.ts",
   "message-search.worker.ts",
-  // the `openpals` command, and `openmausbot`, its name before the rename
-  "openmausbot.ts",
   "openpals.ts",
   "pair-cli.ts",
   "workspace-backup.worker.ts",

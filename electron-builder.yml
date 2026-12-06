@@ -4,7 +4,8 @@ artifactName: Openpals-${version}-${arch}.${ext}
 
 protocols:
   - name: Openpals package install
-    # openmausbot:// links from before the rename keep opening the app.
+    # macOS opens a link only for a scheme the app's Info.plist declares; links copied before the rename use the
+    # second one.
     schemes: [openpals, openmausbot]
 
 directories:
@@ -181,7 +182,7 @@ linux:
   # lone 1024px PNG is not indexed by GNOME's hicolor theme on Ubuntu 24.04.
   icon: build/icon.svg
   category: Utility
-  executableName: openmausbot
+  executableName: openpals
   synopsis: Your own team of AI bots, in a chat app
   description: A local-first chat app for running a team of AI agents.
   maintainer: Borja Soler <https://github.com/borjasolerme>
@@ -197,7 +198,7 @@ linux:
     - from: dist-native/duckdb/linux-x64/node_modules
       to: duckdb/node_modules
     - from: build/linux-openpals-browser.apparmor
-      to: openmausbot-browser.apparmor
+      to: openpals-browser.apparmor
   desktop:
     entry:
       Name: Openpals
@@ -207,7 +208,7 @@ linux:
 deb:
   # The package name from before the rename, so an installed .deb upgrades in place instead of conflicting with a second
   # package over /opt/Openpals.
-  packageName: openmausbot
+  packageName: openpals
   packageCategory: utils
   priority: optional
   # Add the narrow browser policy's parser without replacing Electron's

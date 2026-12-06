@@ -1,6 +1,6 @@
-name: ${COMPOSE_PROJECT_NAME:-openmausbot}
+name: ${COMPOSE_PROJECT_NAME:-openpals}
 services:
-  omb:
+  openpals:
     # Collects exited browser processes; Chrome's shared memory as on the
     # desktop containers (docs/browser-packaging.md, "Process hygiene").
     init: true
@@ -10,7 +10,7 @@ services:
       args:
         ENGINES: ${ENGINES-@anthropic-ai/claude-code @openai/codex}
         GROK_VERSION: ${GROK_VERSION-1.0.41}
-    image: ${OMB_LOCAL_IMAGE:-openmausbot-local:latest}
+    image: ${OPENPALS_LOCAL_IMAGE:-openpals-local:latest}
     restart: unless-stopped
     volumes:
       - data:/data
@@ -20,18 +20,18 @@ services:
     # secrets:
     #   - openpals_secrets
     ports:
-      - "${OMB_BIND_ADDRESS:-127.0.0.1}:${OMB_HTTP_PORT:-8080}:80"
+      - "${OPENPALS_BIND_ADDRESS:-127.0.0.1}:${OPENPALS_HTTP_PORT:-8080}:80"
     environment:
-      OMB_PORT: "8799"
-      OMB_WEBHOOK_PORT: "8800"
-      OMB_PUBLIC_URL: ${OMB_PUBLIC_URL:-http://localhost:${OMB_HTTP_PORT:-8080}}
-      OMB_WEBHOOK_PUBLIC_URL: ${OMB_WEBHOOK_PUBLIC_URL:-${OMB_PUBLIC_URL:-http://localhost:${OMB_HTTP_PORT:-8080}}}
+      OPENPALS_PORT: "8799"
+      OPENPALS_WEBHOOK_PORT: "8800"
+      OPENPALS_PUBLIC_URL: ${OPENPALS_PUBLIC_URL:-http://localhost:${OPENPALS_HTTP_PORT:-8080}}
+      OPENPALS_WEBHOOK_PUBLIC_URL: ${OPENPALS_WEBHOOK_PUBLIC_URL:-${OPENPALS_PUBLIC_URL:-http://localhost:${OPENPALS_HTTP_PORT:-8080}}}
     healthcheck:
       test:
         - CMD
         - node
         - -e
-        - "fetch('http://127.0.0.1:8799/api/health', { signal: AbortSignal.timeout(4000) }).then(async r => { if (!r.ok || !(await r.text()).includes('openmausbot')) process.exit(1); }).catch(() => process.exit(1))"
+        - "fetch('http://127.0.0.1:8799/api/health', { signal: AbortSignal.timeout(4000) }).then(async r => { if (!r.ok || !(await r.text()).includes('openpals')) process.exit(1); }).catch(() => process.exit(1))"
       interval: 15s
       timeout: 5s
       start_period: 30s
@@ -39,25 +39,25 @@ services:
   caddy:
     image: ${CADDY_IMAGE:-caddy:2}
     restart: unless-stopped
-    network_mode: service:omb
+    network_mode: service:openpals
     environment:
-      OMB_HTTPS_HOST: ${OMB_HTTPS_HOST:-}
-      OMB_BIND_ADDRESS: ${OMB_BIND_ADDRESS:-127.0.0.1}
+      OPENPALS_HTTPS_HOST: ${OPENPALS_HTTPS_HOST:-}
+      OPENPALS_BIND_ADDRESS: ${OPENPALS_BIND_ADDRESS:-127.0.0.1}
     command:
       - /bin/sh
       - -ec
       - |
-        export OMB_UPSTREAM_SCHEME=http
-        if [ -n "$$OMB_HTTPS_HOST" ] && [ "$$OMB_BIND_ADDRESS" != "127.0.0.1" ]; then
-          echo "OMB_HTTPS_HOST requires OMB_BIND_ADDRESS=127.0.0.1; forward HTTPS through a trusted local proxy." >&2
+        export OPENPALS_UPSTREAM_SCHEME=http
+        if [ -n "$$OPENPALS_HTTPS_HOST" ] && [ "$$OPENPALS_BIND_ADDRESS" != "127.0.0.1" ]; then
+          echo "OPENPALS_HTTPS_HOST requires OPENPALS_BIND_ADDRESS=127.0.0.1; forward HTTPS through a trusted local proxy." >&2
           exit 1
         fi
-        if [ -n "$$OMB_HTTPS_HOST" ]; then
-          export OMB_UPSTREAM_SCHEME=https
+        if [ -n "$$OPENPALS_HTTPS_HOST" ]; then
+          export OPENPALS_UPSTREAM_SCHEME=https
         fi
         exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
     depends_on:
-      omb:
+      openpals:
         condition: service_healthy
     volumes:
       - ./deploy/local/Caddyfile:/etc/caddy/Caddyfile:ro
@@ -68,7 +68,7 @@ services:
 #     file: ./secrets.env
 volumes:
   data:
-    external: ${OMB_DATA_EXTERNAL:-false}
-    name: ${OMB_DATA_VOLUME:-${COMPOSE_PROJECT_NAME:-openmausbot}_data}
+    external: ${OPENPALS_DATA_EXTERNAL:-false}
+    name: ${OPENPALS_DATA_VOLUME:-${COMPOSE_PROJECT_NAME:-openpals}_data}
   caddy_data:
   caddy_config:

@@ -203,7 +203,7 @@ async function loadEmbeddedSdk() {
     return { ...embedded, ...permissions };
   }
   const isWindows = process.platform === "win32";
-  process.env.OPENMAUSBOT_CUA_SDK_LIBRARY = path.join(
+  process.env.OPENPALS_CUA_SDK_LIBRARY = path.join(
     process.resourcesPath,
     "cua-sdk",
     "native",
@@ -246,9 +246,9 @@ async function attachStandalone(signal) {
 }
 
 function embeddedSocketPath() {
-  if (process.platform === "win32") return `\\\\.\\pipe\\cua-omb-${process.pid}`;
-  const preferred = path.join(os.tmpdir(), `cua-omb-${process.pid}.sock`);
-  return preferred.length < 100 ? preferred : `/tmp/cua-omb-${process.pid}.sock`;
+  if (process.platform === "win32") return `\\\\.\\pipe\\cua-openpals-${process.pid}`;
+  const preferred = path.join(os.tmpdir(), `cua-openpals-${process.pid}.sock`);
+  return preferred.length < 100 ? preferred : `/tmp/cua-openpals-${process.pid}.sock`;
 }
 
 async function startEmbedded(binary, signal) {
@@ -319,7 +319,7 @@ export async function startCua({ attempt = 0 } = {}) {
   }
 
   const wantEmbedded =
-    process.platform === "win32" || app.isPackaged || process.env.OPENMAUSBOT_CUA_EMBEDDED === "1";
+    process.platform === "win32" || app.isPackaged || process.env.OPENPALS_CUA_EMBEDDED === "1";
   let nextConnection;
 
   if (wantEmbedded) {

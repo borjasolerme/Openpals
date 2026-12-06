@@ -1,4 +1,4 @@
-// The OMB_* switches the harness gives the agents proxy, read into the profile agents-catalog.ts lists tools for.
+// The OPENPALS_* switches the harness gives the agents proxy, read into the profile agents-catalog.ts lists tools for.
 
 /** Which tools a conversation is shown, the same on every one of its turns. Presentation only: the server still
  * authenticates and scopes every call. */
@@ -26,14 +26,14 @@ export interface CatalogProfile {
 /** Everything is off unless the harness says "1". */
 export function catalogProfileFromEnv(env: NodeJS.ProcessEnv): CatalogProfile {
   return {
-    skillAuthoring: env.OMB_SKILL_AUTHORING_ENABLED === "1",
-    voiceNotes: env.OMB_VOICE_NOTES === "1",
-    xResearch: env.OMB_X_RESEARCH === "1",
-    research: env.OMB_RESEARCH === "1",
-    memoryEnabled: env.OMB_MEMORY_ENABLED !== "0",
-    botId: env.OMB_BOT_ID ?? "",
-    escalations: env.OMB_ESCALATIONS === "1",
-    computerSelection: env.OMB_COMPUTER_SELECTION === "1",
-    room: env.OMB_ROOM === "1",
+    skillAuthoring: env.OPENPALS_SKILL_AUTHORING_ENABLED === "1",
+    voiceNotes: env.OPENPALS_VOICE_NOTES === "1",
+    xResearch: env.OPENPALS_X_RESEARCH === "1",
+    research: env.OPENPALS_RESEARCH === "1",
+    memoryEnabled: env.OPENPALS_MEMORY_ENABLED !== "0",
+    botId: env.OPENPALS_BOT_ID ?? "",
+    escalations: env.OPENPALS_ESCALATIONS === "1",
+    computerSelection: env.OPENPALS_COMPUTER_SELECTION === "1",
+    room: env.OPENPALS_ROOM === "1",
   };
 }

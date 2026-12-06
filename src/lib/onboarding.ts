@@ -104,7 +104,7 @@ export function resumeBeat(beats: readonly BeatId[], saved: BeatId | undefined):
   return saved && beats.includes(saved) ? saved : beats[0]!;
 }
 
-const WELCOME_FINISHED_KEY = "omb.onboarding.welcomeFinished";
+const WELCOME_FINISHED_KEY = "openpals.onboarding.welcomeFinished";
 /** The first-run welcome ended in this app session (never a replay): the launch popups wait for a later launch rather than
  * following it. Kept for the window's session, so a reload counts as the same launch. */
 // Where browser storage is blocked, this page's memory stands in for it.

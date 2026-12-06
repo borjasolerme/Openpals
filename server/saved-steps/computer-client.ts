@@ -50,7 +50,7 @@ export function callOutcome(result: unknown): CallOutcome {
 /** This computer: the turn's own gated proxy, journaled like the AI's calls, so a repair can learn from the whole run. */
 export async function openComputerCaller(computer: LocalComputerSpec, signal: AbortSignal): Promise<ComputerCaller> {
   // Security invariant: a replay drives only the turn's gated proxy, so the control gate and the person's consent still apply.
-  if (!computer.env.OMB_CONTROL_URL || !computer.env.OMB_CONTROL_TOKEN) throw new Error("this computer is not behind its control gate");
+  if (!computer.env.OPENPALS_CONTROL_URL || !computer.env.OPENPALS_CONTROL_TOKEN) throw new Error("this computer is not behind its control gate");
   const client = new ChatMcpClient({ command: computer.command, args: computer.args, env: computer.env }, true);
   try {
     await client.tools(signal);
@@ -78,7 +78,7 @@ const stopped = (signal: AbortSignal) => new Promise<CallOutcome>((resolve) => {
 /** A lent computer's screen or a bot's browser: the turn's harness endpoint with the turn's own capability, so the gate,
  * the person's hold and the journal apply to a replay exactly as to the AI. */
 export function openHarnessCaller(spec: { env: Record<string, string> }, kind: "computer" | "browser"): ComputerCaller {
-  const connection = { url: spec.env.OMB_HARNESS_URL ?? "", token: spec.env[harnessMcpTokenEnv(kind)] ?? "", kind };
+  const connection = { url: spec.env.OPENPALS_HARNESS_URL ?? "", token: spec.env[harnessMcpTokenEnv(kind)] ?? "", kind };
   if (!connection.url || !connection.token) throw new Error(`this turn has no ${kind} connection`);
   let id = 0;
   return {

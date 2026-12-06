@@ -7,7 +7,7 @@ const PRELOAD = readFileSync(new URL("./preload.cjs", import.meta.url), "utf8");
 const MAIN = readFileSync(new URL("./main.mjs", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const LOCAL = "http://127.0.0.1:8799";
 
-function app(origin, argv = [`--omb-local-origin=${LOCAL}`, "--omb-company-desktop=1", "--omb-app-version=0.1.127"]) {
+function app(origin, argv = [`--openpals-local-origin=${LOCAL}`, "--openpals-company-desktop=1", "--openpals-app-version=0.1.127"]) {
   let bridge;
   vm.runInNewContext(PRELOAD, {
     process: { platform: "darwin", argv },
@@ -21,11 +21,11 @@ function app(origin, argv = [`--omb-local-origin=${LOCAL}`, "--omb-company-deskt
 test("every page in the window learns this app's own version, and only this computer's page counts as this app's own", () => {
   assert.deepEqual(app(LOCAL), { version: "0.1.127", ownPage: true });
   assert.deepEqual(app("https://bots.example.test"), { version: "0.1.127", ownPage: false }, "the server this app is connected to");
-  assert.equal(app(LOCAL, [`--omb-local-origin=${LOCAL}`]).version, "", "no version passed: About keeps the page's own");
+  assert.equal(app(LOCAL, [`--openpals-local-origin=${LOCAL}`]).version, "", "no version passed: About keeps the page's own");
 });
 
 test("main passes the app's version to the window it opens", () => {
   const start = MAIN.indexOf("additionalArguments: [");
   assert.ok(start >= 0);
-  assert.ok(MAIN.slice(start, MAIN.indexOf("],\n", start)).includes("`--omb-app-version=${app.getVersion()}`"));
+  assert.ok(MAIN.slice(start, MAIN.indexOf("],\n", start)).includes("`--openpals-app-version=${app.getVersion()}`"));
 });

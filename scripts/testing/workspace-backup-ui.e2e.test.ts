@@ -12,9 +12,9 @@ import { UI_TOOLS_DIR } from "./control-openpals-ui.ts";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const binary = resolveAgentBrowserBinary({ dataDir: UI_TOOLS_DIR, env: process.env });
-const forced = process.env.OMB_UI_E2E === "1";
+const forced = process.env.OPENPALS_UI_E2E === "1";
 const enabled = forced || Boolean(binary);
-if (!enabled) console.log("skipping workspace backup UI e2e: no agent-browser; set OMB_UI_E2E=1 to install the pinned release");
+if (!enabled) console.log("skipping workspace backup UI e2e: no agent-browser; set OPENPALS_UI_E2E=1 to install the pinned release");
 const LAUNCH_TIMEOUT_MS = forced && !binary ? 600_000 : 180_000;
 interface FixtureInfo { ui: string; url: string; dataDir: string; logPath: string }
 
@@ -63,11 +63,11 @@ describe("full backup Settings in the real renderer", () => {
         fixture.calls.push({ path, body, rawFile: init.body instanceof File, type: init.headers?.['content-type'] });
         const reply = (value, status = 200) => Promise.resolve(new Response(JSON.stringify(value), { status, headers: { 'content-type': 'application/json' } }));
         if (path.endsWith('/status')) return reply({ busy: false, pendingRestore: fixture.pending });
-        if (path.endsWith('/export')) return reply({ id: 'download-stage', filename: 'fixture.ombbackup' });
+        if (path.endsWith('/export')) return reply({ id: 'download-stage', filename: 'fixture.openpals-backup' });
         if (path.endsWith('/upload')) return reply({ id: 'uploaded-file' });
         if (path.endsWith('/preview')) {
           if (body.password !== 'fixture password 123') return reply({ error: 'Fixture password rejected' }, 400);
-          return reply({ id: 'validated-stage', summary: { format: 'openmaus.workspace-backup', version: 1, id: 'archive-id', createdAt: '2026-09-11T00:00:00Z', appVersion: '0.1.71', files: 12, directories: 4, bytes: 4321, bots: 3, groups: 2, threads: 7, messages: 21, warnings: ['Fixture warning: routines will be paused'], exclusions: ['Saved account credentials and connections', 'External CLI sign-ins', 'Remote VM disks'] } });
+          return reply({ id: 'validated-stage', summary: { format: 'openpals.workspace-backup', version: 1, id: 'archive-id', createdAt: '2026-09-11T00:00:00Z', appVersion: '0.1.71', files: 12, directories: 4, bytes: 4321, bots: 3, groups: 2, threads: 7, messages: 21, warnings: ['Fixture warning: routines will be paused'], exclusions: ['Saved account credentials and connections', 'External CLI sign-ins', 'Remote VM disks'] } });
         }
         if (path.endsWith('/restore')) { fixture.pending = true; return reply({ restartRequired: true, restoreId: 'validated-stage' }); }
         return reply({ error: 'Unexpected fixture route' }, 404);
@@ -76,9 +76,9 @@ describe("full backup Settings in the real renderer", () => {
         if (this.getAttribute('href')?.startsWith('/api/workspace-backup/download/')) { window.backupFixture.download = { href: this.getAttribute('href'), filename: this.download }; return; }
         return originalClick.call(this);
       };
-      localStorage.setItem('omb-drafts', JSON.stringify({fixture: 'private fixture draft'}));
+      localStorage.setItem('openpals-drafts', JSON.stringify({fixture: 'private fixture draft'}));
       localStorage.setItem('fixture-auth-token', 'must not export');
-      localStorage.setItem('omb-webhook-credentials', 'fixture private URL must not export');
+      localStorage.setItem('openpals-webhook-credentials', 'fixture private URL must not export');
       return true;
     })()`);
     await expect.poll(snapshot, { timeout: 10_000 }).toContain('button "You"');
@@ -94,18 +94,18 @@ describe("full backup Settings in the real renderer", () => {
     await expect.poll(snapshot, { timeout: 10_000 }).toContain("Export full backup");
     expect(await snapshot()).toContain("Saved account credentials and connections are not included");
     expect(await snapshot()).toContain("not automatically redacted");
-    await ui("screenshot", "--out", join(ROOT, ".omb-scratch", "verify-evidence", "workspace-backup-settings.png"));
+    await ui("screenshot", "--out", join(ROOT, ".openpals-scratch", "verify-evidence", "workspace-backup-settings.png"));
     await type("Backup password", "fixture password 123");
     await type("Confirm backup password", "fixture password 123");
     await click("Export full backup");
-    await expect.poll(() => evaluate("window.backupFixture.download"), { timeout: 10_000 }).toEqual({ href: "/api/workspace-backup/download/download-stage", filename: "fixture.ombbackup" });
+    await expect.poll(() => evaluate("window.backupFixture.download"), { timeout: 10_000 }).toEqual({ href: "/api/workspace-backup/download/download-stage", filename: "fixture.openpals-backup" });
     expect(await evaluate("window.backupFixture.calls.find(call => call.path.endsWith('/export')).body.clientState['fixture-auth-token'] ?? null")).toBeNull();
-    expect(await evaluate("window.backupFixture.calls.find(call => call.path.endsWith('/export')).body.clientState['omb-webhook-credentials'] ?? null")).toBeNull();
+    expect(await evaluate("window.backupFixture.calls.find(call => call.path.endsWith('/export')).body.clientState['openpals-webhook-credentials'] ?? null")).toBeNull();
     expect(await evaluate("Object.values(localStorage).some(value => value.includes('fixture password 123'))")).toBe(false);
 
     // A File is delivered through the native input's change event. This
     // does not claim to automate the OS file-picker dialog.
-    await evaluate(`(() => { const input = document.querySelector('[role=dialog] input[type=file]'); const transfer = new DataTransfer(); transfer.items.add(new File(['encrypted fixture bytes'], 'fixture.ombbackup', { type: 'application/octet-stream' })); input.files = transfer.files; input.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+    await evaluate(`(() => { const input = document.querySelector('[role=dialog] input[type=file]'); const transfer = new DataTransfer(); transfer.items.add(new File(['encrypted fixture bytes'], 'fixture.openpals-backup', { type: 'application/octet-stream' })); input.files = transfer.files; input.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
     await expect.poll(() => evaluate("document.querySelector('[role=dialog] input[autocomplete=off][type=password]')?.disabled")).toBe(false);
     await type("Password for this backup", "wrong password");
     await click("Validate backup");
@@ -121,13 +121,13 @@ describe("full backup Settings in the real renderer", () => {
     expect(await replaceDisabled()).toBe(true);
     await type("Type REPLACE to confirm", "REPLACE");
     expect(await replaceDisabled()).toBe(false);
-    const evidence = join(ROOT, ".omb-scratch", "verify-evidence", "workspace-backup-preview.png");
+    const evidence = join(ROOT, ".openpals-scratch", "verify-evidence", "workspace-backup-preview.png");
     await ui("screenshot", "--out", evidence);
     await click("Replace installation");
     await expect.poll(snapshot, { timeout: 10_000 }).toContain("Fully quit Openpals");
     expect(await evaluate("window.backupFixture.calls.find(call => call.path.endsWith('/restore')).body")).toEqual({ id: "validated-stage", confirmation: "REPLACE" });
     expect(await evaluate("window.backupFixture.calls.find(call => call.path.endsWith('/upload')).rawFile")).toBe(true);
-    expect(await evaluate("localStorage.getItem('omb-pending-workspace-restore')")).toBe("validated-stage");
+    expect(await evaluate("localStorage.getItem('openpals-pending-workspace-restore')")).toBe("validated-stage");
     console.log(JSON.stringify({ fixture: info, screenshot: evidence, archiveApi: "simulated; renderer controls real" }));
     await waitForExit(child, { signal: "SIGINT", graceMs: 30_000 });
     expect(child.exitCode).toBe(0);

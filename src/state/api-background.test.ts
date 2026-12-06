@@ -8,11 +8,11 @@ describe("api() and background requests", () => {
     const fetch = vi.fn(async (_path: string, _init?: RequestInit) => new Response("{}", { status: 200 }));
     vi.stubGlobal("fetch", fetch);
     await api("/api/threads", { background: true });
-    await api("/api/upload", { method: "PUT", headers: { "x-omb-sha256": "abc" } });
+    await api("/api/upload", { method: "PUT", headers: { "x-openpals-sha256": "abc" } });
     const sent = fetch.mock.calls.map(([, init]) => new Headers(init?.headers));
     expect(sent[0].get("content-type")).toBe("application/json");
     expect(sent[1].get("content-type")).toBeNull();
-    expect(sent[1].get("x-omb-sha256")).toBe("abc");
+    expect(sent[1].get("x-openpals-sha256")).toBe("abc");
   });
 
   it("holds background requests while the page is hidden, one per path, and sends them once it shows", async () => {

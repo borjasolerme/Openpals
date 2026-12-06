@@ -115,15 +115,15 @@ it is switched on, so the opt-in is never implicit.
 
 | Environment | Default | |
 |---|---|---|
-| `OMB_PORT` | `8799` | where the harness is |
-| `OMB_WEBHOOK_PORT` | `OMB_PORT` + 1 | the harness's webhook receiver — refused, not used |
-| `OMB_COMPANION_PORT` | `8810` | where devices connect |
-| `OMB_CONTROL_PORT` | `8811` | the pairing page, loopback only, behind a per-launch token |
-| `OMB_CONTROL_TOKEN` | random | that token (43 base64url characters), for a script that starts the sidecar; the desktop app ignores it |
-| `OPENPALS_COMPANION_DIR` (or `OMB_COMPANION_DIR`) | `~/.openpals-companion` (`~/.openmausbot-companion` on installs from before the rename) | paired devices live here |
-| `OMB_COMPANION_NAME` | your name, from the harness | what the phone calls this computer |
+| `OPENPALS_PORT` | `8799` | where the harness is |
+| `OPENPALS_WEBHOOK_PORT` | `OPENPALS_PORT` + 1 | the harness's webhook receiver — refused, not used |
+| `OPENPALS_COMPANION_PORT` | `8810` | where devices connect |
+| `OPENPALS_CONTROL_PORT` | `8811` | the pairing page, loopback only, behind a per-launch token |
+| `OPENPALS_CONTROL_TOKEN` | random | that token (43 base64url characters), for a script that starts the sidecar; the desktop app ignores it |
+| `OPENPALS_COMPANION_DIR` (or `OPENPALS_COMPANION_DIR`) | `~/.openpals-companion` (`~/.openpals-companion` on installs from before the rename) | paired devices live here |
+| `OPENPALS_COMPANION_NAME` | your name, from the harness | what the phone calls this computer |
 
-`OMB_COMPANION_NAME` overrides a name the sidecar otherwise asks the harness
+`OPENPALS_COMPANION_NAME` overrides a name the sidecar otherwise asks the harness
 for: the computer name set in Settings → Remote access, else the profile from
 onboarding, as *"Ada's computer"*. It falls back to `Openpals` when neither
 is set. The sidecar asks again every 30 seconds; a changed name withdraws the
@@ -131,7 +131,7 @@ old Bonjour record (a goodbye) before advertising the new one, so the phone
 does not see two computers.
 
 The harness owns two ports, not one: itself, and a webhook receiver one above
-it (`OMB_WEBHOOK_PORT`). The companion refuses to start on either and says
+it (`OPENPALS_WEBHOOK_PORT`). The companion refuses to start on either and says
 which — the alternative is a race for the socket, where starting second means
 the companion will not come up and starting first means webhooks quietly stop
 working with the explanation logged somewhere else entirely.

@@ -32,22 +32,22 @@ function profiles(): Record<string, Profile> {
       const name = [skills && "skills", voice && "voice"].filter(Boolean).join("+") || "default";
       all[name] = {
         env: {
-          OMB_SKILL_AUTHORING_ENABLED: flag(skills),
-          OMB_VOICE_NOTES: flag(voice),
-          OMB_COMPUTER_SELECTION: "1",
+          OPENPALS_SKILL_AUTHORING_ENABLED: flag(skills),
+          OPENPALS_VOICE_NOTES: flag(voice),
+          OPENPALS_COMPUTER_SELECTION: "1",
         },
       };
     }
   }
-  all["skills+voice+escalations"] = { env: { ...all["skills+voice"]!.env, OMB_ESCALATIONS: "1" } };
+  all["skills+voice+escalations"] = { env: { ...all["skills+voice"]!.env, OPENPALS_ESCALATIONS: "1" } };
   // Research is on only with a treg key and the bot's switch; the fullest profile carries it.
-  all["skills+voice+escalations+x"] = { env: { ...all["skills+voice+escalations"]!.env, OMB_X_RESEARCH: "1", OMB_RESEARCH: "1" } };
+  all["skills+voice+escalations+x"] = { env: { ...all["skills+voice+escalations"]!.env, OPENPALS_X_RESEARCH: "1", OPENPALS_RESEARCH: "1" } };
   all["default+legacy-switches"] = {
-    env: { ...all.default!.env, OMB_ROOM_TURN: "1", OMB_OWN_THREAD_CREATION: "1", OMB_EXTERNAL_RUNTIME: "1", OMB_ACTIVE_WAITS: "0", OMB_CHIEF_OF_STAFF: "1" },
+    env: { ...all.default!.env, OPENPALS_ROOM_TURN: "1", OPENPALS_OWN_THREAD_CREATION: "1", OPENPALS_EXTERNAL_RUNTIME: "1", OPENPALS_ACTIVE_WAITS: "0", OPENPALS_CHIEF_OF_STAFF: "1" },
   };
   // A chat that can never pick its computer: its Works on is Off, or it works on its team's computer. A room is one too.
-  all["default+no-computer-pick"] = { env: { ...all.default!.env, OMB_COMPUTER_SELECTION: "0" } };
-  all["default+room"] = { env: { ...all.default!.env, OMB_COMPUTER_SELECTION: "0", OMB_ROOM: "1" } };
+  all["default+no-computer-pick"] = { env: { ...all.default!.env, OPENPALS_COMPUTER_SELECTION: "0" } };
+  all["default+room"] = { env: { ...all.default!.env, OPENPALS_COMPUTER_SELECTION: "0", OPENPALS_ROOM: "1" } };
   return all;
 }
 
@@ -75,10 +75,10 @@ const RPC_PREFIX = '{"jsonrpc":"2.0","id":1,"result":';
 
 /** One tools/list `result` from a fresh proxy, sliced out of the raw stdout line, never re-serialized. */
 async function toolsListWire(entry: string, env: Record<string, string>): Promise<string> {
-  // A developer shell or an Openpals turn can carry OMB_* switches; the profile must be the only source.
-  const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("OMB_")));
+  // A developer shell or an Openpals turn can carry OPENPALS_* switches; the profile must be the only source.
+  const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("OPENPALS_")));
   const child = spawn(process.execPath, [entry], {
-    env: { ...inherited, OMB_HARNESS_URL: "http://127.0.0.1:9", OMB_BOT_ID: "bot-golden", OMB_THREAD_ID: "thread-golden", OMB_COMMS_TOKEN: "unused", OMB_TURN_DEPTH: "0", ...env },
+    env: { ...inherited, OPENPALS_HARNESS_URL: "http://127.0.0.1:9", OPENPALS_BOT_ID: "bot-golden", OPENPALS_THREAD_ID: "thread-golden", OPENPALS_COMMS_TOKEN: "unused", OPENPALS_TURN_DEPTH: "0", ...env },
     stdio: ["pipe", "pipe", "inherit"],
   });
   try {
@@ -155,7 +155,7 @@ describe("agents proxy tools/list golden", () => {
       const names = toolsOf(wire).map((tool) => tool.name);
       const at = names.indexOf("delete_trigger");
       expect(at, name).toBeGreaterThan(-1);
-      const waits = PROFILES[name]!.env.OMB_ROOM === "1" ? [] : ["wait_until", "list_waits", "cancel_wait"];
+      const waits = PROFILES[name]!.env.OPENPALS_ROOM === "1" ? [] : ["wait_until", "list_waits", "cancel_wait"];
       expect(names.slice(at + 1, at + 1 + waits.length), name).toEqual(waits);
       expect(names.filter((tool) => /wait/.test(tool) && tool !== "assignment_status"), name).toEqual(waits);
     }
@@ -203,13 +203,13 @@ describe("agents proxy tools/list golden", () => {
     const names = (wire: string) => toolsOf(wire).map((tool) => tool.name);
     expect(names(wires["skills+voice+escalations"]!).filter((tool) => tool !== "raise_escalation")).toEqual(names(wires["skills+voice"]!));
     for (const [name, profile] of Object.entries(PROFILES)) {
-      expect(names(wires[name]!).includes("raise_escalation"), name).toBe(profile.env.OMB_ESCALATIONS === "1");
+      expect(names(wires[name]!).includes("raise_escalation"), name).toBe(profile.env.OPENPALS_ESCALATIONS === "1");
     }
   });
 
   it("ignores the switches that once picked a catalog profile", () => {
     expect(wires["default+legacy-switches"]).toBe(wires.default);
-    const profile = catalogProfileFromEnv({ OMB_BOT_ID: "bot-golden", OMB_CHIEF_OF_STAFF: "1", OMB_COMPUTER_SELECTION: "1", OMB_ROOM_TURN: "1", OMB_OWN_THREAD_CREATION: "1", OMB_EXTERNAL_RUNTIME: "1", OMB_ACTIVE_WAITS: "0" });
+    const profile = catalogProfileFromEnv({ OPENPALS_BOT_ID: "bot-golden", OPENPALS_CHIEF_OF_STAFF: "1", OPENPALS_COMPUTER_SELECTION: "1", OPENPALS_ROOM_TURN: "1", OPENPALS_OWN_THREAD_CREATION: "1", OPENPALS_EXTERNAL_RUNTIME: "1", OPENPALS_ACTIVE_WAITS: "0" });
     expect(JSON.stringify({ tools: availableTools(profile) })).toBe(wires.default);
     expect(profile).not.toHaveProperty("activeWaits");
     expect(profile).not.toHaveProperty("chief");
@@ -235,16 +235,16 @@ describe("agents proxy tools/list golden", () => {
     expect(names("default+no-computer-pick")).toEqual(names("default").filter((tool) => tool !== "select_computer"));
     expect(names("default+room")).toEqual(names("default").filter((tool) => !["select_computer", "show_widget", "show_html", "wait_until", "list_waits", "cancel_wait"].includes(tool)));
     for (const [name, profile] of Object.entries(PROFILES)) {
-      expect(names(name).includes("select_computer"), name).toBe(profile.env.OMB_COMPUTER_SELECTION === "1");
-      expect(names(name).includes("show_widget"), name).toBe(profile.env.OMB_ROOM !== "1");
-      expect(names(name).includes("wait_until"), name).toBe(profile.env.OMB_ROOM !== "1");
+      expect(names(name).includes("select_computer"), name).toBe(profile.env.OPENPALS_COMPUTER_SELECTION === "1");
+      expect(names(name).includes("show_widget"), name).toBe(profile.env.OPENPALS_ROOM !== "1");
+      expect(names(name).includes("wait_until"), name).toBe(profile.env.OPENPALS_ROOM !== "1");
     }
   });
 
   it("shows the X and research tools only where research is on, and adds nothing else", () => {
     for (const [name, profile] of Object.entries(PROFILES)) {
       const names = toolsOf(wires[name]!).map((tool) => tool.name);
-      for (const tool of RESEARCH_TOOLS) expect(names.includes(tool), `${name}: ${tool}`).toBe(profile.env.OMB_X_RESEARCH === "1" && profile.env.OMB_RESEARCH === "1");
+      for (const tool of RESEARCH_TOOLS) expect(names.includes(tool), `${name}: ${tool}`).toBe(profile.env.OPENPALS_X_RESEARCH === "1" && profile.env.OPENPALS_RESEARCH === "1");
     }
     const switchedOn = Object.keys(PROFILES).filter((name) => name.endsWith("+x"));
     expect(switchedOn).toHaveLength(1);
@@ -252,14 +252,14 @@ describe("agents proxy tools/list golden", () => {
       const without = toolsOf(wires[name.slice(0, -"+x".length)]!).map((tool) => tool.name);
       expect(toolsOf(wires[name]!).map((tool) => tool.name).filter((tool) => !RESEARCH_TOOLS.includes(tool))).toEqual(without);
       // X without research: x_search alone, and nothing else changes.
-      const xOnly = availableTools(catalogProfileFromEnv({ OMB_BOT_ID: "bot-golden", ...PROFILES[name]!.env, OMB_RESEARCH: "0" })).map((tool) => tool.name);
+      const xOnly = availableTools(catalogProfileFromEnv({ OPENPALS_BOT_ID: "bot-golden", ...PROFILES[name]!.env, OPENPALS_RESEARCH: "0" })).map((tool) => tool.name);
       expect(xOnly).toEqual(toolsOf(wires[name]!).map((tool) => tool.name).filter((tool) => tool === "x_search" || !RESEARCH_TOOLS.includes(tool)));
     }
   });
 
   it("is what the catalog module computes in-process, so another front end mounts the same tools", () => {
     for (const [name, profile] of Object.entries(PROFILES)) {
-      const tools = availableTools(catalogProfileFromEnv({ OMB_BOT_ID: "bot-golden", ...profile.env }));
+      const tools = availableTools(catalogProfileFromEnv({ OPENPALS_BOT_ID: "bot-golden", ...profile.env }));
       expect(JSON.stringify({ tools }), name).toBe(wires[name]);
     }
   });
@@ -287,7 +287,7 @@ describe("agents proxy tools/list from the packaged bundle", () => {
 
   it("serves the same bytes with no source tree beside it", async () => {
       // Same esbuild options as scripts/bundle-server.mjs: the proxy runs as its own process from one inlined file.
-    directory = realpathSync(mkdtempSync(join(tmpdir(), "omb-agents-proxy-bundle-")));
+    directory = realpathSync(mkdtempSync(join(tmpdir(), "openpals-agents-proxy-bundle-")));
     await build({
       entryPoints: [PROXY_SOURCE],
       bundle: true,

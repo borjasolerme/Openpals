@@ -130,7 +130,7 @@ remote viewer, someone who cannot add a bot and a branded build.
 
 | In Grok Bot | Here |
 | --- | --- |
-| Name, title, instructions | A new bot, through the `openmaus.package` import |
+| Name, title, instructions | A new bot, through the `openpals.package` import |
 | Skills | That bot's skills, switched on. One the skill scan flags stays off, and the dialog names it |
 | Memories and facts about you | That bot's `MEMORY.md`, repeats dropped |
 | Routine on a schedule | A routine named `<Bot>: <routine>`, paused, with its schedule and time zone and the skills it uses named in its prompt |
@@ -148,7 +148,7 @@ privilege-bearing field itself. A server name you already have is skipped, and a
 Bot already moved is not added twice. One file or item that can't be read costs
 the rest nothing.
 
-The earlier `openmaus.grok/1` export still reads.
+The earlier `openpals.grok/1` export still reads.
 
 After the button is pressed, and on the computer running Openpals only, the
 desktop app reads through `GET /api/setup-import/grok` (its own window only, never
@@ -166,7 +166,7 @@ popup in `src/components/GrokMovePopup.tsx`.
 
 ## The file format
 
-`openmaus.package` version 2, defined in `shared/package-format.ts`, the one
+`openpals.package` version 2, defined in `shared/package-format.ts`, the one
 module the app and the import preview both validate with. It still reads
 version 1 files (JSON and the BotMRR Markdown playbook). Older apps refuse
 version 2 files with their existing "not supported" message. A file is at most 4 MB. Example files

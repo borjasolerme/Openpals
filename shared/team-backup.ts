@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { withCurrentFormat } from "../electron/former-names.mjs";
 import { mascotFaceColorSchema } from "./bot-avatar.ts";
 
 import { CONNECTOR_SLUG_PATTERN, CONNECTOR_TOOL_NAME_PATTERN, BOT_COLOR_NAMES } from "./wire.ts";
@@ -89,7 +90,7 @@ function knownRoomResponder(value: unknown): unknown {
 }
 
 const backupSchema = z.object({
-  format: z.literal("openmaus.backup"),
+  format: z.literal("openpals.backup"),
   version: z.literal(1),
   name,
   exportedAt: timestamp,
@@ -144,7 +145,7 @@ export type BackupTask = z.infer<typeof task>;
 /** Validate the whole reference graph before an import can write anything.
  * All keys are file-local; none are ever used as destination record IDs. */
 export function parseTeamBackup(input: unknown): TeamBackup {
-  const parsed = backupSchema.safeParse(input);
+  const parsed = backupSchema.safeParse(withCurrentFormat(input));
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     throw new Error(`Invalid backup: ${issue.path.join(".") || "file"}: ${issue.message}`);

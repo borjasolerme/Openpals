@@ -42,7 +42,7 @@ Local agent chat works without these credentials.
 
 Source and headless runs can set supported environment variables before starting the harness. The app-level settings are preferable for normal packaged use because they validate inputs and keep secret values out of the renderer.
 
-Every setting is documented under its `OMB_` name, from before the rename to Openpals, and that name keeps working. Each also has an `OPENPALS_` name: `OPENPALS_PORT` for `OMB_PORT`, `OPENPALS_DATA_DIR` for `OMB_DATA_DIR`, and so on. The headless CLI's `OPENMAUSBOT_URL`, `OPENMAUSBOT_TOKEN` and `OPENMAUSBOT_MCP_TIMEOUT_MS` are `OPENPALS_URL`, `OPENPALS_TOKEN` and `OPENPALS_MCP_TIMEOUT_MS`. When both names are set, the `OPENPALS_` one wins. Openpals reads the `OPENPALS_` names when it starts and passes them to the processes it runs under their `OMB_` names, so a bot's engine sees the same settings either way.
+Every setting is documented under its `OPENPALS_` name, from before the rename to Openpals, and that name keeps working. Each also has an `OPENPALS_` name: `OPENPALS_PORT` for `OPENPALS_PORT`, `OPENPALS_DATA_DIR` for `OPENPALS_DATA_DIR`, and so on. The headless CLI's `OPENPALS_URL`, `OPENPALS_TOKEN` and `OPENPALS_MCP_TIMEOUT_MS` are `OPENPALS_URL`, `OPENPALS_TOKEN` and `OPENPALS_MCP_TIMEOUT_MS`. When both names are set, the `OPENPALS_` one wins. Openpals reads the `OPENPALS_` names when it starts and passes them to the processes it runs under their `OPENPALS_` names, so a bot's engine sees the same settings either way.
 
 ### Per-instance Claude tool scope
 
@@ -68,7 +68,7 @@ Source and headless installations can give separate Claude instances different b
 
 A bot on the Claude engine sees only what its owner gave it: the MCP servers under **Apps → MCP servers**, its integrations (computer, browser, agents, phone), and its own project's `.mcp.json`. It does **not** load this machine's Claude Code setup — the MCP servers and claude.ai connectors in your user or local Claude config, your skills and agents, your hooks, or your personal `~/.claude/CLAUDE.md`. Loading those into every turn of every bot cost one measured desktop about 407 extra tools and 10k tokens per model call.
 
-`OMB_CLAUDE_INHERIT_USER_CONFIG=1` on the Openpals process turns that isolation off again, for every Claude bot, until the variable is removed. It exists to recover a bot that genuinely depended on a user-scope server, and it is easy to forget: nothing in the chat looks different, only the token usage does. While it is set, **Settings → Engines** shows a warning on the Claude engine and the server logs one line at startup. The supported fix is to add the server the bot needs under **Settings → MCP servers** or to the bot project's `.mcp.json`, then unset the variable and restart.
+`OPENPALS_CLAUDE_INHERIT_USER_CONFIG=1` on the Openpals process turns that isolation off again, for every Claude bot, until the variable is removed. It exists to recover a bot that genuinely depended on a user-scope server, and it is easy to forget: nothing in the chat looks different, only the token usage does. While it is set, **Settings → Engines** shows a warning on the Claude engine and the server logs one line at startup. The supported fix is to add the server the bot needs under **Settings → MCP servers** or to the bot project's `.mcp.json`, then unset the variable and restart.
 
 ### ACP session reuse
 
@@ -91,8 +91,8 @@ recorded session there. The conversation is never traded for a blank
 the session also fails to load on the replacement process does the turn start a
 genuinely new session.
 
-`OMB_ACP_SESSION_IDLE_MS=600000` on the Openpals process changes that quiet
-timeout, and `OMB_ACP_SESSION_IDLE_MIN_MS` raises the floor the value is clamped
+`OPENPALS_ACP_SESSION_IDLE_MS=600000` on the Openpals process changes that quiet
+timeout, and `OPENPALS_ACP_SESSION_IDLE_MIN_MS` raises the floor the value is clamped
 to (default 10000). A smaller idle timeout saves memory on busy machines at the
 cost of paying the handshake again; the default matches the Claude engine's pool.
 

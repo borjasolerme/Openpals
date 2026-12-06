@@ -76,12 +76,12 @@ describe("surface pin provenance against the real server", () => {
     const proc = spawn(process.execPath, ["--import", pathToFileURL(join(ROOT, "server/testing/desktop-parent.mjs")).href, join(ROOT, "server/index.ts")], {
       cwd: ROOT, env: {
         PATH: dirname(process.execPath), ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}),
-        HOME: home, USERPROFILE: home, OMB_DATA_DIR: data,
+        HOME: home, USERPROFILE: home, OPENPALS_DATA_DIR: data,
         APPDATA: join(home, "appdata"), LOCALAPPDATA: join(home, "localappdata"),
         TEMP: home, TMP: home, TMPDIR: home,
-        OMB_PORT: String(port), OMB_WEBHOOK_PORT: String(port + 1), OMB_STATIC_DIR: ui,
-        OMB_BOAT_API: boatApi, OMB_USER_DATA: join(home, "user-data"), OMB_TEST_DESKTOP_CUA_CONNECTION: cuaDescriptor,
-        ...(withBrowser ? { OMB_AGENT_BROWSER_PATH: inertBrowser, AGENT_BROWSER_EXECUTABLE_PATH: inertBrowser } : {}),
+        OPENPALS_PORT: String(port), OPENPALS_WEBHOOK_PORT: String(port + 1), OPENPALS_STATIC_DIR: ui,
+        OPENPALS_BOAT_API: boatApi, OPENPALS_USER_DATA: join(home, "user-data"), OPENPALS_TEST_DESKTOP_CUA_CONNECTION: cuaDescriptor,
+        ...(withBrowser ? { OPENPALS_AGENT_BROWSER_PATH: inertBrowser, AGENT_BROWSER_EXECUTABLE_PATH: inertBrowser } : {}),
       }, stdio: ["ignore", "pipe", "pipe"],
     });
     child = proc;
@@ -101,7 +101,7 @@ describe("surface pin provenance against the real server", () => {
   }
 
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), "omb-surface-pins-"));
+    home = mkdtempSync(join(tmpdir(), "openpals-surface-pins-"));
     data = join(home, "data");
     ui = join(home, "static");
     dumpFile = join(home, "dump.json");
@@ -347,7 +347,7 @@ describe("surface pin provenance against the real server", () => {
         await apiOk("POST", `/api/bots/${bot.id}/messages`, { text: "Stay where I pinned you.", threadId: task.threadId });
         const sent = await dump();
         expect(sent.systemPrompt).toContain("You can act on the user's computer");
-        expect(mountedComputer(sent).env.OMB_CUA_COMMAND).toBe("/fixture/cua-driver");
+        expect(mountedComputer(sent).env.OPENPALS_CUA_COMMAND).toBe("/fixture/cua-driver");
         writeFileSync(finishFile, "finish");
         await idle(bot.id, task.threadId);
       }
@@ -370,7 +370,7 @@ describe("surface pin provenance against the real server", () => {
     resetTurn();
     await apiOk("POST", `/api/bots/${bot.id}/messages`, { text: "Open Chrome on the cloud computer.", threadId: task.threadId });
     const sent = await dump();
-    const token = sent.mcpConfig.mcpServers.agents.env.OMB_COMMS_TOKEN;
+    const token = sent.mcpConfig.mcpServers.agents.env.OPENPALS_COMMS_TOKEN;
     const selected = await fetch(base + "/api/internal/computer/select", { method: "POST",
       headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ surface: "cloud" }) });
     expect(await selected.json()).toMatchObject({ status: "pending", surface: "cloud" });
@@ -417,7 +417,7 @@ describe("surface pin provenance against the real server", () => {
       threadId: task.threadId, sendId: randomUUID(), text: "Check the dashboard on the cloud computer.", expectedActiveLeafId: null,
     });
     const sent = await dump();
-    const token = sent.mcpConfig.mcpServers.agents.env.OMB_COMMS_TOKEN;
+    const token = sent.mcpConfig.mcpServers.agents.env.OPENPALS_COMMS_TOKEN;
     const selected = await fetch(base + "/api/internal/computer/select", { method: "POST",
       headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ surface: "cloud" }) });
     expect(await selected.json()).toMatchObject({ status: "pending", surface: "cloud" });

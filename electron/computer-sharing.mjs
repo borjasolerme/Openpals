@@ -274,7 +274,7 @@ export function createComputerSharing({
         method: body === undefined ? "GET" : "POST", redirect: "error", cache: "no-store",
         signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(POLL_TIMEOUT_MS)]) : AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         headers: {
-          ...(target.token ? { authorization: `Bearer ${target.token}` } : {}), ...(target.secret ? { "x-omb-computer-secret": target.secret } : {}),
+          ...(target.token ? { authorization: `Bearer ${target.token}` } : {}), ...(target.secret ? { "x-openpals-computer-secret": target.secret } : {}),
           ...(body === undefined ? {} : { "content-type": "application/json" }),
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),

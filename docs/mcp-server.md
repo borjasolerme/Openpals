@@ -69,7 +69,7 @@ client:
    ```json
    "env": {
      "ELECTRON_RUN_AS_NODE": "1",
-     "OMB_PORT": "8799",
+     "OPENPALS_PORT": "8799",
      "OPENPALS_TOKEN": "omb_sess_..."
    }
    ```
@@ -100,7 +100,7 @@ On Windows, use the installed `Openpals.exe` as `command`, the adjacent
 `resources\\server\\mcp-server.js` as the argument, and the same `ELECTRON_RUN_AS_NODE=1` environment value.
 The usual per-user install is under `%LOCALAPPDATA%\\Programs\\Openpals`.
 
-On Ubuntu `.deb` installs, the executable is normally `/opt/Openpals/openmausbot` and the script is
+On Ubuntu `.deb` installs, the executable is normally `/opt/Openpals/openpals` and the script is
 `/opt/Openpals/resources/server/mcp-server.js`. Use the same environment value.
 
 ## Connection discovery
@@ -109,10 +109,10 @@ With no configuration, the MCP process probes Openpals' three desktop ports (`87
 and accepts only a health response that identifies itself as Openpals. This handles the desktop's normal
 fallback when another local process already owns port 8799.
 
-Set `OMB_PORT` to force one local port, or `OPENPALS_URL` to use an explicit HTTP(S) origin. Cleartext remote
+Set `OPENPALS_PORT` to force one local port, or `OPENPALS_URL` to use an explicit HTTP(S) origin. Cleartext remote
 HTTP is rejected unless `ALLOW_INSECURE_HTTP=true`; HTTPS should be used outside loopback. An optional
 `OPENPALS_TOKEN` is sent as a bearer token for authenticated reverse proxies. When a token is set, an
-explicit `OPENPALS_URL` or `OMB_PORT` is required so the credential is never sent while probing unrelated
+explicit `OPENPALS_URL` or `OPENPALS_PORT` is required so the credential is never sent while probing unrelated
 local ports. `OPENPALS_MCP_TIMEOUT_MS` can set an HTTP timeout between 1,000 and 120,000 milliseconds.
 In packaged builds, `OPENPALS_TOKEN` is required for mutating tools as
 described above; it is not a generic reverse-proxy secret.

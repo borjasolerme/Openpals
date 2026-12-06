@@ -10,6 +10,7 @@ import { homedir } from "node:os";
 import { backup, DatabaseSync } from "node:sqlite";
 import { pipeline } from "node:stream/promises";
 import { Worker } from "node:worker_threads";
+import { currentStorageKey, FORMER_WORKSPACE_BACKUP_MAGIC, withCurrentFormat } from "../electron/former-names.mjs";
 import { writeFileAtomic } from "./atomic.ts";
 import { WORKSPACE_BACKUP_CLIENT_KEYS } from "../shared/workspace-backup-client.ts";
 import { INSTRUCTION_FILE, restorePaths, validRelative } from "./workspace-backup-paths.ts";
@@ -22,15 +23,17 @@ const MAX_WORKSPACE_BACKUP_BYTES = 10 * 1024 ** 3;
 const MAX_WORKSPACE_BACKUP_FILES = 100_000;
 export const MAX_WORKSPACE_BACKUP_UPLOAD_BYTES = MAX_WORKSPACE_BACKUP_BYTES + 256 * 1024 ** 2;
 const MAX_METADATA_BYTES = 16 * 1024 ** 2;
-const MAGIC = Buffer.from("OMB-WORKSPACE-1\n");
-const HEADER_BYTES = MAGIC.length + 16 + 12;
+const MAGIC = Buffer.from("OPENPALS-WORKSPACE-1\n");
+const FORMER_MAGIC = Buffer.from(FORMER_WORKSPACE_BACKUP_MAGIC);
+const SALT_AND_IV_BYTES = 16 + 12;
+const HEADER_BYTES = MAGIC.length + SALT_AND_IV_BYTES;
 const TAG_BYTES = 16;
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const WAITS_FILE = "waits.json";
 const EXCLUDED = new Set([
   ".backups", "tools", "browser", "agent-browser-profiles", "cache", ".cache", "tmp", ".tmp", "dist-native", "tunnel-runtime", "evidence",
-  ".openmausbot-server-child", "environment-id", "sessions.json", "tunnel-account.json",
-  "openmausbot-server.lease", "box-create-requests.lock", "messages.db-wal", "messages.db-shm",
+  ".openpals-server-child", "environment-id", "sessions.json", "tunnel-account.json",
+  "openpals-server.lease", "box-create-requests.lock", "messages.db-wal", "messages.db-shm",
   "runtime.db-wal", "runtime.db-shm",
   "decider-log",
   // "Also use my Claude Code skills": a link to the person's own ~/.claude/skills, made again on each turn.
@@ -80,7 +83,7 @@ export interface WorkspaceRestoreResult {
 export type LastWorkspaceRestore = WorkspaceRestoreResult & { restored: true; id: string; pathsRewritten?: true };
 
 function excluded(name: string): boolean {
-  return EXCLUDED.has(name) || excludedWorkspaceAuthPath(name) || name.startsWith("openmausbot-server.lease.") || name.startsWith("box-create-requests.lock.") || /^perm-[A-Za-z0-9_-]+\.sock$/.test(name);
+  return EXCLUDED.has(name) || excludedWorkspaceAuthPath(name) || name.startsWith("openpals-server.lease.") || name.startsWith("box-create-requests.lock.") || /^perm-[A-Za-z0-9_-]+\.sock$/.test(name);
 }
 function forbiddenArchivePath(path: string): boolean {
   const folded = path.toLowerCase();
@@ -398,7 +401,7 @@ export async function createWorkspaceBackupSnapshot(dataDir: string, options: Cr
     if (copiedLinks) warnings.push(`${copiedLinks} symbolic link(s) inside a workspace were saved as copies of what they point to; restoring creates regular files and folders there.`);
     if (skippedWorkLinks) warnings.push(`${skippedWorkLinks} symbolic link(s) in conversation work folders were omitted; what they point to is outside this backup.`);
     const summary: WorkspaceBackupSummary = {
-      format: "openmaus.workspace-backup", version: 1, id: job.id, createdAt: new Date().toISOString(),
+      format: "openpals.workspace-backup", version: 1, id: job.id, createdAt: new Date().toISOString(),
       appVersion: options.appVersion ?? "unknown", files: entries.filter((entry) => entry.type === "file").length,
       directories: entries.filter((entry) => entry.type === "directory").length, bytes,
       bots: countJsonArray(join(snapshot, "data", "bots.json")), groups: countJsonArray(join(snapshot, "data", "groups.json")),
@@ -410,7 +413,7 @@ export async function createWorkspaceBackupSnapshot(dataDir: string, options: Cr
     };
     writeJson(join(snapshot, "manifest.json"), manifest);
     validateManifest(privateJson(join(snapshot, "manifest.json")));
-    const path = join(job.directory, "workspace.ombbackup");
+    const path = join(job.directory, "workspace.openpals-backup");
     const iv = randomBytes(12);
     const header = Buffer.concat([MAGIC, salt, iv]);
     const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -428,8 +431,17 @@ export async function createWorkspaceBackupSnapshot(dataDir: string, options: Cr
   } finally { key.fill(0); }
 }
 
-function validateManifest(value: unknown): Manifest {
-  if (!record(value) || !record(value.summary) || value.summary.format !== "openmaus.workspace-backup" || value.summary.version !== 1 ||
+function withCurrentNames(manifest: unknown): unknown {
+  if (!record(manifest) || !record(manifest.summary) || !record(manifest.clientState)) return manifest;
+  return {
+    ...manifest, summary: withCurrentFormat(manifest.summary),
+    clientState: Object.fromEntries(Object.entries(manifest.clientState).map(([key, saved]) => [currentStorageKey(key), saved])),
+  };
+}
+
+function validateManifest(manifest: unknown): Manifest {
+  const value = withCurrentNames(manifest);
+  if (!record(value) || !record(value.summary) || value.summary.format !== "openpals.workspace-backup" || value.summary.version !== 1 ||
     typeof value.summary.id !== "string" || !ID.test(value.summary.id) || typeof value.summary.createdAt !== "string" ||
     !Number.isFinite(Date.parse(value.summary.createdAt)) || typeof value.summary.appVersion !== "string" ||
     typeof value.sourceDataDir !== "string" || !(posix.isAbsolute(value.sourceDataDir) || win32.isAbsolute(value.sourceDataDir)) ||
@@ -479,17 +491,19 @@ async function decryptArchive(inputPath: string, plaintext: string, password: st
   let key: Buffer | undefined;
   try {
     const stat = fstatSync(fd);
-    if (!stat.isFile() || stat.size < HEADER_BYTES + TAG_BYTES || stat.size > MAX_WORKSPACE_BACKUP_UPLOAD_BYTES) throw new Error("Invalid or oversized workspace backup file.");
-    const header = Buffer.alloc(HEADER_BYTES);
+    if (!stat.isFile() || stat.size < FORMER_MAGIC.length + SALT_AND_IV_BYTES + TAG_BYTES || stat.size > MAX_WORKSPACE_BACKUP_UPLOAD_BYTES) throw new Error("Invalid or oversized workspace backup file.");
+    const start = Buffer.alloc(Math.min(HEADER_BYTES, stat.size - TAG_BYTES));
     const tag = Buffer.alloc(TAG_BYTES);
-    if (readSync(fd, header, 0, header.length, 0) !== header.length || !header.subarray(0, MAGIC.length).equals(MAGIC) ||
+    const magic = readSync(fd, start, 0, start.length, 0) === start.length ? [MAGIC, FORMER_MAGIC].find((known) => start.subarray(0, known.length).equals(known)) : undefined;
+    if (!magic || start.length < magic.length + SALT_AND_IV_BYTES ||
       readSync(fd, tag, 0, tag.length, stat.size - TAG_BYTES) !== tag.length) throw new Error("This is not a supported encrypted workspace backup.");
-    key = await passwordKey(password, header.subarray(MAGIC.length, MAGIC.length + 16));
-    const decipher = createDecipheriv("aes-256-gcm", key, header.subarray(MAGIC.length + 16));
+    const header = start.subarray(0, magic.length + SALT_AND_IV_BYTES);
+    key = await passwordKey(password, header.subarray(magic.length, magic.length + 16));
+    const decipher = createDecipheriv("aes-256-gcm", key, header.subarray(magic.length + 16));
     decipher.setAAD(header);
     decipher.setAuthTag(tag);
     try {
-      await pipeline(createReadStream(inputPath, { fd, autoClose: false, start: HEADER_BYTES, end: stat.size - TAG_BYTES - 1 }), decipher,
+      await pipeline(createReadStream(inputPath, { fd, autoClose: false, start: header.length, end: stat.size - TAG_BYTES - 1 }), decipher,
         createWriteStream(plaintext, { flags: "wx", mode: 0o600 }));
     } catch {
       throw new Error("The backup password is incorrect, or the backup file is damaged. Nothing was restored.");
@@ -829,13 +843,13 @@ export function readLastWorkspaceRestore(dataDir: string): LastWorkspaceRestore 
 function finishRestore(dataDir: string, id: string, consumePending = true): LastWorkspaceRestore {
   const root = backupRoot(dataDir);
   const { summary, clientState } = readStagedWorkspaceBackup(dataDir, id);
-  const draftAttachments = clientState["omb-draft-attachments"];
+  const draftAttachments = clientState["openpals-draft-attachments"];
   if (draftAttachments) {
     try {
       const value: unknown = JSON.parse(draftAttachments);
       const manifest = validateManifest(privateJson(join(jobPath(dataDir, id), "staged", "manifest.json")));
       restorePaths(manifest.sourceDataDir, resolve(dataDir)).fields(value);
-      clientState["omb-draft-attachments"] = JSON.stringify(value);
+      clientState["openpals-draft-attachments"] = JSON.stringify(value);
     } catch {}
   }
   const leftBehind = join(jobPath(dataDir, id), "left-behind.json");

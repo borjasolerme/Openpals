@@ -38,3 +38,7 @@ export declare function inMacSyncedFolder(path: string, home: string): boolean;
 export declare function clearRecordsFromEarlierRunOfThisContainer(
   dataDir: string,
 ): { path: string; host: string; pid: number }[];
+
+export declare const MOVED_FROM_NAME: string;
+
+export declare function adoptFormerDataDir(dataDir: string): string | null;

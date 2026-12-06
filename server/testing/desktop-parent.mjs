@@ -1,21 +1,21 @@
 // The desktop app's private parent port, for a server a test or the launcher's desktop mode starts as if Electron had:
 // the server runs as Electron's utility process, and only what the app itself would send crosses.
-// OMB_TEST_DESKTOP_OWNER_TOKEN (with OMB_DESKTOP_PARENT=1): the test's owner capability.
-// OMB_TEST_DESKTOP_CUA_CONNECTION: a file holding the app's driver record; the app hands it to its own server, and again
+// OPENPALS_TEST_DESKTOP_OWNER_TOKEN (with OPENPALS_DESKTOP_PARENT=1): the test's owner capability.
+// OPENPALS_TEST_DESKTOP_CUA_CONNECTION: a file holding the app's driver record; the app hands it to its own server, and again
 // each time the file changes, as the real app does each time its driver changes.
 import { readFileSync, unwatchFile, watchFile } from "node:fs";
 
-const token = process.env.OMB_TEST_DESKTOP_OWNER_TOKEN;
-const cuaFile = process.env.OMB_TEST_DESKTOP_CUA_CONNECTION;
-delete process.env.OMB_TEST_DESKTOP_OWNER_TOKEN;
-delete process.env.OMB_TEST_DESKTOP_CUA_CONNECTION;
+const token = process.env.OPENPALS_TEST_DESKTOP_OWNER_TOKEN;
+const cuaFile = process.env.OPENPALS_TEST_DESKTOP_CUA_CONNECTION;
+delete process.env.OPENPALS_TEST_DESKTOP_OWNER_TOKEN;
+delete process.env.OPENPALS_TEST_DESKTOP_CUA_CONNECTION;
 
 const cuaGrant = () => {
   let connection = null;
   try {
     connection = JSON.parse(readFileSync(cuaFile, "utf8"));
   } catch {}
-  return { type: "openmausbot:local-computer", connection };
+  return { type: "openpals:local-computer", connection };
 };
 
 if (token || cuaFile) {
@@ -32,7 +32,7 @@ if (token || cuaFile) {
       on(event, listener) {
         if (event !== "message") return;
         listeners.push(listener);
-        if (token) queueMicrotask(() => listener({ data: { type: "openmausbot:desktop-mutation-token", token } }));
+        if (token) queueMicrotask(() => listener({ data: { type: "openpals:desktop-mutation-token", token } }));
         if (cuaFile) queueMicrotask(() => listener({ data: cuaGrant() }));
       },
       postMessage() {},

@@ -11,8 +11,8 @@ const context = (answer: { ok: boolean; body: Record<string, unknown> }) => ({ c
 describe("the usage_limits tool", () => {
   it("is read-only and listed to every bot in every conversation", () => {
     expect(isReadOnlyAgentTool(USAGE_LIMITS_TOOL)).toBe(true);
-    for (const env of [{}, { OMB_ROOM: "1" }, { OMB_ROOM_TURN: "1" }, { OMB_TEAM_PEOPLE: "1" }]) {
-      const tools = availableTools(catalogProfileFromEnv({ OMB_BOT_ID: "bot", ...env })).map((tool) => tool.name);
+    for (const env of [{}, { OPENPALS_ROOM: "1" }, { OPENPALS_ROOM_TURN: "1" }, { OPENPALS_TEAM_PEOPLE: "1" }]) {
+      const tools = availableTools(catalogProfileFromEnv({ OPENPALS_BOT_ID: "bot", ...env })).map((tool) => tool.name);
       expect(tools).toContain(USAGE_LIMITS_TOOL);
     }
   });

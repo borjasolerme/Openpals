@@ -33,7 +33,7 @@ function ownProfile(): string {
 }
 
 beforeEach(() => {
-  dataDir = mkdtempSync(join(tmpdir(), "omb-carry-"));
+  dataDir = mkdtempSync(join(tmpdir(), "openpals-carry-"));
   sessionsDirectory = join(dataDir, "sessions");
 });
 afterEach(() => rmSync(dataDir, { recursive: true, force: true }));

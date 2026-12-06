@@ -21,7 +21,7 @@ afterEach(async () => {
 });
 
 function freshHome(): string {
-  const home = mkdtempSync(join(tmpdir(), "omb-engine-status-"));
+  const home = mkdtempSync(join(tmpdir(), "openpals-engine-status-"));
   homes.push(home);
   mkdirSync(join(home, "tmp"), { recursive: true });
   writeFileSync(join(home, "config.json"), JSON.stringify({
@@ -39,7 +39,7 @@ async function boot(home: string, knobs: Record<string, string> = {}) {
     stdio: ["ignore", "pipe", "pipe"],
   });
   children.push(child);
-  const logDir = join(tmpdir(), "openmausbot-verification-evidence");
+  const logDir = join(tmpdir(), "openpals-verification-evidence");
   mkdirSync(logDir, { recursive: true });
   const logPath = join(logDir, `engine-status-${port}.log`);
   let output = "";
@@ -92,7 +92,7 @@ it.each(["slow", "empty-once"])("detects a %s CLI across concurrent status reads
   const transcript = await server.control("messages", "--bot", bot.id);
   expect(replies(transcript.messages)).toHaveLength(replies(initial.messages).length + 2);
   expect((await read()).modelSelection).toEqual(selection);
-  const evidenceDir = join(ROOT, ".omb-scratch", "issue-4195-detection");
+  const evidenceDir = join(ROOT, ".openpals-scratch", "issue-4195-detection");
   mkdirSync(evidenceDir, { recursive: true });
   writeFileSync(join(evidenceDir, `${mode}.json`), JSON.stringify({ mode, logPath: server.logPath, statuses: lists, versionProbes: probeCount(probes, "version"), selection, turns, transcript }, null, 2));
 }, 90_000);

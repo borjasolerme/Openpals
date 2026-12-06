@@ -45,8 +45,8 @@ async function start(env: NodeJS.ProcessEnv = {}) {
     env: {
       ...(process.env.PATH ? { PATH: process.env.PATH } : {}),
       ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}),
-      HOME: home, USERPROFILE: home, OMB_PORT: String(PORT), OMB_WEBHOOK_PORT: String(PORT + 1),
-      OMB_TEST_INTERNAL_CAPABILITY_KEY: CAPABILITY_KEY, ...env,
+      HOME: home, USERPROFILE: home, OPENPALS_PORT: String(PORT), OPENPALS_WEBHOOK_PORT: String(PORT + 1),
+      OPENPALS_TEST_INTERNAL_CAPABILITY_KEY: CAPABILITY_KEY, ...env,
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -108,8 +108,8 @@ const refusal = /Only the person who started this conversation or sent this requ
 posixOnly("who may answer a card on a shared workspace", () => {
   beforeAll(async () => {
     chmodSync(FAKE_CLI, 0o755);
-    home = mkdtempSync(join(tmpdir(), "omb-card-answerers-"));
-    const data = join(home, ".openmausbot");
+    home = mkdtempSync(join(tmpdir(), "openpals-card-answerers-"));
+    const data = join(home, ".openpals");
     mkdirSync(data, { recursive: true });
     writeFileSync(join(data, "config.json"), JSON.stringify({
       signIn: { admins: [BOSS], members: [ADA, BOB] },
@@ -180,7 +180,7 @@ posixOnly("who may answer a card on a shared workspace", () => {
     // a fresh thread (the threads route: coordinate_bots with thread "new",
     // an assignment on the job runtime, opened for the same person).
     const minted = await fetch(`${BASE}/api/testing/internal-capability`, {
-      method: "POST", headers: { "content-type": "application/json", "x-openmausbot-test-capability": CAPABILITY_KEY },
+      method: "POST", headers: { "content-type": "application/json", "x-openpals-test-capability": CAPABILITY_KEY },
       body: JSON.stringify({ botId: opener.id, threadId: opener.threadId }),
     });
     expect(minted.status).toBe(201);
@@ -260,7 +260,7 @@ posixOnly("who may answer a card on a shared workspace", () => {
     expect(task.status).toBe(201);
     const threadId = task.body.task.threadId as string;
     const minted = await fetch(`${BASE}/api/testing/internal-capability`, {
-      method: "POST", headers: { "content-type": "application/json", "x-openmausbot-test-capability": CAPABILITY_KEY },
+      method: "POST", headers: { "content-type": "application/json", "x-openpals-test-capability": CAPABILITY_KEY },
       body: JSON.stringify({ botId: bot.id, threadId }),
     });
     const { token } = await minted.json() as { token: string };
@@ -284,8 +284,8 @@ posixOnly("who may answer a card on a shared workspace", () => {
     const full = await makeBot("Full access");
     expect((await api("PATCH", `/api/bots/${full.id}`, { approvalMode: "full" }, BOSS)).status).toBe(200);
     await waitForExit(child, { signal: "SIGTERM" });
-    await start({ OMB_LOOPBACK_TRUST: "service" });
-    expect(log).toContain("local requests: service trust (OMB_LOOPBACK_TRUST); without a session, loopback may use only health, who-am-I, brand and bot capability routes");
+    await start({ OPENPALS_LOOPBACK_TRUST: "service" });
+    expect(log).toContain("local requests: service trust (OPENPALS_LOOPBACK_TRUST); without a session, loopback may use only health, who-am-I, brand and bot capability routes");
     const requestId = await cardFrom(bot, bot.threadId, ADA);
 
     expect((await api("GET", "/api/health")).status).toBe(200);

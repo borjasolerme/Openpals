@@ -13,16 +13,28 @@ import {
 } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { FORMER_COMPANION_DIR_NAME } from "./former-names.ts";
 
-/** ~/.openpals-companion, unless only an older install's ~/.openmausbot-companion exists: then that one, untouched. */
-export function defaultCompanionDir(home: string, exists: (path: string) => boolean = existsSync): string {
+/** ~/.openpals-companion. The folder a companion from before the rename left is moved there once; when it cannot be
+ * moved it is used where it is, so the paired devices are never lost. */
+export function defaultCompanionDir(
+  home: string,
+  exists: (path: string) => boolean = existsSync,
+  move: (from: string, to: string) => void = renameSync,
+): string {
   const current = join(home, ".openpals-companion");
-  const legacy = join(home, ".openmausbot-companion");
-  return !exists(current) && exists(legacy) ? legacy : current;
+  const former = join(home, FORMER_COMPANION_DIR_NAME);
+  if (exists(current) || !exists(former)) return current;
+  try {
+    move(former, current);
+    return current;
+  } catch {
+    return former;
+  }
 }
 
-/** OMB_COMPANION_DIR (or OPENPALS_COMPANION_DIR) isolates a test rig from a real paired fleet. */
-export const DATA_DIR = process.env.OPENPALS_COMPANION_DIR || process.env.OMB_COMPANION_DIR || defaultCompanionDir(homedir());
+/** OPENPALS_COMPANION_DIR isolates a test rig from a real paired fleet. */
+export const DATA_DIR = process.env.OPENPALS_COMPANION_DIR || defaultCompanionDir(homedir());
 
 /** The paired fleet's hashes are an offline target, and the 0755/0644 defaults
  * would publish which phones someone owns to every account on the machine. */

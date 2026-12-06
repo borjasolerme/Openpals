@@ -1,4 +1,4 @@
-// Whether this machine can run the bot box, decided once at boot: off unless OMB_BOT_BOX=1, and never on without a
+// Whether this machine can run the bot box, decided once at boot: off unless OPENPALS_BOT_BOX=1, and never on without a
 // working unprivileged bubblewrap (a kernel that refuses user namespaces, or an image without bwrap, reports `off` with
 // its reason rather than running turns unboxed by surprise: the report says so, and the Admin shows it).
 import { spawnSync } from "node:child_process";
@@ -23,9 +23,9 @@ export interface DetectInput {
   which?: (name: string) => string | null;
 }
 
-/** `OMB_BOT_BOX`: 1/on/bwrap boxes turns; unset or anything else leaves them unboxed. */
+/** `OPENPALS_BOT_BOX`: 1/on/bwrap boxes turns; unset or anything else leaves them unboxed. */
 export function boxWanted(env: Record<string, string | undefined>): boolean {
-  const raw = (env.OMB_BOT_BOX ?? "").trim().toLowerCase();
+  const raw = (env.OPENPALS_BOT_BOX ?? "").trim().toLowerCase();
   return raw === "1" || raw === "on" || raw === "bwrap" || raw === "true" || raw === "yes";
 }
 

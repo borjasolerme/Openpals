@@ -66,7 +66,7 @@ pnpm exec vitest run scripts/testing/bot-tools-ui.e2e.test.ts src/state/store.te
 ```
 
 It uses the disposable `control-openpals ui` launcher, not the running app. Set
-`OMB_UI_E2E=1` to install the pinned browser if unavailable.
+`OPENPALS_UI_E2E=1` to install the pinned browser if unavailable.
 
 This browser fixture verifies renderer interaction and persistence, not
 packaged Electron privileges, actual operating-system access, or the
@@ -152,9 +152,9 @@ tabbed panel instead, and that one is driven through
 
 ```sh
 node --experimental-strip-types scripts/control-openpals.ts ui launch
-H=/tmp/openmausbot-verify-data-XXXXXX/ui.json
+H=/tmp/openpals-verify-data-XXXXXX/ui.json
 # The preview reads as an existing install, so it starts in Advanced mode.
-pnpm control:openpals ui eval --ui $H --js "localStorage.setItem('omb-advanced-mode','0'); location.reload(); 'simple'"
+pnpm control:openpals ui eval --ui $H --js "localStorage.setItem('openpals-advanced-mode','0'); location.reload(); 'simple'"
 pnpm control:openpals ui click --ui $H --name "Open Pepper's profile"
 pnpm control:openpals ui snapshot --ui $H --interactive
 ```

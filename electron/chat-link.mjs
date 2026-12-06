@@ -1,4 +1,4 @@
-// openpals://thread/<thread-id>?bot=<bot-id> and openpals://bot/<bot-id>, and the same under openmausbot://. The page
+// openpals://thread/<thread-id>?bot=<bot-id> and openpals://bot/<bot-id>, and the same under openpals://. The page
 // checks them strictly against its chats; opening one never sends, interrupts or creates anything.
 import { URL_SCHEMES } from "./app-identity.mjs";
 

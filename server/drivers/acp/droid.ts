@@ -6,6 +6,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { FORMER_DROID_MODEL_PREFIX } from "../../../electron/former-names.mjs";
 import { userHome } from "../../env-path.ts";
 import { decodeInjectId, hostApiKey, localHost, mergeLocalInject } from "../local-inject.ts";
 import { createAcpDriver, type AcpSupport } from "./core.ts";
@@ -36,7 +37,7 @@ interface FactorySettings {
   sessionDefaultSettings?: { model?: string };
 }
 
-const INJECT_ID_PREFIX = "custom:openmausbot-";
+const INJECT_ID_PREFIX = "custom:openpals-";
 
 export function droidInjectId(host: string, model: string): string {
   const safe = `${host}-${model}`.replace(/[^a-zA-Z0-9._+-]+/g, "-").replace(/-+/g, "-");
@@ -99,7 +100,7 @@ export function applyDroidLocalAuthEnv(
   if (env.FACTORY_API_KEY?.trim()) return;
   // A placeholder FACTORY_API_KEY can take precedence over a login file.
   if (authFilePaths(env).some(existsSync)) return;
-  env.FACTORY_API_KEY = "openmausbot-local";
+  env.FACTORY_API_KEY = "openpals-local";
 }
 
 function readSettings(env: Record<string, string | undefined>): FactorySettings {
@@ -111,7 +112,7 @@ async function resolveModels(env: Record<string, string | undefined>) {
   try {
     const settings = readSettings(env);
     const custom = (settings.customModels ?? []).flatMap((m) => {
-      if (m.id?.startsWith(INJECT_ID_PREFIX)) return [];
+      if (m.id?.startsWith(INJECT_ID_PREFIX) || m.id?.startsWith(FORMER_DROID_MODEL_PREFIX)) return [];
       const id = m.id || (m.model ? `custom:${m.model}` : "");
       if (!id) return [];
       return [{ id, label: m.displayName || m.model || id, custom: true as const }];

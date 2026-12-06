@@ -2233,7 +2233,7 @@
   "apiInstances.geminiPreset": "Google Gemini भरें",
   "apiInstances.geminiKeyHint": "Google AI Studio (aistudio.google.com/apikey) से Gemini API कुंजी चिपकाएँ। इसे जोड़ने के बाद मॉडल पहचाने जाते हैं।",
   "botSettings.searchLoading": "जुड़े हुए ऐप में खोज रहे हैं…",
-  "templates.dropFile": "यहाँ .openpals.json, .mausbackup.json, BotMRR .md या पुरानी .mausteam.json फ़ाइल छोड़ें। कुछ भी जोड़े जाने से पहले आप उसका पूर्वावलोकन देखेंगे।",
+  "templates.dropFile": "यहाँ .openpals.json, .openpals-backup.json, BotMRR .md या पुरानी .openpals-team.json फ़ाइल छोड़ें। कुछ भी जोड़े जाने से पहले आप उसका पूर्वावलोकन देखेंगे।",
   "app.loading.createBot": "अपना पहला बॉट बनाएँ",
   "homeLine.clean": "आपके बॉट आपके Cloud में हैं। उन्हें पाने के लिए साइन इन करें।",
   "chat.savedSteps.repaired": "सहेजे गए कदम ठीक किए · अगली बार AI की ज़रूरत नहीं",

@@ -80,12 +80,12 @@ describe("a cloud computer goes to sleep after use and wakes on the next", () =>
       cwd: ROOT,
       env: {
         PATH: process.env.PATH, ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}),
-        HOME: home, USERPROFILE: home, OMB_DATA_DIR: data, TEMP: home, TMP: home, TMPDIR: home,
-        OMB_PORT: String(port), OMB_WEBHOOK_PORT: String(port + 1),
-        OMB_BOAT_API: `${boatBase}/boat/api/v1`,
+        HOME: home, USERPROFILE: home, OPENPALS_DATA_DIR: data, TEMP: home, TMP: home, TMPDIR: home,
+        OPENPALS_PORT: String(port), OPENPALS_WEBHOOK_PORT: String(port + 1),
+        OPENPALS_BOAT_API: `${boatBase}/boat/api/v1`,
         BOX_TOKEN: OWN_KEY,
-        OMB_CLOUD_COMPUTER_IDLE_MS: String(IDLE_MS),
-        ...(process.platform === "win32" ? {} : { OMB_EXTRA_PATH: join(home, "bin"), FAKE_DOCKER_LOG: dockerLog }),
+        OPENPALS_CLOUD_COMPUTER_IDLE_MS: String(IDLE_MS),
+        ...(process.platform === "win32" ? {} : { OPENPALS_EXTRA_PATH: join(home, "bin"), FAKE_DOCKER_LOG: dockerLog }),
       },
       stdio: ["ignore", "pipe", "pipe"],
     });
@@ -150,7 +150,7 @@ describe("a cloud computer goes to sleep after use and wakes on the next", () =>
     });
     await new Promise<void>(resolve => boat.listen(0, "127.0.0.1", resolve));
 
-    home = mkdtempSync(join(tmpdir(), "omb-cloud-sleep-"));
+    home = mkdtempSync(join(tmpdir(), "openpals-cloud-sleep-"));
     data = join(home, "data");
     usesGate = join(home, "finish-uses");
     dockerLog = join(home, "docker.log");

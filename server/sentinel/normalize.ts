@@ -1,6 +1,7 @@
 // Privacy invariant: the hashed signature is the only form of a failure that may ever leave the machine; the
 // normalized title stays local because it can still hold a name the person typed.
 import { createHash } from "node:crypto";
+import { FORMER_TOOL_SERVER_NAMES } from "../../electron/former-names.mjs";
 
 import type { Origin } from "./types.ts";
 
@@ -65,7 +66,7 @@ export function signatureOf(kind: string, ...parts: Array<string | undefined>): 
 // Reserved: people cannot name their own MCP servers after these.
 const HARNESS_SERVERS = new Set([
   "ogb", "computer", "agents", "composio", "data", "browser", "phone", "dweb",
-  "openmausbot", "openmausbot_connectors", "openmausbot_phone",
+  "openpals", "openpals_connectors", "openpals_phone", ...FORMER_TOOL_SERVER_NAMES.flatMap((name) => [name, `${name}_connectors`, `${name}_phone`]),
 ]);
 const SHELL_TOOLS = new Set(["bash", "shell", "exec", "exec_command", "local_shell", "run_command", "terminal"]);
 

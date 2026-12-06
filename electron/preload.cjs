@@ -27,7 +27,7 @@ ipcRenderer.on("app:open-settings", () => {
 });
 
 // The full bridge goes only to the local server's UI; a remote page gets the safe subset, and main enforces the same rule.
-const localOrigin = process.argv.find((arg) => arg.startsWith("--omb-local-origin="))?.slice("--omb-local-origin=".length) ?? null;
+const localOrigin = process.argv.find((arg) => arg.startsWith("--openpals-local-origin="))?.slice("--openpals-local-origin=".length) ?? null;
 const isLocalPage = !localOrigin || location.origin === localOrigin;
 
 const REMOTE_SAFE = new Set(["platform", "softwareRendering", "app", "getCapabilities", "onCapabilitiesChanged", "applySkin", "setUnreadCount", "permStatus", "place", "lending", "desktopNotices", "desktopLanguage", "windowControls", "onOpenAppSettings", "windowFrame"]);
@@ -42,7 +42,7 @@ ipcRenderer.on("desktop-language:changed", (_event, language) => {
   for (const listener of languageListeners) listener(language);
 });
 // main passes app.getVersion(): a server's page carries that server's version, so About asks this for the app's own.
-const appVersion = (process.argv.find((arg) => arg.startsWith("--omb-app-version="))?.slice("--omb-app-version=".length) ?? "").slice(0, 64);
+const appVersion = (process.argv.find((arg) => arg.startsWith("--openpals-app-version="))?.slice("--openpals-app-version=".length) ?? "").slice(0, 64);
 
 /** ipcRenderer wraps a main-process throw in "Error invoking remote method"; the page shows the text verbatim. */
 function invokeWithPlainError(channel, ...args) {
@@ -61,7 +61,7 @@ function clicked(channel, ...args) {
 const bridge = {
   platform: process.platform,
   /** Linux without a GPU (electron/linux-gpu.mjs): the page drops its backdrop blurs. */
-  softwareRendering: process.argv.includes("--omb-software-rendering=1"),
+  softwareRendering: process.argv.includes("--openpals-software-rendering=1"),
   /** This app's version, and whether this page is this app's own (served by this computer, not the server it is connected to). */
   app: { version: appVersion, ownPage: isLocalPage },
   /**

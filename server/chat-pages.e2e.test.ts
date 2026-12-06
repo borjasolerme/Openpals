@@ -26,8 +26,8 @@ export default function Pricing() {
 const PRICING_V2 = PRICING.replace("rounded-2xl border p-5", "rounded-2xl border p-5 data-[plan=Pro]:ring-2").replace("<section key={plan.name}", "<section key={plan.name} data-plan={plan.name}");
 
 beforeAll(async () => {
-  globalThis.fetch = (input, init = {}) => realFetch(input, { ...init, headers: { ...Object.fromEntries(new Headers(init.headers)), "x-openmausbot-desktop-owner": owner } });
-  fixture = await launchVerificationServer({ ...process.env, OMB_TEST_DESKTOP_OWNER_TOKEN: owner }, undefined, undefined, undefined, { scripted: true });
+  globalThis.fetch = (input, init = {}) => realFetch(input, { ...init, headers: { ...Object.fromEntries(new Headers(init.headers)), "x-openpals-desktop-owner": owner } });
+  fixture = await launchVerificationServer({ ...process.env, OPENPALS_TEST_DESKTOP_OWNER_TOKEN: owner }, undefined, undefined, undefined, { scripted: true });
 }, 90_000);
 afterAll(async () => {
   globalThis.fetch = realFetch;
@@ -35,7 +35,7 @@ afterAll(async () => {
 });
 
 it("shows a jsx page, takes what the person pointed at to the bot as records, and replaces the page", async () => {
-  const cli = (...args: string[]) => runControlOpenpals(args, { env: { OPENMAUSBOT_URL: fixture.info.url } }) as Promise<any>;
+  const cli = (...args: string[]) => runControlOpenpals(args, { env: { OPENPALS_URL: fixture.info.url } }) as Promise<any>;
   const api = async (path: string, init: RequestInit = {}) => {
     const response = await fetch(`${fixture.info.url}${path}`, { ...init, headers: { "content-type": "application/json" } });
     return { status: response.status, body: await response.json() as any };

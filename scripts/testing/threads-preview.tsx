@@ -7,10 +7,10 @@ import { applySkinChoice, readSkinChoice } from "../../src/lib/skins";
 import "../../src/styles.css";
 
 // This entry point is served only by the disposable verification launcher.
-// The voice-latency harness opts in with ?ombVoiceProbe=1; the recorder in
+// The voice-latency harness opts in with ?openpalsVoiceProbe=1; the recorder in
 // src/lib/voice-latency-probe stays inert without this sink.
-if (new URLSearchParams(location.search).has("ombVoiceProbe")) {
-  (window as typeof window & { __ombVoiceProbe?: unknown[] }).__ombVoiceProbe = [];
+if (new URLSearchParams(location.search).has("openpalsVoiceProbe")) {
+  (window as typeof window & { __openpalsVoiceProbe?: unknown[] }).__openpalsVoiceProbe = [];
 }
 // ?onboarding=1 plays a brand-new install, and a new install opens in Simple mode.
 if (new URLSearchParams(location.search).has("onboarding")) setAdvancedMode(false);

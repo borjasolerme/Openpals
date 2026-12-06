@@ -36,7 +36,7 @@ test("self-hosted pairing supports custom HTTPS and Cloudflare names without Tai
 });
 
 const PLACES = [
-  { id: "folder", kind: "local", name: "Work", dataDir: "/Users/me/.openmausbot-work" },
+  { id: "folder", kind: "local", name: "Work", dataDir: "/Users/me/.openpals-work" },
   { id: "vps", kind: "remote", name: "  My   VPS ", origin: "https://vps.example/", microphone: true },
   { id: "mini", name: "Mac mini", origin: "https://mini.example" },
 ];
@@ -58,7 +58,7 @@ test("every place that was not on screen is dropped, servers included", () => {
   assert.deepEqual(env.parsePlace({ version: 2, environments: PLACES, activeId: "local", localColor: "teal" }), env.LOCAL_PLACE);
   const kept = env.parsePlace({ version: 2, environments: PLACES, activeId: "mini" });
   assert.ok(!env.serializePlace(kept).includes("vps.example"));
-  assert.ok(!env.serializePlace(kept).includes("openmausbot-work"));
+  assert.ok(!env.serializePlace(kept).includes("openpals-work"));
 });
 
 test("anything unreadable is this computer", () => {
@@ -153,7 +153,7 @@ test("environments.json: a missing or old file reads as its one place, and a wri
   const path = await import("node:path");
   const os = await import("node:os");
   const { createPlaceFile } = await import("./environments-file.mjs");
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "omb-place-file-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "openpals-place-file-"));
   try {
     const file = path.join(dir, "environments.json");
     const store = createPlaceFile({ file: () => file, fs, path });

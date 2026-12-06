@@ -25,7 +25,7 @@ const config = () => JSON.parse(readFileSync(join(dataDir, "config.json"), "utf8
 const snapshot = () => Object.fromEntries(readdirSync(dataDir).map((name) => [name, readFileSync(join(dataDir, name)).toString("base64")]));
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "omb-secrets-cli-"));
+  dir = mkdtempSync(join(tmpdir(), "openpals-secrets-cli-"));
   dataDir = join(dir, "data");
   secretsFile = join(dir, "etc", "openpals", "secrets.env");
   mkdirSync(dataDir);
@@ -50,7 +50,7 @@ describe("openpals secrets move", () => {
     const run = cli("move", "--secrets-file", secretsFile, "--dry-run", "--json");
     expect(run.code).toBe(0);
     expect(run.json()).toEqual({
-      ok: true, dryRun: true, secretsFile, moved: ["OMB_OPENAI_API_KEY", "XAI_API_KEY", "OMB_TTS_KEY", "COMPOSIO_API_KEY"],
+      ok: true, dryRun: true, secretsFile, moved: ["OPENPALS_OPENAI_API_KEY", "XAI_API_KEY", "OPENPALS_TTS_KEY", "COMPOSIO_API_KEY"],
       alreadyThere: [], conflicts: [], loginsKey: "moved",
     });
     expect(run.out.join("\n")).not.toContain("fixture");
@@ -62,11 +62,11 @@ describe("openpals secrets move", () => {
     const legacy = readDataDirLoginsKey(dataDir)!;
     const run = cli("move", "--secrets-file", secretsFile);
     expect(run.code).toBe(0);
-    expect(run.out[0]).toBe(`Moved to ${secretsFile}: OMB_OPENAI_API_KEY, XAI_API_KEY, OMB_TTS_KEY, COMPOSIO_API_KEY`);
+    expect(run.out[0]).toBe(`Moved to ${secretsFile}: OPENPALS_OPENAI_API_KEY, XAI_API_KEY, OPENPALS_TTS_KEY, COMPOSIO_API_KEY`);
     expect(run.out.at(-1)).toBe(`Next: start the server with OPENPALS_SECRETS_FILE=${secretsFile}`);
     if (posix) expect(statSync(secretsFile).mode & 0o777).toBe(0o600);
     expect(readFileSync(secretsFile, "utf8")).toBe([
-      "OMB_OPENAI_API_KEY=sk-proj-fixture-openai", "XAI_API_KEY=xai-fixture-config", "OMB_TTS_KEY=sk_fixture_tts", "COMPOSIO_API_KEY=ak_fixture",
+      "OPENPALS_OPENAI_API_KEY=sk-proj-fixture-openai", "XAI_API_KEY=xai-fixture-config", "OPENPALS_TTS_KEY=sk_fixture_tts", "COMPOSIO_API_KEY=ak_fixture",
       `OPENPALS_LOGINS_KEY=${legacy}`, "",
     ].join("\n"));
     expect(config()).toEqual({
@@ -76,7 +76,7 @@ describe("openpals secrets move", () => {
     expect(readdirSync(dataDir)).not.toContain(LOGINS_KEY_FILE);
 
     const secrets = readServerSecrets({ dataDir, dockerDir: join(dir, "none"), env: { OPENPALS_SECRETS_FILE: secretsFile } });
-    expect(secrets.fromFiles.get("OMB_OPENAI_API_KEY")).toBe("sk-proj-fixture-openai");
+    expect(secrets.fromFiles.get("OPENPALS_OPENAI_API_KEY")).toBe("sk-proj-fixture-openai");
     expect(new LoginStore({ dataDir, key: secrets.loginsKey }).list()).toHaveLength(1);
 
     const again = cli("move", "--secrets-file", secretsFile, "--json");
@@ -88,7 +88,7 @@ describe("openpals secrets move", () => {
     writeFileSync(secretsFile, "# mine\nOPENPALS_OPENAI_API_KEY=sk-proj-fixture-openai\nCOMPOSIO_API_KEY=ak_other", { mode: 0o600 });
     if (posix) chmodSync(secretsFile, 0o600);
     const run = cli("move", "--secrets-file", secretsFile, "--json");
-    expect(run.json()).toMatchObject({ moved: ["XAI_API_KEY", "OMB_TTS_KEY"], alreadyThere: ["OMB_OPENAI_API_KEY"], conflicts: ["COMPOSIO_API_KEY"] });
+    expect(run.json()).toMatchObject({ moved: ["XAI_API_KEY", "OPENPALS_TTS_KEY"], alreadyThere: ["OPENPALS_OPENAI_API_KEY"], conflicts: ["COMPOSIO_API_KEY"] });
     expect(readFileSync(secretsFile, "utf8").startsWith("# mine\nOPENPALS_OPENAI_API_KEY=sk-proj-fixture-openai\nCOMPOSIO_API_KEY=ak_other\nXAI_API_KEY=")).toBe(true);
     expect(config().composio).toEqual({ apiKey: "ak_fixture", userId: "fixture-user" });
     expect(config().openai).toEqual({});

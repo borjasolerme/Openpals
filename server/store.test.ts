@@ -1229,7 +1229,7 @@ describe("Store", () => {
   it("lands a created specialist in its proposed working folder, keeping the private workspace clean", () => {
     const store = new Store(selection);
     const requester = store.createBot({ name: "Ops" });
-    const folder = mkdtempSync(join(tmpdir(), "omb-store-cwd-"));
+    const folder = mkdtempSync(join(tmpdir(), "openpals-store-cwd-"));
     store.applyTeamSetup({ version: 1, requestId: "setup-cwd", botId: requester.id, threadId: requester.threadId,
       reason: "Requested", createdAt: 1, requesterRevision: "fixture", operations: [
         { action: "create", botId: "cwd-bot", threadId: "cwd-thread", fields: { name: "Foldered", modelSelection: selection(), cwd: folder } },

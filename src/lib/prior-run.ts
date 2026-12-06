@@ -1,5 +1,5 @@
-// Read before main.tsx's first-paint writes: applySkin stamps omb-skin on every boot.
-const PRIOR_RUN_KEYS = ["omb-skin", "omb-installed", "omb-email-gate", "omb-drafts"];
+// Read before main.tsx's first-paint writes: applySkin stamps openpals-skin on every boot.
+const PRIOR_RUN_KEYS = ["openpals-skin", "openpals-installed", "openpals-email-gate", "openpals-drafts"];
 
 export function hasPriorRun(store: Pick<Storage, "getItem"> | undefined): boolean {
   try {

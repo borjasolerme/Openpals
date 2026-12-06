@@ -151,7 +151,7 @@ describe("package export", () => {
     expect(exported.package.routines?.[1]?.timeoutMinutes).toBe(20);
 
     expect(exported).toMatchObject({
-      format: "openmaus.package",
+      format: "openpals.package",
       package: {
         requirements: { apps: [{ slug: "github" }] },
         rooms: [{ members: ["lead"], defaultResponder: { kind: "agent", agent: "lead" } }],
@@ -285,7 +285,7 @@ describe("whole-team export (package v2)", () => {
   it("exports every visible bot, whole, without chat history or authority", () => {
     const result = createTeamPackageExport(fixture());
     const pkg = result.document.package;
-    expect(result.document).toMatchObject({ format: "openmaus.package", version: 2 });
+    expect(result.document).toMatchObject({ format: "openpals.package", version: 2 });
     expect(pkg.agents.map((agent) => agent.key)).toEqual(["morgan", "scout"]);
     expect(pkg.team).toEqual({ name: "Sales desk" });
     expect(pkg.agents[0]).toMatchObject({

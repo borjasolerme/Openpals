@@ -7,13 +7,13 @@ import { CREDENTIAL_TARGETS, credentialConfigPatch, desktopCredentialSlot, isCon
 import { KEY_CATALOG, KEY_SECTIONS, keyEntry, keyForInstance, keyMatches, looksLikeOtherKey, savedState, type KeyId } from "./key-catalog";
 
 const NOT_A_PERSONS_KEY: Record<string, string> = {
-  OMB_ANTHROPIC_API_URL: "the address the Anthropic key goes to, set by a hosted install",
-  OMB_HOSTED_MODEL_TOKEN: "a hosted install's model token",
-  OMB_HOSTED_MODELS: "a hosted install's model list",
-  OMB_COMPOSIO_BROKER_TOKEN: "the connected-apps broker's token",
-  OMB_BROWSER_CONNECTION: "the app's own browser, not a credential",
-  OMB_USER_DATA: "the app's own data folder, not a credential",
-  OMB_BOAT_API: "the Boat address, not a credential",
+  OPENPALS_ANTHROPIC_API_URL: "the address the Anthropic key goes to, set by a hosted install",
+  OPENPALS_HOSTED_MODEL_TOKEN: "a hosted install's model token",
+  OPENPALS_HOSTED_MODELS: "a hosted install's model list",
+  OPENPALS_COMPOSIO_BROKER_TOKEN: "the connected-apps broker's token",
+  OPENPALS_BROWSER_CONNECTION: "the app's own browser, not a credential",
+  OPENPALS_USER_DATA: "the app's own data folder, not a credential",
+  OPENPALS_BOAT_API: "the Boat address, not a credential",
 };
 
 const electron = (file: string) => readFileSync(new URL(`../../../electron/${file}`, import.meta.url), "utf8");

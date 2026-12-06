@@ -18,20 +18,20 @@ RUN test "$(uname -m)" = x86_64 \
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl git \
     && rm -rf /var/lib/apt/lists/* \
-    && useradd --uid 1001 --create-home --home-dir /data --shell /bin/bash maus
+    && useradd --uid 1001 --create-home --home-dir /data --shell /bin/bash pal
 WORKDIR /app
-COPY --from=build --chown=maus:maus /src/dist-native/duckdb/linux-x64 ./duckdb
-COPY --from=build --chown=maus:maus /src/dist-server ./dist-server
-COPY --from=build --chown=maus:maus /src/dist ./dist
-COPY --from=build --chown=maus:maus /src/skills ./skills
+COPY --from=build --chown=openpals:openpals /src/dist-native/duckdb/linux-x64 ./duckdb
+COPY --from=build --chown=openpals:openpals /src/dist-server ./dist-server
+COPY --from=build --chown=openpals:openpals /src/dist ./dist
+COPY --from=build --chown=openpals:openpals /src/skills ./skills
 ARG ENGINES=""
 RUN if [ -n "$ENGINES" ]; then npm install -g $ENGINES; fi
 ENV HOME=/data \
-    OMB_DUCKDB_DIR=/app/duckdb \
-    OMB_DATA_DIR=/data/.openmausbot \
-    OMB_STATIC_DIR=/app/dist \
-    OMB_PORT=8799 \
-    OMB_WEBHOOK_PORT=8800 \
+    OPENPALS_DUCKDB_DIR=/app/duckdb \
+    OPENPALS_DATA_DIR=/data/.openpals \
+    OPENPALS_STATIC_DIR=/app/dist \
+    OPENPALS_PORT=8799 \
+    OPENPALS_WEBHOOK_PORT=8800 \
     NODE_ENV=production
-USER maus
+USER pal
 CMD ["node", "dist-server/server-launcher.js"]

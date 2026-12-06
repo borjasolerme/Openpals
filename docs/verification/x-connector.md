@@ -10,12 +10,12 @@ Use an installed Playwright module and Chromium executable, as for the
 [Whop fixture](whop.md), then run:
 
 ```sh
-OMB_UI_EVIDENCE_DIR=/tmp/omb-x-connector-evidence \
+OPENPALS_UI_EVIDENCE_DIR=/tmp/openpals-x-connector-evidence \
   node --experimental-strip-types scripts/verify-x-connector.ts
 ```
 
 It starts a fake-engine server with a loopback stand-in for treg
-(`OMB_TREG_URL`). It drives the real Apps pop-up and checks:
+(`OPENPALS_TREG_URL`). It drives the real Apps pop-up and checks:
 
 - Without a key, the card asks for a treg key and links to treg.to.
 - Saving a key tests it at once ("treg is working ✓ Balance: $4.25."), and

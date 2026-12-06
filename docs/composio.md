@@ -95,7 +95,7 @@ after ten minutes, retry requests a fresh link, as required by
 
 A label is required only when the app already has an `ACTIVE` account (or one
 whose status Composio did not report). While no account works, an alias-less
-retry gets a unique `omb-retry-…` alias and leaves the other accounts alone.
+retry gets a unique `openpals-retry-…` alias and leaves the other accounts alone.
 Asking again for a label held only by an account that is not active (for
 example an `INITIATED` sign-in that was abandoned, or a `FAILED` or `EXPIRED`
 one) revokes and deletes that account, then links a new one under the same

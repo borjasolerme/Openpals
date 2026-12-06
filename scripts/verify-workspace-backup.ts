@@ -32,8 +32,8 @@ async function restartFixture(fixture: VerificationServer): Promise<ChildProcess
     LOCALAPPDATA: join(home, "AppData", "Local"), XDG_CONFIG_HOME: join(home, ".config"),
     XDG_CACHE_HOME: join(home, ".cache"), XDG_DATA_HOME: join(home, ".local", "share"),
     TEMP: temp, TMP: temp, TMPDIR: temp, HERMES_HOME: join(home, ".hermes"),
-    OMB_DATA_DIR: dataDir, OMB_PORT: new URL(fixture.info.url).port,
-    OMB_WEBHOOK_PORT: String(Number(new URL(fixture.info.url).port) + 1),
+    OPENPALS_DATA_DIR: dataDir, OPENPALS_PORT: new URL(fixture.info.url).port,
+    OPENPALS_WEBHOOK_PORT: String(Number(new URL(fixture.info.url).port) + 1),
     FAKE_CLAUDE_MODE: "happy", FAKE_CLAUDE_DUMP: fixture.fixtureDumpPath,
     PATH: dirname(process.execPath),
   });
@@ -149,7 +149,7 @@ export async function verifyWorkspaceBackup(report: (event: unknown) => void = (
     const original = before.bots.find((candidate: { id: string }) => candidate.id === bot.id);
     assert.ok(original.messages.some((message: { text?: string }) => message.text?.includes("hello from fake claude")));
     const oldBytes = readFileSync(join(destination.info.dataDir, "bots.json"));
-    const clientState = { "omb-skin": "default", "omb-drafts": JSON.stringify({ [bot.threadId]: "Keep draft" }), "omb-webhook-credentials": "private-source-webhook-url", "unrelated-auth-token": "must-not-transfer" };
+    const clientState = { "openpals-skin": "default", "openpals-drafts": JSON.stringify({ [bot.threadId]: "Keep draft" }), "openpals-webhook-credentials": "private-source-webhook-url", "unrelated-auth-token": "must-not-transfer" };
     const exported = await api(source, "POST", "/api/workspace-backup/export", { password: PASSWORD, clientState });
     assert.equal(exported.status, 200, JSON.stringify(exported.body));
     assert.equal(exported.body.summary.bots, before.bots.length);
@@ -219,7 +219,7 @@ export async function verifyWorkspaceBackup(report: (event: unknown) => void = (
     assert.ok(status.safetyCopyPath.startsWith(join(destination.info.dataDir, ".backups")));
     assert.deepEqual(readFileSync(join(status.safetyCopyPath, "data", "bots.json")), oldBytes);
     const preferences = await api(destination, "POST", "/api/workspace-backup/client-state", { restoreId: preview.body.id });
-    assert.deepEqual(preferences.body.clientState, { "omb-skin": "default", "omb-drafts": clientState["omb-drafts"] });
+    assert.deepEqual(preferences.body.clientState, { "openpals-skin": "default", "openpals-drafts": clientState["openpals-drafts"] });
     await control(destination, "send", "--bot", bot.id, "--text", "Continue this restored conversation. Reply once.");
     assert.equal((await control(destination, "wait", "--bot", bot.id, "--timeout", "30") as { status: string }).status, "settled");
     await control(destination, "messages", "--bot", bot.id, "--limit", "20");

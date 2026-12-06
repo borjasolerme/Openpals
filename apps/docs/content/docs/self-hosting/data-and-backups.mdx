@@ -4,7 +4,7 @@ description: Know what Openpals stores locally and what to preserve.
 icon: DatabaseBackup
 ---
 
-Openpals keeps its application state under `~/.openpals`, including configuration, transcripts, message attachments, device pairing state, and the SQLite message store. An installation made before the rename to Openpals keeps its data in `~/.openmausbot` and goes on using it: when `~/.openpals` does not exist and `~/.openmausbot` does, Openpals uses `~/.openmausbot` as it is, and nothing is moved or copied. `OPENPALS_DATA_DIR` (or `OMB_DATA_DIR`) names another folder.
+Openpals keeps its application state under `~/.openpals`, including configuration, transcripts, message attachments, device pairing state, and the SQLite message store. An installation made before the rename to Openpals keeps its data in `~/.openpals` and goes on using it: when `~/.openpals` does not exist and `~/.openpals` does, Openpals uses `~/.openpals` as it is, and nothing is moved or copied. `OPENPALS_DATA_DIR` (or `OPENPALS_DATA_DIR`) names another folder.
 
 ## Bring your computer's bots to a server
 
@@ -73,7 +73,7 @@ calls are not automatically restarted, and unfinished delegated work is not
 replayed. Review and re-enable automation deliberately after restoring.
 
 The old partial export is no longer offered in the sidebar. Existing
-`.mausbackup.json` files can still be imported through **Teams** as independent
+`.openpals-backup.json` files can still be imported through **Teams** as independent
 copies. Shareable team templates remain separate from full backups.
 
 ## What stays outside a workspace backup
@@ -93,7 +93,7 @@ paths are not copied or rewritten; check them when moving between computers.
 
 ## Filesystem-level backups
 
-Close Openpals before taking a filesystem-level backup so SQLite and configuration files are captured consistently. Preserve the entire data folder (`.openpals`, or `.openmausbot` on an installation from before the rename) rather than selecting individual database files.
+Close Openpals before taking a filesystem-level backup so SQLite and configuration files are captured consistently. Preserve the entire data folder (`.openpals`, or `.openpals` on an installation from before the rename) rather than selecting individual database files.
 
 Raw filesystem snapshots differ from Settings exports: they may include saved
 credentials, CLI homes and browser sessions. A Docker snapshot of the whole

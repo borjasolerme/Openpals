@@ -11,8 +11,8 @@ describe("TeamLibraryPanel", () => {
     expect(source).not.toMatch(/backdrop-blur|backdrop-filter|backdropFilter/);
   });
 
-  it("offers shared files under their current name and the names from before the rename", () => {
+  it("offers every JSON and Markdown file, so a shared file opens under its current ending or one from before the rename", () => {
     const accept = source.match(/type="file"\s+accept="([^"]*)"/)?.[1]?.split(",") ?? [];
-    expect(accept).toEqual(expect.arrayContaining([".openpals.json", ".openmaus.json", ".mausbackup.json", ".mausteam.json"]));
+    expect(accept).toEqual([".md", ".json", "text/markdown", "application/json"]);
   });
 });

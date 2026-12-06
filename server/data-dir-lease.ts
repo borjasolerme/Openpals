@@ -4,5 +4,6 @@ export {
   acquireDataDirLeaseForProcess,
   clearRecordsFromEarlierRunOfThisContainer,
   DataDirLeaseError,
+  MOVED_FROM_NAME,
 } from "../electron/data-dir-lease.mjs";
 

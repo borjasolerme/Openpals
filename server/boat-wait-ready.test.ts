@@ -28,7 +28,7 @@ describe("waiting for a cloud computer", () => {
       });
     });
     await new Promise<void>((resolve) => api.listen(0, "127.0.0.1", resolve));
-    vi.stubEnv("OMB_BOAT_API", `http://127.0.0.1:${(api.address() as { port: number }).port}/api/v1`);
+    vi.stubEnv("OPENPALS_BOAT_API", `http://127.0.0.1:${(api.address() as { port: number }).port}/api/v1`);
     vi.resetModules();
     boat = await import("./boat.ts");
   });

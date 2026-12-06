@@ -17,7 +17,7 @@ Two ways to make the server reachable are covered. Pick one; the rest of the gui
 | **A. Your own domain** (Docker + Caddy) | a domain name, ports 80/443 | anyone with a pairing code, over HTTPS | a permanent address you own |
 | **B. Your Tailscale network** (`serve --tailscale`) | Tailscale on the server and your devices | only your tailnet | the most private; nothing public at all |
 
-Whichever you pick, the login is the same: you **pair** each device once with a short code and it stays signed in. A session lasts 30 days; using it with half that or less left renews it to a full 30, up to 180 days from pairing (`OMB_SESSION_TTL_DAYS` and `OMB_SESSION_MAX_DAYS` change both numbers). There is no password.
+Whichever you pick, the login is the same: you **pair** each device once with a short code and it stays signed in. A session lasts 30 days; using it with half that or less left renews it to a full 30, up to 180 days from pairing (`OPENPALS_SESSION_TTL_DAYS` and `OPENPALS_SESSION_MAX_DAYS` change both numbers). There is no password.
 
 ## What runs on a server, and what does not
 
@@ -45,24 +45,24 @@ ssh root@YOUR_SERVER_IP
 ```
 
 For path B, use the same unprivileged Linux account for setup and the
-running service. The examples below use `maus` with home `/home/maus`. From an
+running service. The examples below use `openpals` with home `/home/openpals`. From an
 administrator shell, create it if it does not already exist, then switch to it:
 
 ```sh
-sudo useradd --create-home --shell /bin/bash maus
-sudo -iu maus
+sudo useradd --create-home --shell /bin/bash pal
+sudo -iu pal
 ```
 
-The login shell also changes into `/home/maus`; run setup there, not from `/root`.
+The login shell also changes into `/home/openpals`; run setup there, not from `/root`.
 Run the Openpals commands and engine sign-ins below in this account. Keep a separate
 administrator shell for system packages and systemd. If you already signed in as
-root, sign in again as `maus`; those accounts have different homes and credentials.
+root, sign in again as `openpals`; those accounts have different homes and credentials.
 
 ## Path A: your own domain, with Docker
 
-One container for the server plus Caddy for HTTPS at `https://maus.example.com`.
+One container for the server plus Caddy for HTTPS at `https://pal.example.com`.
 
-1. **Point a name at the server.** In your DNS provider add an **A record** (name `maus`, value the server's public IP). After a few minutes `ping maus.example.com` should answer with that IP. Ports 80 and 443 must be open; most providers open them by default.
+1. **Point a name at the server.** In your DNS provider add an **A record** (name `openpals`, value the server's public IP). After a few minutes `ping pal.example.com` should answer with that IP. Ports 80 and 443 must be open; most providers open them by default.
 2. **Install Docker:**
 
    ```sh
@@ -75,7 +75,7 @@ One container for the server plus Caddy for HTTPS at `https://maus.example.com`.
    ```sh
    git clone https://github.com/borjasolerme/Openpals.git && cd Openpals/deploy
    cp .env.example .env
-   nano .env                # DOMAIN=maus.example.com ; ENGINES=@anthropic-ai/claude-code @openai/codex
+   nano .env                # DOMAIN=pal.example.com ; ENGINES=@anthropic-ai/claude-code @openai/codex
    ```
 
    `ENGINES` lists the engine CLIs baked into your image, separated by spaces. Change it later and rebuild if you add one.
@@ -84,20 +84,20 @@ One container for the server plus Caddy for HTTPS at `https://maus.example.com`.
 
    ```sh
    docker compose up -d --build
-   docker compose ps        # omb "healthy", caddy "running"
+   docker compose ps        # openpals "healthy", caddy "running"
    ```
 
    `--build` builds the image from the clone, with the engines from `ENGINES`.
    Do not use `docker compose pull`: there is no prebuilt Openpals image.
 
-   Caddy requests the certificate on its own; give it a minute. Then `https://maus.example.com` shows a page asking for a pairing code. That is correct: nothing works until you pair.
+   Caddy requests the certificate on its own; give it a minute. Then `https://pal.example.com` shows a page asking for a pairing code. That is correct: nothing works until you pair.
 
 Openpals' CLI is `server/openpals.ts`. In this path, every `node --experimental-strip-types server/openpals.ts …`
 command below is run inside the container as `node dist-server/openpals.js …`
 instead, from `Openpals/deploy`:
 
 ```sh
-docker compose exec omb node dist-server/openpals.js pair --label "My MacBook"
+docker compose exec openpals node dist-server/openpals.js pair --label "My MacBook"
 ```
 
 ### On ARM64: Raspberry Pi 4/5 and ARM servers
@@ -109,14 +109,14 @@ ARM64 server or a Raspberry Pi 4 or 5. Use a 64-bit system (Raspberry Pi OS
 of RAM.
 
 On ARM64 the bots' browser is Debian's Chromium, because Chrome for Testing has
-no Linux ARM64 build. Once it runs, open `https://maus.example.com` from any
+no Linux ARM64 build. Once it runs, open `https://pal.example.com` from any
 browser and pair it as below.
 
 ## Path B: only your Tailscale network
 
 From the administrator shell, install Tailscale on the server and sign in (`curl -fsSL https://tailscale.com/install.sh | sh && sudo tailscale up`). Enable HTTPS certificates for your tailnet once in the admin console (DNS → HTTPS Certificates).
 
-Then, from the `maus` shell, get Openpals, build its web UI and start it:
+Then, from the `openpals` shell, get Openpals, build its web UI and start it:
 
 ```sh
 git clone https://github.com/borjasolerme/Openpals.git && cd Openpals
@@ -135,9 +135,9 @@ node --experimental-strip-types server/openpals.ts serve --tailscale
   `corepack pnpm openpals serve --tailscale` is the same command.
 
 Every `node --experimental-strip-types server/openpals.ts …` command below
-runs from `~/Openpals` in the `maus` shell.
+runs from `~/Openpals` in the `openpals` shell.
 
-Tailscale terminates HTTPS with its own certificate and the pairing link uses the server's MagicDNS name (`https://maus.tail1234.ts.net`). Only devices on your tailnet can reach it, which is a very good property for a server that can run tools.
+Tailscale terminates HTTPS with its own certificate and the pairing link uses the server's MagicDNS name (`https://pal.tail1234.ts.net`). Only devices on your tailnet can reach it, which is a very good property for a server that can run tools.
 
 ## Give the bots a browser (optional)
 
@@ -146,10 +146,10 @@ the image. For path B, install Linux system libraries once from the
 administrator shell:
 
 ```sh
-sudo -H node --experimental-strip-types /home/maus/Openpals/server/openpals.ts browser install --with-deps
+sudo -H node --experimental-strip-types /home/openpals/Openpals/server/openpals.ts browser install --with-deps
 ```
 
-Then install the browser in the service account's home, from the `maus` shell
+Then install the browser in the service account's home, from the `openpals` shell
 in `~/Openpals`:
 
 ```sh
@@ -173,7 +173,7 @@ gets its own isolated session whose logins persist across restarts.
 
 Openpals does not install model engine CLIs. For path B,
 install the engine you use in the service account, then sign it in. For example,
-from the `maus` shell, for Claude:
+from the `openpals` shell, for Claude:
 
 ```sh
 npm install --global --prefix "$HOME/.local" @anthropic-ai/claude-code
@@ -184,7 +184,7 @@ claude
 For Codex, use `@openai/codex` as the npm package and run `codex login --device-auth`
 to sign in from a headless server. Complete the CLI's account flow in your browser. Repeat only for the
 engines you use. For path A, run the installed CLI inside the container, for
-example `docker compose exec omb claude`.
+example `docker compose exec openpals claude`.
 
 Engine logins belong to the service user's home (for example `~/.codex` and
 `~/.claude`), separately from Openpals' own `~/.openpals`. Keep that home when
@@ -201,7 +201,7 @@ node --experimental-strip-types server/openpals.ts pair --label "Kitchen iPad"
 ```
 pairing code:  RR8Y-BLR6-H939
 expires:       10:59:45 AM (single use)
-open or scan:  https://maus.example.com/pair#code=RR8Y-BLR6-H939
+open or scan:  https://pal.example.com/pair#code=RR8Y-BLR6-H939
 ```
 
 - **A browser:** open the link. The code is filled in; press **Connect**. That browser is paired for 30 days, renewed on use as above.
@@ -233,11 +233,11 @@ Description=Openpals server
 After=network-online.target
 
 [Service]
-User=maus
-WorkingDirectory=/home/maus/Openpals
-Environment=HOME=/home/maus
-Environment=PATH=/home/maus/.local/bin:/usr/local/bin:/usr/bin:/bin
-ExecStart=/usr/bin/node --experimental-strip-types /home/maus/Openpals/server/openpals.ts serve --tailscale --no-pair
+User=pal
+WorkingDirectory=/home/openpals/Openpals
+Environment=HOME=/home/openpals
+Environment=PATH=/home/openpals/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/node --experimental-strip-types /home/openpals/Openpals/server/openpals.ts serve --tailscale --no-pair
 Restart=always
 RestartSec=5
 
@@ -259,11 +259,11 @@ service runs the checkout as it is, so a restart never updates it.
 ## Update
 
 - **Path B with the service above:** from the administrator shell, stop the
-  service, update the checkout and rebuild the web UI as `maus`, then start it:
+  service, update the checkout and rebuild the web UI as `openpals`, then start it:
 
   ```sh
   sudo systemctl stop openpals
-  sudo -iu maus sh -c 'cd ~/Openpals && git pull --ff-only && ELECTRON_SKIP_BINARY_DOWNLOAD=1 corepack pnpm install --frozen-lockfile && corepack pnpm exec vite build'
+  sudo -iu pal sh -c 'cd ~/Openpals && git pull --ff-only && ELECTRON_SKIP_BINARY_DOWNLOAD=1 corepack pnpm install --frozen-lockfile && corepack pnpm exec vite build'
   sudo systemctl start openpals
   ```
 
@@ -287,7 +287,7 @@ sessions). Run it from the service account's shell:
 ```sh
 umask 077
 backup_dir=$(mktemp -d "$PWD/openpals-backup.XXXXXX")
-tar czf "$backup_dir/openpals-data.tgz" -C "$HOME" .openpals   # .openmausbot on a server set up before the rename
+tar czf "$backup_dir/openpals-data.tgz" -C "$HOME" .openpals   # .openpals on a server set up before the rename
 ```
 
 A full backup also needs your engine credential/configuration paths, such as
@@ -301,16 +301,16 @@ For path A, the whole `/data` volume includes the container's CLI homes. From
 volume name, so use your actual volume name if you changed the Compose project:
 
 ```sh
-docker compose stop omb
-backup_dir=$(mktemp -d "$PWD/openmausbot-backup.XXXXXX")
-docker run --rm -v deploy_data:/data:ro -v "$backup_dir":/b alpine sh -c 'umask 077; tar czf /b/openmausbot-data.tgz -C /data .'
+docker compose stop openpals
+backup_dir=$(mktemp -d "$PWD/openpals-backup.XXXXXX")
+docker run --rm -v deploy_data:/data:ro -v "$backup_dir":/b alpine sh -c 'umask 077; tar czf /b/openpals-data.tgz -C /data .'
 ```
 
 Each command creates a fresh private folder in the current directory, so it
 cannot overwrite an older archive with more permissive access. Keep the
 archive inside that folder privately on another machine. Restore with the server stopped,
 using the same paths and original ownership. After backup or restore, start the
-service with `sudo systemctl start openpals`, or `docker compose start omb`.
+service with `sudo systemctl start openpals`, or `docker compose start openpals`.
 
 ## The rules the setup relies on
 
@@ -334,7 +334,7 @@ Read this before putting anything else in front of the server.
 
 **What does the server think it is?** `https://<address>/.well-known/openmausbot/environment` is public and shows its id, label, version and capabilities; `node --experimental-strip-types server/openpals.ts status` prints the same on the server.
 
-**Something else.** `journalctl -u openpals --since -10m` (or `docker compose logs omb --tail 100`) shows the server's startup lines. Paste them with your question in an issue at https://github.com/borjasolerme/Openpals/issues.
+**Something else.** `journalctl -u openpals --since -10m` (or `docker compose logs openpals --tail 100`) shows the server's startup lines. Paste them with your question in an issue at https://github.com/borjasolerme/Openpals/issues.
 
 ### Ubuntu 24.04 browser sandbox
 
@@ -347,7 +347,7 @@ For path B, an administrator can allow only a trusted, root-owned Chrome
 copy. Find the service user's downloaded executable:
 
 ```sh
-find /home/maus/.agent-browser/browsers -type f -name chrome -executable
+find /home/openpals/.agent-browser/browsers -type f -name chrome -executable
 ```
 
 Use its actual `chrome-VERSION` directory in every path below; `VERSION` is a
@@ -355,13 +355,13 @@ placeholder, not a fixed Chrome release. Copy the whole directory, including its
 libraries, to a new location that the service user cannot modify:
 
 ```sh
-sudo install -d -o root -g root -m 0755 /opt/openmausbot-browser
-sudo cp -R /home/maus/.agent-browser/browsers/chrome-VERSION /opt/openmausbot-browser/
-sudo chown -R root:root /opt/openmausbot-browser/chrome-VERSION
-sudo chmod -R go-w /opt/openmausbot-browser/chrome-VERSION
+sudo install -d -o root -g root -m 0755 /opt/openpals-browser
+sudo cp -R /home/openpals/.agent-browser/browsers/chrome-VERSION /opt/openpals-browser/
+sudo chown -R root:root /opt/openpals-browser/chrome-VERSION
+sudo chmod -R go-w /opt/openpals-browser/chrome-VERSION
 ```
 
-Save this as the root-owned `/etc/apparmor.d/openmausbot-chrome`, replacing
+Save this as the root-owned `/etc/apparmor.d/openpals-chrome`, replacing
 `VERSION` with the same value. Keep the exact executable path: a wildcard under
 the writable service home would also allow replacement executables.
 
@@ -369,7 +369,7 @@ the writable service home would also allow replacement executables.
 abi <abi/4.0>,
 include <tunables/global>
 
-profile openmausbot-chrome /opt/openmausbot-browser/chrome-VERSION/chrome flags=(unconfined) {
+profile openpals-chrome /opt/openpals-browser/chrome-VERSION/chrome flags=(unconfined) {
   userns,
 }
 ```
@@ -377,7 +377,7 @@ profile openmausbot-chrome /opt/openmausbot-browser/chrome-VERSION/chrome flags=
 Load the profile:
 
 ```sh
-sudo apparmor_parser -r /etc/apparmor.d/openmausbot-chrome
+sudo apparmor_parser -r /etc/apparmor.d/openpals-chrome
 ```
 
 Add the following line under `[Service]` in the systemd unit above, again using
@@ -385,11 +385,11 @@ the exact installed version, then run `sudo systemctl daemon-reload` and
 `sudo systemctl restart openpals`:
 
 ```ini
-Environment=AGENT_BROWSER_EXECUTABLE_PATH=/opt/openmausbot-browser/chrome-VERSION/chrome
+Environment=AGENT_BROWSER_EXECUTABLE_PATH=/opt/openpals-browser/chrome-VERSION/chrome
 ```
 
 For a foreground server, export `AGENT_BROWSER_EXECUTABLE_PATH` to that same
-path in the `maus` shell before starting `serve`. After a Chrome update, copy the
+path in the `openpals` shell before starting `serve`. After a Chrome update, copy the
 new version and update both the AppArmor profile and service environment; the
 root-owned copy is not updated by the browser installer. Keep
 `kernel.apparmor_restrict_unprivileged_userns=1`.

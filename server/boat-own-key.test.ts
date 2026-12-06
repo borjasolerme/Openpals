@@ -81,7 +81,7 @@ beforeEach(async () => {
   dropLists = 0;
   wakeOnResume = true;
   vi.stubEnv("BOX_TOKEN", undefined);
-  vi.stubEnv("OMB_BOAT_API", `${base}/boat/api/v1`);
+  vi.stubEnv("OPENPALS_BOAT_API", `${base}/boat/api/v1`);
   boat ??= await import("./boat.ts");
   loadConfig ??= (await import("./config.ts")).loadConfig;
 });
@@ -109,7 +109,7 @@ describe("Boat computers on the person's own key", () => {
   });
 
   it("speaks only v1 with an own key, whatever its base is called", async () => {
-    vi.stubEnv("OMB_BOAT_API", `${base}/boat/api/box/v1`);
+    vi.stubEnv("OPENPALS_BOAT_API", `${base}/boat/api/box/v1`);
     await boat.runCommand({ box: { token: "box_own" } }, boxId, "true");
     expect(requests).toEqual([{ method: "POST", path: `/boat/api/box/v1/sandboxes/${boxId}/commands`, auth: "Bearer box_own" }]);
   });

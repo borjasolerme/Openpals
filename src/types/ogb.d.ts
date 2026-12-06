@@ -182,9 +182,9 @@ const __APP_VERSION__: string;
         state(): Promise<{ maximized: boolean }>;
         onMaximizedChanged(cb: (maximized: boolean) => void): () => void;
       };
-      /** Receives a GitHub package URL opened through openpals://install (or openmausbot://install). */
+      /** Receives a GitHub package URL opened through openpals://install (or openpals://install). */
       onPackageInstall?(cb: (url: string) => void): () => void;
-      /** Receives a chat link (openpals://thread/… or openpals://bot/…, or the same under openmausbot://)
+      /** Receives a chat link (openpals://thread/… or openpals://bot/…, or the same under openpals://)
        * opened from outside the app. */
       onChatLink?(cb: (link: string) => void): () => void;
       /** The desktop shell's app-menu Preferences… item was activated; open

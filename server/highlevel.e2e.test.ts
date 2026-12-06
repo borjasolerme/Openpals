@@ -32,7 +32,7 @@ const api = async (method: string, path: string, body?: unknown, token = admin) 
 };
 const mint = async (botId: string, threadId: string, kind = "highlevel") => {
   const response = await fetch(fixture.info.url + "/api/testing/internal-capability", {
-    method: "POST", headers: { "content-type": "application/json", "x-openmausbot-test-capability": key },
+    method: "POST", headers: { "content-type": "application/json", "x-openpals-test-capability": key },
     body: JSON.stringify({ botId, threadId, kind }),
   });
   expect(response.status).toBe(201);
@@ -59,7 +59,7 @@ beforeAll(async () => {
   child = spawn(process.execPath, ["--experimental-strip-types", fileURLToPath(new URL("./index.ts", import.meta.url))], {
     cwd: fileURLToPath(new URL("..", import.meta.url)),
     env: { ...verificationServerEnvironment({}, fixture.info.dataDir, Number(new URL(fixture.info.url).port)),
-      OMB_TEST_INTERNAL_CAPABILITY_KEY: key, OMB_HIGHLEVEL_RELAY_URL: relay.url, OMB_HIGHLEVEL_API_URL: hl.url },
+      OPENPALS_TEST_INTERNAL_CAPABILITY_KEY: key, OPENPALS_HIGHLEVEL_RELAY_URL: relay.url, OPENPALS_HIGHLEVEL_API_URL: hl.url },
     stdio: ["ignore", log, log],
   });
   closeSync(log);

@@ -1,6 +1,7 @@
 import type { LocaleKey } from "@/locales";
 import type { Message } from "@/state/store-types";
 import type { LiveStatus } from "@/state/turn-status";
+import { FORMER_TOOL_SERVER_NAMES } from "../../electron/former-names.mjs";
 import { t } from "./i18n";
 import { turnNowPhrases, type LiveActivityPhrases } from "./live-activity";
 
@@ -17,7 +18,7 @@ const BY_PHASE: Array<[readonly string[], LocaleKey[]]> = [
 ];
 
 /** Servers of the app's own tools: their work reads as what it does, never as "Working in …". */
-const OWN_SERVERS = new Set(["ogb", "agents", "omb", "openmausbot", "computer", "browser", "harness"]);
+const OWN_SERVERS = new Set(["ogb", "agents", "openpals", ...FORMER_TOOL_SERVER_NAMES, "computer", "browser", "harness"]);
 
 /** The outside service a tool call works in, by its MCP server or a connected-app tool's name, as a person names it. */
 export function toolService(name: string | undefined): string | null {

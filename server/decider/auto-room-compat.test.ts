@@ -129,7 +129,7 @@ describe("team backups", () => {
 
 describe("legacy team files", () => {
   const manifest = (defaultResponder: Record<string, string>) => ({
-    format: "openmaus.team",
+    format: "openpals.team",
     version: 1,
     team: {
       name: "Research",

@@ -19,7 +19,7 @@ review** and the **Data** tab if needed. The printed `ui` path also works with
 the shared [chat UI controls](chat-ui.md):
 
 ```sh
-H=/tmp/openmausbot-verify-data-XXXXXX/ui.json
+H=/tmp/openpals-verify-data-XXXXXX/ui.json
 pnpm control:openpals ui snapshot --ui "$H" --interactive
 pnpm control:openpals ui click --ui "$H" --name History
 pnpm control:openpals ui snapshot --ui "$H" --interactive
@@ -28,7 +28,7 @@ pnpm control:openpals ui click --ui "$H" --ref @eN
 pnpm control:openpals ui click --ui "$H" --name Table
 pnpm control:openpals ui click --ui "$H" --name Chart
 pnpm control:openpals ui click --ui "$H" --name "Enter fullscreen"
-pnpm control:openpals ui screenshot --ui "$H" --out .omb-scratch/data-fullscreen.png
+pnpm control:openpals ui screenshot --ui "$H" --out .openpals-scratch/data-fullscreen.png
 pnpm control:openpals ui click --ui "$H" --name "Exit fullscreen"
 ```
 

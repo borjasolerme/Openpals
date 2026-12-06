@@ -1,5 +1,5 @@
 // End-to-end coverage for research through treg on a real server and a real agents proxy: which bots are shown the X
-// and research tools, and where their calls go. One loopback stub stands in for treg (OMB_TREG_URL, for a person's own
+// and research tools, and where their calls go. One loopback stub stands in for treg (OPENPALS_TREG_URL, for a person's own
 // treg key). No external service is reached.
 import { createServer, type Server } from "node:http";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -12,7 +12,7 @@ interface Seen { method: string; path: string; authorization: string | undefined
 const OWN_KEY = "treg_e2e_own_key";
 const RESEARCH_TOOLS = ["x_search", "research_search", "research_endpoint", "research_call"];
 const POSTS = { output: { data: { items: [
-  { id: "2107987482155561188", authorUsername: "maus", authorName: "Maus", createdUtc: 1791418354, text: "MausBot searched X", likeCount: 4, viewCount: 120 },
+  { id: "2107987482155561188", authorUsername: "pal", authorName: "Pal", createdUtc: 1791418354, text: "PalBot searched X", likeCount: 4, viewCount: 120 },
 ], nextCursor: "" } } };
 const PEOPLE_ROW = { id: "apollo.people.search", name: "Find people", method: "GET", platform: "people", cost: { usd: 0.002, type: "per_call" }, input: { type: "object" } };
 
@@ -34,7 +34,7 @@ async function serveStub(seen: Seen[]): Promise<{ server: Server; url: string }>
       if (own && path === "/orgs/org-e2e/balance?limit=1") return send(200, { balance_micro: 4_250_000 });
       if (own && path === "/call/anyapi.x.search.posts") return send(200, POSTS, { "x-treg-cost-micro": "750" });
       if (own && path === "/catalog/endpoints/apollo.people.search") return send(200, { endpoint: PEOPLE_ROW });
-      if (own && path === "/call/apollo.people.search?q_organization_domains=openmausbot.com") return send(200, { people: [{ name: "Maus" }] }, { "x-treg-cost-micro": "2000", "x-treg-call-id": "call-e2e" });
+      if (own && path === "/call/apollo.people.search?q_organization_domains=openpals.com") return send(200, { people: [{ name: "Pal" }] }, { "x-treg-cost-micro": "2000", "x-treg-call-id": "call-e2e" });
       send(404, { error: "not_found" });
     });
   });
@@ -47,9 +47,9 @@ async function serveStub(seen: Seen[]): Promise<{ server: Server; url: string }>
 async function withFixture(test: (f: any) => Promise<void>, options: { ownKey: boolean }) {
   const seen: Seen[] = [];
   const stub = await serveStub(seen);
-  const env = { OMB_TREG_URL: stub.url };
+  const env = { OPENPALS_TREG_URL: stub.url };
   const session = await launchVerificationServer({ ...process.env, ...env }, undefined, undefined, undefined, { scripted: true });
-  const cli = (...args: string[]) => runControlOpenpals(args, { env: { OPENMAUSBOT_URL: session.info.url } }) as Promise<any>;
+  const cli = (...args: string[]) => runControlOpenpals(args, { env: { OPENPALS_URL: session.info.url } }) as Promise<any>;
   const api = (path: string, body?: unknown, method = "POST") =>
     request(path, body === undefined ? {} : { method, body: JSON.stringify(body) }, session.info.url) as Promise<any>;
   const planPath = join(session.info.dataDir, "room-plan.json");
@@ -90,8 +90,8 @@ async function withFixture(test: (f: any) => Promise<void>, options: { ownKey: b
   }
 }
 
-const SEARCH = { tool: "x_search", arguments: { query: "mausbot" } };
-const PEOPLE = { tool: "research_call", arguments: { id: "apollo.people.search", params: { q_organization_domains: "openmausbot.com" } } };
+const SEARCH = { tool: "x_search", arguments: { query: "palbot" } };
+const PEOPLE = { tool: "research_call", arguments: { id: "apollo.people.search", params: { q_organization_domains: "openpals.com" } } };
 
 it("shows no research tools without a treg key, even to a bot switched on", async () => withFixture(async (f) => {
   const config = await f.api("/api/config", undefined, "GET");
@@ -112,13 +112,13 @@ it("with the person's own treg key, every bot has the tools by default and calls
   expect(bot.xResearch).toBeUndefined();
   const { tools, results } = await f.turn(bot, [SEARCH, PEOPLE]);
   expect(tools).toEqual(expect.arrayContaining(RESEARCH_TOOLS));
-  expect(results[0].posts).toEqual([expect.objectContaining({ id: "2107987482155561188", author: "@maus", text: "MausBot searched X" })]);
-  expect(results[1]).toEqual({ result: { people: [{ name: "Maus" }] }, cost: "$0.0020", callId: "call-e2e" });
+  expect(results[0].posts).toEqual([expect.objectContaining({ id: "2107987482155561188", author: "@pal", text: "PalBot searched X" })]);
+  expect(results[1]).toEqual({ result: { people: [{ name: "Pal" }] }, cost: "$0.0020", callId: "call-e2e" });
   const calls = f.seen.filter((seen: Seen) => !seen.path.startsWith("/auth/") && !seen.path.startsWith("/orgs/"));
   expect(calls.map((seen: Seen) => [seen.method, seen.path, seen.tregToken, seen.authorization])).toEqual([
     ["POST", "/call/anyapi.x.search.posts", OWN_KEY, undefined],
     ["GET", "/catalog/endpoints/apollo.people.search", OWN_KEY, undefined],
-    ["GET", "/call/apollo.people.search?q_organization_domains=openmausbot.com", OWN_KEY, undefined],
+    ["GET", "/call/apollo.people.search?q_organization_domains=openpals.com", OWN_KEY, undefined],
   ]);
   expect(calls[2].idempotencyKey).toMatch(/^[0-9a-f-]{36}$/);
 }, { ownKey: true }), 90_000);

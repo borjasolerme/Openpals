@@ -8,7 +8,7 @@ import { CALENDAR_LIST_TOOL, CALENDARS_TOOL, GMAIL_FETCH_TOOL, GMAIL_PROFILE_TOO
 export interface FakeConnectedApps {
   apiKey: string;
   /** What a server needs to use this project: its key, the project API and the toolkit catalog, all on loopback. */
-  env: { COMPOSIO_API_KEY: string; OMB_COMPOSIO_API: string; OMB_COMPOSIO_TOOLKITS_API: string };
+  env: { COMPOSIO_API_KEY: string; OPENPALS_COMPOSIO_API: string; OPENPALS_COMPOSIO_TOOLKITS_API: string };
   connected: Record<string, boolean>;
   address: string;
   /** Google Calendar event resources of the primary calendar. */
@@ -126,7 +126,7 @@ export async function startFakeConnectedApps(): Promise<FakeConnectedApps> {
   origin = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
   return Object.assign(fake, {
     apiKey: API_KEY,
-    env: { COMPOSIO_API_KEY: API_KEY, OMB_COMPOSIO_API: `${origin}/api/v3.1`, OMB_COMPOSIO_TOOLKITS_API: `${origin}/api/v3` },
+    env: { COMPOSIO_API_KEY: API_KEY, OPENPALS_COMPOSIO_API: `${origin}/api/v3.1`, OPENPALS_COMPOSIO_TOOLKITS_API: `${origin}/api/v3` },
     close: () => new Promise<void>((resolve) => server.close(() => resolve())),
   });
 }

@@ -18,15 +18,15 @@ pnpm typecheck
 pnpm lint
 ```
 
-By hand, against a fixture (`OMB_TEST_PORTS` keeps it in a range):
+By hand, against a fixture (`OPENPALS_TEST_PORTS` keeps it in a range):
 
 ```sh
-OMB_TEST_PORTS=19975-19999 node --experimental-strip-types scripts/control-openpals.ts launch
+OPENPALS_TEST_PORTS=19975-19999 node --experimental-strip-types scripts/control-openpals.ts launch
 pnpm control:openpals doctor --url http://127.0.0.1:PORT
 pnpm control:openpals team apply team.yaml --dry-run --url http://127.0.0.1:PORT
 pnpm control:openpals team apply team.yaml --url http://127.0.0.1:PORT
 pnpm control:openpals run --bot ID --text "Say hello" --url http://127.0.0.1:PORT
-pnpm control:openpals export --thread THREAD_ID --out /tmp/omb-export --url http://127.0.0.1:PORT
+pnpm control:openpals export --thread THREAD_ID --out /tmp/openpals-export --url http://127.0.0.1:PORT
 ```
 
 `control-openpals` runs the same verbs as `openpals` (docs/headless-cli.md) and

@@ -102,7 +102,7 @@ export function buildStamp(): string {
 
 /** The desktop's own version, else the bundle's package.json (scripts/bundle-server.mjs), else the checkout's. */
 export function serverVersion(root = SERVER_ROOT): string {
-  const fromEnv = process.env.OMB_APP_VERSION?.trim();
+  const fromEnv = process.env.OPENPALS_APP_VERSION?.trim();
   if (fromEnv) return fromEnv;
   for (const file of [join(root, "package.json"), join(root, "..", "package.json")]) {
     try {
@@ -117,7 +117,7 @@ export function serverVersion(root = SERVER_ROOT): string {
 export function environmentDescriptor(input: { environmentId: string; desktopManaged: boolean }): EnvironmentDescriptor {
   return {
     environmentId: input.environmentId,
-    label: process.env.OMB_ENVIRONMENT_LABEL?.trim() || hostname(),
+    label: process.env.OPENPALS_ENVIRONMENT_LABEL?.trim() || hostname(),
     platform: process.platform,
     version: serverVersion(),
     capabilities: {

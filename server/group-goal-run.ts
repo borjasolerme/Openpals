@@ -1,14 +1,15 @@
 import type { GroupGoalRunStatus } from "../shared/group-goal-run.ts";
 import type { GroupDefaultResponder } from "./store.ts";
+import { FORMER_GOAL_TAG } from "../electron/former-names.mjs";
 
 // Odd so the final bounded turn always falls to the coordinator for the completion decision.
 export const GROUP_GOAL_MAX_TURNS = 13;
-export const GROUP_GOAL_WAIT_MAX_MS = Math.max(1_000, Number(process.env.OMB_GOAL_WAIT_MAX_MS) || 30 * 60_000);
+export const GROUP_GOAL_WAIT_MAX_MS = Math.max(1_000, Number(process.env.OPENPALS_GOAL_WAIT_MAX_MS) || 30 * 60_000);
 const GROUP_GOAL_MAX_WAIT_EXHAUSTIONS = 3;
-export const GROUP_GOAL_CONTROL_OPEN = "<openmaus-goal>";
-export const GROUP_GOAL_CONTROL_CLOSE = "</openmaus-goal>";
+export const GROUP_GOAL_CONTROL_OPEN = "<openpals-goal>";
+export const GROUP_GOAL_CONTROL_CLOSE = "</openpals-goal>";
 /** A close tag the model sometimes escapes; it ends an envelope exactly like the plain one. */
-const ESCAPED_GOAL_CONTROL_CLOSE = "<\\/openmaus-goal>";
+const ESCAPED_GOAL_CONTROL_CLOSE = "<\\/openpals-goal>";
 
 type GroupGoalDecision =
   | { status: "continue"; next: string; instruction: string; detail?: string }
@@ -35,9 +36,19 @@ export function groupGoalCompletionTurnId(
 const bounded = (value: unknown, max: number): string =>
   typeof value === "string" ? value.trim().slice(0, max) : "";
 
+const GOAL_TAG = "openpals-goal";
+
+function withCurrentGoalTag(text: string): string {
+  return text.replaceAll(`${FORMER_GOAL_TAG}>`, `${GOAL_TAG}>`);
+}
+
+export function hasGoalEnvelope(text: string): boolean {
+  return text.includes(`${GOAL_TAG}>`) || text.includes(`${FORMER_GOAL_TAG}>`);
+}
+
 /** A reply without its private goal envelopes; a turn outside the goal's own (a teammate's result waking the lead) can write one too. */
 export function visibleCoordinatorText(text: string): string {
-  let visible = text;
+  let visible = withCurrentGoalTag(text);
   for (;;) {
     // An envelope ends at the earliest plain or escaped close tag, so an escaped
     // envelope is stripped exactly like a plain one and any visible text after it is kept.
@@ -136,7 +147,8 @@ function isAtLineStart(text: string, index: number): boolean {
 }
 
 /** The last complete envelope wins, so a quoted example earlier in the reply cannot steer the run. */
-export function parseGroupGoalDecision(text: string): ParsedGroupGoalDecision {
+export function parseGroupGoalDecision(reply: string): ParsedGroupGoalDecision {
+  const text = withCurrentGoalTag(reply);
   const visibleText = visibleCoordinatorText(text);
   const fail = (): ParsedGroupGoalDecision => ({ visibleText, decision: null });
 
@@ -237,7 +249,7 @@ function groupGoalWorkerInstructions(args: {
     `Your assignment: ${args.assignment}`,
     `This is team turn ${args.turn} of ${args.maxTurns}.`,
     "Do the assigned work now and put concrete results, evidence, or a clear blocker in your reply.",
-    `Address your result to ${args.coordinatorName}. Do not invent a new orchestration protocol or emit an openmaus-goal control envelope.`,
+    `Address your result to ${args.coordinatorName}. Do not invent a new orchestration protocol or emit an openpals-goal control envelope.`,
   ].join("\n");
 }
 

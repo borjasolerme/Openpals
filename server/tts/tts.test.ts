@@ -164,8 +164,8 @@ beforeAll(async () => {
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   const port = (server.address() as { port: number }).port;
   stubBase = `http://127.0.0.1:${port}`;
-  process.env.OMB_ELEVENLABS_API = `${stubBase}/v1`;
-  process.env.OMB_FISH_AUDIO_API = stubBase;
+  process.env.OPENPALS_ELEVENLABS_API = `${stubBase}/v1`;
+  process.env.OPENPALS_FISH_AUDIO_API = stubBase;
 });
 
 afterAll(() => new Promise<void>((r) => server.close(() => r())));
@@ -687,10 +687,10 @@ describe("Chatterbox (local server)", () => {
 describe("an own ElevenLabs key from the environment", () => {
   afterEach(() => vi.unstubAllEnvs());
 
-  it("is read from OMB_TTS_KEY and goes only to ElevenLabs", async () => {
+  it("is read from OPENPALS_TTS_KEY and goes only to ElevenLabs", async () => {
     refuse = null;
     seen.length = 0;
-    vi.stubEnv("OMB_TTS_KEY", "sk-from-env");
+    vi.stubEnv("OPENPALS_TTS_KEY", "sk-from-env");
     const { loadConfig } = await import("../config.ts");
     const { speak } = await voice();
     await speak({ ...loadConfig(), tts: { ...loadConfig().tts, voice: "v-1" } }, "hello");

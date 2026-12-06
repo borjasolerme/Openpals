@@ -55,7 +55,7 @@ export interface BoxRequest {
   /** The environment the caller built for the process; the plan keeps only the allowed names (env.ts). */
   env: Record<string, string | undefined>;
   /** Names of `env` this process keeps although the allow-list or the workspace-credential deny would drop them: the keys
-   * the person saved for this engine. Never a never-list or `OMB_` name. */
+   * the person saved for this engine. Never a never-list or `OPENPALS_` name. */
   allowEnv?: readonly string[];
   /** More read-write paths: a permission socket. */
   rw?: readonly string[];
@@ -75,8 +75,8 @@ export interface BoxPlan {
   botId: string | null;
 }
 
-const IN_BOX_SOCKET_DIR = "/run/omb";
-const BOX_HOSTNAME = "omb-box";
+const IN_BOX_SOCKET_DIR = "/run/openpals";
+const BOX_HOSTNAME = "openpals-box";
 const ID = /^[A-Za-z0-9_-]{1,128}$/;
 
 /** `child` is `parent` or below it. */

@@ -57,7 +57,7 @@ let microphone: "allowed" | "refused";
 function desktopApp(platform: Platform, page: "this-computer" | "server"): { bridge: Bridge; desktop: Desktop } {
   let bridge: Bridge | undefined;
   runInNewContext(PRELOAD, {
-    process: { platform, argv: [`--omb-local-origin=${LOCAL_ORIGIN}`] },
+    process: { platform, argv: [`--openpals-local-origin=${LOCAL_ORIGIN}`] },
     location: { origin: page === "this-computer" ? LOCAL_ORIGIN : SERVER_ORIGIN },
     TextEncoder,
     localStorage: { getItem: () => null },

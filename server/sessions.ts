@@ -21,14 +21,14 @@ export function daysMs(value: string | undefined, fallbackDays: number): number 
   const ok = Number.isInteger(days) && days >= 1 && days <= 3650;
   return (ok ? days : fallbackDays) * 24 * 60 * 60_000;
 }
-/** OMB_SESSION_TTL_DAYS (default 30): a session used with half its term or less left renews for the full term. */
-export const SESSION_TTL_MS = daysMs(process.env.OMB_SESSION_TTL_DAYS, 30);
-/** OMB_SESSION_MAX_DAYS (default 180): renewal never passes this, so a stolen cookie has a bounded life. */
-export const SESSION_MAX_AGE_MS = daysMs(process.env.OMB_SESSION_MAX_DAYS, 180);
+/** OPENPALS_SESSION_TTL_DAYS (default 30): a session used with half its term or less left renews for the full term. */
+export const SESSION_TTL_MS = daysMs(process.env.OPENPALS_SESSION_TTL_DAYS, 30);
+/** OPENPALS_SESSION_MAX_DAYS (default 180): renewal never passes this, so a stolen cookie has a bounded life. */
+export const SESSION_MAX_AGE_MS = daysMs(process.env.OPENPALS_SESSION_MAX_DAYS, 180);
 const SESSION_RENEW_WHEN_LEFT_MS = SESSION_TTL_MS / 2;
-/** OMB_SESSION_IDLE_DAYS (default: the session term): revoke a session this many days after its last use. An access
+/** OPENPALS_SESSION_IDLE_DAYS (default: the session term): revoke a session this many days after its last use. An access
  * token (`openpals token create`) is exempt: it ends on its own date. */
-const SESSION_IDLE_MS = daysMs(process.env.OMB_SESSION_IDLE_DAYS, SESSION_TTL_MS / 86_400_000);
+const SESSION_IDLE_MS = daysMs(process.env.OPENPALS_SESSION_IDLE_DAYS, SESSION_TTL_MS / 86_400_000);
 
 export function cookieMaxAgeSeconds(session: { expiresAt: number }, now = Date.now()): number {
   return Math.max(1, Math.floor((session.expiresAt - now) / 1000));
@@ -180,13 +180,13 @@ const within = (value: unknown, min: number, max: number): number | null | undef
   value === undefined ? undefined : typeof value === "number" && Number.isInteger(value) && value >= min && value <= max ? value : null;
 
 /** POST /api/auth/pairing's body: `ttlMs` keeps the code open up to a day; `tokenTtlMs` makes the session it opens an
- * access token, bounded by OMB_SESSION_MAX_DAYS like every session. */
+ * access token, bounded by OPENPALS_SESSION_MAX_DAYS like every session. */
 export function pairingRequest(body: unknown): PairingRequest | { error: string } {
   const record: Record<string, unknown> = body && typeof body === "object" && !Array.isArray(body) ? Object(body) : {};
   const ttlMs = within(record.ttlMs, 60_000, PAIRING_CODE_MAX_TTL_MS);
   if (ttlMs === null) return { error: "ttlMs must be a whole number of milliseconds, from one minute to 24 hours" };
   const tokenTtlMs = within(record.tokenTtlMs, 60_000, SESSION_MAX_AGE_MS);
-  if (tokenTtlMs === null) return { error: `a token lasts from one minute to ${Math.floor(SESSION_MAX_AGE_MS / DAY_MS)} days on this server (OMB_SESSION_MAX_DAYS)` };
+  if (tokenTtlMs === null) return { error: `a token lasts from one minute to ${Math.floor(SESSION_MAX_AGE_MS / DAY_MS)} days on this server (OPENPALS_SESSION_MAX_DAYS)` };
   const asked = Array.isArray(record.scopes) ? record.scopes.filter(isScope) : undefined;
   // A lending computer's pairing is never also a person's: it lends, and only that.
   const scopes = asked?.includes("lend") ? ["lend" as const] : asked;

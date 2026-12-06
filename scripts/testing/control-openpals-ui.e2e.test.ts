@@ -1,6 +1,6 @@
 // Drives the real <App/> through `control-openpals ui` and reads outcomes from the
 // accessibility tree. Needs the pinned agent-browser binary: runs when one
-// resolves (tools directory, OMB_AGENT_BROWSER_PATH or PATH) or OMB_UI_E2E=1
+// resolves (tools directory, OPENPALS_AGENT_BROWSER_PATH or PATH) or OPENPALS_UI_E2E=1
 // asks for the verified download; otherwise skipped.
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
@@ -17,11 +17,11 @@ import { fixtureApi } from "./preview-fixture.ts";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const CLI = join(ROOT, "scripts", "control-openpals.ts");
-const forced = process.env.OMB_UI_E2E === "1";
+const forced = process.env.OPENPALS_UI_E2E === "1";
 const binary = resolveAgentBrowserBinary({ dataDir: UI_TOOLS_DIR, env: process.env });
 const enabled = forced || Boolean(binary);
 if (!enabled) {
-  console.log(`skipping control-openpals ui e2e: no agent-browser binary resolves (looked in ${UI_TOOLS_DIR}, OMB_AGENT_BROWSER_PATH and PATH); set OMB_UI_E2E=1 to install the pinned release`);
+  console.log(`skipping control-openpals ui e2e: no agent-browser binary resolves (looked in ${UI_TOOLS_DIR}, OPENPALS_AGENT_BROWSER_PATH and PATH); set OPENPALS_UI_E2E=1 to install the pinned release`);
 }
 const run = enabled ? it : it.skip;
 // A forced run may still have Chrome for Testing to download even when
@@ -36,9 +36,9 @@ const TOOL_CALLS = JSON.stringify([
 ]);
 const REPLY = "hello from fake claude"; // the fake engine's default reply text
 const COMPOSER = `document.querySelector('textarea[aria-label="Message Pepper"]')`;
-// OMB_UI_EVIDENCE_DIR keeps the screenshot (CI uploads it); otherwise it is temporary.
-const evidenceDir = process.env.OMB_UI_EVIDENCE_DIR ? resolve(ROOT, process.env.OMB_UI_EVIDENCE_DIR) : mkdtempSync(join(tmpdir(), "omb-ui-evidence-"));
-const ownsEvidenceDir = !process.env.OMB_UI_EVIDENCE_DIR;
+// OPENPALS_UI_EVIDENCE_DIR keeps the screenshot (CI uploads it); otherwise it is temporary.
+const evidenceDir = process.env.OPENPALS_UI_EVIDENCE_DIR ? resolve(ROOT, process.env.OPENPALS_UI_EVIDENCE_DIR) : mkdtempSync(join(tmpdir(), "openpals-ui-evidence-"));
+const ownsEvidenceDir = !process.env.OPENPALS_UI_EVIDENCE_DIR;
 
 interface Launched {
   child: ReturnType<typeof spawn>;
@@ -245,7 +245,7 @@ describe("control-openpals ui drives the real renderer", () => {
     expect(info.ui).toBe(join(info.dataDir, "ui.json"));
     expect(existsSync(info.ui)).toBe(true);
     const handle = JSON.parse(readFileSync(info.ui, "utf8"));
-    expect(handle).toMatchObject({ url: info.url, previewUrl: info.previewUrl, botId: info.botId, home: info.dataDir, session: `omb-ui-${new URL(info.url).port}` });
+    expect(handle).toMatchObject({ url: info.url, previewUrl: info.previewUrl, botId: info.botId, home: info.dataDir, session: `openpals-ui-${new URL(info.url).port}` });
     expect(existsSync(handle.binary)).toBe(true);
 
     const dry = await ui("flag", info.ui, "--set", "features.showToolCalls=true", "--dry-run");
@@ -422,7 +422,7 @@ describe("control-openpals ui drives the real renderer", () => {
     expect(logs.ok).toBe(true);
     expect((logs.messages as Array<{ type: string; text: string }>).filter((message) => message.type === "error")).toEqual([]);
     const title = await ui("eval", info.ui, "--js", "document.title");
-    expect(title).toMatchObject({ ok: true, result: "Isolated OpenMaus Chat" });
+    expect(title).toMatchObject({ ok: true, result: "Isolated Openpals Chat" });
 
     await waitForExit(launched.child, { signal: "SIGINT", graceMs: 30_000 });
     expect(launched.child.exitCode).toBe(0);

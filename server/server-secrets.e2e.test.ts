@@ -34,11 +34,11 @@ afterEach(async () => {
 });
 
 it.skipIf(process.platform === "win32")("serves keys from a secrets file as set outside the app and never saves over them", async () => {
-  dir = mkdtempSync(join(tmpdir(), "omb-secrets-e2e-"));
+  dir = mkdtempSync(join(tmpdir(), "openpals-secrets-e2e-"));
   mkdirSync(join(dir, "data"));
   writeFileSync(join(dir, "data", "config.json"), JSON.stringify({ openai: { key: "sk-proj-fixture-legacy" }, mistral: { key: "fixture-mistral" } }), { mode: 0o600 });
   const secretsFile = join(dir, "secrets.env");
-  writeFileSync(secretsFile, "OMB_OPENAI_API_KEY=sk-proj-fixture-outside\n", { mode: 0o600 });
+  writeFileSync(secretsFile, "OPENPALS_OPENAI_API_KEY=sk-proj-fixture-outside\n", { mode: 0o600 });
   chmodSync(secretsFile, 0o600);
   const { dataDir, url } = await start({ OPENPALS_SECRETS_FILE: secretsFile });
   const api = async (method: string, body?: unknown) => {
@@ -51,14 +51,14 @@ it.skipIf(process.platform === "win32")("serves keys from a secrets file as set 
   await expect.poll(async () => { try { return (await api("GET")).status; } catch { return 0; } }, { timeout: 20_000 }).toBe(200);
 
   const status = (await api("GET")).body;
-  expect(status.secretsOutside).toEqual(["OMB_OPENAI_API_KEY"]);
+  expect(status.secretsOutside).toEqual(["OPENPALS_OPENAI_API_KEY"]);
   expect(status.openai).toEqual({ configured: true, last4: "side" });
   expect(JSON.stringify(status)).not.toContain("fixture-outside");
   expect(output).toContain(`secrets: 1 from ${secretsFile}`);
 
   const before = readFileSync(join(dataDir, "config.json"), "utf8");
   const refused = await api("PUT", { openai: { key: "sk-proj-fixture-typed" } });
-  expect(refused).toMatchObject({ status: 409, body: { code: "secret_set_outside", error: expect.stringContaining("OMB_OPENAI_API_KEY is set outside the app") } });
+  expect(refused).toMatchObject({ status: 409, body: { code: "secret_set_outside", error: expect.stringContaining("OPENPALS_OPENAI_API_KEY is set outside the app") } });
   expect(readFileSync(join(dataDir, "config.json"), "utf8")).toBe(before);
 
   expect((await api("PUT", { openai: { key: "" }, mistral: { key: "fixture-mistral-new" } })).status).toBe(200);
@@ -69,9 +69,9 @@ it.skipIf(process.platform === "win32")("serves keys from a secrets file as set 
 }, 40_000);
 
 it.skipIf(process.platform === "win32")("does not start with a secrets file other users can open", async () => {
-  dir = mkdtempSync(join(tmpdir(), "omb-secrets-e2e-"));
+  dir = mkdtempSync(join(tmpdir(), "openpals-secrets-e2e-"));
   const secretsFile = join(dir, "secrets.env");
-  writeFileSync(secretsFile, "OMB_OPENAI_API_KEY=sk-proj-fixture-outside\n");
+  writeFileSync(secretsFile, "OPENPALS_OPENAI_API_KEY=sk-proj-fixture-outside\n");
   chmodSync(secretsFile, 0o644);
   await start({ OPENPALS_SECRETS_FILE: secretsFile });
   const code = await new Promise<number | null>((resolve) => child!.once("exit", (exit) => resolve(exit)));

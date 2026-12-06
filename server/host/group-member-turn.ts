@@ -130,7 +130,7 @@ export interface GroupMemberTurnDeps {
   boatLifecycleBusyBots: Set<string>;
   boatNotConfigured(bot: { name: string; }, source: PlaceSource): PlaceUnavailableError;
   broadcast(payload: Record<string, unknown>, options?: { adminOnly?: boolean | undefined; }): void;
-  browserIntegration(botId: string, profile: string | undefined, turn?: { threadId: string; generation: string; } | undefined): Promise<{ profile: string; session: string; spec: { command: string; args: string[]; env: Record<string, string>; }; integration: { command: string; args: string[]; env: Record<string, string>; } | { command: string; args: string[]; env: { OMB_HARNESS_URL: string; ELECTRON_RUN_AS_NODE: string; }; }; } | null>;
+  browserIntegration(botId: string, profile: string | undefined, turn?: { threadId: string; generation: string; } | undefined): Promise<{ profile: string; session: string; spec: { command: string; args: string[]; env: Record<string, string>; }; integration: { command: string; args: string[]; env: Record<string, string>; } | { command: string; args: string[]; env: { OPENPALS_HARNESS_URL: string; ELECTRON_RUN_AS_NODE: string; }; }; } | null>;
   browserPromptFor(bot: { id: string; browserProfile?: string | undefined; }, agentsMounted: boolean): string;
   bus: EventBus;
   cfg: AppConfig;
@@ -139,7 +139,7 @@ export interface GroupMemberTurnDeps {
   cloudEngine(instance: ProviderInstance | null, model?: string | undefined): CloudEngine & { name: string; };
   connectedApps: Pick<ReturnType<typeof createConnectedAppsHost>, "appsIntegrations" | "turnMcp">;
   coordinator: Coordinator;
-  dataIntegration(botId: string, turn: { threadId: string; generation: string; }): { command: string; args: string[]; env: { OMB_HARNESS_URL: string; ELECTRON_RUN_AS_NODE: string; }; } | null;
+  dataIntegration(botId: string, turn: { threadId: string; generation: string; }): { command: string; args: string[]; env: { OPENPALS_HARNESS_URL: string; ELECTRON_RUN_AS_NODE: string; }; } | null;
   directCoordinationSettlers: Map<string, { nodeId: string; settle: (outcome: HostTurnResult) => void; }>;
   drainQueuedSends(): void;
   gmailDrafts: Pick<ReturnType<typeof createGmailDrafts>, "forRoomTurn">;
@@ -158,7 +158,7 @@ export interface GroupMemberTurnDeps {
   mcpServersHost: Pick<ReturnType<typeof createMcpServersHost>, "prepare" | "off">;
   messageFileRootsForThread(senderId: string, threadId: string): string[];
   mountBotBoat(bot: BotRecord, owner: TurnOwner, opts: { source?: PlaceSource | undefined; onClaimed: (capture: () => Promise<{ png: string; format: string; }>) => void; onRejected?: ((failure: string, error?: unknown) => void) | undefined; existingOnly?: boolean | undefined; }): { command: string; args: string[]; env: Record<string, string>; platform?: "darwin" | "linux" | "win32" | undefined; generation?: string | undefined; scope?: "local-computer" | "lent-computer" | undefined; } | undefined;
-  mountBotVps(bot: BotRecord, owner: TurnOwner, opts: { start: boolean; onClaimed: (capture: () => Promise<{ png: string; format: string; }>) => void; onRejected?: ((failure: string) => void) | undefined; }): Promise<{ problem: string | null; reachable: boolean; outdated: boolean; integration?: undefined; } | { integration: { env: { OMB_CONTROL_URL: string; OMB_CONTROL_TOKEN: string; }; command: string; args: string[]; }; problem?: undefined; reachable?: undefined; outdated?: undefined; }>;
+  mountBotVps(bot: BotRecord, owner: TurnOwner, opts: { start: boolean; onClaimed: (capture: () => Promise<{ png: string; format: string; }>) => void; onRejected?: ((failure: string) => void) | undefined; }): Promise<{ problem: string | null; reachable: boolean; outdated: boolean; integration?: undefined; } | { integration: { env: { OPENPALS_CONTROL_URL: string; OPENPALS_CONTROL_TOKEN: string; }; command: string; args: string[]; }; problem?: undefined; reachable?: undefined; outdated?: undefined; }>;
   mountHostComputer(owner: TurnOwner, botId: string, providerSupportsLocal: boolean, onRejected: (failure: string, error?: unknown) => void, askNow?: () => boolean, journal?: boolean): Promise<LocalComputerConnection>;
   mountLentComputer(botId: string, owner: TurnOwner, computer: LentMount, onRejected: (failure: string, error?: unknown) => void): { command: string; args: string[]; env: Record<string, string>; platform?: "darwin" | "linux" | "win32" | undefined; generation?: string | undefined; scope?: "local-computer" | "lent-computer" | undefined; } | undefined;
   nativeCompactTokens(instance: { driverKind: string; instanceId: string; }): number | undefined;

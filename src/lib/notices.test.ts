@@ -37,8 +37,8 @@ it("a launch keeps the notice it showed first for the window's session; storage 
   expect(launchNotice()).toBeNull();
   markLaunchNotice(SIMPLE_MODE_NOTICE); markLaunchNotice(GROK_MOVE_NOTICE);
   expect(launchNotice()).toBe(SIMPLE_MODE_NOTICE);
-  expect(session.get("omb.launch.notice")).toBe(SIMPLE_MODE_NOTICE);
-  session.set("omb.launch.notice", "something-else");
+  expect(session.get("openpals.launch.notice")).toBe(SIMPLE_MODE_NOTICE);
+  session.set("openpals.launch.notice", "something-else");
   expect(launchNotice(), "only a notice of the list").toBeNull();
   vi.stubGlobal("sessionStorage", { getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); } });
   markLaunchNotice(GROK_MOVE_NOTICE);

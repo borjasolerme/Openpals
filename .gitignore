@@ -15,7 +15,7 @@ electron/resources/Openpals Speech.app
 # stale helper from the removed Teach a skill recorder
 electron/resources/Openpals Recorder.app
 release
-.omb-scratch
+.openpals-scratch
 .wrangler/
 .dev.vars
 .dev.vars.*

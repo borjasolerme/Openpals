@@ -6,10 +6,15 @@
 // - a turn saved steps answered with no engine call (saved-steps/dispatch.ts): it proves nothing about the engine;
 // - a turn the person stopped;
 // - a mark made after the succeeding turn started: that turn began before the sign-in lapsed.
+import { FORMER_EXTERNAL_CONTEXT_PREFIX } from "../../electron/former-names.mjs";
 import type { Store } from "../store.ts";
 
-/** server/index.ts parks this in lastInstanceId when a conversation was carried in from elsewhere: no engine. */
-const EXTERNAL_CONTEXT = "__openmaus_external_context__:";
+/** Parked in lastInstanceId when a conversation was carried in from elsewhere: no engine. */
+export const EXTERNAL_CONTEXT = "__openpals_external_context__:";
+
+export function isExternalContext(instanceId: string | undefined): boolean {
+  return Boolean(instanceId && (instanceId.startsWith(EXTERNAL_CONTEXT) || instanceId.startsWith(FORMER_EXTERNAL_CONTEXT_PREFIX)));
+}
 
 type Task = { lastInstanceId?: string; modelSelection?: { instanceId: string } };
 type Turn = { replayed: boolean; stopped: boolean };
@@ -31,7 +36,7 @@ export function createSetupRecovery(store: Pick<Store, "bot" | "setTaskActivity"
       const startedAt = done?.turnStartedAt;
       if (!bot || !done || startedAt === undefined) return;
       // The engine a turn was last sent to (a stand-in after a failover included), else the one the conversation is set to.
-      const engineOf = (task: Task) => task.lastInstanceId && !task.lastInstanceId.startsWith(EXTERNAL_CONTEXT)
+      const engineOf = (task: Task) => task.lastInstanceId && !isExternalContext(task.lastInstanceId)
         ? task.lastInstanceId : (task.modelSelection ?? bot.modelSelection).instanceId;
       const engine = engineOf(done);
       for (const task of bot.tasks ?? []) {

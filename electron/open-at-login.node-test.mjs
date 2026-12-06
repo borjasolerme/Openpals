@@ -17,7 +17,7 @@ function fakeApp({ openAtLogin = false, isPackaged = true } = {}) {
   };
 }
 
-const temp = async t => { const dir = await mkdtemp(path.join(os.tmpdir(), "omb-open-at-login-")); t.after(() => rm(dir, { recursive: true, force: true })); return dir; };
+const temp = async t => { const dir = await mkdtemp(path.join(os.tmpdir(), "openpals-open-at-login-")); t.after(() => rm(dir, { recursive: true, force: true })); return dir; };
 
 test("macOS: the switch is the app's login item", async t => {
   const dir = await temp(t);
@@ -34,14 +34,14 @@ test("macOS: the switch is the app's login item", async t => {
  * only for that default entry with exactly the asked `args`, and `launchItems` listing every entry for this executable. */
 function windowsApp(entries = []) {
   const items = new Map(entries.map(({ name, args = [], enabled = true }) => [name, { args, enabled }]));
-  const DEFAULT = "electron.app.OpenMausBot";
+  const DEFAULT = "electron.app.Openpals";
   return {
     isPackaged: true, items,
     getLoginItemSettings({ args = [] } = {}) {
       const own = items.get(DEFAULT);
       return {
         openAtLogin: Boolean(own) && JSON.stringify(own.args) === JSON.stringify(args),
-        launchItems: [...items].map(([name, item]) => ({ name, path: "C:\\OpenMausBot\\OpenMausBot.exe", args: item.args, scope: "user", enabled: item.enabled })),
+        launchItems: [...items].map(([name, item]) => ({ name, path: "C:\\Openpals\\Openpals.exe", args: item.args, scope: "user", enabled: item.enabled })),
       };
     },
     setLoginItemSettings({ openAtLogin: on, args = [], name = DEFAULT }) { if (on) items.set(name, { args, enabled: true }); else items.delete(name); },
@@ -59,7 +59,7 @@ test("Windows: the person's entry has its own name and no arguments", async t =>
 
 test("Windows: Settings shows on while any entry starts the app, and turning it off removes every one", async t => {
   const dir = await temp(t);
-  const app = windowsApp([{ name: "electron.app.OpenMausBot", args: ["--omb-hidden"] }, { name: "Openpals at login" }]);
+  const app = windowsApp([{ name: "electron.app.Openpals", args: ["--openpals-hidden"] }, { name: "Openpals at login" }]);
   const login = createOpenAtLogin({ app, platform: "win32", home: dir });
   const handlers = new Map();
   installOpenAtLogin({ ipcMain: { handle: (channel, handler) => handlers.set(channel, handler) }, guard: (_channel, handler) => handler, loginItem: login, changed: () => {} });
@@ -73,11 +73,11 @@ test("Windows: Settings shows on while any entry starts the app, and turning it 
 test("Linux: the autostart entry starts the AppImage and opens the window", async t => {
   const dir = await temp(t);
   const config = path.join(dir, "config");
-  const entry = path.join(config, "autostart", "openmausbot.desktop");
-  const login = createOpenAtLogin({ app: fakeApp(), platform: "linux", home: dir, env: { XDG_CONFIG_HOME: config, APPIMAGE: "/home/me/OpenMausBot.AppImage" } });
+  const entry = path.join(config, "autostart", "openpals.desktop");
+  const login = createOpenAtLogin({ app: fakeApp(), platform: "linux", home: dir, env: { XDG_CONFIG_HOME: config, APPIMAGE: "/home/me/Openpals.AppImage" } });
   login.choose(true);
-  assert.equal(await readFile(entry, "utf8"), autostartEntry("/home/me/OpenMausBot.AppImage"));
-  assert.match(await readFile(entry, "utf8"), /^Exec="\/home\/me\/OpenMausBot\.AppImage"$/m);
+  assert.equal(await readFile(entry, "utf8"), autostartEntry("/home/me/Openpals.AppImage"));
+  assert.match(await readFile(entry, "utf8"), /^Exec="\/home\/me\/Openpals\.AppImage"$/m);
   assert.equal(login.chosen(), true);
   login.choose(false);
   assert.equal(existsSync(entry), false);

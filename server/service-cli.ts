@@ -76,12 +76,13 @@ export function runServiceCommand(input: ServiceInstallInput, io: ServiceIo): nu
   writeFileSync(plan.file, rendered, { mode: 0o644 });
   io.log(`wrote ${plan.file}`);
   io.log("");
+  printReplaces(plan.replaces, io);
   io.log(platform === "darwin" ? "to install and start it (runs at login):" : "to install and start it (runs at boot, restarts if it stops):");
   for (const line of plan.activate) io.log(`  ${line}`);
   io.log("");
   if (input.domain && platform === "linux") io.log("the unit grants Caddy the capability for ports 80 and 443, so no setcap is needed under the service");
-  io.log(`logs: ${platform === "darwin" ? `${input.dataDir}/logs/service.log` : "journalctl -u openmausbot -f"}`);
-  io.log(`change options later by running \`openpals service install\` again with the new ones, then: ${platform === "darwin" ? plan.activate[1] : "sudo systemctl daemon-reload && sudo systemctl restart openmausbot"}`);
+  io.log(`logs: ${platform === "darwin" ? `${input.dataDir}/logs/service.log` : "journalctl -u openpals -f"}`);
+  io.log(`change options later by running \`openpals service install\` again with the new ones, then: ${platform === "darwin" ? plan.activate[1] : "sudo systemctl daemon-reload && sudo systemctl restart openpals"}`);
   return 0;
 }
 
@@ -91,6 +92,13 @@ function bundleHasSentinel(script: string): boolean {
   } catch {
     return false;
   }
+}
+
+function printReplaces(replaces: string[], io: ServiceIo): void {
+  if (replaces.length === 0) return;
+  io.log("first remove the service an earlier version installed, so two never run on one data folder:");
+  for (const line of replaces) io.log(`  ${line}`);
+  io.log("");
 }
 
 function runSentinelService(input: ServiceInstallInput, platform: NodeJS.Platform, home: string, io: ServiceIo): number {
@@ -142,11 +150,12 @@ function runSentinelService(input: ServiceInstallInput, platform: NodeJS.Platfor
     io.log(`wrote ${join(out, file.name)}`);
   }
   io.log("");
+  printReplaces(plan.replaces, io);
   io.log("to install it (a read-only health scan every two minutes, at login and after):");
   for (const line of plan.activate) io.log(`  ${line}`);
   io.log("");
   io.log(`issues: ${join(out, "issues.jsonl")}`);
-  io.log(`logs: ${platform === "darwin" ? join(out, "sentinel.log") : "journalctl --user -u openmausbot-sentinel"}`);
+  io.log(`logs: ${platform === "darwin" ? join(out, "sentinel.log") : "journalctl --user -u openpals-sentinel"}`);
   io.log("after an app update or a Node upgrade, check the schedule still points at both: openpals sentinel --check-install");
   return 0;
 }

@@ -37,7 +37,7 @@ const idle = (...ids: string[]) => expect.poll(async () => {
   return ids.every((id) => !bots.find((bot) => bot.id === id)?.busy);
 }, { timeout: hostTimeout(30_000) }).toBe(true);
 const handOn = async (from: string, threadId: string, to: string, message: string) => {
-  const minted = await api("POST", "/api/testing/internal-capability", { botId: from, threadId, kind: "agents" }, { "x-openmausbot-test-capability": KEY });
+  const minted = await api("POST", "/api/testing/internal-capability", { botId: from, threadId, kind: "agents" }, { "x-openpals-test-capability": KEY });
   expect(minted.status).toBe(201);
   const sent = await api("POST", `/api/internal/coordinate-bots?fromBotId=${from}`, { fromBotId: from, fromThreadId: threadId, botIds: [to], message, reply: "none" },
     { authorization: `Bearer ${minted.body.token}` });
@@ -45,8 +45,8 @@ const handOn = async (from: string, threadId: string, to: string, message: strin
 };
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), "omb-outside-lineage-"));
-  const data = join(home, ".openmausbot"), staticDir = join(home, "static");
+  home = mkdtempSync(join(tmpdir(), "openpals-outside-lineage-"));
+  const data = join(home, ".openpals"), staticDir = join(home, "static");
   mkdirSync(data, { recursive: true });
   mkdirSync(staticDir, { recursive: true });
   writeFileSync(join(staticDir, "index.html"), "<!doctype html><title>Outside lineage test</title>");
@@ -63,8 +63,8 @@ beforeAll(async () => {
     env: {
       ...(process.env.PATH ? { PATH: process.env.PATH } : {}),
       ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}),
-      HOME: home, USERPROFILE: home, OMB_PORT: String(port), OMB_WEBHOOK_PORT: String(port + 1), OMB_STATIC_DIR: staticDir,
-      OMB_TEST_INTERNAL_CAPABILITY_KEY: KEY,
+      HOME: home, USERPROFILE: home, OPENPALS_PORT: String(port), OPENPALS_WEBHOOK_PORT: String(port + 1), OPENPALS_STATIC_DIR: staticDir,
+      OPENPALS_TEST_INTERNAL_CAPABILITY_KEY: KEY,
     },
     stdio: ["ignore", "pipe", "pipe"],
   });

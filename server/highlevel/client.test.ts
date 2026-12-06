@@ -29,7 +29,7 @@ beforeEach(() => { hl.calls.length = 0; hl.overrides.length = 0; hl.pathOverride
 afterEach(async () => { for (const dir of dirs.splice(0)) await removeTempDir(dir); });
 
 function harness(connection: Partial<Parameters<HighLevelStore["put"]>[0]> & { kind?: "oauth" | "token" } = {}, options: Partial<HighLevelClientOptions> = {}) {
-  const dir = mkdtempSync(join(tmpdir(), "omb-highlevel-client-"));
+  const dir = mkdtempSync(join(tmpdir(), "openpals-highlevel-client-"));
   dirs.push(dir);
   const store = new HighLevelStore({ dataDir: dir, now: () => clock });
   const accessToken = connection.accessToken ?? "hl_access_seed";

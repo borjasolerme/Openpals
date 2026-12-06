@@ -20,7 +20,7 @@ it("starts a teammate's thread in the delegating bot's project folder by default
     return value;
   };
   // A project lives outside Openpals's data; folders inside it are bots' private workspaces.
-  const site = mkdtempSync(join(tmpdir(), "omb-site-"));
+  const site = mkdtempSync(join(tmpdir(), "openpals-site-"));
   const evidence = () => {
     try { return readFileSync(join(dataDir, "room-plan.json.evidence.jsonl"), "utf8").trim().split("\n").filter(Boolean).map((line) => JSON.parse(line)); } catch { return []; }
   };

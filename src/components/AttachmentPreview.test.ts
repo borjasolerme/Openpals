@@ -175,8 +175,8 @@ describe("Show in folder for a file outside the workspace", () => {
   it("offers the reveal only for an absolute local path, and only in the local desktop app", () => {
     vi.stubGlobal("window", { ogb: { revealInFolder: vi.fn() } });
     try {
-      expect(render("/Users/maus/_draft/ollama-gen.js")).toContain("Show in folder");
-      expect(render("C:\\Users\\Maus\\_draft\\ollama-gen.js")).toContain("Show in folder");
+      expect(render("/Users/openpals/_draft/ollama-gen.js")).toContain("Show in folder");
+      expect(render("C:\\Users\\Openpals\\_draft\\ollama-gen.js")).toContain("Show in folder");
       for (const filePath of ["_draft/ollama-gen.js", "\\\\server\\share\\ollama-gen.js"]) {
         expect(render(filePath)).not.toContain("Show in folder");
         expect(render(filePath)).toContain(`>${filePath}</code>`);

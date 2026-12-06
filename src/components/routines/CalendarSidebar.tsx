@@ -6,7 +6,7 @@ import { MiniMonth } from "./MiniMonth";
 import { t } from "@/lib/i18n";
 import { Input } from "@/components/ui/Input";
 
-const BOT_CALENDAR_DRAG_TYPE = "application/x-openmaus-bot";
+const BOT_CALENDAR_DRAG_TYPE = "application/x-openpals-bot";
 
 export interface CalendarSidebarProps {
   bots: Bot[];

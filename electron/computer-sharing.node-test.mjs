@@ -26,7 +26,7 @@ function fakeServers(names = { "https://boat.example": "Boat server", "https://h
       if (body.code !== CODE) return json({ error: "That pairing code has already been used or has expired." }, 400);
       return json({ token: `omb_sess_${origin.length}${randomUUID()}`, environment: { label: names[origin] } });
     }
-    at.secret = init?.headers?.["x-omb-computer-secret"] ?? at.secret;
+    at.secret = init?.headers?.["x-openpals-computer-secret"] ?? at.secret;
     if (route === "/api/auth/logout") { at.logouts++; return json({ ok: true }); }
     if (route === "/api/shared-computers/connect") { at.connects.push(body); return json({ ok: true }); }
     if (route.endsWith("/poll")) {
@@ -50,7 +50,7 @@ async function until(check, what) {
 }
 
 async function setup(t, options) {
-  const dir = await realpath(await mkdtemp(path.join(tmpdir(), "omb-lending-")));
+  const dir = await realpath(await mkdtemp(path.join(tmpdir(), "openpals-lending-")));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const file = path.join(dir, "computer-sharing.json");
   const fake = fakeServers(options);
@@ -215,7 +215,7 @@ rl.on("line", (line) => {
 
 test("a click after get_window_state reaches the same computer control, even when a refused job came in between", async t => {
   const { fake, make } = await setup(t);
-  const dir = await realpath(await mkdtemp(path.join(tmpdir(), "omb-driver-")));
+  const dir = await realpath(await mkdtemp(path.join(tmpdir(), "openpals-driver-")));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const driver = path.join(dir, "driver.cjs");
   const starts = path.join(dir, "starts.txt");
@@ -241,7 +241,7 @@ test("a click after get_window_state reaches the same computer control, even whe
 
 test("a foreground click that waited for the person works once they step away, on the window read before", async t => {
   const { fake, make } = await setup(t);
-  const dir = await realpath(await mkdtemp(path.join(tmpdir(), "omb-driver-")));
+  const dir = await realpath(await mkdtemp(path.join(tmpdir(), "openpals-driver-")));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const driver = path.join(dir, "driver.cjs");
   const starts = path.join(dir, "starts.txt");
@@ -266,7 +266,7 @@ test("a foreground click that waited for the person works once they step away, o
 
 test("a job its server ended stops at once, even when its step never returns, and the next job gets the screen", async t => {
   const { fake, make } = await setup(t);
-  const dir = await realpath(await mkdtemp(path.join(tmpdir(), "omb-driver-")));
+  const dir = await realpath(await mkdtemp(path.join(tmpdir(), "openpals-driver-")));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const driver = path.join(dir, "driver.cjs");
   // The very first call this computer ever gets hangs (a helper that never answers); every later one answers.

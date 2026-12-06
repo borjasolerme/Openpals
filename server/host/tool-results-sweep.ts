@@ -1,5 +1,5 @@
 // The server's full tool results (tool-results/<thread>/) are swept on a timer: every file older than a day goes.
-// On by default in Openpals (OMB_TOOL_RESULTS_SWEEP=off turns it off, report only counts).
+// On by default in Openpals (OPENPALS_TOOL_RESULTS_SWEEP=off turns it off, report only counts).
 //
 // Two writers share each conversation's folder. The MCP gate (mcp-gate.ts) saves a large result there and hands the
 // model the path; it already removes its folder's files older than SPILL_MAX_AGE_MS (a day), but only when a gate
@@ -42,10 +42,10 @@ const TURN_POLL_MS = 15_000;
 const PASS_EVERY_MS = 6 * 60 * 60_000;
 const YIELD_EVERY = 500;
 
-/** OMB_TOOL_RESULTS_SWEEP: unset (or `on`) removes; `report` (or `dry-run`) counts and changes nothing; anything else,
+/** OPENPALS_TOOL_RESULTS_SWEEP: unset (or `on`) removes; `report` (or `dry-run`) counts and changes nothing; anything else,
  * `off` included, is off. */
 export function toolResultsSweepMode(env: NodeJS.ProcessEnv): ToolResultsSweepMode {
-  const raw = env.OMB_TOOL_RESULTS_SWEEP?.trim().toLowerCase();
+  const raw = env.OPENPALS_TOOL_RESULTS_SWEEP?.trim().toLowerCase();
   if (raw === "report" || raw === "dry-run") return "report";
   return !raw || raw === "on" ? "on" : "off";
 }
@@ -169,7 +169,7 @@ export function sweepLine(result: ToolResultsSweepResult): string {
     + (result.stopped ? " (stopped for a move, a backup or a running turn; the next pass carries on)" : "");
 }
 
-/** Unless OMB_TOOL_RESULTS_SWEEP turns it off: a pass when due, at the earliest FIRST_PASS_MS after start. */
+/** Unless OPENPALS_TOOL_RESULTS_SWEEP turns it off: a pass when due, at the earliest FIRST_PASS_MS after start. */
 export function startToolResultsSweep(deps: { env: NodeJS.ProcessEnv; dataDir: string; root: string; paused?(): boolean; turnsRunning?(): boolean; log?(line: string): void }): boolean {
   const mode = toolResultsSweepMode(deps.env);
   if (mode === "off") return false;

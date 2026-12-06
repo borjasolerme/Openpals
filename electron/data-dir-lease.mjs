@@ -2,12 +2,16 @@ import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, linkSync, mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { homedir, hostname, uptime } from "node:os";
-import { dirname, join, posix } from "node:path";
+import { basename, dirname, join, posix } from "node:path";
+import { DATA_DIR_NAME } from "./app-identity.mjs";
+import { FORMER_CHILD_LEASE_DIR, FORMER_DATA_DIR_NAME, FORMER_LEASE_NAME } from "./former-names.mjs";
 
-const LEASE_NAME = "openmausbot-server.lease";
-const DELEGATED_CHILD_DIR = ".openmausbot-server-child";
+const LEASE_NAME = "openpals-server.lease";
+const DELEGATED_CHILD_DIR = ".openpals-server-child";
+/** Left in a data folder that was moved, holding the path it had, until the server has corrected the paths saved in it. */
+export const MOVED_FROM_NAME = "moved-from";
 // Internal parent-to-child capability, obtained only from utilityServerLeaseEnvironment(); never public configuration.
-const CHILD_LEASE_ENV = "OPENMAUSBOT_INTERNAL_DATA_DIR_LEASE";
+const CHILD_LEASE_ENV = "OPENPALS_INTERNAL_DATA_DIR_LEASE";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const MAX_PID = 0x7fffffff;
 const MAX_BOOT_ID = 128;
@@ -187,7 +191,7 @@ function machineId() {
     const raw = readRawMachineId();
     cachedMachineId = raw === null
       ? null
-      : createHash("sha256").update(`openmausbot-machine:${raw.toLowerCase()}`).digest("hex").slice(0, 32);
+      : createHash("sha256").update(`openpals-machine:${raw.toLowerCase()}`).digest("hex").slice(0, 32);
   }
   return cachedMachineId;
 }
@@ -657,6 +661,7 @@ function validateChildDelegation(dataDir, encoded) {
 
 function acquireDataDirLeaseInternal(dataDir, options = {}) {
   const leasePath = prepareDataDir(dataDir, options.legacyDataDir);
+  assertNoFormerServer(dataDir);
   if (options.guardDelegatedChild !== false) assertNoLiveDelegatedChild(dataDir);
   const owner = {
     version: 1,
@@ -736,6 +741,62 @@ function acquireDataDirLeaseInternal(dataDir, options = {}) {
   });
 }
 
+const formerRecords = (dir) => [join(dir, FORMER_LEASE_NAME), join(dir, FORMER_CHILD_LEASE_DIR, FORMER_LEASE_NAME)];
+
+/** Whether one of `records` may belong to a running server. A record that cannot be read, or that another computer
+ * wrote, counts as one. */
+function mayBeHeld(records) {
+  for (const path of records) {
+    let owner;
+    try {
+      owner = readOwner(path);
+    } catch {
+      return true;
+    }
+    if (owner && (owner.host !== hostname() || ownerIsAlive(owner))) return true;
+  }
+  return false;
+}
+
+/** Whether a server, of this build or one from before the rename, may still be running on `dir`. */
+function mayStillBeServed(dir) {
+  return mayBeHeld([join(dir, LEASE_NAME), join(dir, DELEGATED_CHILD_DIR, LEASE_NAME), ...formerRecords(dir)]);
+}
+
+/** Security: a server from before the rename locks the folder under another file name, so its lock is checked here
+ * too; two servers writing one data folder corrupt it. A record its dead holder left is removed. */
+function assertNoFormerServer(dataDir) {
+  if (mayBeHeld(formerRecords(dataDir))) {
+    throw leaseError("An Openpals server from before the rename is running on this data directory. Stop it, then start this one.");
+  }
+  for (const path of formerRecords(dataDir)) {
+    try { unlinkSync(path); } catch {}
+  }
+}
+
+/**
+ * Moves a data folder made under the former name to `dataDir`, once, and notes inside it where it was. Only when
+ * `dataDir` has the current name and does not exist, the folder beside it has the former name, and no server is running
+ * on that folder. Returns the folder it moved, or null.
+ */
+export function adoptFormerDataDir(dataDir) {
+  if (basename(dataDir) !== DATA_DIR_NAME) return null;
+  const former = join(dirname(dataDir), FORMER_DATA_DIR_NAME);
+  if (existsSync(dataDir) || !existsSync(former) || mayStillBeServed(former)) return null;
+  const note = join(former, MOVED_FROM_NAME);
+  try {
+    writeFileSync(note, former, { mode: 0o600 });
+    renameSync(former, dataDir);
+  } catch {
+    try {
+      unlinkSync(note);
+    } catch {
+    }
+    return null;
+  }
+  return former;
+}
+
 export function acquireDataDirLease(dataDir, options = {}) {
   return acquireDataDirLeaseInternal(dataDir, options);
 }
@@ -778,6 +839,7 @@ function clearRecords(dataDir, stale) {
   const paths = [
     join(dataDir, LEASE_NAME),
     join(dataDir, DELEGATED_CHILD_DIR, LEASE_NAME),
+    ...formerRecords(dataDir),
     ...entries.filter((name) => name.startsWith(`${LEASE_NAME}.reap-`)).map((name) => join(dataDir, name)),
   ];
   const cleared = [];

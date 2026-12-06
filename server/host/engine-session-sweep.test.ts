@@ -19,7 +19,7 @@ let root: string, dataDir: string, home: string, claude: string, codex: string;
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "engine-session-sweep-"));
   home = join(root, "home");
-  dataDir = join(home, ".openmausbot");
+  dataDir = join(home, ".openpals");
   claude = join(home, ".claude");
   codex = join(dataDir, "providers", "chatgpt-plan", "h1", "codex");
   mkdirSync(join(dataDir, "events"), { recursive: true });
@@ -101,10 +101,10 @@ async function deps(mode: "on" | "report", extra: Partial<EngineSessionSweepDeps
 describe("the engine sessions' switch and inputs", () => {
   it("is on unless turned off", () => {
     expect(engineSessionSweepMode({})).toBe("on");
-    expect(engineSessionSweepMode({ OMB_ENGINE_SESSION_SWEEP: "off" })).toBe("off");
-    expect(engineSessionSweepMode({ OMB_ENGINE_SESSION_SWEEP: "yes please" })).toBe("off");
-    expect(engineSessionSweepMode({ OMB_ENGINE_SESSION_SWEEP: "report" })).toBe("report");
-    expect(engineSessionSweepMode({ OMB_ENGINE_SESSION_SWEEP: "on" })).toBe("on");
+    expect(engineSessionSweepMode({ OPENPALS_ENGINE_SESSION_SWEEP: "off" })).toBe("off");
+    expect(engineSessionSweepMode({ OPENPALS_ENGINE_SESSION_SWEEP: "yes please" })).toBe("off");
+    expect(engineSessionSweepMode({ OPENPALS_ENGINE_SESSION_SWEEP: "report" })).toBe("report");
+    expect(engineSessionSweepMode({ OPENPALS_ENGINE_SESSION_SWEEP: "on" })).toBe("on");
   });
 
   it("counts every cursor and handed session as live", () => {

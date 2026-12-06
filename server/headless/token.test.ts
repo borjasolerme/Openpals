@@ -1,4 +1,4 @@
-import "../testing/scrub-ambient-omb-env.ts";
+import "../testing/scrub-ambient-env.ts";
 
 import { mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
@@ -12,7 +12,7 @@ import { removeTempDir } from "../testing/cleanup.ts";
 import type { HeadlessIo } from "./output.ts";
 import { runHeadless } from "./main.ts";
 
-const dir = mkdtempSync(join(tmpdir(), "omb-token-"));
+const dir = mkdtempSync(join(tmpdir(), "openpals-token-"));
 let server: Server;
 let origin: string;
 let registry: SessionRegistry;
@@ -115,6 +115,6 @@ describe("token", () => {
   it("passes on the server's own limit on a token's term", async () => {
     const made = await run(["token", "create", "CI", "--expires", "3000d", "--out", join(dir, "long-token")]);
     expect(made.code).toBe(1);
-    expect(made.err[0]).toContain("OMB_SESSION_MAX_DAYS");
+    expect(made.err[0]).toContain("OPENPALS_SESSION_MAX_DAYS");
   });
 });

@@ -286,7 +286,7 @@ it("R4 Stop in the room cancels the parked root and stops the card; providing af
 const itHost = process.platform === "linux" ? it.skip : it;
 itHost("R5 queues a member's root on the computer seat at the wait ceiling, FIFO with a direct root, and continues it when the seat frees", async () => {
   const CEILING_MS = 1_500;
-  const home = mkdtempSync(join(tmpdir(), "omb-room-roots-seat-"));
+  const home = mkdtempSync(join(tmpdir(), "openpals-room-roots-seat-"));
   const data = join(home, "data");
   const ui = join(home, "static");
   const dumpFile = join(home, "dump.json");
@@ -315,9 +315,9 @@ itHost("R5 queues a member's root on the computer seat at the wait ceiling, FIFO
   };
   const dumpFor = (botId: string): Promise<any> => until((): any => {
     if (!existsSync(dumpFile)) return null;
-    try { const sent = JSON.parse(readFileSync(dumpFile, "utf8")); return sent.mcpConfig?.mcpServers?.computer?.env?.OMB_CONTROL_URL?.includes(botId) ? sent : null; } catch { return null; }
+    try { const sent = JSON.parse(readFileSync(dumpFile, "utf8")); return sent.mcpConfig?.mcpServers?.computer?.env?.OPENPALS_CONTROL_URL?.includes(botId) ? sent : null; } catch { return null; }
   }, Boolean);
-  const gate = (sent: any) => createControlClient({ url: sent.mcpConfig.mcpServers.computer.env.OMB_CONTROL_URL, token: sent.mcpConfig.mcpServers.computer.env.OMB_CONTROL_TOKEN }).state(true);
+  const gate = (sent: any) => createControlClient({ url: sent.mcpConfig.mcpServers.computer.env.OPENPALS_CONTROL_URL, token: sent.mcpConfig.mcpServers.computer.env.OPENPALS_CONTROL_TOKEN }).state(true);
   const taskOf = (botId: string, threadId: string) => api("GET", "/api/bots?messages=0").then(({ body }) =>
     body.bots.find((bot: any) => bot.id === botId)?.tasks.find((task: any) => task.threadId === threadId));
   const botOf = (botId: string) => api("GET", "/api/bots?messages=0").then(({ body }) => body.bots.find((bot: any) => bot.id === botId));
@@ -341,10 +341,10 @@ itHost("R5 queues a member's root on the computer seat at the wait ceiling, FIFO
     const proc = spawn(process.execPath, ["--import", pathToFileURL(join(ROOT, "server/testing/desktop-parent.mjs")).href, join(ROOT, "server/index.ts")], {
       cwd: ROOT, env: {
         PATH: dirname(process.execPath), ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}),
-        HOME: home, USERPROFILE: home, OMB_DATA_DIR: data, APPDATA: join(home, "appdata"), LOCALAPPDATA: join(home, "localappdata"),
-        TEMP: home, TMP: home, TMPDIR: home, OMB_PORT: String(port), OMB_WEBHOOK_PORT: String(port + 1), OMB_STATIC_DIR: ui,
-        OMB_TEST_DESKTOP_CUA_CONNECTION: join(home, "user-data", "cua-connection.json"), OMB_COMPUTER_CALL_WAIT_MS: "4000", OMB_COMPUTER_CALL_ACT_WITHIN_MS: "1000",
-        OMB_COMPUTER_WAIT_MAX_MS: String(CEILING_MS),
+        HOME: home, USERPROFILE: home, OPENPALS_DATA_DIR: data, APPDATA: join(home, "appdata"), LOCALAPPDATA: join(home, "localappdata"),
+        TEMP: home, TMP: home, TMPDIR: home, OPENPALS_PORT: String(port), OPENPALS_WEBHOOK_PORT: String(port + 1), OPENPALS_STATIC_DIR: ui,
+        OPENPALS_TEST_DESKTOP_CUA_CONNECTION: join(home, "user-data", "cua-connection.json"), OPENPALS_COMPUTER_CALL_WAIT_MS: "4000", OPENPALS_COMPUTER_CALL_ACT_WITHIN_MS: "1000",
+        OPENPALS_COMPUTER_WAIT_MAX_MS: String(CEILING_MS),
       }, stdio: ["ignore", "pipe", "pipe"],
     });
     child = proc;
@@ -454,7 +454,7 @@ it("R6 reruns a member's cut turn once after a restart, in place, with the resta
 }), hostTimeout(90_000));
 
 it("R6 does not rerun a member's cut turn that already pushed: the root ends with what it did, said once in the room", async () => {
-  const home = mkdtempSync(join(tmpdir(), "omb-room-roots-outward-"));
+  const home = mkdtempSync(join(tmpdir(), "openpals-room-roots-outward-"));
   try {
     await scenario(async (f) => {
       const room = await f.room("Engineering", [f.clive.id], { kind: "member", botId: f.clive.id });
@@ -539,7 +539,7 @@ it("R7 a goal step the watchdog stops after it posted a credential card fails as
   f.open("step");
   await expect.poll(async () => (await messages()).find((message) => message.kind === "goal.run")?.goalRun?.status, { timeout: 30_000 }).not.toBe("working");
   expect(nothingLive(f)).toEqual([]);
-}, { fake: { OMB_TEST_STALL_CLOCK: "1" } }), hostTimeout(60_000));
+}, { fake: { OPENPALS_TEST_STALL_CLOCK: "1" } }), hostTimeout(60_000));
 
 it("R8 runs a chained @mention as a root of its own, with the hop recorded", () => scenario(async (f) => {
   const mira = await f.bot("Mira");
@@ -616,7 +616,7 @@ it("R8 does not wake a bot that already spoke for an @everyone from another bot"
   expect(f.turns().map((record: any) => record.planKey)).toEqual(["C0", "M1"]);
 }), hostTimeout(90_000));
 
-const goalDone = (detail: string) => `<openmaus-goal>${JSON.stringify({ status: "completed", detail })}</openmaus-goal>`;
+const goalDone = (detail: string) => `<openpals-goal>${JSON.stringify({ status: "completed", detail })}</openpals-goal>`;
 const sendGoal = (f: any, bot: { id: string; threadId: string }, text: string) =>
   f.api("POST", `/api/bots/${bot.id}/messages`, { text, mode: "goal", threadId: bot.threadId });
 

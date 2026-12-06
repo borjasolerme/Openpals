@@ -7,7 +7,7 @@ import { setLocale } from "@/lib/i18n";
 import type { ConfigStatus } from "@/state/store";
 import { keyEntry, setOutsideApp } from "./key-catalog";
 
-const config = { openai: { configured: true, last4: "9z9z" }, mistral: { configured: true, last4: "1a1a" }, secretsOutside: ["OMB_OPENAI_API_KEY"] } as unknown as ConfigStatus;
+const config = { openai: { configured: true, last4: "9z9z" }, mistral: { configured: true, last4: "1a1a" }, secretsOutside: ["OPENPALS_OPENAI_API_KEY"] } as unknown as ConfigStatus;
 
 vi.mock("@/state/store", async (original) => {
   const actual = await original<typeof import("@/state/store")>();

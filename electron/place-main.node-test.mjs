@@ -142,7 +142,7 @@ test("main answers the place channels only for the main window's own page, and t
   const page = (origin, activation) => {
     let bridge;
     vm.runInNewContext(PRELOAD, {
-      process: { platform: "darwin", argv: [`--omb-local-origin=${LOCAL}`] }, location: { origin },
+      process: { platform: "darwin", argv: [`--openpals-local-origin=${LOCAL}`] }, location: { origin },
       navigator: { userActivation: { isActive: activation } },
       require: () => ({ webUtils: {}, contextBridge: { exposeInMainWorld: (_name, value) => { bridge = value; } },
         ipcRenderer: { on() {}, removeListener() {}, send() {}, sendSync() {}, invoke: (...args) => { invoked.push(args); return Promise.resolve({ ok: true }); } } }),

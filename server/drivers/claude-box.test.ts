@@ -1,4 +1,4 @@
-// A Claude turn where the bot box is on (OMB_BOT_BOX=1): the engine and the helpers it starts see only what the box puts
+// A Claude turn where the bot box is on (OPENPALS_BOT_BOX=1): the engine and the helpers it starts see only what the box puts
 // back, and the data folder is empty in there. The question tool's helper reaches the broker through a socket the driver
 // makes in the data folder, and the hook helper reads its bearer from a file there, so the box must put both back.
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -28,15 +28,15 @@ const HIDING_BWRAP = `#!/bin/sh
 shown=1
 while [ "$1" != "--" ]; do
   case "$1" in
-    --bind|--bind-try|--ro-bind|--ro-bind-try) case "$OMB_HOOK_TOKEN_FILE" in "$3"|"$3"/*) shown=1;; esac; shift 3;;
-    --tmpfs|--dir|--proc|--dev) case "$OMB_HOOK_TOKEN_FILE" in "$2"|"$2"/*) shown=0;; esac; shift 2;;
+    --bind|--bind-try|--ro-bind|--ro-bind-try) case "$OPENPALS_HOOK_TOKEN_FILE" in "$3"|"$3"/*) shown=1;; esac; shift 3;;
+    --tmpfs|--dir|--proc|--dev) case "$OPENPALS_HOOK_TOKEN_FILE" in "$2"|"$2"/*) shown=0;; esac; shift 2;;
     --symlink) shift 3;;
     --chdir|--hostname|--seccomp) shift 2;;
     *) shift;;
   esac
 done
 shift
-if [ "$shown" = 0 ] && [ -n "$OMB_HOOK_TOKEN_FILE" ]; then OMB_HOOK_TOKEN_FILE="$OMB_HOOK_TOKEN_FILE.not-in-the-box"; export OMB_HOOK_TOKEN_FILE; fi
+if [ "$shown" = 0 ] && [ -n "$OPENPALS_HOOK_TOKEN_FILE" ]; then OPENPALS_HOOK_TOKEN_FILE="$OPENPALS_HOOK_TOKEN_FILE.not-in-the-box"; export OPENPALS_HOOK_TOKEN_FILE; fi
 exec "$@"
 `;
 const TMPDIR = process.env.TMPDIR;
@@ -58,7 +58,7 @@ describe("a Claude turn in the bot box", () => {
   it.skipIf(process.platform === "win32")("puts the turn's permission socket in the box, so the bot's question reaches the person", async () => {
     ensureDirs();
     chmodSync(FAKE_CLI, 0o755);
-    const scratch = mkdtempSync(join(tmpdir(), "omb-claude-box-"));
+    const scratch = mkdtempSync(join(tmpdir(), "openpals-claude-box-"));
     dirs.push(scratch);
     // A stand-in for bubblewrap: no namespaces, it runs what follows `--`; the plan it was given is what the test reads.
     const fakeBwrap = join(scratch, "fake-bwrap.sh");
@@ -96,7 +96,7 @@ describe("a Claude turn in the bot box", () => {
   it.skipIf(process.platform === "win32")("puts only the conversation's hook token in the box, read-only, so its hooks fire from inside", async () => {
     ensureDirs();
     chmodSync(FAKE_CLI, 0o755);
-    const scratch = mkdtempSync(join(tmpdir(), "omb-claude-box-hooks-"));
+    const scratch = mkdtempSync(join(tmpdir(), "openpals-claude-box-hooks-"));
     dirs.push(scratch);
     const fakeBwrap = join(scratch, "fake-bwrap.sh");
     writeFileSync(fakeBwrap, HIDING_BWRAP);

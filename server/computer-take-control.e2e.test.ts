@@ -110,7 +110,7 @@ describe("taking control never waits for the screen preview", () => {
     await new Promise<void>(resolve => boat.listen(0, "127.0.0.1", resolve));
     const boatBase = `http://127.0.0.1:${(boat.address() as { port: number }).port}`;
 
-    home = mkdtempSync(join(tmpdir(), "omb-take-control-"));
+    home = mkdtempSync(join(tmpdir(), "openpals-take-control-"));
     const data = join(home, "data");
     mkdirSync(data, { recursive: true });
     writeFileSync(join(data, "config.json"), JSON.stringify({ instances: { engine: { driver: "claudeAgent", config: { cli: FAKE_CLAUDE } } } }));
@@ -120,9 +120,9 @@ describe("taking control never waits for the screen preview", () => {
       cwd: ROOT,
       env: {
         PATH: process.env.PATH, ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}),
-        HOME: home, USERPROFILE: home, OMB_DATA_DIR: data, TEMP: home, TMP: home, TMPDIR: home,
-        OMB_PORT: String(port), OMB_WEBHOOK_PORT: String(port + 1),
-        OMB_BOAT_API: `${boatBase}/boat/api/v1`,
+        HOME: home, USERPROFILE: home, OPENPALS_DATA_DIR: data, TEMP: home, TMP: home, TMPDIR: home,
+        OPENPALS_PORT: String(port), OPENPALS_WEBHOOK_PORT: String(port + 1),
+        OPENPALS_BOAT_API: `${boatBase}/boat/api/v1`,
         BOX_TOKEN: OWN_KEY,
       },
       stdio: ["ignore", "pipe", "pipe"],

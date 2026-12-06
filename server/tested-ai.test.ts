@@ -85,7 +85,7 @@ describe("testing an AI with one tiny message before a new bot's default trusts 
     clock = 1_000_000;
     timers = [];
     company = () => false;
-    data = mkdtempSync(join(tmpdir(), "omb-tested-ai-"));
+    data = mkdtempSync(join(tmpdir(), "openpals-tested-ai-"));
     tested = make();
   });
   afterEach(() => {
@@ -302,13 +302,13 @@ describe("testing an AI with one tiny message before a new bot's default trusts 
 });
 
 describe("test messages in the background", () => {
-  it("are on unless OMB_AI_CHECKS=0, and under vitest only when a test asks for them, so fake engines log only the turns a test sends", () => {
+  it("are on unless OPENPALS_AI_CHECKS=0, and under vitest only when a test asks for them, so fake engines log only the turns a test sends", () => {
     expect(backgroundAiChecks({})).toBe(true);
-    expect(backgroundAiChecks({ OMB_AI_CHECKS: "0" })).toBe(false);
-    expect(backgroundAiChecks({ OMB_AI_CHECKS: " 0 " })).toBe(false);
+    expect(backgroundAiChecks({ OPENPALS_AI_CHECKS: "0" })).toBe(false);
+    expect(backgroundAiChecks({ OPENPALS_AI_CHECKS: " 0 " })).toBe(false);
     expect(backgroundAiChecks({ VITEST: "true" })).toBe(false);
-    expect(backgroundAiChecks({ VITEST: "true", OMB_AI_CHECKS: "1" })).toBe(true);
-    expect(backgroundAiChecks({ OMB_TEST_SEALED_PATH: "1" })).toBe(false);
-    expect(backgroundAiChecks({ OMB_TEST_SEALED_PATH: "1", OMB_AI_CHECKS: "1" })).toBe(true);
+    expect(backgroundAiChecks({ VITEST: "true", OPENPALS_AI_CHECKS: "1" })).toBe(true);
+    expect(backgroundAiChecks({ OPENPALS_TEST_SEALED_PATH: "1" })).toBe(false);
+    expect(backgroundAiChecks({ OPENPALS_TEST_SEALED_PATH: "1", OPENPALS_AI_CHECKS: "1" })).toBe(true);
   });
 });

@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 
 import { parseWebPanels, type WebPanel } from "./web-panels";
 
-const WEB_PANELS_KEY = "omb-web-panels";
+const WEB_PANELS_KEY = "openpals-web-panels";
 
 // A renderer preference that survives
 // blocked storage for this session and follows other windows' edits.

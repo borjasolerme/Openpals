@@ -74,7 +74,7 @@ Openpals does not include engine CLIs (`claude`, `codex`, …); setup
 can offer to install and sign in supported engines on this machine.
 Run setup, engine authentication, and the server as the same unprivileged
 operating-system user. Engine credentials live in that user's CLI-specific
-directories, not all under `.openmausbot`.
+directories, not all under `.openpals`.
 
 For a Linux service, the [VPS guide](deploy-vps.md#before-you-start) shows the
 account setup, engine installation, and browser dependency installation.
@@ -90,7 +90,7 @@ is present. Three ways to make the server reachable from elsewhere:
 - **Your own domain, still one command:**
 
   ```sh
-  node --experimental-strip-types server/openpals.ts serve --domain maus.example.com
+  node --experimental-strip-types server/openpals.ts serve --domain pal.example.com
   ```
 
   Point the domain's A record at this machine and open ports 80 and 443.
@@ -100,7 +100,7 @@ is present. Three ways to make the server reachable from elsewhere:
   and 443 as a normal user needs one privilege grant; when Caddy reports the
   refusal, `serve` prints the exact `setcap` command to run once.
 - **Behind your own proxy or domain:** `openpals serve --public-url
-  https://maus.example.com`, with the proxy rules from "Putting a proxy in
+  https://pal.example.com`, with the proxy rules from "Putting a proxy in
   front".
 
 Later: `openpals pair --label "Kitchen iPad"` for another device
@@ -113,14 +113,14 @@ directly. Restarting that service does not update it.
 ## Connect ChatGPT from the browser
 
 A browser paired with Full access can connect an installed Codex CLI without opening a
-terminal: **Settings → Engines → Codex → Connect ChatGPT**. OMB starts
+terminal: **Settings → Engines → Codex → Connect ChatGPT**. Openpals starts
 `codex login --device-auth` on the server and shows a one-time code. Choose
 **Open ChatGPT sign-in**, enter the code on OpenAI's page, and complete sign-in
-with your own account. OMB checks for completion and refreshes the model list.
+with your own account. Openpals checks for completion and refreshes the model list.
 You can cancel or request a fresh code after it expires.
 
 The server still needs Codex installed and runs it as the same operating-system
-user as OMB. Your password never goes through OMB; Codex stores its credentials
+user as Openpals. Your password never goes through Openpals; Codex stores its credentials
 on the server. Treat server access and backups as sensitive. Device-code login
 may need enabling in ChatGPT security settings or by your workspace admin; see
 [OpenAI's headless authentication guide](https://learn.chatgpt.com/docs/auth#login-on-headless-devices).
@@ -129,7 +129,7 @@ other providers retain their existing sign-in methods.
 
 Once connected, Settings shows the account email when Codex can report it.
 To switch accounts, open **Manage account and sign-in** under that line
-and choose **Sign out of ChatGPT**: OMB runs `codex logout` on the server as
+and choose **Sign out of ChatGPT**: Openpals runs `codex logout` on the server as
 the same user and confirms with `codex login status`. New ChatGPT tasks need
 a connected account. Stop running Codex tasks before switching: sign-out does
 not cancel work already in progress. API-key logins are not removed by this
@@ -149,7 +149,7 @@ relative name (or `@` at the zone root). Server/proxy instructions are under
 The IP comes from this server's network interfaces, never the browser, tunnel
 hostname or an IP-echo service. Only a single unambiguous public IPv4 is shown.
 For containers/NAT or hosts with multiple public addresses, an administrator can
-set `OMB_PUBLIC_IPV4` to the public IPv4 of the HTTPS proxy and restart OMB.
+set `OPENPALS_PUBLIC_IPV4` to the public IPv4 of the HTTPS proxy and restart Openpals.
 This is a display hint, not proof of reachability; verification still checks
 HTTPS and the workspace identity. If the IP is missing or invalid, the UI asks
 for administrator help instead of inventing a DNS value.
@@ -160,12 +160,12 @@ To configure the connection:
    Add **AAAA** only when IPv6 routes to the same server.
 2. Configure HTTPS with a reverse proxy such as Caddy. The Settings example uses
    your actual app and webhook ports; the [supplied Caddyfile](../deploy/Caddyfile)
-   is the reference. Keep OMB listening on loopback, forward the original Host
+   is the reference. Keep Openpals listening on loopback, forward the original Host
    and proxy headers, and keep event streams unbuffered. Caddy needs incoming
    ports 80/443 for its usual certificate setup. For containers, follow the
    Docker recipe below so Caddy can reach the loopback listener.
 3. Enter `bots.yourcompany.com` (or its bare `https://` origin) and choose
-   **Connect domain**. OMB checks HTTPS and the workspace identity at that
+   **Connect domain**. Openpals checks HTTPS and the workspace identity at that
    domain before saving it. An incorrect domain leaves the existing address
    unchanged.
 
@@ -174,7 +174,7 @@ address for **new server pairing links**. Removing it restores that fallback
 address, if any; neither action changes DNS, the proxy, bots, conversations, or
 existing sessions. A different browser origin needs its own pairing, so keep
 your original tab open until the new one works. The setting does not change
-`OMB_WEBHOOK_PUBLIC_URL` or existing webhook URLs. This feature is for
+`OPENPALS_WEBHOOK_PUBLIC_URL` or existing webhook URLs. This feature is for
 self-hosted servers, not the desktop app's managed phone endpoint.
 
 ## Docker (with HTTPS on your own domain)
@@ -205,15 +205,15 @@ the `data` volume, so they survive restarts and image upgrades) and mint a
 pairing code for your first device:
 
 ```sh
-docker compose exec omb claude                       # each CLI you listed in ENGINES
-docker compose exec omb node dist-server/openpals.js pair # prints a code, a link and a QR
+docker compose exec openpals claude                       # each CLI you listed in ENGINES
+docker compose exec openpals node dist-server/openpals.js pair # prints a code, a link and a QR
 ```
 
 Open the link (`https://<DOMAIN>/pair#code=…`) in a browser and it is
 paired; see "Using it from your computer" for what a session is. Webhook
 URLs (`https://<DOMAIN>/hooks/wh_…`) work without a session, and that is the
 base the app prints on new hooks because the stack sets
-`OMB_WEBHOOK_PUBLIC_URL`.
+`OPENPALS_WEBHOOK_PUBLIC_URL`.
 
 What the stack does, so you can adapt it:
 
@@ -236,7 +236,7 @@ A build keeps the Chrome (and any `ENGINES`) it installed first, because those l
 across code changes. To pick up the current ones, rebuild with a new tag:
 
 ```sh
-docker compose build --build-arg CHROME_CACHE_TAG=$(date +%F) omb && docker compose up -d
+docker compose build --build-arg CHROME_CACHE_TAG=$(date +%F) openpals && docker compose up -d
 ```
 
 ## From source
@@ -250,14 +250,14 @@ pnpm install
 pnpm exec vite build
 
 # choose where data lives and start the server
-OMB_DATA_DIR="$HOME/.openpals" OMB_PORT=8799 \
+OPENPALS_DATA_DIR="$HOME/.openpals" OPENPALS_PORT=8799 \
   node --experimental-strip-types server/index.ts
 ```
 
 For something durable, let the CLI write the service for you:
 
 ```sh
-node --experimental-strip-types server/openpals.ts service install --domain maus.example.com   # or --tailscale, or nothing
+node --experimental-strip-types server/openpals.ts service install --domain pal.example.com   # or --tailscale, or nothing
 ```
 
 It renders a systemd unit (Linux) or a launchd agent (macOS) that runs the
@@ -277,10 +277,10 @@ rely on routines running unattended.
 
 Engines whose installer is an npm package (Claude Code, Codex, OpenCode,
 MiniMax, pi) can be installed and updated from **Settings → Engines** when
-npm is on the server's PATH. OMB runs `npm install -g` as its own user into
+npm is on the server's PATH. Openpals runs `npm install -g` as its own user into
 `<data dir>/tools/npm`, so nothing needs sudo and nothing touches a global
 prefix; that folder goes ahead of everything else on the engines' PATH, so
-the copy OMB installed is the one bots run. The package name comes from the
+the copy Openpals installed is the one bots run. The package name comes from the
 engine's own install descriptor, never from the browser. Engines installed
 by a `curl | bash` script still need the command on the server.
 
@@ -296,7 +296,7 @@ that makes one read-only request to the provider from the server.
   to sign in, and Settings → Engines shows "workspace API key" instead of a
   person. Remove the key to go back to personal logins. The server's own
   `ANTHROPIC_API_KEY` environment variable is deliberately ignored; use the
-  page, `config.json`, or `OMB_ANTHROPIC_API_KEY`.
+  page, `config.json`, or `OPENPALS_ANTHROPIC_API_KEY`.
 - **OpenAI-compatible API key and base URL**: OpenRouter by default, or Groq,
   Together, a gateway, or `https://api.openai.com/v1` for OpenAI itself. This
   powers the OpenAI-compatible engine. Codex has no key path by design and
@@ -325,21 +325,21 @@ logins it opens. Anyone who gets a copy of the data folder gets both. A
 server can keep them elsewhere instead. It looks in this order, and the first
 place that has a key wins:
 
-1. The server's environment (`OMB_OPENAI_API_KEY=…`, `COMPOSIO_API_KEY=…`).
+1. The server's environment (`OPENPALS_OPENAI_API_KEY=…`, `COMPOSIO_API_KEY=…`).
 2. A secrets file: the file `OPENPALS_SECRETS_FILE` names, then systemd
    credentials in `$CREDENTIALS_DIRECTORY`, then Docker secrets in
    `/run/secrets`.
 3. `config.json`, as before.
 
 A secrets file holds the same names as the environment, one `NAME=value` per
-line; `#` starts a comment. The `OPENPALS_` spelling of an `OMB_` name works
+line; `#` starts a comment. The `OPENPALS_` spelling of an `OPENPALS_` name works
 too.
 
 ```sh
 # /etc/openpals/secrets.env, mode 0600, owned by the server's user
-OMB_ANTHROPIC_API_KEY=sk-ant-…
+OPENPALS_ANTHROPIC_API_KEY=sk-ant-…
 COMPOSIO_API_KEY=ak_…
-OMB_TTS_KEY=sk_…
+OPENPALS_TTS_KEY=sk_…
 OPENPALS_LOGINS_KEY=…   # openssl rand -hex 32
 ```
 
@@ -390,7 +390,7 @@ server is running. The [server installer](deploy-vps.md) creates an empty
 `/etc/openpals/secrets.env` and points its service at it.
 
 With Docker, put the lines in a file on the host, `chmod 600` and owned by
-the uid the image runs as (`docker compose exec omb id -u` prints it), and
+the uid the image runs as (`docker compose exec openpals id -u` prints it), and
 uncomment the `secrets:` lines in [`compose.yaml`](../compose.yaml): the server
 finds `/run/secrets/openpals_secrets` by itself.
 
@@ -400,7 +400,7 @@ Not covered yet: OpenCode's other provider keys, an engine's own
 ## Many client workspaces on one server
 
 `openpals fleet` runs one workspace per client on a single Linux server,
-each as its own OS user, its own `openmausbot@<name>` service on its own
+each as its own OS user, its own `openpals@<name>` service on its own
 loopback ports, its own data folder, brand, sign-in list and provider key,
 reached at `<name>.<your domain>` through the system Caddy. Bots of one
 workspace cannot read another's files or reach its API: the data lives in a
@@ -416,7 +416,7 @@ openpals fleet init --domain example.com
 ```
 
 That writes the template unit, the fence and its unit, the workspace folders,
-and adds `import /etc/caddy/omb.d/*.caddy` to `/etc/caddy/Caddyfile`. Then per
+and adds `import /etc/caddy/openpals.d/*.caddy` to `/etc/caddy/Caddyfile`. Then per
 client:
 
 ```sh
@@ -436,10 +436,10 @@ root service on a Unix socket only that user may open. Your workspace then
 shows **Settings → Installations**: create
 an installation, add or remove who may sign in, suspend, resume, delete, upgrade
 all, and see each one's spend this month. Every action goes through the
-agent's audit log at `/var/log/openmausbot/fleet.jsonl`.
+agent's audit log at `/var/log/openpals/fleet.jsonl`.
 
 `https://acme.example.com` is up when `create` returns; the first admin signs
-in with an emailed code. `OMB_LICENSE_KEY` in the environment (or
+in with an emailed code. `OPENPALS_LICENSE_KEY` in the environment (or
 `--license-key`) is carried into every workspace so a partner's white-label
 key covers them all. Not root? Every command prints the exact steps to run as
 root instead, and `--dry-run` always prints.
@@ -470,12 +470,12 @@ reach it. On the server:
 
 ```sh
 pnpm openpals pair                                # from a checkout
-docker compose exec omb node dist-server/openpals.js pair   # Docker
+docker compose exec openpals node dist-server/openpals.js pair   # Docker
 ```
 
 It prints a 12-character code (single use, five minutes) and, when the
-server knows its public address (`OMB_PUBLIC_URL`, set by the Docker stack),
-a link like `https://maus.example.com/pair#code=XXXX-XXXX-XXXX`. Open the
+server knows its public address (`OPENPALS_PUBLIC_URL`, set by the Docker stack),
+a link like `https://pal.example.com/pair#code=XXXX-XXXX-XXXX`. Open the
 link, or open `/pair` on the address you use and type the code. The browser
 gets a session cookie (30 days, renewed on use up to 180 days from pairing, revocable) and the app loads. Sessions are
 listed and revoked at `GET`/`DELETE /api/auth/sessions` for now; a Settings
@@ -560,11 +560,11 @@ its window adds the app's own per-launch owner header to every request and
 WebSocket it sends to its server, and no other Electron session may reach the
 server at all.
 
-For development, `pnpm dev:server` sets `OMB_DEV_TRUST_LOCAL_BROWSER=1`, so a
+For development, `pnpm dev:server` sets `OPENPALS_DEV_TRUST_LOCAL_BROWSER=1`, so a
 browser on Vite's dev page (`pnpm dev`) is the owner as before. The server
 honours it only when it runs from source with owner trust, logs a warning, and
 ignores it in a build, the desktop app and a hosted workspace.
-Run `OMB_DEV_TRUST_LOCAL_BROWSER=0 pnpm dev:server` to try the sign-in.
+Run `OPENPALS_DEV_TRUST_LOCAL_BROWSER=0 pnpm dev:server` to try the sign-in.
 
 ### Loopback trust: owner or service
 
@@ -583,7 +583,7 @@ local requests: service trust (hosted workspace); without a session, loopback ma
 | Trust | Default for | A session-less loopback request may |
 |---|---|---|
 | `owner` | a self-hosted server, the desktop app | do everything, as today |
-| `service` | a hosted workspace: any of `OMB_ADMIN_URL`, `OMB_ADMIN_WORKSPACE` or `OMB_ADMIN_MEMBERSHIP` set (shared-workspace Full access only works there, so it is covered too) | read health, who-am-I and the brand; use the bots' own capability routes (`/api/internal/*`, which check their own per-turn token) |
+| `service` | a hosted workspace: any of `OPENPALS_ADMIN_URL`, `OPENPALS_ADMIN_WORKSPACE` or `OPENPALS_ADMIN_MEMBERSHIP` set (shared-workspace Full access only works there, so it is covered too) | read health, who-am-I and the brand; use the bots' own capability routes (`/api/internal/*`, which check their own per-turn token) |
 
 Under `service`, everything else from loopback needs a real session and
 answers 403: settings and keys (`/api/config`), instances, MCP servers,
@@ -594,8 +594,8 @@ threads, stopping requests, withdrawing queued lines, and answering any
 card, declining included. Sessions — a portal sign-in, an email sign-in or a pairing — work
 exactly as before, with their own scopes.
 
-Set `OMB_LOOPBACK_TRUST=service` on a self-hosted server people share (with
-an email sign-in list, say), or `OMB_LOOPBACK_TRUST=owner` to opt a hosted
+Set `OPENPALS_LOOPBACK_TRUST=service` on a self-hosted server people share (with
+an email sign-in list, say), or `OPENPALS_LOOPBACK_TRUST=owner` to opt a hosted
 workspace back into the old behaviour (the log then warns). Any other value
 means `service`. The desktop app ignores the setting: its local changes
 already need the app's own per-launch capability.
@@ -624,11 +624,11 @@ second user for engines, a separate change.
 Openpals has no email sign-in. A device signs in with a pairing code: `openpals pair` gives it full access,
 `openpals pair --client` chat and approvals only. Sessions show in `openpals sessions` and are revoked the same way.
 
-The sign-in allow-list (`OMB_SIGNIN_EMAILS`, `OMB_SIGNIN_MEMBER_EMAILS`, `signIn.admins` / `signIn.members` in
+The sign-in allow-list (`OPENPALS_SIGNIN_EMAILS`, `OPENPALS_SIGNIN_MEMBER_EMAILS`, `signIn.admins` / `signIn.members` in
 `config.json`, or `openpals access add|remove|list`) is still read: a list that names users marks the server as
 shared by several people, which narrows who may answer a card (below).
 
-On a hosted workspace whose members your organization's Admin manages (`OMB_ADMIN_MEMBERSHIP=portal`), people sign in
+On a hosted workspace whose members your organization's Admin manages (`OPENPALS_ADMIN_MEMBERSHIP=portal`), people sign in
 through that Admin, so Settings → People shows, read-only, who has signed in and what they spent, with a **Manage people
 in Admin** link. Remote access there lists signed-in devices and offers no pairing codes, since a hosted workspace refuses
 them.
@@ -734,8 +734,8 @@ Files people attach, and pictures a bot shows inline, live in the
 `attachments` folder of the data directory. Nothing there is deleted, since
 old messages still point at it, so the server stops taking new files once the
 folder holds 512 MB. A team fills that sooner: set
-`OMB_ATTACHMENTS_MAX_BYTES` in the server's environment and restart, for
-example `OMB_ATTACHMENTS_MAX_BYTES=4294967296` for 4 GB.
+`OPENPALS_ATTACHMENTS_MAX_BYTES` in the server's environment and restart, for
+example `OPENPALS_ATTACHMENTS_MAX_BYTES=4294967296` for 4 GB.
 
 One file can be up to 100 MB, whether a person sends it or a bot attaches it;
 that setting does not change it. It matches Cloudflare's upload ceiling, so a
@@ -753,10 +753,10 @@ and never follow a link:
 - **Conversation logs** (`events/`, `native/`; the Inspector and Activity
   panel read them, the chat itself is in `messages.db`): every 6 hours, a log
   idle for 30 days, or the least recently written ones once the folders pass
-  the larger of 2 GB and 3% of the disk (`OMB_THREAD_LOG_CAP`), is trimmed to
+  the larger of 2 GB and 3% of the disk (`OPENPALS_THREAD_LOG_CAP`), is trimmed to
   the newest lines those panels show. A log written to in the last day, or a
   conversation with a turn running or handed off, is left alone.
-  `OMB_THREAD_LOG_CUT=1` also empties week-idle logs while over the cap.
+  `OPENPALS_THREAD_LOG_CUT=1` also empties week-idle logs while over the cap.
 - **Full tool results** (`tool-results/`): every 6 hours, files older than a
   day go; past 1 GB, the engine hook's copies go oldest first, down to an hour
   old.
@@ -766,8 +766,8 @@ and never follow a link:
   Claude Code's own logs under `~/.cache/claude-cli-nodejs` a week old. Your
   own Claude Code or Codex sessions are never touched.
 
-Each is on by default. Set `OMB_THREAD_LOG_SWEEP`, `OMB_TOOL_RESULTS_SWEEP`
-or `OMB_ENGINE_SESSION_SWEEP` to `off` to turn it off, or to `report` to only
+Each is on by default. Set `OPENPALS_THREAD_LOG_SWEEP`, `OPENPALS_TOOL_RESULTS_SWEEP`
+or `OPENPALS_ENGINE_SESSION_SWEEP` to `off` to turn it off, or to `report` to only
 log what it would free.
 
 ## Putting a proxy in front
@@ -785,8 +785,8 @@ Any reverse proxy works, given three things:
 3. **Do not buffer** the event stream (`flush_interval -1` in Caddy,
    `proxy_buffering off` in nginx); the UI streams events over SSE.
 
-Plus one convenience: set `OMB_PUBLIC_URL=https://your.domain` so pairing
-links, and `OMB_WEBHOOK_PUBLIC_URL=https://your.domain` so hook URLs, are
+Plus one convenience: set `OPENPALS_PUBLIC_URL=https://your.domain` so pairing
+links, and `OPENPALS_WEBHOOK_PUBLIC_URL=https://your.domain` so hook URLs, are
 printed with the public address. [`deploy/Caddyfile`](../deploy/Caddyfile)
 is the reference implementation.
 
@@ -842,7 +842,7 @@ than present the old session to it.
 Both native apps pair this way. `openpals pair --phone android` prints the
 app-scheme QR that Android's scanner needs, and the iOS app accepts either
 that QR or the web link. Pass `--phone` whenever nothing is watching the
-terminal, such as `docker compose exec omb node dist-server/openpals.js
+terminal, such as `docker compose exec openpals node dist-server/openpals.js
 pair --phone android --public-url https://your-domain`, since a scripted run
 never reaches the question the interactive command asks. Nothing extra to install, and the phone becomes a
 session like any other.
@@ -872,9 +872,9 @@ Owners can read the same over the API:
 
 ```sh
 curl -H "Authorization: Bearer $TOKEN" \
-  "https://maus.example.com/api/usage?from=2026-09-01&to=2026-09-30&groupBy=user"
+  "https://pal.example.com/api/usage?from=2026-09-01&to=2026-09-30&groupBy=user"
 curl -H "Authorization: Bearer $TOKEN" -o usage.csv \
-  "https://maus.example.com/api/usage.csv?from=2026-09-01&to=2026-09-30"
+  "https://pal.example.com/api/usage.csv?from=2026-09-01&to=2026-09-30"
 ```
 
 Dates are inclusive, UTC, at most a year apart; without them you get the
@@ -919,7 +919,7 @@ it in plain words. It is a usage limit when its words say so, or when it is a
 a shorter wait is a rate limit to try again after. A reply that only quotes
 such an error among other words stays a reply.
 
-This is on by default. Start the server with `OMB_QUOTA_SWITCH=0` to switch it
+This is on by default. Start the server with `OPENPALS_QUOTA_SWITCH=0` to switch it
 off: then only the backups Automatic recovery names take over, and the
 notification says the bot waits. Any other value, or none, leaves it on. It
 has no setting in `config.json` yet.
@@ -971,7 +971,7 @@ or picks a model for it or one of its conversations: it moves only after a
 test result, only to an engine that answered, and only away from one whose
 latest test missed or that is signed out or turned off, or up to a better
 one. A status read that timed out moves nothing. No other bot ever moves. To stop the
-background test messages, start the server with `OMB_AI_CHECKS=0`.
+background test messages, start the server with `OPENPALS_AI_CHECKS=0`.
 
 ### The decision log
 
@@ -981,15 +981,15 @@ device label, `loopback` for the owner, `worker` for a session-less local
 service) — is appended to `<data dir>/decisions/YYYY-MM.ndjson` (0600,
 credentials redacted). Month files are kept for at least 180 days; set
 `decisions.retentionDays` in `config.json` (or through `PUT /api/config`),
-or `OMB_DECISION_RETENTION_DAYS`, to keep them longer or shorter (1–3650
+or `OPENPALS_DECISION_RETENTION_DAYS`, to keep them longer or shorter (1–3650
 days; the environment wins). A month is deleted only once all of it is older
 than the window. An older server's `decisions.ndjson` and `.1` are still read
 and age out the same way. Admins can read it back:
 
 ```sh
-curl -H "Authorization: Bearer $TOKEN" "https://maus.example.com/api/decisions?limit=200"
+curl -H "Authorization: Bearer $TOKEN" "https://pal.example.com/api/decisions?limit=200"
 curl -H "Authorization: Bearer $TOKEN" -o decisions.csv \
-  "https://maus.example.com/api/decisions.csv?from=2026-09-01&to=2026-09-30"
+  "https://pal.example.com/api/decisions.csv?from=2026-09-01&to=2026-09-30"
 ```
 
 The CSV has one line per decision (time, decision, source, bot, tool,
@@ -1008,7 +1008,7 @@ a filesystem in an image file or on a loop device is not on it.
 
 It is off unless you switch it on: set `safetyFloor.enabled` to `true` in
 `config.json` (or through `PUT /api/config`), or start the server with
-`OMB_SAFETY_FLOOR=1`, which turns it on whatever the file says.
+`OPENPALS_SAFETY_FLOOR=1`, which turns it on whatever the file says.
 `GET /api/config` reports whether it is in force as `safetyFloor.enabled`.
 
 **It is not applied on a Windows server yet.** There the setting is accepted
@@ -1058,7 +1058,7 @@ list that names more than one person or a whole `@domain`, or a device paired
 (or a pairing code open) with chat-only access, whether before or after the
 change — every admin change is recorded beside the decision
 log, in `<data dir>/admin-activity/YYYY-MM.ndjson` (0600), and kept for the
-same window (`decisions.retentionDays` / `OMB_DECISION_RETENTION_DAYS`; a
+same window (`decisions.retentionDays` / `OPENPALS_DECISION_RETENTION_DAYS`; a
 quiet server prunes on a timer, and pending rows are written out at
 shutdown): settings
 (which keys changed), sign-in lists and people, pairing codes and revoked
@@ -1083,9 +1083,9 @@ them as CSV. The same over the API:
 
 ```sh
 curl -H "Authorization: Bearer $TOKEN" \
-  "https://maus.example.com/api/admin-activity?from=2026-09-01&to=2026-09-30&what=visibility"
+  "https://pal.example.com/api/admin-activity?from=2026-09-01&to=2026-09-30&what=visibility"
 curl -H "Authorization: Bearer $TOKEN" -o activity.csv \
-  "https://maus.example.com/api/admin-activity.csv?who=ada@company.com"
+  "https://pal.example.com/api/admin-activity.csv?who=ada@company.com"
 ```
 
 `what` is `all` (admin changes and answered cards, the default), `approvals`,
@@ -1160,8 +1160,8 @@ The runtime runs the bundled MCP bridge from the source checkout with the same
 bot, thread and token (replace the port with your server's actual address):
 
 ```sh
-OMB_HARNESS_URL=http://127.0.0.1:8799 OMB_BOT_ID=$BOT_ID OMB_THREAD_ID=$THREAD_ID \
-  OMB_COMMS_TOKEN=$TOKEN OMB_EXTERNAL_RUNTIME=1 \
+OPENPALS_HARNESS_URL=http://127.0.0.1:8799 OPENPALS_BOT_ID=$BOT_ID OPENPALS_THREAD_ID=$THREAD_ID \
+  OPENPALS_COMMS_TOKEN=$TOKEN OPENPALS_EXTERNAL_RUNTIME=1 \
   node --experimental-strip-types server/drivers/agents-proxy.ts
 ```
 
@@ -1199,14 +1199,14 @@ and 20 times in one turn. That notice only tells you. The loop guard, which is
 off by default, also tells the bot:
 
 - Set `loopGuard.enabled` to `true` in `config.json` (or through
-  `PUT /api/config`), or start the server with `OMB_LOOP_GUARD=1`. When the
+  `PUT /api/config`), or start the server with `OPENPALS_LOOP_GUARD=1`. When the
   same whole shell command fails the same way five times in a row
   (`loopGuard.steerAt`, 2-1000), the server puts one short note into the
   running turn saying so. A command that succeeds, or that fails differently,
   ends the count, so a turn that re-runs its tests after each edit or polls a
   build is left alone.
 - Stopping the turn is a separate choice. Set `loopGuard.stopAt` (2-1000), or
-  `OMB_LOOP_GUARD_STOP_AT`, and the turn is stopped at that many identical
+  `OPENPALS_LOOP_GUARD_STOP_AT`, and the turn is stopped at that many identical
   failures in a row, with a line in the chat that names the command and offers
   Retry. Leave it unset and the guard never stops a turn. A wait that fails
   until something is ready (`curl -f` against a server that is still starting)
@@ -1227,15 +1227,15 @@ that succeed. A tool call that was denied is never sent back.
 ## A turn that goes silent
 
 The server stops a turn that has sent it nothing for 20 minutes
-(`OMB_TURN_STALL_MS`) and says why in the chat. Engines report a tool only
+(`OPENPALS_TURN_STALL_MS`) and says why in the chat. Engines report a tool only
 when it starts and when it ends, so while one of the turn's tools is still
-running the turn may stay silent for up to `OMB_TOOL_STALL_MS` (default 2
+running the turn may stay silent for up to `OPENPALS_TOOL_STALL_MS` (default 2
 hours). Any event from the turn starts the silence over, and time spent waiting
 on a person or a computer never counts. Either way the turn stops with "no
 activity for N minutes".
 
-Both take whole milliseconds. `OMB_TURN_STALL_MS` is never below 60000 (one
-minute) and `OMB_TOOL_STALL_MS` never below `OMB_TURN_STALL_MS`. A value that
+Both take whole milliseconds. `OPENPALS_TURN_STALL_MS` is never below 60000 (one
+minute) and `OPENPALS_TOOL_STALL_MS` never below `OPENPALS_TURN_STALL_MS`. A value that
 is not a positive finite number (empty, `65m`, `0`, a negative number,
 `Infinity`, `1e309`) leaves the default. Set them in the server's environment
 and restart it; the restart stops every running turn.
@@ -1255,7 +1255,7 @@ chosen version, `git checkout` its tag or commit instead of pulling.
 
 ```sh
 git pull --ff-only && docker compose -f deploy/docker-compose.yml up -d --build   # Docker
-sudo systemctl stop openmausbot && git pull --ff-only && pnpm install && pnpm exec vite build && sudo systemctl start openmausbot   # from source
+sudo systemctl stop openpals && git pull --ff-only && pnpm install && pnpm exec vite build && sudo systemctl start openpals   # from source
 ```
 
 Routines and queued work survive restarts. A teammate turn in flight runs

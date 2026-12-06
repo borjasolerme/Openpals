@@ -11,7 +11,7 @@ corepack pnpm openpals
 ```
 
 `corepack pnpm openpals` runs `node --experimental-strip-types server/openpals.ts`;
-this page writes it as `openpals` (`server/openpals.ts` runs the same CLI, and an installed package answers to both `openpals` and `openmausbot`, its name before the rename). Use the same command, from the clone, next time. The first launch guides you through setup; later launches reuse your saved AI connection and phone-access choice. `openpals start` is the same as the bare command. If that workspace is already running, Openpals opens it instead of starting a second server.
+this page writes it as `openpals` (`server/openpals.ts` runs the same CLI, and an installed package answers to both `openpals` and `openpals`, its name before the rename). Use the same command, from the clone, next time. The first launch guides you through setup; later launches reuse your saved AI connection and phone-access choice. `openpals start` is the same as the bare command. If that workspace is already running, Openpals opens it instead of starting a second server.
 
 ## First launch
 
@@ -35,7 +35,7 @@ A phone cannot connect to this computer's `localhost` address. The harness also 
 Choose one connection method:
 
 - **Existing Tailscale:** both computer and phone must already be signed in to the same tailnet, with HTTPS certificates enabled. Setup asks before enabling HTTPS serving to that tailnet; it does not install or sign in to Tailscale for you.
-- **Existing HTTPS address (advanced):** supply the origin of a reverse proxy you already configured, such as `https://maus.example.com`. Do not paste a password, path, query, or pairing code. Entering an address does not create the proxy or open a LAN listener.
+- **Existing HTTPS address (advanced):** supply the origin of a reverse proxy you already configured, such as `https://pal.example.com`. Do not paste a password, path, query, or pairing code. Entering an address does not create the proxy or open a LAN listener.
 
 After the connection is ready:
 
@@ -64,8 +64,8 @@ The examples below write `openpals` for `corepack pnpm openpals`, run from the c
 `start` accepts the same server options as `serve`, including `--port`, `--data-dir`, `--tailscale`, and `--public-url`. Keep using your custom data directory and port when starting or pairing:
 
 ```sh
-openpals setup --data-dir /path/to/omb-data --port 8799
-openpals --data-dir /path/to/omb-data --port 8799
+openpals setup --data-dir /path/to/openpals-data --port 8799
+openpals --data-dir /path/to/openpals-data --port 8799
 ```
 
 Setup needs an interactive terminal. Later starts can run without one once setup is complete. Stop a running server before changing its setup or access mode: `--local` does not turn off a remote connection belonging to a server that is already running. You do not need to delete configuration, bots, or conversations to reconfigure it.
@@ -76,6 +76,6 @@ API keys are hidden while typed or pasted. New API connections save their key in
 
 The packaged desktop app does not keep your AI provider and service keys there: it encrypts them with the operating system (Keychain on macOS, DPAPI on Windows, the system secret store on Linux, where a desktop without one gets only Electron's fixed-key obfuscation) in `credentials.bin` and moves keys it finds in `config.json` into that store at startup. Keys entered through this CLI setup, OpenCode provider keys, keys given to one engine (`environment` or `key`), and MCP header values stay plaintext in `config.json`, on desktop too. `mcp-oauth.json` is also plaintext.
 
-Ctrl-C during AI setup leaves unsaved OMB changes unapplied. Installations and provider sign-ins already completed remain available. Ctrl-C during the later phone step keeps the AI setup you already saved, and exits without starting a server. Run `openpals setup` to continue; no destructive reset is needed.
+Ctrl-C during AI setup leaves unsaved Openpals changes unapplied. Installations and provider sign-ins already completed remain available. Ctrl-C during the later phone step keeps the AI setup you already saved, and exits without starting a server. Run `openpals setup` to continue; no destructive reset is needed.
 
 For remote access and background deployment options, see [self-hosting](self-hosting.md) and [the VPS guide](deploy-vps.md).

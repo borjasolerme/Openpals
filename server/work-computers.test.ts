@@ -39,7 +39,7 @@ const cleanups: Array<() => void | Promise<void>> = [];
 afterEach(async () => { for (const cleanup of cleanups.splice(0).reverse()) await cleanup(); });
 
 async function lendingFixture({ owner = true, terminal = false, lentBrowser = null as Parameters<typeof createComputerSharing>[0]["lentBrowser"] } = {}) {
-  const dir = mkdtempSync(join(tmpdir(), "omb-work-computers-"));
+  const dir = mkdtempSync(join(tmpdir(), "openpals-work-computers-"));
   cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
   const driver = join(dir, "fake-driver.cjs");
   writeFileSync(driver, FAKE_DRIVER);

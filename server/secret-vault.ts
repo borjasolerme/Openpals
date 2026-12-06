@@ -10,7 +10,7 @@ import { join } from "node:path";
 
 import { secretForms } from "./login-store.ts";
 import { HELD_SECRET_MASK } from "./redact.ts";
-import { inSecretFolder, SECRET_FOLDER } from "./secret-folder.ts";
+import { inSecretFolder, SECRET_FOLDER, SECRET_FOLDER_NAMES } from "./secret-folder.ts";
 
 export { SECRET_FOLDER };
 /** From saving: room for a resume queued behind other work and the tool call after it, short enough that a ref the bot
@@ -91,7 +91,7 @@ export class SecretVault {
     return ref;
   }
 
-  /** Writes the card's value to `<home>/.openmausbot-secrets/<thread>/<card>` (0600, in 0700 folders); returns its path. */
+  /** Writes the card's value to `<home>/.openpals-secrets/<thread>/<card>` (0600, in 0700 folders); returns its path. */
   saveFile(owner: SecretOwner, messageId: string, value: string, home: string): string {
     if (!ID.test(owner.threadId) || !ID.test(messageId)) throw new Error("invalid conversation or card id");
     privateFolder(home, "all");
@@ -189,8 +189,7 @@ export class SecretVault {
    * `savedAt` reads the card, so touching a file never keeps it longer. */
   sweep(bases: readonly string[], savedAt: (threadId: string, messageId: string) => number | null, threadExists: (threadId: string) => boolean): void {
     const now = this.now();
-    for (const base of bases) {
-      const folder = join(base, SECRET_FOLDER);
+    for (const folder of bases.flatMap((base) => SECRET_FOLDER_NAMES.map((name) => join(base, name)))) {
       let names: string[];
       try {
         const info = lstatSync(folder);

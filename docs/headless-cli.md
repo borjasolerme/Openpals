@@ -28,13 +28,13 @@ files it links, and writes everything to `./rehearsal`.
 
 ## Which workspace, and as whom
 
-The names from before the rename to Openpals still work: `OPENMAUSBOT_URL` and
-`OPENMAUSBOT_TOKEN` for `OPENPALS_URL` and `OPENPALS_TOKEN`, and every `OMB_`
+The names from before the rename to Openpals still work: `OPENPALS_URL` and
+`OPENPALS_TOKEN` for `OPENPALS_URL` and `OPENPALS_TOKEN`, and every `OPENPALS_`
 name for its `OPENPALS_` one. When both are set, the `OPENPALS_` name wins.
 
 - `--url URL` or `OPENPALS_URL`: a workspace somewhere else. Use `https://`
   unless it is this computer (`ALLOW_INSECURE_HTTP=true` allows plain `http://`).
-- `--port N` or `OPENPALS_PORT` (`OMB_PORT`): this computer, on that port.
+- `--port N` or `OPENPALS_PORT` (`OPENPALS_PORT`): this computer, on that port.
 - Otherwise the command looks on this computer's usual ports (8799, 18799,
   28799), as the desktop app uses them.
 
@@ -42,8 +42,8 @@ On this computer a headless server treats you as its owner, and no token is
 needed. Anywhere else you need a token:
 
 ```sh
-openpals connect https://maus.example.com --code ABCD1234 --out ~/.openmausbot-token
-openpals doctor --url https://maus.example.com --token-file ~/.openmausbot-token
+openpals connect https://pal.example.com --code ABCD1234 --out ~/.openpals-token
+openpals doctor --url https://pal.example.com --token-file ~/.openpals-token
 ```
 
 Get the code in the app under **Settings → Phone → Set up a phone**, or on
@@ -66,7 +66,7 @@ openpals token revoke ID                # it stops working at once
 
 A `connect` session renews itself while it is used, up to 180 days; an access
 token never renews and ends on its date. `--expires` is at most the server's
-session limit (180 days unless `OMB_SESSION_MAX_DAYS` says otherwise), and
+session limit (180 days unless `OPENPALS_SESSION_MAX_DAYS` says otherwise), and
 `--scope client`, the default, can chat and answer approvals but not change
 settings. Tokens are listed and revoked like any session (`openpals
 sessions`, and Settings), and the token itself is written only to `--out`.
@@ -146,7 +146,7 @@ It checks the system (Ubuntu 24.04 or 22.04, or Debian 12, are the ones we
 test), the processor (x86_64; arm64 runs a server but not a self-hosted Team
 server), Docker or Podman, that unprivileged user namespaces are allowed (the
 AppArmor and Debian switches), seccomp, cgroup v2, free disk for the data
-folder (`--data-dir`, else `OMB_DATA_DIR` or `~/.openpals`: at least 10 GB,
+folder (`--data-dir`, else `OPENPALS_DATA_DIR` or `~/.openpals`: at least 10 GB,
 and 100 GB for a Team server), disk encryption, CPUs and memory (a Team needs
 4 CPUs and 8 GB), the server's port (`--port`, else 8799), ports 80 and 443
 (required with `--domain HOST`, else only a warning), and the clock against
@@ -467,11 +467,11 @@ an engine that can limit built-in tools.
     git clone --depth 1 https://github.com/borjasolerme/Openpals.git "$RUNNER_TEMP/openpals"
     (cd "$RUNNER_TEMP/openpals" && ELECTRON_SKIP_BINARY_DOWNLOAD=1 corepack pnpm install --frozen-lockfile)
     mkdir -p "$HOME/.local/bin" && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-    printf '#!/bin/sh\nexec node --experimental-strip-types "%s/server/openpals.ts" "$@"\n' "$RUNNER_TEMP/openpals" > "$HOME/.local/bin/openmausbot"
-    chmod +x "$HOME/.local/bin/openmausbot"
+    printf '#!/bin/sh\nexec node --experimental-strip-types "%s/server/openpals.ts" "$@"\n' "$RUNNER_TEMP/openpals" > "$HOME/.local/bin/openpals"
+    chmod +x "$HOME/.local/bin/openpals"
     npm install -g @anthropic-ai/claude-code
-- run: openpals serve --no-pair --data-dir "$RUNNER_TEMP/omb" &
-  env: { OMB_ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}" }   # the workspace's Claude key from the start
+- run: openpals serve --no-pair --data-dir "$RUNNER_TEMP/openpals" &
+  env: { OPENPALS_ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}" }   # the workspace's Claude key from the start
 - run: openpals doctor --wait 2m          # the server answers and an engine is ready
 - run: openpals team apply team.yaml
 - run: openpals run "Release checker" "Check the deploy at ${{ env.URL }}" --timeout 20m --strict --export ./out
@@ -480,7 +480,7 @@ an engine that can limit built-in tools.
 ```
 
 `doctor --wait` waits for an engine too, so the server gets its key in its
-own environment, as here (`OMB_ANTHROPIC_API_KEY`; the team file's `engines:`
+own environment, as here (`OPENPALS_ANTHROPIC_API_KEY`; the team file's `engines:`
 section, or `openpals engine set`, can set it later instead).
 
 The step fails when the job fails (exit 1), needs someone (exit 3) or runs out

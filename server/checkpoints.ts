@@ -14,7 +14,9 @@ import { readdir } from "node:fs/promises";
 import { homedir } from "node:os";
 import { isAbsolute, join, parse, resolve } from "node:path";
 
+import { FORMER_CHECKPOINT_REFS } from "../electron/former-names.mjs";
 import { DATA_DIR } from "./config.ts";
+import { SECRET_FOLDER_NAMES } from "./secret-folder.ts";
 
 export const CHECKPOINTS_DIR = join(DATA_DIR, "checkpoints");
 
@@ -26,7 +28,7 @@ const EXCLUDES = `# Openpals checkpoint excludes — never snapshotted
 .git/
 .svn/
 .hg/
-.openmausbot-secrets/
+${SECRET_FOLDER_NAMES.map((name) => `${name}/`).join("\n")}
 node_modules/
 bower_components/
 .pnpm-store/
@@ -192,9 +194,9 @@ function gitEnv(shadow: string, cwd: string): NodeJS.ProcessEnv {
   env.GIT_CONFIG_GLOBAL = join(shadow, "gitconfig");
   env.GIT_CONFIG_SYSTEM = join(shadow, "gitconfig_empty");
   env.GIT_AUTHOR_NAME = "Openpals Checkpoint";
-  env.GIT_AUTHOR_EMAIL = "checkpoint@openmausbot.local";
+  env.GIT_AUTHOR_EMAIL = "checkpoint@openpals.local";
   env.GIT_COMMITTER_NAME = "Openpals Checkpoint";
-  env.GIT_COMMITTER_EMAIL = "checkpoint@openmausbot.local";
+  env.GIT_COMMITTER_EMAIL = "checkpoint@openpals.local";
   return env;
 }
 
@@ -242,7 +244,7 @@ function serialize<T>(key: string, fn: () => Promise<T>): Promise<T> {
 }
 
 // A pin keeps a running turn's pre-turn commit reachable until release(): a collection after a sibling's snapshot would discard it.
-const LIVE_REFS = "refs/omb-live/";
+const LIVE_REFS = "refs/openpals-live/";
 function liveRef(pin: string): string {
   return LIVE_REFS + createHash("sha256").update(pin).digest("hex").slice(0, 16);
 }
@@ -252,7 +254,7 @@ const sweptShadows = new Set<string>();
 const droppedPins = new Set<string>();
 async function sweepLiveRefs(cwd: string, env: NodeJS.ProcessEnv, shadow: string, signal?: AbortSignal): Promise<void> {
   if (sweptShadows.has(shadow)) return;
-  const stale = (await runGit(["for-each-ref", "--format=%(refname)", LIVE_REFS], cwd, env, signal)).split("\n").filter(Boolean);
+  const stale = (await runGit(["for-each-ref", "--format=%(refname)", LIVE_REFS, FORMER_CHECKPOINT_REFS], cwd, env, signal)).split("\n").filter(Boolean);
   for (const ref of stale) await runGit(["update-ref", "-d", ref], cwd, env, signal);
   if (stale.length > 0) droppedPins.add(shadow);
   sweptShadows.add(shadow);

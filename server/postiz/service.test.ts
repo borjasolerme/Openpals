@@ -19,14 +19,14 @@ let busy = false;
 
 beforeAll(async () => {
   fake = await startFakePostiz();
-  process.env.OMB_POSTIZ_CLOUD_URL = fake.url;
+  process.env.OPENPALS_POSTIZ_CLOUD_URL = fake.url;
 });
 afterAll(async () => {
-  delete process.env.OMB_POSTIZ_CLOUD_URL;
+  delete process.env.OPENPALS_POSTIZ_CLOUD_URL;
   await fake.close();
 });
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "omb-postiz-"));
+  dir = mkdtempSync(join(tmpdir(), "openpals-postiz-"));
   cfg = { mcpServers: {} };
   oauth = new McpOAuthManager({ file: join(dir, "mcp-oauth.json") });
   busy = false;

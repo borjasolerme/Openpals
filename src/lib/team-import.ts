@@ -1,4 +1,5 @@
 import { parse as parseYaml } from "yaml";
+import { withCurrentFormat } from "../../electron/former-names.mjs";
 import { parseTeamBackup, TEAM_BACKUP_CONTENTS } from "../../shared/team-backup";
 import { NEWER_PACKAGE_MESSAGE, PACKAGE_VERSION, parsePackageDocument, type PackageDocument } from "../../shared/package-format";
 
@@ -33,8 +34,8 @@ export function teamImportPreview(manifest: unknown): PendingTeamImport {
   if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) {
     throw new Error("This file does not contain a team.");
   }
-  const root = manifest as Record<string, unknown>;
-  if (root.format === "openmaus.backup") {
+  const root = withCurrentFormat(manifest as Record<string, unknown>);
+  if (root.format === "openpals.backup") {
     const backup = parseTeamBackup(manifest);
     return {
       manifest: backup, kind: "backup", name: backup.name, description: TEAM_BACKUP_CONTENTS,
@@ -46,8 +47,8 @@ export function teamImportPreview(manifest: unknown): PendingTeamImport {
       warnings: backup.warnings,
     };
   }
-  if (root.format === "openmaus.package") return packagePreview(root, manifest);
-  if (root.format !== "openmaus.team") throw new Error("This is not an Openpals backup, BotMRR playbook or legacy team.");
+  if (root.format === "openpals.package") return packagePreview(root, manifest);
+  if (root.format !== "openpals.team") throw new Error("This is not an Openpals backup, BotMRR playbook or legacy team.");
   if (root.version !== 1 && root.version !== 2) throw new Error(`Team file version ${String(root.version)} is not supported.`);
   if (!root.team || typeof root.team !== "object" || Array.isArray(root.team)) {
     throw new Error("This team file is missing its team definition.");
@@ -96,7 +97,7 @@ function markdownPackage(markdown: string): unknown {
   }
   const { botmrr, ...pkg } = metadata as Record<string, unknown>;
   if (botmrr !== 1) throw new Error("This BotMRR Markdown version is not supported.");
-  return { format: "openmaus.package", version: 1, package: pkg };
+  return { format: "openpals.package", version: 1, package: pkg };
 }
 
 function sharedTeamPreview(document: PackageDocument, manifest: unknown): PendingTeamImport {

@@ -127,11 +127,11 @@ beforeAll(async () => {
   });
   await new Promise<void>((resolve) => api.listen(0, "127.0.0.1", resolve));
   origin = `http://127.0.0.1:${(api.address() as { port: number }).port}`;
-  process.env.OMB_COMPOSIO_API = `${origin}/api/v3.1`;
+  process.env.OPENPALS_COMPOSIO_API = `${origin}/api/v3.1`;
 });
 
 afterAll(async () => {
-  delete process.env.OMB_COMPOSIO_API;
+  delete process.env.OPENPALS_COMPOSIO_API;
   await new Promise<void>((resolve) => api.close(() => resolve()));
 });
 
@@ -150,7 +150,7 @@ afterEach(() => {
 
 const existingSession = (auth_configs: Record<string, string> = {}) => {
   const id = `trs_${nextSession++}`;
-  sessions.set(id, { user_id: "openmausbot_person", auth_configs });
+  sessions.set(id, { user_id: "openpals_person", auth_configs });
   return id;
 };
 const sessionPosts = (since: number) =>
@@ -185,7 +185,7 @@ describe("a person's own Composio project", () => {
       enabled("ac_buffer", "buffer", "2026-10-02T00:00:00Z"),
       enabled("ac_buffer_managed", "buffer", "2026-10-22T00:00:00Z", { is_composio_managed: true }),
     ];
-    const cfg: AppConfig = { composio: { apiKey: "ak_byo", userId: "openmausbot_person", sessionId: existingSession() } };
+    const cfg: AppConfig = { composio: { apiKey: "ak_byo", userId: "openpals_person", sessionId: existingSession() } };
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
     const before = calls.length;
 
@@ -195,10 +195,10 @@ describe("a person's own Composio project", () => {
     const created = sessionPosts(before);
     expect(created).toHaveLength(1);
     expect(created[0]!.body).toMatchObject({
-      user_id: "openmausbot_person",
+      user_id: "openpals_person",
       auth_configs: { buffer: "ac_buffer", xero: "ac_xero_newest" },
     });
-    expect(cfg.composio).toMatchObject({ userId: "openmausbot_person", sessionId: `trs_${nextSession - 1}` });
+    expect(cfg.composio).toMatchObject({ userId: "openpals_person", sessionId: `trs_${nextSession - 1}` });
 
     await expect(authorizeService(cfg, "xero")).resolves.toEqual({ url: "https://connect.composio.dev/link/xero/ac_xero_newest" });
     await expect(authorizeService(cfg, "buffer")).resolves.toEqual({ url: "https://connect.composio.dev/link/buffer/ac_buffer" });
@@ -216,7 +216,7 @@ describe("a person's own Composio project", () => {
       enabled("ac_slack_one", "slack", "2026-10-02T00:00:00Z"),
     ];
     const sessionId = existingSession();
-    const cfg: AppConfig = { composio: { apiKey: "ak_pick", userId: "openmausbot_person", sessionId } };
+    const cfg: AppConfig = { composio: { apiKey: "ak_pick", userId: "openpals_person", sessionId } };
     const pick = (authConfigId: string) => prepareConnectionAuthConfigs(cfg, [{ slug: "XERO", authConfigId }]);
 
     await expect(pick("ac_missing")).rejects.toMatchObject({ status: 400, message: expect.stringMatching(/has no auth config ac_missing/) });
@@ -249,7 +249,7 @@ describe("a person's own Composio project", () => {
     projectConfigs.ak_down = [enabled("ac_xero_down", "xero", "2026-10-20T00:00:00Z")];
     const created = async () => {
       const before = calls.length;
-      await prepareProjectSession("ak_down", { userId: "openmausbot_person" });
+      await prepareProjectSession("ak_down", { userId: "openpals_person" });
       return sessionPosts(before)[0]!.body.auth_configs;
     };
 
@@ -265,7 +265,7 @@ describe("a person's own Composio project", () => {
     forgetProjectAuthConfigs("ak_down");
     await expect(created()).resolves.toEqual({ xero: "ac_xero_down" });
 
-    const cfg: AppConfig = { composio: { apiKey: "ak_down", userId: "openmausbot_person", sessionId: existingSession({ xero: "ac_xero_down" }) } };
+    const cfg: AppConfig = { composio: { apiKey: "ak_down", userId: "openpals_person", sessionId: existingSession({ xero: "ac_xero_down" }) } };
     const before = calls.length;
     await expect(callTool(cfg, "XERO_LIST_INVOICES")).resolves.toMatchObject({ result: { content: [{ text: expect.stringContaining("ac_xero_down") }] } });
     expect(sessionPosts(before)).toHaveLength(0);
@@ -278,7 +278,7 @@ describe("a person's own Composio project", () => {
       enabled("ac_buffer_fine", "buffer", "2026-10-20T00:00:00Z"),
     ];
     refusedIds = new Set(["ac_xero_refused"]);
-    const cfg: AppConfig = { composio: { apiKey: "ak_refuse", userId: "openmausbot_person" } };
+    const cfg: AppConfig = { composio: { apiKey: "ak_refuse", userId: "openpals_person" } };
     const before = calls.length;
 
     const reply = await callTool(cfg, "BUFFER_LIST_POSTS");
@@ -297,7 +297,7 @@ describe("a person's own Composio project", () => {
   });
 
   it("tells the bot in plain words what a toolkit with no managed sign-in needs, and looks again on the next call", async () => {
-    const cfg: AppConfig = { composio: { apiKey: "ak_hint", userId: "openmausbot_person", sessionId: existingSession() } };
+    const cfg: AppConfig = { composio: { apiKey: "ak_hint", userId: "openpals_person", sessionId: existingSession() } };
     const reply = await callTool(cfg, "XERO_LIST_INVOICES");
     expect(reply.result.isError).toBe(true);
     expect(reply.result.content).toHaveLength(2);
@@ -317,7 +317,7 @@ describe("custom auth configs made in the Composio dashboard", () => {
       fromDashboard("ac_buffer_dash", "buffer", "2026-10-21T00:00:00Z", { is_enabled_for_tool_router: false }),
     ];
     const sessionId = existingSession();
-    const cfg: AppConfig = { composio: { apiKey: "ak_dash", userId: "openmausbot_person", sessionId } };
+    const cfg: AppConfig = { composio: { apiKey: "ak_dash", userId: "openpals_person", sessionId } };
     const before = calls.length;
 
     await expect(authorizeService(cfg, "xero")).resolves.toEqual({ url: "https://connect.composio.dev/link/xero/ac_xero_dash" });
@@ -341,7 +341,7 @@ describe("custom auth configs made in the Composio dashboard", () => {
       fromDashboard("ac_xero_edited", "xero", "2026-10-02T00:00:00Z", { last_updated_at: "2026-10-26T00:00:00Z" }),
     ];
     const sessionId = existingSession();
-    const cfg: AppConfig = { composio: { apiKey: "ak_card", userId: "openmausbot_person", sessionId } };
+    const cfg: AppConfig = { composio: { apiKey: "ak_card", userId: "openpals_person", sessionId } };
     vi.spyOn(console, "info").mockImplementation(() => {});
 
     await expect(prepareConnectionAuthConfigs(cfg, [{ slug: "xero" }, { slug: "gmail" }])).resolves.toBe(
@@ -363,7 +363,7 @@ describe("custom auth configs made in the Composio dashboard", () => {
 
   it("picks up a config made after the bot's Session started, from the very call that needed it, with no restart", async () => {
     const sessionId = existingSession();
-    const cfg: AppConfig = { composio: { apiKey: "ak_later", userId: "openmausbot_person", sessionId } };
+    const cfg: AppConfig = { composio: { apiKey: "ak_later", userId: "openpals_person", sessionId } };
     vi.spyOn(console, "info").mockImplementation(() => {});
     await expect(callTool(cfg, "BUFFER_LIST_POSTS")).resolves.toMatchObject({ result: { isError: true } });
 
@@ -383,7 +383,7 @@ describe("custom auth configs made in the Composio dashboard", () => {
   it("leaves a toolkit with Composio-managed sign-in and no config of the person's exactly as it was", async () => {
     projectConfigs.ak_plain = [fromDashboard("ac_xero_plain", "xero", "2026-10-20T00:00:00Z")];
     const sessionId = existingSession();
-    const cfg: AppConfig = { composio: { apiKey: "ak_plain", userId: "openmausbot_person", sessionId } };
+    const cfg: AppConfig = { composio: { apiKey: "ak_plain", userId: "openpals_person", sessionId } };
     const before = calls.length;
 
     await expect(prepareConnectionAuthConfigs(cfg, [{ slug: "gmail" }])).resolves.toBeUndefined();
@@ -397,7 +397,7 @@ describe("custom auth configs made in the Composio dashboard", () => {
   it("says in plain words when Composio won't let the key turn Tool Router on", async () => {
     authConfigEdits = false;
     projectConfigs.ak_scoped = [fromDashboard("ac_xero_scoped", "xero", "2026-10-20T00:00:00Z")];
-    const cfg: AppConfig = { composio: { apiKey: "ak_scoped", userId: "openmausbot_person", sessionId: existingSession() } };
+    const cfg: AppConfig = { composio: { apiKey: "ak_scoped", userId: "openpals_person", sessionId: existingSession() } };
 
     await expect(authorizeService(cfg, "xero")).rejects.toMatchObject({
       status: 409,

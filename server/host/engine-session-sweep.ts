@@ -1,6 +1,6 @@
 // The server's engine session history: the Claude Code and Codex sessions Openpals itself started that no conversation
 // can resume any more, and the Claude CLI's own MCP logs, go once they have been untouched for a week. On by default in
-// Openpals (OMB_ENGINE_SESSION_SWEEP=off turns it off, report only counts).
+// Openpals (OPENPALS_ENGINE_SESSION_SWEEP=off turns it off, report only counts).
 //
 // The app resumes a conversation by its engine cursor alone (bots.json resumeCursors, through resume-plan.ts; a room
 // keeps its session in memory for minutes): a session that is no conversation's cursor and no conversation's handed
@@ -69,10 +69,10 @@ const CHUNK = 1024 * 1024;
 const MAX_LINE = 16 * 1024 * 1024;
 const MEASURE_ENTRIES = 50_000;
 
-/** OMB_ENGINE_SESSION_SWEEP: unset (or `on`) removes; `report` (or `dry-run`) counts and changes nothing; anything else,
+/** OPENPALS_ENGINE_SESSION_SWEEP: unset (or `on`) removes; `report` (or `dry-run`) counts and changes nothing; anything else,
  * `off` included, is off. */
 export function engineSessionSweepMode(env: NodeJS.ProcessEnv): EngineSessionSweepMode {
-  const raw = env.OMB_ENGINE_SESSION_SWEEP?.trim().toLowerCase();
+  const raw = env.OPENPALS_ENGINE_SESSION_SWEEP?.trim().toLowerCase();
   if (raw === "report" || raw === "dry-run") return "report";
   return !raw || raw === "on" ? "on" : "off";
 }
@@ -527,7 +527,7 @@ export async function engineSessionPass(deps: EngineSessionPassDeps): Promise<En
   });
 }
 
-/** Unless OMB_ENGINE_SESSION_SWEEP turns it off: a pass when due, at the earliest FIRST_PASS_MS after start. */
+/** Unless OPENPALS_ENGINE_SESSION_SWEEP turns it off: a pass when due, at the earliest FIRST_PASS_MS after start. */
 export function startEngineSessionSweep(deps: StartEngineSessionSweepDeps): boolean {
   const mode = engineSessionSweepMode(deps.env);
   if (mode === "off") return false;
