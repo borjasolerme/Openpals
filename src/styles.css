@@ -2364,6 +2364,30 @@ button:disabled.bg-danger {
   background-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
 }
 
+.file-stage {
+  flex: 1 1 0;
+  border-inline-end: 1px solid color-mix(in srgb, var(--color-hairline) 40%, transparent);
+}
+@media (min-width: 900px) {
+  [data-file-stage] > main { flex: 0 0 clamp(360px, 34%, 480px); }
+  .file-stage-back { display: none; }
+}
+@media (max-width: 899.98px) {
+  .file-stage {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    border-inline-end: 0;
+  }
+  .file-stage-close { display: none; }
+}
+::highlight(file-find) {
+  background-color: color-mix(in srgb, var(--color-warning) 35%, transparent);
+}
+::highlight(file-find-active) {
+  background-color: color-mix(in srgb, var(--color-warning) 60%, transparent);
+}
+
 /* Wide-gamut displays. The sRGB values above stay the fallback.
    On Display P3 the same hue is a little more chromatic, with lightness
    held, so the skin reads less dull without moving the neutrals. */

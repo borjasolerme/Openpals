@@ -65,7 +65,7 @@ describe("sanitizeDocxHtml", () => {
 });
 
 describe("docxPreviewDocument", () => {
-  const palette = { background: "rgb(14, 14, 14)", text: "rgb(245, 245, 245)", muted: "gray", link: "rgb(127, 192, 255)", border: "rgb(56, 56, 56)", fill: "rgb(27, 27, 27)" };
+  const palette = { background: "rgb(14, 14, 14)", text: "rgb(245, 245, 245)", muted: "gray", link: "rgb(127, 192, 255)", border: "rgb(56, 56, 56)", fill: "rgb(27, 27, 27)", found: "rgb(242, 164, 42)" };
 
   it("opens with a policy that fetches nothing and allows no script, before the document", () => {
     const doc = docxPreviewDocument("<p>Hi</p>", palette);
@@ -75,6 +75,12 @@ describe("docxPreviewDocument", () => {
     expect(doc).toContain('<base target="_blank">');
     expect(doc).toContain("background:rgb(14, 14, 14)");
     expect(doc.endsWith("<p>Hi</p>")).toBe(true);
+  });
+
+  it("colours what Find matched from the theme, since the frame cannot read the app's stylesheet", () => {
+    const doc = docxPreviewDocument("<p>Hi</p>", palette);
+    expect(doc).toContain("::highlight(file-find){background-color:color-mix(in srgb,rgb(242, 164, 42) 35%,transparent)}");
+    expect(doc).toContain("::highlight(file-find-active){");
   });
 
   it("never writes a palette value that could break out of its rule", () => {

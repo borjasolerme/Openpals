@@ -1,0 +1,119 @@
+// @vitest-environment happy-dom
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { StageGrid } from "./StageGrid";
+import { StageContext, type StageControls, type StageSelection } from "./stage-context";
+import { setLocale } from "@/lib/i18n";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const headers = ["Month", "Terminal", "Tonnage"];
+const rows = [["Jan", "North", "3100"], ["Jan", "South", "3410"], ["Feb", "North", "3260"], ["Feb", "South", "3570"]];
+const offerComment = vi.fn<(selection: StageSelection | null) => void>();
+const showMatches = vi.fn<(count: number | null) => void>();
+let host: HTMLDivElement, root: Root;
+
+function controls(overrides: Partial<StageControls>): StageControls {
+  return {
+    zoom: "fit", query: "", match: 0, save: {} as StageControls["save"], actions: null,
+    showZoom: () => {}, showMatches, showPages: () => {}, offerComment, onFrameKey: () => {}, ...overrides,
+  };
+}
+
+async function mount(overrides: Partial<StageControls> = {}, sheet?: string) {
+  await act(async () => root.render(createElement(StageContext.Provider, { value: controls(overrides) },
+    createElement(StageGrid, { label: "figures.csv", headers, letters: ["A", "B", "C"], rows, rowNumbers: [2, 3, 4, 5], sheet }))));
+}
+
+const grid = () => host.querySelector<HTMLElement>('[role="grid"]')!;
+const cell = (text: string) => [...host.querySelectorAll<HTMLElement>('[role="gridcell"]')].find((element) => element.textContent === text)!;
+const selected = () => [...host.querySelectorAll('[role="gridcell"][aria-selected="true"]')].map((element) => element.textContent);
+const pointerDown = (target: Element, shiftKey = false) =>
+  act(async () => { target.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, button: 0, shiftKey })); });
+const press = (key: string, init: KeyboardEventInit = {}) =>
+  act(async () => { grid().dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...init })); });
+const settle = () => act(async () => { vi.advanceTimersByTime(200); });
+
+beforeEach(() => {
+  setLocale("en");
+  vi.useFakeTimers();
+  offerComment.mockClear();
+  showMatches.mockClear();
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(600);
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(800);
+  host = document.body.appendChild(document.createElement("div"));
+  root = createRoot(host);
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  host.remove();
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
+
+describe("selecting cells to comment on", () => {
+  it("offers one clicked cell by its address", async () => {
+    await mount();
+    await pointerDown(cell("3410"));
+    await settle();
+    expect(selected()).toEqual(["3410"]);
+    expect(offerComment).toHaveBeenLastCalledWith(expect.objectContaining({ place: "cell C3", text: "3410" }));
+  });
+
+  it("offers a block from the first cell to a Shift-clicked one, as tab-separated lines", async () => {
+    await mount();
+    await pointerDown(cell("North"));
+    await pointerDown(cell("3410"), true);
+    await settle();
+    expect(selected()).toEqual(["North", "3100", "South", "3410"]);
+    expect(offerComment).toHaveBeenLastCalledWith(expect.objectContaining({ place: "cells B2:C3", text: "North\t3100\nSouth\t3410" }));
+  });
+
+  it("names the sheet when the file has several", async () => {
+    await mount({}, "Figures");
+    await pointerDown(cell("3260"));
+    await settle();
+    expect(offerComment).toHaveBeenLastCalledWith(expect.objectContaining({ place: "sheet Figures, cell C4" }));
+  });
+
+  it("grows the selection with Shift and the arrow keys and drops it on Escape", async () => {
+    await mount();
+    await pointerDown(cell("Jan"));
+    await press("ArrowRight", { shiftKey: true });
+    await press("ArrowDown", { shiftKey: true });
+    expect(selected()).toEqual(["Jan", "North", "Jan", "South"]);
+    await press("Escape");
+    await settle();
+    expect(selected()).toEqual([]);
+    expect(offerComment).toHaveBeenLastCalledWith(null);
+  });
+
+  it("copies the selected cells", async () => {
+    await mount();
+    await pointerDown(cell("North"));
+    await pointerDown(cell("3410"), true);
+    const data = new Map<string, string>();
+    const copy = Object.assign(new Event("copy", { bubbles: true, cancelable: true }), { clipboardData: { setData: (type: string, text: string) => data.set(type, text) } });
+    await act(async () => { grid().dispatchEvent(copy); });
+    expect(data.get("text/plain")).toBe("North\t3100\nSouth\t3410");
+    expect(copy.defaultPrevented).toBe(true);
+  });
+});
+
+describe("finding in the grid", () => {
+  it("counts the cells that hold the query, whatever its case, and marks the current one apart", async () => {
+    await mount({ query: "north", match: 1 });
+    expect(showMatches).toHaveBeenLastCalledWith(2);
+    const found = [...host.querySelectorAll<HTMLElement>("[data-found]")];
+    expect(found.map((element) => element.textContent)).toEqual(["North", "North"]);
+    expect(found.map((element) => element.dataset.found)).toEqual(["", "active"]);
+  });
+
+  it("marks nothing without a query", async () => {
+    await mount();
+    expect(showMatches).toHaveBeenLastCalledWith(0);
+    expect(host.querySelector("[data-found]")).toBeNull();
+  });
+});
