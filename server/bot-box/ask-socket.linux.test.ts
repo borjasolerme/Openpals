@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 
-import { createPermissionBroker } from "../drivers/claude.ts";
+import { createPermissionBroker } from "../drivers/claude-permission-broker.ts";
 import { SPAWNED_PROXIES } from "../proxy-paths.ts";
 import { defaultCodeRoots } from "./box.ts";
 import { detectBox } from "./detect.ts";

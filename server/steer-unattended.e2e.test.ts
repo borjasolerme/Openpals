@@ -33,7 +33,7 @@ const getBot = async (id: string) => (await api("GET", "/api/bots?messages=0")).
 const threadMessages = async (threadId: string): Promise<Array<{ kind: string; card?: { requestId?: string; answered?: string } }>> =>
   (await api("GET", `/api/threads/${threadId}/messages`)).body.messages ?? [];
 
-/** Duplicated, not imported: DATA_DIR there is fixed at import time from this process's HOME. Keep in lockstep with claude.ts. */
+/** Duplicated, not imported: DATA_DIR there is fixed at import time from this process's HOME. Keep in lockstep with claude-permission-broker.ts. */
 function brokerCandidates(threadId: string, botId: string): string[] {
   const dataDir = join(home, ".openmausbot");
   const prefix = threadId.replace(/[^\w-]/g, "").slice(0, 4);

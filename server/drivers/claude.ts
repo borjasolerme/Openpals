@@ -1,16 +1,15 @@
 // Claude Code over stream-json both ways: prompt on stdin, one retained CLI process per thread,
 // each turn settled by the CLI's own `result` frame.
-import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
-import { createServer as createNetServer } from "node:net";
+import { createHash, randomUUID } from "node:crypto";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join, dirname, isAbsolute, normalize } from "node:path";
 
-import { DATA_DIR, stripWorkspaceCredentialEnv } from "../config.ts";
+import { stripWorkspaceCredentialEnv } from "../config.ts";
 import { openStartupModelCatalog, unconfirmedModelCatalog, writeStartupModelCache } from "../startup-model-catalog.ts";
 import { writeFileAtomicIfChanged } from "../atomic.ts";
 import { augmentedPath } from "../env-path.ts"; import { BASH_MAX_TIMEOUT_MS } from "../system-prompt.ts";
-import { brokerSocketPath, describeSpawnFailure, execCli, killCliTree, spawnCli } from "../procs.ts";
+import { describeSpawnFailure, execCli, killCliTree, spawnCli } from "../procs.ts";
 import { cliVersionProbe } from "../cli-version-probe.ts";
 import { claudeAuthStatus } from "./claude-auth-status.ts";
 import { projectMcpServers } from "./claude-project-mcp.ts";
@@ -40,7 +39,7 @@ import { appMountFor, customServerGate, gateQueryTools, gateServer, limitUngated
 import { canUseMcpServer } from "../../shared/tool-scope.ts";
 import { assertToolScopeSupported } from "../../shared/tool-scope-support.ts";
 import { newEventId, newId } from "../contracts.ts";
-import { askInputSummary, commandSummary, toolDetailPreview } from "../tool-summary.ts";
+import { commandSummary, toolDetailPreview } from "../tool-summary.ts";
 import { classifyError, computeBackoff, interruptibleDelay, mayResendTurn, USAGE_LIMIT } from "./retry.ts";
 import { claudeApiErrorMessage, claudeLimitFacts, claudeLimitRefusal, claudeUsageLimit, claudeLimitMessage, claudeVersionTooOld, type ClaudeLimit } from "./claude-limits.ts";
 import { planUse } from "./claude-plan-use.ts";
@@ -63,14 +62,14 @@ import { permissionLaunchCwd, shellRequest } from "./permission-command.ts"; imp
 import { SPAWNED_PROXIES } from "../proxy-paths.ts";
 import { extractMcpImages } from "../mcp-tool-images.ts"; import { claudeToolDraft } from "./tool-progress.ts"; import { redactSecretsInText } from "../../shared/redact.ts";
 import {
-  ASK_USER_QUESTION_TOOL,
-  ASK_USER_TOOL,
-  askQuestionSummary,
-  parseAskQuestions,
   parseChoices,
   questionChoices,
-  type AskQuestion,
 } from "../../shared/ask-question.ts";
+import { claudeHookSettings, hookTokenFile } from "./claude-hook-settings.ts";
+import { askQuestions, askSummary, brokerSocketCandidates, createPermissionBroker, permissionSocketPath } from "./claude-permission-broker.ts";
+import { spawnContractDiff } from "./claude-spawn-contract.ts";
+import { claudeCostSnapshot, restoredCostBase, sumNativeTurnResults, turnCostFromRunningTotal, type NativeTurnResult } from "./claude-turn-cost.ts";
+import { claudeUserMessage, diagnosticClaudeUserMessage, type ClaudeImage, type ClaudeUserMessage } from "./claude-user-message.ts";
 
 /** Parent-session credentials/routing a named account must not inherit. */
 export const CLAUDE_ACCOUNT_ENV_KEYS = [
@@ -192,42 +191,6 @@ export function autoCompactWindow(env: NodeJS.ProcessEnv): string | null {
 }
 
 const DEFAULT_AUTOCOMPACT_TOKENS = 200_000;
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-/** Which fields of a spawn-contract key changed between two turns, for the close line when a
- * warm process is replaced. Names only, never values: a server's config carries credentials,
- * and the two hashes already hide their inputs. */
-export function spawnContractDiff(previous: string, next: string): string[] {
-  let oldKey: unknown;
-  let newKey: unknown;
-  try {
-    oldKey = JSON.parse(previous);
-    newKey = JSON.parse(next);
-  } catch {
-    return [];
-  }
-  if (!isObject(oldKey) || !isObject(newKey)) return [];
-  const changed: string[] = [];
-  for (const field of new Set([...Object.keys(oldKey), ...Object.keys(newKey)])) {
-    const oldValue = oldKey[field];
-    const newValue = newKey[field];
-    if (JSON.stringify(oldValue) === JSON.stringify(newValue)) continue;
-    if (field === "mcpServers" && isObject(oldValue) && isObject(newValue)) {
-      for (const name of Object.keys(oldValue)) {
-        if (!Object.hasOwn(newValue, name)) changed.push(`mcpServers:-${name}`);
-        else if (JSON.stringify(oldValue[name]) !== JSON.stringify(newValue[name])) changed.push(`mcpServers:~${name}`);
-      }
-      for (const name of Object.keys(newValue)) {
-        if (!Object.hasOwn(oldValue, name)) changed.push(`mcpServers:+${name}`);
-      }
-    } else {
-      changed.push(field);
-    }
-  }
-  return changed;
-}
 
 /** The first Claude CLI to accept each flag; an unknown flag is a hard argument error. Checked
  * against the published binaries (the changelog never records --autocompact): --strict-mcp-config
@@ -363,67 +326,6 @@ function removePrivateTempDir(filePath: string | null | undefined): boolean {
   }
 }
 
-interface Ask {
-  id: string;
-  kind: "permission" | "question";
-  tool: string;
-  input: Record<string, unknown>;
-  at: number;
-}
-type AskBehavior = "allow" | "deny" | "answer";
-type AskResolutionSource = "user" | "timeout" | "system";
-
-const DENY_TIMEOUT_NOTE =
-  "Openpals: nobody answered this permission request in time. Skip this action and finish what you can without it.";
-const DUPLICATE_ASK_ID_NOTE = "Openpals: duplicate ask id — skipping this request.";
-
-function systemEndedReply(kind: Ask["kind"]): { behavior: AskBehavior; message: string } {
-  return kind === "question"
-    ? { behavior: "answer", message: "Openpals: the turn is ending — wrap up." }
-    : { behavior: "deny", message: "Openpals: the turn ended" };
-}
-
-function askQuestions(ask: Ask): AskQuestion[] | null {
-  return ask.tool === ASK_USER_QUESTION_TOOL || ask.tool === ASK_USER_TOOL ? parseAskQuestions(ask.input) : null;
-}
-
-function askSummary(ask: Ask): string {
-  const questions = askQuestions(ask);
-  if (questions) return askQuestionSummary(questions);
-  return askInputSummary(ask.input) ?? ask.tool ?? "tool";
-}
-
-/** One native `result` frame. A steer sent after the turn's last model call runs as the CLI's next
- * native turn, so one logical turn can span several. */
-export interface NativeTurnResult {
-  ok: boolean;
-  stopReason: string | null;
-  cost: number | null;
-  usage?: { input: number; output: number; cachedInput?: number };
-}
-
-/** Merges native turns into one logical turn. Cost takes the latest figure: total_cost_usd is
- * "cumulative across turns in streaming-input sessions … read the latest result rather than
- * summing" (2.1.282). */
-export function sumNativeTurnResults(earlier: NativeTurnResult | null, latest: NativeTurnResult): NativeTurnResult {
-  if (!earlier) return latest;
-  const usage = earlier.usage && latest.usage
-    ? {
-        input: earlier.usage.input + latest.usage.input,
-        output: earlier.usage.output + latest.usage.output,
-        ...(earlier.usage.cachedInput !== undefined || latest.usage.cachedInput !== undefined
-          ? { cachedInput: (earlier.usage.cachedInput ?? 0) + (latest.usage.cachedInput ?? 0) }
-          : {}),
-      }
-    : latest.usage ?? earlier.usage;
-  return {
-    ok: earlier.ok && latest.ok,
-    stopReason: latest.stopReason ?? earlier.stopReason,
-    cost: latest.cost ?? earlier.cost,
-    ...(usage ? { usage } : {}),
-  };
-}
-
 /** How long after a `result` the CLI may announce, with `init`, the native turn for a steer sent
  * after the last model call (about 60 ms on 2.1.282). */
 export const STEERED_CONTINUATION_GRACE_MS = 2_000;
@@ -435,207 +337,6 @@ const STEERED_CONTINUATION_SILENCE_MS = 30_000;
 const fakeTimerScale = (name: string) => Number(process.env[name] ?? "1") || 1;
 const steerGraceScale = () => fakeTimerScale("FAKE_CLAUDE_STEER_GRACE_SCALE");
 const steerSilenceScale = () => fakeTimerScale("FAKE_CLAUDE_STEER_SILENCE_SCALE");
-
-/** In a folder of its own, which the bot box puts back read-only: a bind of the file alone would keep showing the box the
- * copy it was started with after a turn renames a new token over it. */
-export function hookTokenFile(threadId: string, botId?: string): string {
-  const digest = createHash("sha256").update(`${botId ?? ""}\0${threadId}`).digest("hex").slice(0, 24);
-  return join(DATA_DIR, "hook-tokens", digest, "token");
-}
-
-/** Hooks for the private --settings file. Claude Code runs each command with the event JSON on
- * stdin and applies any hookSpecificOutput it prints. */
-export function claudeHookSettings(helperPath: string, platform: NodeJS.Platform = process.platform): Record<string, unknown> {
-  // Claude Code runs `command` as a shell line: sh on macOS and Linux; on Windows Git Bash, or PowerShell
-  // when Git Bash is missing, and the two quote differently. Given `args` (2.1.139), it starts `command` itself.
-  // JSON quoting is not shell quoting: $(), backticks and $names expand inside double quotes.
-  const hook = platform === "win32"
-    ? { type: "command", command: process.execPath, args: [helperPath], timeout: 5 }
-    : { type: "command", command: [process.execPath, helperPath].map(path => `'${path.replace(/'/g, "'\\''")}'`).join(" "), timeout: 5 };
-  const entry = [{ matcher: "", hooks: [hook] }];
-  return { PostToolUse: entry, PostToolUseFailure: entry, PreCompact: entry, SessionStart: entry, Stop: entry };
-}
-
-export function permissionSocketPath(threadId: string, botId?: string) {
-  // Half the tag digests the full bot+thread key: Windows named pipes share one global namespace
-  // and are never unlinked, and 8 chars keeps POSIX paths under the 104-byte sun_path limit.
-  const key = botId ? `${botId}\0${threadId}` : threadId;
-  const prefix = threadId.replace(/[^\w-]/g, "").slice(0, 4);
-  const digest = createHash("sha256").update(key).digest("hex").slice(0, 4);
-  return brokerSocketPath(DATA_DIR, `${prefix}${digest}`);
-}
-
-/** Broker bind paths, in order. Windows pipe names are never unlinkable (a hung child can hold one
- * for minutes), and macOS rejects socket paths past `sun_path`, hence the short temp fallback. */
-export function brokerSocketCandidates(threadId: string, botId?: string): string[] {
-  const base = permissionSocketPath(threadId, botId);
-  if (process.platform !== "win32") {
-    const scope = createHash("sha256")
-      .update(`${DATA_DIR}\0${process.pid}\0${botId ?? ""}\0${threadId}`)
-      .digest("hex")
-      .slice(0, 16);
-    return [base, join(tmpdir(), `omb-perm-${scope}.sock`)];
-  }
-  return [
-    base,
-    `${base}-${randomBytes(3).toString("hex")}`,
-    `${base}-${randomBytes(3).toString("hex")}`,
-  ];
-}
-
-export async function createPermissionBroker(opts: {
-  socketPaths: string[];
-  onAsk: (ask: Ask) => void;
-  onResolve: (resolved: Ask & { behavior: AskBehavior; source: AskResolutionSource }) => void;
-  isActive?: () => boolean;
-  timeoutMs?: number;
-}) {
-  const timeoutMs = opts.timeoutMs ?? 15 * 60_000;
-  const pending = new Map<
-    string,
-    { ask: Ask; finish: (behavior: AskBehavior, message: string | undefined, source: AskResolutionSource, always?: boolean) => void }
-  >();
-  // server.close() leaves open connections wired: asks after close must never become cards.
-  let closed = false;
-  let boundPath = opts.socketPaths[0] ?? "";
-  const connectionHandler = (conn: import("node:net").Socket) => {
-    conn.on("error", () => {});
-    conn.setEncoding("utf8");
-    let buf = "";
-    conn.on("data", (chunk) => {
-      buf += chunk;
-      let nl;
-      while ((nl = buf.indexOf("\n")) !== -1) {
-        const line = buf.slice(0, nl);
-        buf = buf.slice(nl + 1);
-        let msg: any;
-        try {
-          msg = JSON.parse(line);
-        } catch {
-          continue;
-        }
-        if (msg.t !== "ask") continue;
-        const askId = String(msg.id ?? newId());
-        const kind = msg.kind === "question" ? ("question" as const) : ("permission" as const);
-        if (closed) {
-          // Always answer: permission-proxy.ts resolves only on an answer, so a drop hangs the tool.
-          try {
-            conn.write(JSON.stringify({ t: "answer", id: askId, ...systemEndedReply(kind) }) + "\n");
-          } catch {}
-          continue;
-        }
-        // A retained process keeps its proxy connection between turns; late asks fail closed.
-        if (opts.isActive && !opts.isActive()) {
-          try {
-            conn.write(JSON.stringify({ t: "answer", id: askId, ...systemEndedReply(kind) }) + "\n");
-          } catch {}
-          continue;
-        }
-        // `pending` is server-scoped: a duplicate id would orphan the first ask.
-        if (pending.has(askId)) {
-          // askId is client-controlled; JSON.stringify keeps it from corrupting the log line.
-          console.error(`permission broker on ${boundPath}: duplicate ask id ${JSON.stringify(askId)} — denying`);
-          try {
-            conn.write(JSON.stringify({ t: "answer", id: askId, behavior: "deny", message: DUPLICATE_ASK_ID_NOTE }) + "\n");
-          } catch {}
-          continue;
-        }
-        const ask: Ask = { id: askId, kind, tool: msg.tool ?? "tool", input: msg.input ?? {}, at: Date.now() };
-        const finish = (behavior: AskBehavior, message: string | undefined, source: AskResolutionSource, always?: boolean) => {
-          if (!pending.delete(askId)) return;
-          clearTimeout(timer);
-          try {
-            // On `always` the proxy returns the CLI's own suggested rules, so Claude, not the
-            // harness, remembers the allow. `source` keeps a timeout note from passing as human words.
-            conn.write(
-              JSON.stringify({ t: "answer", id: askId, behavior, message, source, ...(always ? { always: true } : {}) }) + "\n",
-            );
-          } catch {}
-          opts.onResolve({ ...ask, behavior, source });
-        };
-        const timer = kind === "question" ? undefined : setTimeout(() => finish("deny", DENY_TIMEOUT_NOTE, "timeout"), timeoutMs);
-        timer?.unref?.();
-        pending.set(askId, { ask, finish });
-        opts.onAsk(ask);
-      }
-    });
-  };
-  let server: ReturnType<typeof createNetServer> | null = null;
-  for (const [index, candidate] of opts.socketPaths.entries()) {
-    const attempt = createNetServer(connectionHandler);
-    try {
-      unlinkSync(candidate);
-    } catch {}
-    let outcome = await new Promise<"listening" | (Error & { code?: string })>((resolve) => {
-      attempt.once("listening", () => resolve("listening"));
-      attempt.once("error", (error) => resolve(error as Error & { code?: string }));
-      attempt.listen(candidate);
-    });
-    // A fallback under the shared OS temp root must not be connectable by another local account.
-    if (outcome === "listening" && process.platform !== "win32") {
-      try {
-        chmodSync(candidate, 0o600);
-      } catch (error) {
-        try {
-          attempt.close();
-        } catch {}
-        try {
-          unlinkSync(candidate);
-        } catch {}
-        outcome = error as Error & { code?: string };
-      }
-    }
-    if (outcome === "listening") {
-      if (index > 0) {
-        console.error(`permission broker: ${opts.socketPaths[0]} is still held — bound fallback ${candidate}`);
-      }
-      boundPath = candidate;
-      server = attempt;
-      attempt.on("error", (error) => {
-        console.error(`permission broker error on ${candidate}: ${error.message}`);
-      });
-      break;
-    }
-    try {
-      attempt.close();
-    } catch {}
-    if (index === opts.socketPaths.length - 1) {
-      console.error(`permission broker unavailable on ${candidate}: ${outcome.message}`);
-      break;
-    }
-  }
-  // Fail closed: an unbound candidate could connect the proxy to a stale or unrelated listener.
-  if (!server) throw new Error("claude: permission broker could not bind a local socket");
-  const drain = () => {
-    for (const p of Array.from(pending.values())) {
-      const { behavior, message } = systemEndedReply(p.ask.kind);
-      p.finish(behavior, message, "system");
-    }
-  };
-  return {
-    answer(askId: string, behavior: AskBehavior, message?: string, always?: boolean): boolean {
-      const p = pending.get(askId);
-      if (!p) return false;
-      if (p.ask.kind === "question" ? behavior !== "answer" : behavior === "answer") return false;
-      p.finish(behavior, message, "user", always && behavior === "allow");
-      return true;
-    },
-    pause() {
-      drain();
-    },
-    close() {
-      closed = true;
-      drain();
-      try {
-        server?.close();
-      } catch {}
-      try {
-        unlinkSync(boundPath);
-      } catch {}
-    },
-    socketPath: boundPath,
-  };
-}
 
 function decodeToolList(value: unknown, field: "tools" | "disallowedTools"): string[] | undefined {
   if (value === undefined) return undefined;
@@ -681,109 +382,6 @@ function decodeConfig(raw: unknown): ClaudeConfig {
 function firstText(content: unknown): string {
   if (typeof content === "string") return content;
   return Array.isArray(content) ? content.filter((b) => b?.type === "text" && b.text).map((b) => b.text).join("") : "";
-}
-
-/** A turn's cost from total_cost_usd, which is the process's running total (2.1.282): the growth
- * since `previous`, or the whole figure when the start is unknown or the total went down. */
-export function turnCostFromRunningTotal(total: number | null, previous: number | null): number | null {
-  if (total === null) return null;
-  if (previous === null || total < previous) return total;
-  return Number((total - previous).toFixed(10));
-}
-
-/** total_cost_usd and per-model modelUsage [input, cache read, cache write, output] from a
- * `result`; both cover the whole session, including what --resume restored. */
-export interface ClaudeCostSnapshot {
-  total: number;
-  models: Record<string, [number, number, number, number]>;
-}
-
-export function claudeCostSnapshot(total: unknown, modelUsage: unknown): ClaudeCostSnapshot | null {
-  if (typeof total !== "number" || !Number.isFinite(total)) return null;
-  const count = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : 0);
-  const models: ClaudeCostSnapshot["models"] = {};
-  if (modelUsage && typeof modelUsage === "object" && !Array.isArray(modelUsage)) {
-    for (const [model, raw] of Object.entries(modelUsage as Record<string, unknown>)) {
-      if (!raw || typeof raw !== "object") continue;
-      const u = raw as Record<string, unknown>;
-      models[model] = [count(u.inputTokens), count(u.cacheReadInputTokens), count(u.cacheCreationInputTokens), count(u.outputTokens)];
-    }
-  }
-  return { total, models };
-}
-
-/** The running total a resumed session carried before this process's first turn. On --resume the
- * CLI (2.1.282) restores cost from an earlier state, not always the latest one seen. */
-export function restoredCostBase(
-  earlier: readonly ClaudeCostSnapshot[],
-  current: ClaudeCostSnapshot,
-  usage: { input: number; cacheRead: number; cacheWrite: number; output: number },
-): number {
-  const turn = [usage.input, usage.cacheRead, usage.cacheWrite, usage.output];
-  const nothing: ClaudeCostSnapshot = { total: 0, models: {} };
-  let exact: number | null = null;
-  let inside = 0;
-  for (const state of [nothing, ...earlier]) {
-    const within = Object.entries(state.models).every(([model, counts]) =>
-      counts.every((n, i) => n <= (current.models[model]?.[i] ?? 0)));
-    if (!within) continue;
-    inside = state.total;
-    const growth = Object.entries(current.models).map(([model, counts]) =>
-      counts.map((n, i) => n - (state.models[model]?.[i] ?? 0)));
-    const isTurn = (counts: number[]) => counts.every((n, i) => n === turn[i]);
-    const summed = turn.map((_, i) => growth.reduce((sum, counts) => sum + counts[i]!, 0));
-    if (growth.some(isTurn) || isTurn(summed)) exact = state.total;
-  }
-  return exact ?? inside;
-}
-
-type ClaudeImage = NonNullable<SendTurnInput["images"]>[number];
-type ClaudeUserContent =
-  | { type: "image"; source: { type: "base64"; media_type: ClaudeImage["mime"]; data: string } }
-  | { type: "text"; text: string };
-type ClaudeUserMessage = {
-  type: "user";
-  uuid?: string;
-  message: { role: "user"; content: string | ClaudeUserContent[] };
-};
-
-function claudeUserMessage(
-  text: string,
-  images: readonly ClaudeImage[] | undefined,
-): ClaudeUserMessage {
-  if (!images?.length) return { type: "user", message: { role: "user", content: text } };
-  const content: ClaudeUserContent[] = images.map((image) => ({
-    type: "image",
-    source: {
-      type: "base64",
-      media_type: image.mime,
-      data: readFileSync(image.path).toString("base64"),
-    },
-  }));
-  if (text) content.push({ type: "text", text });
-  return { type: "user", message: { role: "user", content } };
-}
-
-/** Native traces get attached to bug reports: keep the image block's shape, never its bytes. */
-function diagnosticClaudeUserMessage(message: ClaudeUserMessage): ClaudeUserMessage {
-  if (!Array.isArray(message.message.content)) return message;
-  return {
-    ...message,
-    message: {
-      ...message.message,
-      content: message.message.content.map((block) =>
-        block.type === "image"
-          ? {
-              ...block,
-              source: {
-                ...block.source,
-                data: `[image data: ${block.source.data.length} base64 chars]`,
-              },
-            }
-          : block,
-      ),
-    },
-  };
 }
 
 export const ClaudeDriver: ProviderDriver<ClaudeConfig> = {
