@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
-import { MausAvatar } from "./Avatar";
+import { MascotAvatar } from "./Avatar";
 import { GrokBotMark } from "./GrokBotMark";
 import { NotNowButton, PRIMARY_BUTTON } from "./NoticeCard";
 
@@ -44,7 +44,7 @@ export function GrokMovePopup({ onDone }: { onDone: (action: GrokMovePopupAction
         className="ui-modal animate-pop-in relative flex w-[min(380px,calc(100vw-32px))] flex-col items-center border-0 px-6 pb-3 pt-8 text-center text-ink motion-reduce:animate-none">
         <div aria-hidden="true" className="flex items-center gap-5">
           <GrokBotMark size={44} />
-          <MausAvatar color="chrome" size={52} state="idle" animated={false} />
+          <MascotAvatar color="chrome" size={52} state="idle" animated={false} />
         </div>
         <h2 id={TITLE} className="mt-5 text-2xl font-semibold leading-6 tracking-tight">{t("settings.import.grokTitle")}</h2>
         <p id={BODY} className="mt-1.5 text-lg leading-5 text-ink-secondary [text-wrap:pretty]">{t("grokMove.popup.body")}</p>

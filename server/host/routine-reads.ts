@@ -12,7 +12,7 @@ import type { RoutineChecks, RoutineManager, RoutineRun } from "../routines.ts";
 import type { Store } from "../store.ts";
 import { createRoutineChecks } from "./routine-checks.ts";
 
-/** The engines whose every tool use outside a run's allowlist reaches OpenMausBot's answerer and is refused there. */
+/** The engines whose every tool use outside a run's allowlist reaches Openpals's answerer and is refused there. */
 const FENCED_ENGINES = new Set(["claudeAgent"]);
 const READ_SLUG: Record<ReadApp, string> = { gmail: "GMAIL_FETCH_EMAILS", googlecalendar: "GOOGLECALENDAR_EVENTS_LIST" };
 

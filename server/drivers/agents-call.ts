@@ -863,7 +863,7 @@ export async function callTool(called: string, input: Json, context: ToolCallCon
   return { text: `Unknown tool: ${name}`, isError: true };
 }
 
-/** A secret OpenMausBot does not keep: the person agrees to one use, and the bot gets a secretRef or a file path back. */
+/** A secret Openpals does not keep: the person agrees to one use, and the bot gets a secretRef or a file path back. */
 async function requestCustomSecret(args: Json, context: ToolCallContext): Promise<ToolCallResult> {
   const r = await context.client.apiResponse("/api/internal/request-credential", {
     method: "POST",

@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { launchVerificationServer, runControlOmb, type VerificationServer } from "../../scripts/control-omb.ts";
+import { launchVerificationServer, runControlOpenpals, type VerificationServer } from "../../scripts/control-openpals.ts";
 import type { Scenario, Step } from "../types.ts";
 import { buildScriptedPlan } from "../providers/mock/scripted-plan.ts";
 import { BaseWorld, type WorldContext } from "./base-world.ts";
@@ -24,7 +24,7 @@ export class CoordinationWorld extends BaseWorld {
     this.planPath = join(this.dataDir, "room-plan.json");
     await this.initBase(this.session.info.url, this.planPath + ".evidence.jsonl", join(this.dataDir, "eval-gates"));
     for (const bot of scenario.bots) {
-      const created = (await runControlOmb(["new-bot", "--name", bot.name], { env: { OPENMAUSBOT_URL: this.session.info.url } })) as { bot: { id: string; activeTaskId: string } };
+      const created = (await runControlOpenpals(["new-bot", "--name", bot.name], { env: { OPENMAUSBOT_URL: this.session.info.url } })) as { bot: { id: string; activeTaskId: string } };
       this.bots.set(bot.key, { id: created.bot.id, threadId: created.bot.activeTaskId });
     }
     for (const bot of scenario.bots) {

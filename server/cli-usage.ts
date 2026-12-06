@@ -86,6 +86,6 @@ fleet   many client workspaces on one Linux server, each its own account,
 
 ${HEADLESS_USAGE}
 
-\`openpals\` above is \`node --experimental-strip-types server/openmausbot.ts\` (or \`pnpm omb\`)
+\`openpals\` above is \`node --experimental-strip-types server/openpals.ts\` (or \`pnpm openpals\`)
 run from a checkout of the source. Node 24+ is required.
 `;

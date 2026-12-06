@@ -4,16 +4,16 @@ import type { Bot } from "@/state/store-types";
 import { cn } from "@/lib/cn";
 import {
   PICKABLE_STATES,
-  MAUS_COLOR_LABEL,
+  BOT_COLOR_LABEL,
   colorSwatch,
-  MAUS_COLOR_NAMES,
-  type MausMotion,
-  type MausState,
+  BOT_COLOR_NAMES,
+  type MascotMotion,
+  type MascotState,
 } from "@/lib/mascot";
 import { BOT_AVATAR_CROPS } from "../../shared/bot-avatar";
 import { DEFAULT_MASCOT_BODY, MASCOT_BODIES, MASCOT_BODY_IDS } from "../../shared/mascot-bodies";
 import type { BotBodyId } from "../../shared/bot-body";
-import { BotAvatar, MausAvatar } from "./Avatar";
+import { BotAvatar, MascotAvatar } from "./Avatar";
 import { AvatarImageGenerator } from "./AvatarImageGenerator";
 import { AvatarFraming, RESET_MASCOT_PATCH, useAvatarImage, type AvatarPatch } from "./avatar-editing";
 import { t } from "@/lib/i18n";
@@ -29,8 +29,8 @@ export function BotProfileAvatarCard({
   onPatch,
 }: {
   bot: Bot;
-  activeState: MausState;
-  mascotMotion: { kind: Exclude<MausMotion, "none">; nonce: number } | null;
+  activeState: MascotState;
+  mascotMotion: { kind: Exclude<MascotMotion, "none">; nonce: number } | null;
   onPatch: (patch: AvatarPatch) => void;
 }) {
   const { fileRef, crop, uploading, generating, setSavingConnection, busy, error, upload, removeImage, generate } = useAvatarImage(bot, onPatch);
@@ -122,7 +122,7 @@ export function BotProfileAvatarCard({
                   title={expression}
                   aria-label={`Use ${expression} expression`}
                 >
-                  <MausAvatar color={bot.color} faceColor={bot.mascotFaceColor} bodyId={bot.mascotBody ?? undefined} state={expression} size={42} animated={false} />
+                  <MascotAvatar color={bot.color} faceColor={bot.mascotFaceColor} bodyId={bot.mascotBody ?? undefined} state={expression} size={42} animated={false} />
                 </button>
               ))}
             </div>
@@ -133,7 +133,7 @@ export function BotProfileAvatarCard({
           {t("botIdentity.color")}
         </div>
         <div className="flex flex-wrap gap-2.5">
-          {MAUS_COLOR_NAMES.map((color) => (
+          {BOT_COLOR_NAMES.map((color) => (
             <button
               key={color}
               type="button"
@@ -145,7 +145,7 @@ export function BotProfileAvatarCard({
                 bot.color === color && "ring-2 ring-accent-border ring-offset-2 ring-offset-card",
               )}
               style={{ background: colorSwatch(color) }}
-              title={t(MAUS_COLOR_LABEL[color])}
+              title={t(BOT_COLOR_LABEL[color])}
               aria-label={`Use ${color} mascot color`}
             />
           ))}
@@ -198,7 +198,7 @@ function BodyButton({ id, name, bot, busy, onPatch }: {
         selected ? "bg-fill-strong text-ink" : "text-ink-secondary hover:bg-fill",
       )}
     >
-      <MausAvatar color={bot.color} faceColor={bot.mascotFaceColor} bodyId={id} size={34} animated={false} trackPointer={false} />
+      <MascotAvatar color={bot.color} faceColor={bot.mascotFaceColor} bodyId={id} size={34} animated={false} trackPointer={false} />
     </button>
   );
 }

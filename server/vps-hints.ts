@@ -41,7 +41,7 @@ export function vpsUnavailableHint(input: { automationSource?: string; autoStart
   return input.reachable ? "Open Computer and enable Start VPS automatically, or choose Cloud computer to start it manually." : "";
 }
 
-/** A VPS desktop OpenMausBot made whose image this release no longer runs. Replacing it deletes its files, so a person does it. */
+/** A VPS desktop Openpals made whose image this release no longer runs. Replacing it deletes its files, so a person does it. */
 export function vpsDesktopOutdated(status: {
   configured?: boolean; daemonUp?: boolean; container?: string; managed?: boolean; imageMatches?: boolean;
 } | null | undefined): boolean {

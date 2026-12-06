@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, unlinkSync, writeFileSync } from
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
-import { launchVerificationServer } from "../scripts/control-omb.ts";
+import { launchVerificationServer } from "../scripts/control-openpals.ts";
 import { removeTempDir } from "./testing/cleanup.ts";
 
 it("A bot's creation of another bot uses the workspace default or a validated explicit model without inheriting permissions", async () => {
@@ -26,7 +26,7 @@ it("A bot's creation of another bot uses the workspace default or a validated ex
     await api("PATCH", "/api/config", { defaultModelSelection: defaultModel });
     const leadModel = { instanceId: "claude", model: claude.models.default };
     const lead = (await api("POST", "/api/bots", { name: "Lead", modelSelection: leadModel }, 201)).bot;
-    // At Ask too, each creation applies at once: OpenMausBot adds no card of its own.
+    // At Ask too, each creation applies at once: Openpals adds no card of its own.
     await api("PATCH", `/api/bots/${lead.id}`, { approvalMode: "ask", connectorScopes: { apps: { gmail: "read" } } });
     await api("POST", `/api/bots/${lead.id}/messages`, { text: "Prepare a specialist." }, 202);
     await expect.poll(() => existsSync(fixture.fixtureDumpPath), { timeout: 15_000 }).toBe(true);

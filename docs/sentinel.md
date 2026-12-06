@@ -9,7 +9,7 @@ and it runs out of process on a schedule, so it keeps working after the app
 crashes. The code lives in [`server/sentinel/`](../server/sentinel/). Every
 input is explicit, so the same scan could later run inside the server.
 
-The command is Openpals' CLI, which keeps its original name `openmausbot`.
+The command is Openpals' CLI, `openpals`.
 
 ```sh
 openpals sentinel [--data-dir DIR] [--out DIR] [--once] [--json]

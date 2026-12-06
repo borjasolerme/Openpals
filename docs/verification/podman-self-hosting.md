@@ -51,7 +51,7 @@ model are required. The fake engine does not prove model-driven GUI interaction.
 
 ## Drive and observe
 
-Use the candidate checkout's `control-omb.ts` on the host. The explicit fixture
+Use the candidate checkout's `control-openpals.ts` on the host. The explicit fixture
 URL in this example is `http://127.0.0.1:28799` (WSL forwards the machine's loopback
 listener on Windows). Confirm `GET /api/config` has the fixture profile before
 issuing mutations. If it does not, stop: the URL is not your fixture.
@@ -60,7 +60,7 @@ issuing mutations. If it does not, stop: the URL is not your fixture.
    renderer is served. An unpaired request to that proxy's `/api/bots` must be
    refused, rather than treated as the loopback owner. Pair explicitly for
    browser interaction.
-2. Use `control-omb.ts new-bot --name "Fixture A" --url URL` and record the
+2. Use `control-openpals.ts new-bot --name "Fixture A" --url URL` and record the
    returned `bot.id`. JSON requests must send `Content-Type: application/json`.
 3. Follow the mapped `send`, `wait`, and `messages` commands in
    [Chat turns](chat-turns.md) against this Compose fixture. Require `settled`

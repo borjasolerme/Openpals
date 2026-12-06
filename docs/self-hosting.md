@@ -3,10 +3,10 @@
 Run the harness server on an always-on Linux box (a VPS, a home server, a
 Mac mini in a closet) and pair browsers, the desktop app, or phones with it.
 Openpals has no npm package: it runs from a clone of its source, and its
-`openmausbot` command (the CLI keeps its original name `openmausbot`) supports Tailscale, your own domain, or your own proxy.
-On this page `openmausbot …` stands for
-`node --experimental-strip-types server/openmausbot.ts …` run from that clone
-(`corepack pnpm omb …` is the same).
+`openpals` command supports Tailscale, your own domain, or your own proxy.
+On this page `openpals …` stands for
+`node --experimental-strip-types server/openpals.ts …` run from that clone
+(`corepack pnpm openpals …` is the same).
 
 > **Security first:** by default a self-hosted server trusts loopback as its
 > owner — any process that can reach `127.0.0.1:8799` has full control,
@@ -54,7 +54,7 @@ On any machine with Node 24 or newer and git (a VPS, a Mac mini, a Raspberry Pi)
 git clone https://github.com/borjasolerme/Openpals.git && cd Openpals
 ELECTRON_SKIP_BINARY_DOWNLOAD=1 corepack pnpm install --frozen-lockfile
 corepack pnpm exec vite build      # the web UI the server serves, in dist/
-node --experimental-strip-types server/openmausbot.ts start
+node --experimental-strip-types server/openpals.ts start
 ```
 
 First launch asks you to choose AI access, connect an account or API key,
@@ -90,7 +90,7 @@ is present. Three ways to make the server reachable from elsewhere:
 - **Your own domain, still one command:**
 
   ```sh
-  node --experimental-strip-types server/openmausbot.ts serve --domain maus.example.com
+  node --experimental-strip-types server/openpals.ts serve --domain maus.example.com
   ```
 
   Point the domain's A record at this machine and open ports 80 and 443.
@@ -206,7 +206,7 @@ pairing code for your first device:
 
 ```sh
 docker compose exec omb claude                       # each CLI you listed in ENGINES
-docker compose exec omb node dist-server/openmausbot.js pair # prints a code, a link and a QR
+docker compose exec omb node dist-server/openpals.js pair # prints a code, a link and a QR
 ```
 
 Open the link (`https://<DOMAIN>/pair#code=…`) in a browser and it is
@@ -257,7 +257,7 @@ OMB_DATA_DIR="$HOME/.openpals" OMB_PORT=8799 \
 For something durable, let the CLI write the service for you:
 
 ```sh
-node --experimental-strip-types server/openmausbot.ts service install --domain maus.example.com   # or --tailscale, or nothing
+node --experimental-strip-types server/openpals.ts service install --domain maus.example.com   # or --tailscale, or nothing
 ```
 
 It renders a systemd unit (Linux) or a launchd agent (macOS) that runs the
@@ -266,7 +266,7 @@ for `--domain`, grants the unit the capability to bind ports 80 and 443
 without root. The file is written next to your data and the two commands
 that install and start it are printed (they need `sudo` on Linux).
 `openpals service uninstall` prints the reverse. The unit runs this
-checkout's `server/openmausbot.ts` with this Node, so keep the clone where it
+checkout's `server/openpals.ts` with this Node, so keep the clone where it
 is, and run `service install` again after moving it or upgrading Node.
 
 Engine CLIs read their logins from the service user's home: sign them in
@@ -469,8 +469,8 @@ Pair once, then use the server from any browser on any machine that can
 reach it. On the server:
 
 ```sh
-pnpm omb pair                                # from a checkout
-docker compose exec omb node dist-server/openmausbot.js pair   # Docker
+pnpm openpals pair                                # from a checkout
+docker compose exec omb node dist-server/openpals.js pair   # Docker
 ```
 
 It prints a 12-character code (single use, five minutes) and, when the
@@ -554,7 +554,7 @@ this computer: http://127.0.0.1:8799/pair#code=XXXX-XXXX-XXXX
 ```
 
 Open it and choose **Connect** (or type the code on the sign-in page); the browser
-keeps its session cookie from then on. `openmausbot` (the guided start) prints
+keeps its session cookie from then on. `openpals` (the guided start) prints
 the same link when it opens the browser. The desktop app is unaffected:
 its window adds the app's own per-launch owner header to every request and
 WebSocket it sends to its server, and no other Electron session may reach the
@@ -842,7 +842,7 @@ than present the old session to it.
 Both native apps pair this way. `openpals pair --phone android` prints the
 app-scheme QR that Android's scanner needs, and the iOS app accepts either
 that QR or the web link. Pass `--phone` whenever nothing is watching the
-terminal, such as `docker compose exec omb node dist-server/openmausbot.js
+terminal, such as `docker compose exec omb node dist-server/openpals.js
 pair --phone android --public-url https://your-domain`, since a scripted run
 never reaches the question the interactive command asks. Nothing extra to install, and the phone becomes a
 session like any other.
@@ -1065,7 +1065,7 @@ shutdown): settings
 sessions, webhooks, MCP servers, engines and keys, bots created, deleted or
 given different permissions, spend limits and prices, and who can see a bot.
 Each row names who acted — the session's email or device label, `This
-computer` for the owner, `Command line` for `openmausbot` commands such as
+computer` for the owner, `Command line` for `openpals` commands such as
 `openpals access add` — and the values before and after. Values are
 redacted: anything under a key that names a credential, every value in a
 headers or environment map, the value after a flag such as `--api-key` or

@@ -6846,7 +6846,7 @@ function claimPhoneSecretBotDeletion(botId: string): (() => void) | null {
 const secretCards = createSecretCards({ store, cfg, botLogins, phoneSecrets, phoneSecretSubmissions, connectorThread, answerCardNode, followCard: (threadId, from, to) => coordinator.followCard(threadId, from, to), threadLanguage, dataDir: DATA_DIR });
 ROUTES.push(createSecretCardRoutes({ cards: secretCards, phoneSecretSubmissions, threadVisible: (auth, threadId) => visibleTo(viewerFor(auth)).thread(threadId), answerContext: (auth, _botId, threadId) => ({ shared: sharedMembership(), owner: threadStarters.get(threadId) ?? null, person: auth.kind === "session" ? personKey(auth.session) : null }) }));
 
-// By design OpenMausBot never receives a website password: the person signs in where the bot works, and the bot uses that session.
+// By design Openpals never receives a website password: the person signs in where the bot works, and the bot uses that session.
 
 function recordTurnPlace(botId: string, threadId: string, place: Surface | null): void {
   if (place) turnPlaces.set(threadId, { botId, place });

@@ -104,12 +104,12 @@ One container for the server plus Caddy for HTTPS at `https://maus.example.com`.
 
    Caddy requests the certificate on its own; give it a minute. Then `https://maus.example.com` shows a page asking for a pairing code. That is correct: nothing works until you pair.
 
-Openpals' CLI keeps its original name, `server/openmausbot.ts`. In this path, every `node --experimental-strip-types server/openmausbot.ts …`
-command below is run inside the container as `node dist-server/openmausbot.js …`
+Openpals' CLI keeps its original name, `server/openpals.ts`. In this path, every `node --experimental-strip-types server/openpals.ts …`
+command below is run inside the container as `node dist-server/openpals.js …`
 instead, from `Openpals/deploy`:
 
 ```sh
-docker compose exec omb node dist-server/openmausbot.js pair --label "My MacBook"
+docker compose exec omb node dist-server/openpals.js pair --label "My MacBook"
 ```
 
 ## Path B: only your Tailscale network
@@ -122,7 +122,7 @@ Then, from the `maus` shell, get Openpals, build its web UI and start it:
 git clone https://github.com/borjasolerme/Openpals.git && cd Openpals
 ELECTRON_SKIP_BINARY_DOWNLOAD=1 corepack pnpm install --frozen-lockfile
 corepack pnpm exec vite build
-node --experimental-strip-types server/openmausbot.ts serve --tailscale
+node --experimental-strip-types server/openpals.ts serve --tailscale
 ```
 
 - `corepack` comes with Node 24 and runs the pnpm version the project pins; say
@@ -132,9 +132,9 @@ node --experimental-strip-types server/openmausbot.ts serve --tailscale
 - `vite build` writes the web UI to `dist/`, which `serve` finds and serves
   itself. Without it the API runs but a browser gets no page.
 - `serve` runs the server from its TypeScript source; Node 24 strips the types.
-  `corepack pnpm omb serve --tailscale` is the same command.
+  `corepack pnpm openpals serve --tailscale` is the same command.
 
-Every `node --experimental-strip-types server/openmausbot.ts …` command below
+Every `node --experimental-strip-types server/openpals.ts …` command below
 runs from `~/Openpals` in the `maus` shell.
 
 Tailscale terminates HTTPS with its own certificate and the pairing link uses the server's MagicDNS name (`https://maus.tail1234.ts.net`). Only devices on your tailnet can reach it, which is a very good property for a server that can run tools.
@@ -146,14 +146,14 @@ the image. For path B, install Linux system libraries once from the
 administrator shell:
 
 ```sh
-sudo -H node --experimental-strip-types /home/maus/Openpals/server/openmausbot.ts browser install --with-deps
+sudo -H node --experimental-strip-types /home/maus/Openpals/server/openpals.ts browser install --with-deps
 ```
 
 Then install the browser in the service account's home, from the `maus` shell
 in `~/Openpals`:
 
 ```sh
-node --experimental-strip-types server/openmausbot.ts browser install
+node --experimental-strip-types server/openpals.ts browser install
 ```
 
 The administrator's browser download is in a different home; it does not install
@@ -191,7 +191,7 @@ restarting or upgrading. The systemd example below includes `~/.local/bin` in PA
 `serve` already printed a pairing link and QR code when it started. For another device later:
 
 ```sh
-node --experimental-strip-types server/openmausbot.ts pair --label "Kitchen iPad"
+node --experimental-strip-types server/openpals.ts pair --label "Kitchen iPad"
 ```
 
 ```
@@ -211,19 +211,19 @@ Worth knowing: a code works **once** and expires after **five minutes** (`--ttl 
 Every paired device is a session:
 
 ```sh
-node --experimental-strip-types server/openmausbot.ts sessions             # id, device, scope, last seen, expires
-node --experimental-strip-types server/openmausbot.ts sessions revoke ID   # signs that device out and closes its stream at once
-node --experimental-strip-types server/openmausbot.ts status               # what the server says about itself
+node --experimental-strip-types server/openpals.ts sessions             # id, device, scope, last seen, expires
+node --experimental-strip-types server/openpals.ts sessions revoke ID   # signs that device out and closes its stream at once
+node --experimental-strip-types server/openpals.ts status               # what the server says about itself
 ```
 
 ## Keep it running
 
 `serve` is a plain foreground process. For systemd (path B), stop the
 foreground server with Ctrl-C before enabling the service. From the
-administrator shell, save this as `/etc/systemd/system/openmausbot.service`:
+administrator shell, save this as `/etc/systemd/system/openpals.service`:
 
 ```ini
-# /etc/systemd/system/openmausbot.service
+# /etc/systemd/system/openpals.service
 [Unit]
 Description=Openpals server
 After=network-online.target
@@ -233,7 +233,7 @@ User=maus
 WorkingDirectory=/home/maus/Openpals
 Environment=HOME=/home/maus
 Environment=PATH=/home/maus/.local/bin:/usr/local/bin:/usr/bin:/bin
-ExecStart=/usr/bin/node --experimental-strip-types /home/maus/Openpals/server/openmausbot.ts serve --tailscale --no-pair
+ExecStart=/usr/bin/node --experimental-strip-types /home/maus/Openpals/server/openpals.ts serve --tailscale --no-pair
 Restart=always
 RestartSec=5
 
@@ -242,11 +242,11 @@ WantedBy=multi-user.target
 ```
 
 ```sh
-sudo systemctl daemon-reload && sudo systemctl enable --now openmausbot
-journalctl -u openmausbot -f            # the server's log
+sudo systemctl daemon-reload && sudo systemctl enable --now openpals
+journalctl -u openpals -f            # the server's log
 ```
 
-This is path B. `--no-pair` skips printing a code at every restart; mint one with `node --experimental-strip-types server/openmausbot.ts pair` when you need it. Docker (path A) restarts on its own (`restart: unless-stopped`).
+This is path B. `--no-pair` skips printing a code at every restart; mint one with `node --experimental-strip-types server/openpals.ts pair` when you need it. Docker (path A) restarts on its own (`restart: unless-stopped`).
 
 Adjust the account, home, checkout and PATH if yours differ. `/usr/bin/node` is
 where the NodeSource package puts Node 24; `command -v node` prints yours. The
@@ -258,9 +258,9 @@ service runs the checkout as it is, so a restart never updates it.
   service, update the checkout and rebuild the web UI as `maus`, then start it:
 
   ```sh
-  sudo systemctl stop openmausbot
+  sudo systemctl stop openpals
   sudo -iu maus sh -c 'cd ~/Openpals && git pull --ff-only && ELECTRON_SKIP_BINARY_DOWNLOAD=1 corepack pnpm install --frozen-lockfile && corepack pnpm exec vite build'
-  sudo systemctl start openmausbot
+  sudo systemctl start openpals
   ```
 
   Check that each step succeeded before starting. To run a chosen version
@@ -273,7 +273,7 @@ Routines and queued work survive a restart. A teammate turn running at that mome
 ## Back up
 
 Stop the server before copying its SQLite database: Ctrl-C for a foreground
-process, or `sudo systemctl stop openmausbot` from the administrator shell for
+process, or `sudo systemctl stop openpals` from the administrator shell for
 the service above. Stop any engine processes and managed desktops still writing
 files you intend to back up.
 
@@ -306,7 +306,7 @@ Each command creates a fresh private folder in the current directory, so it
 cannot overwrite an older archive with more permissive access. Keep the
 archive inside that folder privately on another machine. Restore with the server stopped,
 using the same paths and original ownership. After backup or restore, start the
-service with `sudo systemctl start openmausbot`, or `docker compose start omb`.
+service with `sudo systemctl start openpals`, or `docker compose start omb`.
 
 ## The rules the setup relies on
 
@@ -328,7 +328,7 @@ Read this before putting anything else in front of the server.
 
 **A bot says the engine is not signed in.** Sign that engine in again on the server.
 
-**What does the server think it is?** `https://<address>/.well-known/openmausbot/environment` is public and shows its id, label, version and capabilities; `node --experimental-strip-types server/openmausbot.ts status` prints the same on the server.
+**What does the server think it is?** `https://<address>/.well-known/openmausbot/environment` is public and shows its id, label, version and capabilities; `node --experimental-strip-types server/openpals.ts status` prints the same on the server.
 
 **Something else.** `journalctl -u openpals --since -10m` (or `docker compose logs omb --tail 100`) shows the server's startup lines. Paste them with your question in an issue at https://github.com/borjasolerme/Openpals/issues.
 
@@ -378,7 +378,7 @@ sudo apparmor_parser -r /etc/apparmor.d/openmausbot-chrome
 
 Add the following line under `[Service]` in the systemd unit above, again using
 the exact installed version, then run `sudo systemctl daemon-reload` and
-`sudo systemctl restart openmausbot`:
+`sudo systemctl restart openpals`:
 
 ```ini
 Environment=AGENT_BROWSER_EXECUTABLE_PATH=/opt/openmausbot-browser/chrome-VERSION/chrome

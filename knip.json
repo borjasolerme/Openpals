@@ -7,7 +7,7 @@
     "electron/build-speech-helper.mjs",
     "server/{index,openmausbot,openpals,pair-cli,dev-server,server-launcher,proxy-paths,local-computer,local-computer-proxy,vps-container-mcp,permission-proxy,connector-proxy,mcp-gate,mcp-remote-proxy,harness-mcp-proxy}.ts",
     "server/*.worker.ts",
-    "server/hooks/omb-hook.ts",
+    "server/hooks/openpals-hook.ts",
     "server/drivers/{agents-proxy,dweb-proxy,phone-proxy,chatgpt-plan-token-command}.ts",
     "server/bot-box/{box-bridge,box-probe,box-check}.ts",
     "server/testing/**",

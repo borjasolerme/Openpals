@@ -297,7 +297,7 @@ export function createBrowserHost(deps: BrowserHostDeps) {
     if (request.partitionId) return chromeEngine.erase({ kind: "profile", id: request.partitionId, partitionId: request.partitionId });
     return Promise.resolve(true);
   }
-  /** The agent-browser whose saved sessions a deletion erases: the one OpenMausBot installed. Another one on PATH may be a
+  /** The agent-browser whose saved sessions a deletion erases: the one Openpals installed. Another one on PATH may be a
    * wrapper whose failing close would hold the cleanup journal forever, so it only closes the running browser. */
   function cleanupEngine(): { binaryPath: string } | null {
     const managed = browserEngineStatus({ managedOnly: true });

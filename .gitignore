@@ -13,7 +13,7 @@ dist-server
 electron/resources/speech-helper
 electron/resources/Openpals Speech.app
 # stale helper from the removed Teach a skill recorder
-electron/resources/OpenMausBot Recorder.app
+electron/resources/Openpals Recorder.app
 release
 .omb-scratch
 .wrangler/

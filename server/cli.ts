@@ -9,7 +9,7 @@
 //   openpals status
 //   openpals run | send | wait | doctor | team apply | export | …
 //
-// This module only exports: openmausbot.ts runs main(), so bundling this file into other entries never runs it twice.
+// This module only exports: openpals.ts runs main(), so bundling this file into other entries never runs it twice.
 import { isDefaultDataDir, resolveDataDir } from "../electron/app-identity.mjs";
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";

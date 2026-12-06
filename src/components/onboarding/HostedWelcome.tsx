@@ -1,4 +1,4 @@
-import { MausAvatar } from "@/components/Avatar";
+import { MascotAvatar } from "@/components/Avatar";
 import { usePrefersReducedMotion } from "@/components/mascot-clock";
 import { brand, productName } from "@/lib/brand";
 
@@ -9,5 +9,5 @@ export function HostedWelcomeArt() {
   const reduced = usePrefersReducedMotion();
   const logo = brand().logo;
   if (logo) return <img src={logo} alt="" width={MASCOT_SIZE} height={MASCOT_SIZE} className="object-contain" />;
-  return <MausAvatar color="chrome" size={MASCOT_SIZE} state="idle" animated={!reduced} label={productName()} />;
+  return <MascotAvatar color="chrome" size={MASCOT_SIZE} state="idle" animated={!reduced} label={productName()} />;
 }

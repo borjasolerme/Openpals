@@ -11,7 +11,7 @@ import {
   type VpsComputerInventoryInstance,
 } from "./LocalComputerSection";
 
-/** Settings' list of OpenMaus-managed VPS computers, across every server in play. */
+/** Settings' list of Openpals-managed VPS computers, across every server in play. */
 export function VpsComputersCard({
   instances,
   configured,

@@ -74,7 +74,7 @@ export const ROUTINE_CHECKS: readonly RoutineCheck[] = ["calendar", "mail", "run
  * tool is refused outright, never turned into a card. Missing means the bot's own level. */
 export type RoutineAccess = "read-and-draft";
 
-/** Why OpenMausBot paused a routine by itself, after its owner left: no AI of theirs is signed in here any more, they
+/** Why Openpals paused a routine by itself, after its owner left: no AI of theirs is signed in here any more, they
  * removed every connected app and server, or the plan was cancelled. It turns back on once that changes. */
 export type RoutineHoldCause = "plan_cancelled" | "no_engine" | "no_connections";
 export const ROUTINE_HOLD_CAUSES: readonly RoutineHoldCause[] = ["plan_cancelled", "no_engine", "no_connections"];
@@ -96,7 +96,7 @@ export type RoutineRunStatus =
   | "cancelled"
   | "missed";
 
-/** Why a run started a second time by itself: its engine stalled, OpenMausBot
+/** Why a run started a second time by itself: its engine stalled, Openpals
  * restarted while it ran, the provider rate-limited it or failed for a moment,
  * it waited for its engine's usage limit to reset, or it failed some other way.
  * A run gets one. */
@@ -136,7 +136,7 @@ export interface Routine {
   continuity?: boolean;
   /** The model each run's thread uses instead of its bot's. Missing means the bot's model. */
   modelSelection?: ModelSelection;
-  /** Also run once each time OpenMausBot starts. */
+  /** Also run once each time Openpals starts. */
   runOnStartup?: boolean;
   checks?: RoutineCheck[];
   access?: RoutineAccess;
@@ -156,7 +156,7 @@ export interface Routine {
   warning?: string;
   /** An app-event routine: a plain sentence while its app's trigger cannot be set up or listened to. */
   eventTrouble?: string;
-  /** Set while OpenMausBot keeps it paused because its owner left; turning it on or off clears it. */
+  /** Set while Openpals keeps it paused because its owner left; turning it on or off clears it. */
   heldFor?: RoutineHoldCause;
   attachments?: RoutineContextAttachment[];
   sourceThreadId?: string;

@@ -1,6 +1,6 @@
 # Run Openpals from scripts and CI
 
-The `openmausbot` command (the CLI keeps its original name `openmausbot`) can drive a running workspace without a screen: set
+The `openpals` command can drive a running workspace without a screen: set
 up a team from a file, give a bot a job, wait until it and every teammate it
 asked are done, and keep what they made. It works against the server on this
 computer or one somewhere else, and it is built for scripts, CI and other
@@ -8,12 +8,12 @@ agents: every command can print one JSON document, and the exit code says how
 things went.
 
 Openpals has no npm package. Run the command from a clone of its source; a
-small wrapper on your PATH makes it `openmausbot`:
+small wrapper on your PATH makes it `openpals`:
 
 ```sh
 git clone https://github.com/borjasolerme/Openpals.git ~/Openpals
 (cd ~/Openpals && ELECTRON_SKIP_BINARY_DOWNLOAD=1 corepack pnpm install --frozen-lockfile)
-mkdir -p ~/.local/bin && printf '#!/bin/sh\nexec node --experimental-strip-types "$HOME/Openpals/server/openmausbot.ts" "$@"\n' > ~/.local/bin/openmausbot && chmod +x ~/.local/bin/openmausbot
+mkdir -p ~/.local/bin && printf '#!/bin/sh\nexec node --experimental-strip-types "$HOME/Openpals/server/openpals.ts" "$@"\n' > ~/.local/bin/openpals && chmod +x ~/.local/bin/openpals
 ```
 
 ```sh
@@ -68,7 +68,7 @@ A `connect` session renews itself while it is used, up to 180 days; an access
 token never renews and ends on its date. `--expires` is at most the server's
 session limit (180 days unless `OMB_SESSION_MAX_DAYS` says otherwise), and
 `--scope client`, the default, can chat and answer approvals but not change
-settings. Tokens are listed and revoked like any session (`openmausbot
+settings. Tokens are listed and revoked like any session (`openpals
 sessions`, and Settings), and the token itself is written only to `--out`.
 
 ## Output and exit codes
@@ -467,7 +467,7 @@ an engine that can limit built-in tools.
     git clone --depth 1 https://github.com/borjasolerme/Openpals.git "$RUNNER_TEMP/openpals"
     (cd "$RUNNER_TEMP/openpals" && ELECTRON_SKIP_BINARY_DOWNLOAD=1 corepack pnpm install --frozen-lockfile)
     mkdir -p "$HOME/.local/bin" && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-    printf '#!/bin/sh\nexec node --experimental-strip-types "%s/server/openmausbot.ts" "$@"\n' "$RUNNER_TEMP/openpals" > "$HOME/.local/bin/openmausbot"
+    printf '#!/bin/sh\nexec node --experimental-strip-types "%s/server/openpals.ts" "$@"\n' "$RUNNER_TEMP/openpals" > "$HOME/.local/bin/openmausbot"
     chmod +x "$HOME/.local/bin/openmausbot"
     npm install -g @anthropic-ai/claude-code
 - run: openpals serve --no-pair --data-dir "$RUNNER_TEMP/omb" &

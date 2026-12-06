@@ -18,10 +18,10 @@ The same TypeScript **harness server** (`server/`) runs in three places:
 
 - **Desktop app** (`electron/`, macOS, Windows, Linux). The app starts the
   server on `127.0.0.1` and shows the web UI (`src/`, React) in its window.
-- **Self-hosted server** (`openmausbot serve`, from npm or the root
+- **Self-hosted server** (`openpals serve`, from npm or the root
   `Dockerfile`). People pair browsers, desktops and phones with it.
 - **Hosted or shared workspaces.** Several people sign in to one server
-  (email sign-in, members, `openmausbot fleet`). A portal-managed workspace
+  (email sign-in, members, `openpals fleet`). A portal-managed workspace
   (`server/hosted-workspace.ts`) refuses sign-in: its portal adapter is not
   part of Openpals.
 
@@ -294,7 +294,7 @@ directory. It prints a pairing code:
 
 ```sh
 D=$(mktemp -d)
-node --experimental-strip-types server/openmausbot.ts serve --data-dir "$D" --port 8799 --no-open &
+node --experimental-strip-types server/openpals.ts serve --data-dir "$D" --port 8799 --no-open &
 curl -s http://127.0.0.1:8799/api/health
 ```
 
@@ -304,7 +304,7 @@ Set `OMB_LOOPBACK_TRUST=service` to act as a shared workspace. Send a
 ## Reports and patches
 
 - Give a minimal reproducer against the server
-  (`server/openmausbot.ts serve --data-dir <tmp>`), as a script or a few
+  (`server/openpals.ts serve --data-dir <tmp>`), as a script or a few
   `curl` commands, and say which host type it needs: desktop, self-hosted,
   or `service` trust.
 - State the boundary crossed (from the list above), the attacker's starting

@@ -61,7 +61,7 @@ function requestHeaders(options: RequestInit): NonNullable<RequestInit["headers"
 }
 
 /** A refusal from the API, with its HTTP status for callers that branch on it. */
-export class OpenMausBotApiError extends Error {
+export class OpenpalsApiError extends Error {
   readonly status: number;
   constructor(status: number, message: string) {
     super(message);
@@ -77,12 +77,12 @@ async function fetchJson(url: string, options: RequestInit = {}): Promise<any> {
   if (!response.ok) {
     const text = await response.text().catch(() => "");
     if (response.status === 403 && !new Headers(headers).has("Authorization")) {
-      throw new OpenMausBotApiError(403,
+      throw new OpenpalsApiError(403,
         "Openpals refused this write because the installed desktop app requires a paired session token. " +
         "Set OPENPALS_TOKEN as described in docs/mcp-server.md.",
       );
     }
-    throw new OpenMausBotApiError(response.status, `Openpals API error (${response.status}): ${text || response.statusText}`);
+    throw new OpenpalsApiError(response.status, `Openpals API error (${response.status}): ${text || response.statusText}`);
   }
   try {
     return await response.json();
@@ -774,8 +774,8 @@ export async function waitForJob(
       ...(wait > 0 ? { wait: String(wait) } : {}), ...(version !== undefined ? { version } : {}) });
     const job: Record<string, any> = await fetcher(`/api/threads/${encodeURIComponent(threadId)}/job?${params.toString()}`,
       options.signal ? { signal: options.signal } : {}).catch((error: unknown) => { // a server without the route; a gone conversation is itself
-      throw error instanceof OpenMausBotApiError && error.status === 404 && !/no such conversation/.test(error.message)
-        ? new OpenMausBotApiError(404, "This Openpals server cannot report a conversation's job (GET /api/threads/:id/job); update it, then wait again.") : error;
+      throw error instanceof OpenpalsApiError && error.status === 404 && !/no such conversation/.test(error.message)
+        ? new OpenpalsApiError(404, "This Openpals server cannot report a conversation's job (GET /api/threads/:id/job); update it, then wait again.") : error;
     });
     since = Number(job.since);
     if (job.version !== version) options.onProgress?.(job);

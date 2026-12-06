@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { runControlOmb } from "../scripts/control-omb.ts";
+import { runControlOpenpals } from "../scripts/control-openpals.ts";
 import { launchRestartableServer } from "./testing/restartable-server.ts";
 
 // An automation that starts on a connected app's event, on a real server with no Composio key: it saves with no next run,
@@ -17,7 +17,7 @@ it("saves an app-event automation, explains a missing Composio key, runs it by h
     return value;
   };
   try {
-    const botId = ((await runControlOmb(["new-bot", "--name", "Scout", "--url", server.url])) as { bot: { id: string } }).bot.id;
+    const botId = ((await runControlOpenpals(["new-bot", "--name", "Scout", "--url", server.url])) as { bot: { id: string } }).bot.id;
     const schedule = { type: "app_event", toolkit: "github", trigger: "github_pull_request_event", eventName: "Pull request event", config: { owner: "acme", repo: "web", empty: "" } };
     const { routine } = await api("POST", "/api/routines", { name: "PR digest", prompt: "Reply with one line.", botId, schedule }, 201);
     expect(routine).toMatchObject({ nextRunAt: null, enabled: true, schedule: { type: "app_event", toolkit: "github", trigger: "GITHUB_PULL_REQUEST_EVENT", config: { owner: "acme", repo: "web" } } });

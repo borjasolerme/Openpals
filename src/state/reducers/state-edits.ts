@@ -1,4 +1,4 @@
-import type { MausMotion } from "@/lib/mascot";
+import type { MascotMotion } from "@/lib/mascot";
 import { placeUnreadDivider, unreadDividerFor } from "@/lib/unread-divider";
 import type { OptionCardData, Message, Task, Bot, TaskUpdatePatch, AppState } from "../store-types";
 import { currentTaskBot } from "../current-task-bot";
@@ -47,7 +47,7 @@ export function updateBot(state: AppState, botId: string, fn: (b: Bot) => Bot): 
 export function withMascotMotion(
   state: AppState,
   botId: string,
-  kind: Exclude<MausMotion, "none">,
+  kind: Exclude<MascotMotion, "none">,
 ): AppState {
   return {
     ...state,

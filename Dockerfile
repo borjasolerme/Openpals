@@ -15,7 +15,7 @@
 #   docker buildx build --platform linux/arm64 -t openmausbot .   # Raspberry Pi 4/5, ARM servers
 #
 # HOME is the /data volume, so engine CLI logins (~/.claude, ~/.codex, ~/.grok,
-# ...) and OpenMausBot's own state (~/.openmausbot) persist across container
+# ...) and Openpals's own state (~/.openmausbot) persist across container
 # restarts. API keys can stay off that volume as Docker secrets: the server
 # reads /run/secrets/openpals_secrets (NAME=value lines) or one file per key
 # (compose.yaml has the example).

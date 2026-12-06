@@ -1,5 +1,5 @@
 // A change a bot asks for (its own or a teammate's skills, profile, model, team setup or team memory) applies at once at
-// every level, with an Undo notice where undoing means something: OpenMausBot adds no card of its own on top of the level
+// every level, with an Undo notice where undoing means something: Openpals adds no card of its own on top of the level
 // the person chose. Trigger (routine) changes apply in every turn, where they run confined; directApply only names why.
 
 /** Why a change applied without a person: the conversation's Full access, any other level, or (routines only) the bot's

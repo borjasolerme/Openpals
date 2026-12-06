@@ -7,10 +7,10 @@ package; run it from a clone of its source:
 git clone https://github.com/borjasolerme/Openpals.git && cd Openpals
 ELECTRON_SKIP_BINARY_DOWNLOAD=1 corepack pnpm install --frozen-lockfile
 corepack pnpm exec vite build      # the web UI the workspace serves
-corepack pnpm omb
+corepack pnpm openpals
 ```
 
-`corepack pnpm omb` runs `node --experimental-strip-types server/openmausbot.ts`;
+`corepack pnpm openpals` runs `node --experimental-strip-types server/openpals.ts`;
 this page writes it as `openpals` (`server/openpals.ts` runs the same CLI, and an installed package answers to both `openpals` and `openmausbot`, its name before the rename). Use the same command, from the clone, next time. The first launch guides you through setup; later launches reuse your saved AI connection and phone-access choice. `openpals start` is the same as the bare command. If that workspace is already running, Openpals opens it instead of starting a second server.
 
 ## First launch
@@ -48,7 +48,7 @@ If the workspace starts but its HTTPS check fails, the local workspace remains u
 
 ## Commands
 
-The examples below write `openpals` for `corepack pnpm omb`, run from the clone.
+The examples below write `openpals` for `corepack pnpm openpals`, run from the clone.
 
 | Command | Use |
 | --- | --- |

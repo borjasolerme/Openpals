@@ -2,7 +2,7 @@
 # person to review and publish. Check for updates only ever sees published releases.
 #
 # It runs only for a pushed tag named openpals-v* (or by hand for such a tag), never for a push to a branch: upstream
-# OpenMausBot's v* tags may travel into this repository and must not start releases.
+# Openpals's v* tags may travel into this repository and must not start releases.
 # One-time setup and the secrets it reads: docs/releasing-mac.md.
 name: Release (macOS)
 

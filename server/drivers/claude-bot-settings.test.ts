@@ -89,7 +89,7 @@ describe("botSettingsFor", () => {
 
 describe("withBotSettings", () => {
   it("merges as Claude Code merges a project's settings under --settings: lists join, Openpals' own values win", () => {
-    const ombStop = { matcher: "", hooks: [{ type: "command", command: "omb-hook", timeout: 5 }] };
+    const ombStop = { matcher: "", hooks: [{ type: "command", command: "openpals-hook", timeout: 5 }] };
     const botStop = { hooks: [{ type: "command", command: "/opt/notify.sh" }] };
     expect(withBotSettings(
       { hooks: { PreToolUse: [guard], Stop: [botStop] }, env: { GUARD_LEVEL: "strict", ENABLE_TOOL_SEARCH: "false" }, enabledPlugins: { "guard@team": true } },

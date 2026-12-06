@@ -1,6 +1,6 @@
-// Values a person typed into a bot's card for a secret OpenMausBot does not keep itself.
+// Values a person typed into a bot's card for a secret Openpals does not keep itself.
 // Security: a `ref` value stays in this process's memory, behind a one-use reference bound to the asking bot and
-// conversation that only OpenMausBot's own tools accept. A `file` value goes to an owner-only file in a private folder
+// conversation that only Openpals's own tools accept. A `file` value goes to an owner-only file in a private folder
 // of that bot's own workspace; nothing that syncs, backs up, moves, links,
 // attaches, publishes or uploads workspace files carries that folder (inSecretFolder). Neither value is ever logged,
 // and while either lives, held-secret redaction masks it in transcripts, events and logs.

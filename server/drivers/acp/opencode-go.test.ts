@@ -21,7 +21,7 @@ import {
   openCodePromptUnreachedModel,
   OpenCodeDriver,
   openCodeProviderKeysAllowed,
-  openMausOwnsWorkingFolder,
+  openpalsOwnsWorkingFolder,
   parseOpenCodeModelsOutput,
   preferredOpenCodeModel,
   resetOpenCodeModelCache,
@@ -1118,11 +1118,11 @@ describe("OpenCode access to folders OpenMaus owns", () => {
   });
 
   it("switches off project config only in OpenMaus's own working folders", () => {
-    expect(openMausOwnsWorkingFolder(join(TASK_WORKSPACES_DIR, "bot-7", "thread-1"))).toBe(true);
-    expect(openMausOwnsWorkingFolder(workspaceDir("bot-7"))).toBe(true);
-    expect(openMausOwnsWorkingFolder(TASK_WORKSPACES_DIR)).toBe(false);
-    expect(openMausOwnsWorkingFolder(join(tmpdir(), "project"))).toBe(false);
-    expect(openMausOwnsWorkingFolder(`${TASK_WORKSPACES_DIR}-elsewhere`)).toBe(false);
+    expect(openpalsOwnsWorkingFolder(join(TASK_WORKSPACES_DIR, "bot-7", "thread-1"))).toBe(true);
+    expect(openpalsOwnsWorkingFolder(workspaceDir("bot-7"))).toBe(true);
+    expect(openpalsOwnsWorkingFolder(TASK_WORKSPACES_DIR)).toBe(false);
+    expect(openpalsOwnsWorkingFolder(join(tmpdir(), "project"))).toBe(false);
+    expect(openpalsOwnsWorkingFolder(`${TASK_WORKSPACES_DIR}-elsewhere`)).toBe(false);
   });
 
   it("keeps the person's single folder rule ahead of OpenMaus's folders", () => {
@@ -1532,7 +1532,7 @@ describe("OpenCode ready only through its free models", () => {
 });
 
 describe("OpenCode one-off calls (connection checks, memory upkeep)", () => {
-  it("file their session under OpenMaus's own OpenCode project, never the global one the person's other folders share", async () => {
+  it("file their session under Openpals's own OpenCode project, never the global one the person's other folders share", async () => {
     const scratch = mkdtempSync(join(tmpdir(), "omb-opencode-oneshot-"));
     const requests = join(scratch, "requests.jsonl");
     const driver = createOpenCodeDriver(async () => catalog("opencode/big-pickle"));

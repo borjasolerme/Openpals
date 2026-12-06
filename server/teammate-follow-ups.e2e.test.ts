@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { expect, it } from "vitest";
 
-import { launchVerificationServer, runControlOmb } from "../scripts/control-omb.ts";
+import { launchVerificationServer, runControlOpenpals } from "../scripts/control-openpals.ts";
 import { hostTimeout } from "./testing/host-timeout.ts";
 import { ownTurnText } from "./testing/room-handoff-agent.ts";
 
@@ -45,7 +45,7 @@ async function scenario(test: (f: any) => Promise<void>) {
       try { parsed = JSON.parse(raw); } catch {}
       return { status: response.status, body: parsed };
     };
-    const bot = async (name: string) => ((await runControlOmb(["new-bot", "--name", name, "--url", url])) as any).bot;
+    const bot = async (name: string) => ((await runControlOpenpals(["new-bot", "--name", name, "--url", url])) as any).bot;
     const clive = await bot("Clive");
     const mira = await bot("Mira");
     const planPath = join(dataDir, "room-plan.json");

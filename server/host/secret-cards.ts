@@ -351,7 +351,7 @@ export function createSecretCards(deps: SecretCardsDeps) {
     return { status: 201, body: { messageId: message.id, label: target.label } };
   }
 
-  /** A secret OpenMausBot does not keep: the same bot asking again for one already saved here gets it back, and a newer
+  /** A secret Openpals does not keep: the same bot asking again for one already saved here gets it back, and a newer
    * card replaces its pending one with the same name. */
   function requestCustomSecret(from: BotRecord, threadId: string, room: boolean, body: Record<string, unknown>): { status: number; body: Record<string, unknown> } {
     const asked = customRequest(body);

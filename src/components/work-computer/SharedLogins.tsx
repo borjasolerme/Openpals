@@ -2,7 +2,7 @@ import { useState } from "react";
 import { builtInBrowserEnabled } from "@/lib/feature-flags";
 import { browserProfilesMutation, newBrowserProfileId } from "@/lib/browser-profiles";
 import { t } from "@/lib/i18n";
-import type { MausColor } from "@/lib/mascot";
+import type { BotColor } from "@/lib/mascot";
 import { api, useStore, type BrowserProfile, type ConfigStatus } from "@/state/store";
 import type { Bot, BotAnnouncement } from "@/state/store-types";
 import { NoteRow, SwitchRow } from "../bot-panel/rows";
@@ -22,7 +22,7 @@ export async function sharedProfileId(profiles: BrowserProfile[], onConfig: (con
 /** One switch: this bot's browser shares its sign-ins with the other bots that have it on. Hidden while the built-in
  * browser is off. */
 export function SharedLoginsRow({ checked, onChange, color, disabled = false, hint }: {
-  checked: boolean; onChange: () => void; color: MausColor; disabled?: boolean; hint?: string;
+  checked: boolean; onChange: () => void; color: BotColor; disabled?: boolean; hint?: string;
 }) {
   const { state } = useStore();
   if (!builtInBrowserEnabled(state.config)) return null;

@@ -4,11 +4,11 @@ import { ChevronDown, ImagePlus, Loader2, Trash2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
-import { colorSwatch, MAUS_COLOR_LABEL, MAUS_COLOR_NAMES, PICKABLE_STATES, type MausState } from "@/lib/mascot";
+import { colorSwatch, BOT_COLOR_LABEL, BOT_COLOR_NAMES, PICKABLE_STATES, type MascotState } from "@/lib/mascot";
 import type { Bot } from "@/state/store-types";
 import { DEFAULT_MASCOT_BODY, MASCOT_BODIES, MASCOT_BODY_IDS } from "../../../shared/mascot-bodies";
 import type { BotBodyId } from "../../../shared/bot-body";
-import { MausAvatar } from "../Avatar";
+import { MascotAvatar } from "../Avatar";
 import { AvatarImageGenerator } from "../AvatarImageGenerator";
 import { AvatarFraming, RESET_MASCOT_PATCH, useAvatarImage, type AvatarPatch } from "../avatar-editing";
 import { Segmented } from "./rows";
@@ -32,7 +32,7 @@ const CROP_KEY: Record<(typeof IMAGE_CROPS)[number], LocaleKey> = {
   square: "botPanel.avatar.square",
 };
 
-const FACE_KEY: Partial<Record<MausState, LocaleKey>> = {
+const FACE_KEY: Partial<Record<MascotState, LocaleKey>> = {
   idle: "botPanel.face.idle",
   happy: "botPanel.face.happy",
   curious: "botPanel.face.curious",
@@ -45,14 +45,14 @@ const FACE_KEY: Partial<Record<MausState, LocaleKey>> = {
   proud: "botPanel.face.proud",
 };
 
-const faceLabel = (state: MausState) => {
+const faceLabel = (state: MascotState) => {
   const key = FACE_KEY[state];
   return key ? t(key) : state;
 };
 
 export function AvatarEditorCard({ bot, activeState, onPatch, onClose }: {
   bot: Bot;
-  activeState: MausState;
+  activeState: MascotState;
   onPatch: (patch: AvatarPatch) => void;
   onClose: () => void;
 }) {
@@ -82,7 +82,7 @@ export function AvatarEditorCard({ bot, activeState, onPatch, onClose }: {
         !showsImage && body === id ? "bg-fill ring-[1.5px] ring-inset ring-ink/25" : "hover:bg-fill-subtle",
       )}
     >
-      <MausAvatar color={bot.color} faceColor={bot.mascotFaceColor} bodyId={id} size={40} animated={false} trackPointer={false} />
+      <MascotAvatar color={bot.color} faceColor={bot.mascotFaceColor} bodyId={id} size={40} animated={false} trackPointer={false} />
     </button>
   );
 
@@ -133,14 +133,14 @@ export function AvatarEditorCard({ bot, activeState, onPatch, onClose }: {
               {MASCOT_BODY_IDS.map((id) => bodyButton(id, MASCOT_BODIES[id].name))}
             </div>
             <div className="flex flex-wrap justify-center gap-2 px-1 pb-1 pt-3.5">
-              {MAUS_COLOR_NAMES.map((color) => (
+              {BOT_COLOR_NAMES.map((color) => (
                 <button
                   key={color}
                   type="button"
                   disabled={busy}
                   aria-pressed={bot.color === color}
                   aria-label={`Use ${color} mascot color`}
-                  title={t(MAUS_COLOR_LABEL[color])}
+                  title={t(BOT_COLOR_LABEL[color])}
                   onClick={() => pickMascot({ color })}
                   className={cn(
                     "size-6 rounded-full disabled:opacity-50",

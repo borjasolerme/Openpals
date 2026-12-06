@@ -3,7 +3,7 @@ import { BookOpen } from "lucide-react";
 
 import { useStore } from "@/state/store";
 import type { Bot } from "@/state/store-types";
-import type { MausMotion, MausState } from "@/lib/mascot";
+import type { MascotMotion, MascotState } from "@/lib/mascot";
 import { cn } from "@/lib/cn";
 import { BOT_PROFILE_LIMITS } from "../../../shared/bot-profile";
 import { BotProfileAvatarCard } from "../BotProfileAvatarCard";
@@ -28,8 +28,8 @@ export function IdentitySection({
 }: {
   bot: Bot;
   patch: (patch: BotPatch) => void;
-  activeState: MausState;
-  mascotMotion: { kind: Exclude<MausMotion, "none">; nonce: number } | null;
+  activeState: MascotState;
+  mascotMotion: { kind: Exclude<MascotMotion, "none">; nonce: number } | null;
   namePlaceholder?: string;
   parts?: readonly IdentityPart[];
 }) {

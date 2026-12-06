@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 
-import { launchVerificationServer, runControlOmb } from "../scripts/control-omb.ts";
+import { launchVerificationServer, runControlOpenpals } from "../scripts/control-openpals.ts";
 import { request } from "../scripts/mcp-server.ts";
 import { removeTempDir } from "./testing/cleanup.ts";
 
@@ -30,10 +30,10 @@ async function setup(extra: NodeJS.ProcessEnv) {
   const session = await launchVerificationServer(env);
   try {
     const url = session.info.url;
-    const cli = (...args: string[]) => runControlOmb(args, { env: { OPENMAUSBOT_URL: url } }) as Promise<any>;
+    const cli = (...args: string[]) => runControlOpenpals(args, { env: { OPENMAUSBOT_URL: url } }) as Promise<any>;
     const bot = (await cli("new-bot", "--name", "Warm summary probe")).bot;
     const thread = bot.activeTaskId as string;
-    // A 1M-window model, as on the trial: OpenMausBot's own fold would wait for 180k, so Claude Code's comes first.
+    // A 1M-window model, as on the trial: Openpals's own fold would wait for 180k, so Claude Code's comes first.
     await cli("set-model", "--bot", bot.id, "--instance", "claude", "--model", "claude-opus-5-5");
     const task = () => JSON.parse(readFileSync(join(session.info.dataDir, "bots.json"), "utf8"))
       .find((b: any) => b.id === bot.id).tasks.find((t: any) => t.threadId === thread);

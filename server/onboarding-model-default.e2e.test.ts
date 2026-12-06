@@ -4,7 +4,7 @@ import { closeSync, existsSync, openSync, readFileSync, writeFileSync } from "no
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
-import { launchVerificationServer, runControlOmb, verificationServerEnvironment } from "../scripts/control-omb.ts";
+import { launchVerificationServer, runControlOpenpals, verificationServerEnvironment } from "../scripts/control-openpals.ts";
 import { waitForExit } from "./testing/cleanup.ts";
 
 const EMPTY = { instanceId: "", model: "" };
@@ -69,7 +69,7 @@ async function withUnselectedStarter(check: (fixture: Fixture) => Promise<void>)
   };
   try {
     await check({ api, request, saved, restart,
-      control: (...args) => runControlOmb([...args, "--url", url]) as Promise<any>,
+      control: (...args) => runControlOpenpals([...args, "--url", url]) as Promise<any>,
       connect: async () => { await api("PATCH", "/api/instances/claude", { cli: FAKE_CLI }); },
       makeCliAvailable: (holdProbe = false) => {
         const gate = join(dataDir, "probe-release");

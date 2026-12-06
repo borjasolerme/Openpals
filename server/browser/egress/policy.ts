@@ -1,5 +1,5 @@
 // What a bot's browser or its box's shell may connect to: every address a destination resolves to gets a class, and
-// the host OpenMausBot runs on (or the box) decides which classes pass.
+// the host Openpals runs on (or the box) decides which classes pass.
 import { BlockList, isIP } from "node:net";
 import { z } from "zod";
 
@@ -37,13 +37,13 @@ export function namesThisMachine(host: string): boolean {
 /** `browserEngine.egress` in config.json. */
 export const browserEgressConfigSchema = z.object({
   /** Self-hosted servers only: local-network or this-computer destinations bots' browsers may reach, as
-   * `10.0.0.5`, `192.168.1.0/24`, `10.0.0.5:8080`, `fd12::/48` or `[fd12::1]:443`. OpenMausBot's own ports,
+   * `10.0.0.5`, `192.168.1.0/24`, `10.0.0.5:8080`, `fd12::/48` or `[fd12::1]:443`. Openpals's own ports,
    * cloud metadata and link-local addresses stay closed. */
   allow: z.array(z.string().trim().max(64).refine((entry) => parseAllowEntry(entry) !== null, {
     message: "must be an IP address or CIDR range, with an optional :port",
   })).max(64).optional(),
   /** Desktop: false keeps bots' browsers off the local network (the default lets them reach it). Self-hosted
-   * servers: true lets them open this server's own sites and its local network (off by default); OpenMausBot's
+   * servers: true lets them open this server's own sites and its local network (off by default); Openpals's
    * own ports, cloud metadata and link-local addresses stay closed. */
   localNetwork: z.boolean().optional(),
 });
@@ -87,7 +87,7 @@ export function allowList(entries: readonly string[] | undefined): (address: str
 export interface EgressRules {
   /** `box`: a bot box's shell, which reaches the public internet only. */
   host: EgressHost | "box";
-  /** A port one of OpenMausBot's own listeners holds on this machine. */
+  /** A port one of Openpals's own listeners holds on this machine. */
   ownPort(port: number): boolean;
   /** Whether every listener on this loopback port belongs to a bot's processes. */
   botPort(port: number): Promise<boolean>;
@@ -112,7 +112,7 @@ export async function refusalFor(
     let kind = addressClass(address, own);
     // On the desktop these come from the person's own proxy: the local network, unless this computer holds the address.
     if (kind === "reserved" && rules.host === "desktop" && listed(FAKE_IP, address)) {
-      // The proxy picks the real destination, which may be this computer: never let it reach OpenMausBot's own ports.
+      // The proxy picks the real destination, which may be this computer: never let it reach Openpals's own ports.
       if (rules.ownPort(port)) return "omb";
       kind = listed(own, address) ? "this-machine" : "private";
     }
@@ -120,7 +120,7 @@ export async function refusalFor(
     if (kind === "metadata" || kind === "link-local" || kind === "reserved") return kind;
     if (kind === "private") {
       if (rules.host === "desktop" ? rules.localNetwork : rules.host === "server" && rules.allowed(address, port)) continue;
-      // The owner's switch opens the local network, but never OpenMausBot's own ports through it (a Docker host's gateway).
+      // The owner's switch opens the local network, but never Openpals's own ports through it (a Docker host's gateway).
       if (rules.host === "server" && rules.localNetwork) {
         if (rules.ownPort(port)) return "omb";
         continue;

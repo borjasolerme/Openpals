@@ -223,7 +223,7 @@ Environment=OMB_STATIC_DIR=${INSTALL_DIR}/dist
 Environment=OMB_SUPERVISED=1
 Environment=OPENPALS_SECRETS_FILE=${SECRETS_FILE}
 Environment=PATH=$(dirname "$node_bin"):/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-ExecStart=${node_bin} --experimental-strip-types server/openmausbot.ts serve --port ${PORT} --public-url ${public_url} --label "${label}" --no-pair
+ExecStart=${node_bin} --experimental-strip-types server/openpals.ts serve --port ${PORT} --public-url ${public_url} --label "${label}" --no-pair
 Restart=on-failure
 RestartSec=5
 
@@ -261,7 +261,7 @@ print_pairing_link() {
   local pairing link
   say "Openpals is running at ${public_url}"
   cd "$INSTALL_DIR"
-  pairing="$(node --experimental-strip-types server/openmausbot.ts pair --public-url "$public_url" --label "Openpals app")"
+  pairing="$(node --experimental-strip-types server/openpals.ts pair --public-url "$public_url" --label "Openpals app")"
   printf '%s\n' "$pairing"
   link="$(grep -oE "https://[^[:space:]]+/pair#code=[^[:space:]]+" <<<"$pairing" | head -n 1 || true)"
   [ -n "$link" ] || fail "Openpals did not print a pairing link"
@@ -275,7 +275,7 @@ for a new one.
 API keys can live in ${SECRETS_FILE} instead of Settings. To move the
 keys already saved in Settings there:
   sudo systemctl stop ${SERVICE_NAME}
-  cd ${INSTALL_DIR} && node --experimental-strip-types server/openmausbot.ts secrets move --secrets-file ${SECRETS_FILE}
+  cd ${INSTALL_DIR} && node --experimental-strip-types server/openpals.ts secrets move --secrets-file ${SECRETS_FILE}
   sudo systemctl start ${SERVICE_NAME}
 EOF
 }
