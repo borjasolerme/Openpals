@@ -1,4 +1,4 @@
-// What a one-to-one send carries into acceptDirectSend (server/index.ts), and the receipt it answers with.
+// What a one-to-one send carries into acceptDirectSend (server/host/direct-sends.ts), and the receipt it answers with.
 import type { FollowUp } from "../shared/follow-up.ts";
 import type { ResolvedSender, SteerQueueReason } from "../shared/wire.ts";
 import type { DataContext } from "./data-context.ts";

@@ -63,7 +63,7 @@ import { avatarImageStatus } from "./avatar-image.ts";
 import { routeDirectTurn } from "./turn-route.ts"; import { QuickModelFallback } from "./quick-model-fallback.ts"; import { createSavedSteps, personRequest, savedStepsEnabled } from "./saved-steps/saved-steps.ts";
 import { RoomTurnStallRegistry } from "./room-turn-timeout.ts";
 import { applyHoldDirective, classifyHoldDirective, heldMemberLine, rememberHeldMessage } from "./room-holds.ts";
-import { createPersonStop } from "./host/person-stop.ts"; import { parkedFilesKey, type ParkedTurnAttachment } from "./host/turn-attachments.ts"; import type { DirectSendInput, DirectSendReceipt } from "./direct-send.ts";
+import { createPersonStop } from "./host/person-stop.ts"; import { parkedFilesKey, type ParkedTurnAttachment } from "./host/turn-attachments.ts";
 import * as boat from "./boat.ts"; import { keyHint, keyStatus, nestedKeyStatus, withoutKeyHints } from "./key-hint.ts"; import { loadServerSecretsOrExit, secretsSetOutside } from "./server-secrets.ts";
 import { chartRenderer, compileChart, dataEngine, validateVegaLite } from "./data/deps.ts";
 import { BUILT_IN_DATA_SYSTEM_PROMPT } from "./data/instructions.ts";
@@ -118,7 +118,6 @@ import {
   type RequestOutcome,
   type RuntimeEvent,
   type SendTurnInput,
-  type SteerOutcome,
   newId,
 } from "./contracts.ts";
 import { chosenBackups, recoveryCapabilityError, startupBackups } from "./automatic-recovery.ts";
@@ -138,7 +137,7 @@ import { createOneOnOneGoals } from "./host/one-on-one-goals.ts";
 
 import { BUILT_IN_DRIVERS } from "./drivers/builtIn.ts";
 import { openCodeProviderKeysAllowed, setOpenCodeProviderKeyPolicy } from "./drivers/acp/opencode-go.ts";
-import { attachmentUses, closeMessageSearch, closeMessageDb, chatFollowups, cancelledChatFollowup, settleChatFollowups, threadsReferencing, logNotification, threadsWithCardsSince } from "./message-db.ts";
+import { attachmentUses, closeMessageSearch, closeMessageDb, chatFollowups, settleChatFollowups, threadsReferencing, logNotification, threadsWithCardsSince } from "./message-db.ts";
 import { recentWork, recentWorkPrompt, turnOutcomeLine } from "./recent-work.ts";
 import { escalationsSwitchedOn, peerApprovalGate } from "./escalations.ts";
 import { createTeammateNotices } from "./host/teammate-notices.ts";
@@ -154,7 +153,6 @@ import {
   isSteeredMessageQueued,
   onSteeredQueueChange,
   queuedSteerSnapshot,
-  queuedSteeredMessage,
   queuedThreadPosition,
   queueSteeredMessage,
   restoreSteeredMessages,
@@ -164,8 +162,6 @@ import {
   restoreChannelMessages,
 } from "./channel-queue.ts";
 import {
-  acceptedSendMatch,
-  sendFingerprint,
   SendSequencer,
 } from "./send-idempotency.ts";
 import { EventBus } from "./harness/bus.ts";
@@ -461,6 +457,7 @@ import { createGroupTurns, type RoutedBy } from "./host/group-turns.ts";
 import { createProposalAnswers } from "./host/proposal-answers.ts";
 import { createChannels } from "./host/channels.ts";
 import { createBotDeletion } from "./host/bot-deletion.ts";
+import { createDirectSends, DirectSendRefused } from "./host/direct-sends.ts";
 
 const PORT = Number(process.env.OMB_PORT || process.env.OGB_PORT || 8799);
 const WEBHOOK_PORT = Number(process.env.OMB_WEBHOOK_PORT || PORT + 1);
@@ -5105,162 +5102,11 @@ async function startOrQueueDirectMessage(botId: string, threadId: string, text: 
   return { ok: true as const, threadId, message };
 }
 
-class DirectSendRefused extends Error {
-  readonly status: number;
-  readonly body: Record<string, unknown>;
-  constructor(status: number, body: Record<string, unknown>) {
-    super(typeof body.error === "string" ? body.error : "send refused");
-    this.status = status;
-    this.body = body;
-  }
-}
-
-function directSendRefusal(botId: string, threadId: string): DirectSendRefused | null {
-  try {
-    assertWithinBudget(cfg, DATA_DIR);
-  } catch (error) {
-    return new DirectSendRefused(409, { error: error instanceof Error ? error.message : String(error), code: "spend_cap" });
-  }
-  if (!store.taskByThread(botId, threadId)) {
-    return new DirectSendRefused(409, { error: "the bot switched tasks before it could receive the message" });
-  }
-  return null;
-}
-
-async function acceptDirectSend(
-  input: DirectSendInput,
-  guardedStart?: (currentAtStart: BotRecord) => Promise<DirectSendReceipt>,
-): Promise<DirectSendReceipt> {
-  const { botId, threadId, text, sendId, replyTo, sender, trigger, via, callId, dataContext, personPresent, app, followUp, mentions } = input;
-  const refused = directSendRefusal(botId, threadId);
-  if (refused) throw refused;
-  return sendSequencer.run(
-    sendId ? `bot:${botId}:${threadId}:${sendId}` : undefined,
-    sendFingerprint(text, replyTo?.id),
-    async (): Promise<DirectSendReceipt> => {
-      if (sendId) {
-        if (cancelledChatFollowup("bot", botId, threadId, sendId)) {
-          throw Object.assign(new Error("this queued sendId was cancelled; send a new message to try again"), { status: 409 });
-        }
-        const accepted = acceptedSendMatch(store.messagesFor(threadId), sendId, text, replyTo?.id);
-        if (accepted.kind === "conflict") {
-          throw Object.assign(new Error("sendId already belongs to another message"), { status: 409 });
-        }
-        if (accepted.kind === "match") {
-          const canonical = {
-            ok: true as const,
-            threadId,
-            message: accepted.message,
-          };
-          return accepted.message.steered
-            ? { ...canonical, steered: true as const }
-            : canonical;
-        }
-        const queued = queuedSteeredMessage(botId, threadId, sendId);
-        if (queued) {
-          if (queued.text !== text || queued.replyToId !== replyTo?.id) {
-            throw Object.assign(new Error("sendId already belongs to another message"), { status: 409 });
-          }
-          return { ok: true as const, queued: true as const, queueId: queued.id, threadId, reason: queued.reason };
-        }
-      }
-
-      // Provider discovery yields, probes afresh for an engine installed or signed in since, and reads a thread's own model's engines at start before it may give way; the transcript reservation after these checks must stay synchronous.
-      const ownModel = store.taskByThread(botId, threadId)?.modelSelection, ownModelRead = ownModel && registry.engineRead(ownModel.instanceId, store.bot(botId)?.modelSelection.instanceId);
-      if (ownModelRead) await ownModelRead;
-      const profile = store.bot(botId);
-      if (profile && ((!profile.modelSelection.instanceId && !profile.modelSelection.model))) {
-        if (enginesRead) await enginesRead;
-        registry.forgetSnapshots(); await refreshUnsetModelSelections();
-      }
-      const currentAtStart = store.projectBotForTask(botId, threadId);
-      if (!currentAtStart) throw Object.assign(new Error("no such bot"), { status: 404 });
-      if (!store.taskByThread(currentAtStart.id, threadId)) {
-        throw Object.assign(new Error("the target task no longer exists"), { status: 409 });
-      }
-
-      if (guardedStart) return guardedStart(currentAtStart);
-
-      const typedStop = await stopOnTypedCommand({ botId, threadId, text, trigger, personPresent, fromApp: Boolean(app), busy: currentAtStart.busy === true, row: { replyToId: replyTo?.id, sendId, sender, ...spokenLineFields(via, callId) } });
-      if (typedStop) return typedStop;
-      if (currentAtStart.busy) {
-        const personsOwn = personPresent && !app && (trigger.kind === "user" || trigger.kind === "owner"), queuedPrompt = (app?.context ?? "") + personPrompt(threadId, sender, promptWithReply(promptWithDataContext(text, dataContext), replyTo, ownerName()));
-        const instance = runningTurnInstance(currentAtStart, threadId);
-        let steered: SteerOutcome = "refused";
-        const steerInput = extractTurnImages(text);
-        const carriesImages = steerInput.images.length > 0;
-        const steerTarget = handoffs.current(threadId);
-        const busyAdmission = admit("direct-busy", {
-          carriesImages,
-          engineCanSteerImages: engineSteersImages(instance),
-          pendingComputerSelection: Boolean(computerSelectionTurns.get(threadId)?.selected),
-          engineCanSteer: Boolean(instance?.adapter.capabilities.queueing && instance.adapter.steer),
-          followUp,
-        });
-        // A chosen wait (queue, or restart's Stop) is never cut short by person-first.
-        const chose = busyAdmission.action === "queue" ? busyAdmission.chose : undefined;
-        if (busyAdmission.action === "steer" && instance?.adapter.steer) {
-          const prompt = (app?.context ?? "") + personPrompt(threadId, sender, promptWithReply(promptWithDataContext(steerInput.text, dataContext), replyTo, ownerName()));
-          steered = await (steerInput.images.length > 0
-            ? instance.adapter.steer(threadId, prompt, steerInput.images)
-            : instance.adapter.steer(threadId, prompt))
-            .catch((): SteerOutcome => "indeterminate");
-        }
-        // steer() awaits the adapter: re-check ownership before appending, or a late acknowledgement writes into a task the bot no longer owns.
-        const current = store.projectBotForTask(botId, threadId);
-        if (!current) throw Object.assign(new Error("no such bot"), { status: 404 });
-        if (!store.taskByThread(botId, threadId)) {
-          throw Object.assign(new Error("the target task no longer exists"), { status: 409 });
-        }
-        const delivered = steered !== "refused";
-        if (delivered) {
-          if (steered === "steered" && !current.busy) {
-            throw Object.assign(
-              new Error("the running turn ended before the steered message could be recorded"),
-              { status: 409 },
-            );
-          }
-          // "indeterminate" is recorded too: the words may already be in a turn, and a resend could run them twice.
-          if (personPresent) clearUnattended(threadId);
-          const message = store.appendMessage(threadId, {
-            role: "user",
-            kind: "text",
-            text,
-            replyToId: replyTo?.id,
-            sendId,
-            ...(dataContext ? { dataContext } : {}), ...(app?.fromApp ? { fromApp: app.fromApp } : {}),
-            steered: true,
-            sender,
-            ...spokenLineFields(via, callId),
-          });
-          store.setTaskAskedAt(botId, threadId, message.at);
-          handoffs.steered(threadId, steerTarget, instance?.instanceId, message.id);
-          signInSettle.answerInChat(botId, threadId);
-          if (personsOwn) personFirst.wait(threadId, { requeue: (note) => void queueSteeredMessage(current.id, threadId, text, { prompt: note ? `${queuedPrompt}\n\n${note}` : queuedPrompt, rowId: message.id, first: true, queuedAt: message.at, replyToId: replyTo?.id, dataContext, sender, trigger, via, callId, mentions }) });
-          return { ok: true as const, steered: true as const, threadId, message };
-        }
-        if (!current.busy) {
-          return startOrQueueDirectMessage(botId, threadId, text, replyTo, sendId, sender, trigger, via, callId, dataContext, app, mentions);
-        }
-        const queued = queueSteeredMessage(current.id, threadId, text, {
-          replyToId: replyTo?.id,
-          sendId,
-          dataContext, fromApp: app?.fromApp, mentions,
-          prompt: queuedPrompt,
-          sender,
-          trigger,
-          via,
-          callId,
-          first: personsOwn || chose === "restart",
-        });
-        if (personsOwn && !chose) personFirst.wait(threadId, {});
-        if (chose === "restart") await restartForPerson(botId, threadId, trigger);
-        return { ok: true as const, queued: true as const, queueId: queued.id, threadId };
-      }
-      return startOrQueueDirectMessage(botId, threadId, text, replyTo, sendId, sender, trigger, via, callId, dataContext, app, mentions);
-    },
-  );
-}
+const { directSendRefusal, acceptDirectSend } = createDirectSends({
+  cfg, clearUnattended, computerSelectionTurns, enginesRead: () => enginesRead, engineSteersImages, handoffs, ownerName, personFirst, personPrompt,
+  refreshUnsetModelSelections, registry, restartForPerson, runningTurnInstance, sendSequencer, signInSettle: () => signInSettle,
+  startOrQueueDirectMessage, stopOnTypedCommand, store,
+});
 
 const personReplies = createPersonReplies({
   store, sendSequencer, messageSender, usageTriggerFor, groupThreadIsWorking, startGroupTurn, startOrQueueDirectMessage,
