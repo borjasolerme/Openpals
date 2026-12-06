@@ -5,6 +5,7 @@ import { loginHeldBackFor, type LoginBots, type LoginSummary, type OnePasswordSt
 import { t } from "@/lib/i18n";
 import { addLogin, changeLogin, connectOnePassword, deleteLogin, disconnectOnePassword, grantVault, listLogins, refreshOnePassword } from "@/lib/logins";
 import { relativeTime } from "@/lib/memory";
+import { useAdvancedMode } from "@/lib/interface-mode";
 import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
 import { useStore } from "@/state/store";
 import { LoginBotPicker, LoginForm } from "./LoginForm";
@@ -27,6 +28,8 @@ export function LoginsSettings() {
   const bots = state.bots.map((bot) => ({ id: bot.id, name: bot.name }));
   const [logins, setLogins] = useState<LoginSummary[] | null>(null);
   const [onePassword, setOnePassword] = useState<OnePasswordStatus>({ connected: false });
+  const advanced = useAdvancedMode();
+  const title = advanced ? undefined : t("settings.logins.title");
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [site, setSite] = useState("");
@@ -51,7 +54,7 @@ export function LoginsSettings() {
   useEffect(() => { if (ownerOrAdmin) void load(); }, [ownerOrAdmin]);
 
   if (ownerOrAdmin === false) {
-    return <Card title={t("settings.logins.title")} subtitle={t("settings.logins.adminOnly")} />;
+    return <Card title={title} subtitle={t("settings.logins.adminOnly")} />;
   }
 
   const botNames = (value: LoginBots) => {
@@ -76,7 +79,7 @@ export function LoginsSettings() {
   };
 
   return (
-    <Card title={t("settings.logins.title")} subtitle={t("settings.logins.subtitle")}>
+    <Card title={title} subtitle={t("settings.logins.subtitle")}>
       <div className="flex flex-col gap-3" aria-busy={logins === null || busy}>
         {logins === null && !error && <p className="text-sm text-ink-secondary">{t("settings.logins.loading")}</p>}
         {logins?.length === 0 && !adding && <p className="text-sm leading-relaxed text-ink-secondary">{t("settings.logins.empty")}</p>}
@@ -167,8 +170,8 @@ export function LoginsSettings() {
         )}
         <p className="text-sm leading-relaxed text-ink-tertiary">{t("settings.logins.limits")}</p>
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-        <OnePasswordConnection status={onePassword} disabled={logins === null} bots={bots} botNames={botNames}
-          onChange={async (next) => { setOnePassword(next); await load(); }} />
+        {(advanced || onePassword.connected) && <OnePasswordConnection status={onePassword} disabled={logins === null} bots={bots} botNames={botNames}
+          onChange={async (next) => { setOnePassword(next); await load(); }} />}
       </div>
     </Card>
   );

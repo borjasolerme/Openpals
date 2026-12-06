@@ -64,21 +64,19 @@ beforeEach(() => {
 });
 
 describe("AutomaticRecoverySettings", () => {
-  it("starts off and explains scope, bounded recovery, no replay, provider charges and that a bot's own backups need no switch", () => {
+  it("starts off and explains when the backup is tried, no replay, provider charges and that a bot's own backups need no switch", () => {
     const view = render();
     expect(view.toggle.props.checked).toBe(false);
     expect(view.engine.props.disabled).toBe(true);
     expect(view.save.props.disabled).toBe(true);
-    expect(view.html).toContain("If an ACP model provider (such as Qwen or OpenCode) fails before starting, try a backup once. Work that may have already run is not replayed.");
-    expect(view.html).toContain("direct bot threads, including work handed on between bots");
-    expect(view.html).toContain("Channels are not included");
-    expect(view.html).toContain("Only this thread switches; bot defaults stay unchanged.");
-    expect(view.html).toContain("Permissions stay unchanged; some provider switches need confirmation.");
+    expect(view.html).toContain("fails before it starts, or reaches its limit, try a backup once.");
+    expect(view.html).toContain("Only that thread switches, and channels are not included.");
+    expect(view.html).toContain("Work that may have already run is not replayed.");
     expect(view.html).toContain("can incur charges from its provider");
     expect(view.html).toContain('for="automatic-recovery-engine"');
     expect(view.html).toContain('for="automatic-recovery-model"');
-    expect(view.html).toContain("Bots with backups of their own (Model → Backup models for this bot) use those instead, whether or not this is on.");
-    expect(view.html).toContain('aria-describedby="automatic-recovery-help automatic-recovery-scope automatic-recovery-own"');
+    expect(view.html).toContain("Bots with their own backup models use those instead, even when this is off.");
+    expect(view.html).toContain('aria-describedby="automatic-recovery-help automatic-recovery-own"');
   });
 
   it("requires a ready backup, preserves drafts through broadcasts and failed saves, and saves only once", async () => {

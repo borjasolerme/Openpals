@@ -67,54 +67,33 @@ export function NewBotEffortRow() {
   );
 }
 
-function ReplayAppTourButton() {
+export function ReplayTourRow() {
   const { state, dispatch } = useStore();
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+  const replay = () => {
+    setSaving(true);
+    setFailed(false);
+    void api("/api/config", {
+      method: "PUT",
+      body: JSON.stringify({ onboarding: {
+        ...(!state.config?.onboarding?.completedAt ? completionPatch().onboarding : {}),
+        hintsSeen: withTourReset(state.config?.onboarding),
+      } }),
+      signal: AbortSignal.timeout(10_000),
+    })
+      .then((config) => {
+        dispatch({ type: "configStatus", config });
+        dispatch({ type: "toggleTour", open: true });
+        dispatch({ type: "toggleWelcome", open: true });
+      })
+      .catch(() => setFailed(true))
+      .finally(() => setSaving(false));
+  };
   return (
-    <div>
-      <button
-        disabled={saving}
-        onClick={() => {
-          setSaving(true);
-          setFailed(false);
-          void api("/api/config", {
-            method: "PUT",
-            body: JSON.stringify({ onboarding: {
-              ...(!state.config?.onboarding?.completedAt ? completionPatch().onboarding : {}),
-              hintsSeen: withTourReset(state.config?.onboarding),
-            } }),
-            signal: AbortSignal.timeout(10_000),
-          })
-            .then((config) => {
-              dispatch({ type: "configStatus", config });
-              dispatch({ type: "toggleTour", open: true });
-            })
-            .catch(() => setFailed(true))
-            .finally(() => setSaving(false));
-        }}
-        className="ui-button"
-      >
-        {t("settings.welcome.appTour")}
-      </button>
-      {failed && <p role="alert" className="mt-2 text-base text-danger">{t("onboarding.tour.error")}</p>}
-    </div>
-  );
-}
-
-export function ReplayTourRow() {
-  const { dispatch } = useStore();
-  return (
-    <SettingRow title={t("settings.welcome.title")} subtitle={t("settings.welcome.subtitleShort")}>
-      <div className="flex flex-wrap justify-end gap-2">
-        <ReplayAppTourButton />
-        <button
-          onClick={() => dispatch({ type: "toggleWelcome", open: true })}
-          className="ui-button"
-        >
-          {t("settings.welcome.replay")}
-        </button>
-      </div>
+    <SettingRow title={t("settings.welcome.title")} subtitle={t("settings.welcome.subtitleShort")}
+      message={failed ? <p role="alert" className="text-danger">{t("onboarding.tour.error")}</p> : null}>
+      <button disabled={saving} onClick={replay} className="ui-button">{t("settings.welcome.replay")}</button>
     </SettingRow>
   );
 }

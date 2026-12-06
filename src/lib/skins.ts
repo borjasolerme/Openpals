@@ -17,20 +17,19 @@ export type SkinId = (typeof SKIN_IDS)[number];
 export type Skin = {
   id: SkinId;
   name: string;
-  tagline: string;
 };
 
 export const SKINS: readonly Skin[] = [
-  { id: "midnight", name: "Midnight", tagline: "The original. Cool and dark." },
-  { id: "atelier", name: "Atelier", tagline: "Daylight on paper, warm and quiet." },
-  { id: "foundry", name: "Foundry", tagline: "Night shift. Dark, warm, lit in brass." },
-  { id: "lagoon", name: "Lagoon", tagline: "Cool daylight. Porcelain and deep teal." },
-  { id: "graphite", name: "Graphite", tagline: "Quiet charcoal and softened steel blue." },
-  { id: "linen", name: "Linen", tagline: "Clean daylight with a restrained navy accent." },
-  { id: "dusk", name: "Dusk", tagline: "Muted plum after dark, calm and low-key." },
-  { id: "daylight", name: "Daylight", tagline: "Midnight in reverse. Near-white, ink-black bubbles." },
-  { id: "meadow", name: "Meadow", tagline: "Fresh white with a calm green. The Openpals look." },
-  { id: "pop", name: "Pop", tagline: "Cream paper, thick ink outlines, hard shadows. Chunky and cheerful." },
+  { id: "midnight", name: "Midnight" },
+  { id: "atelier", name: "Atelier" },
+  { id: "foundry", name: "Foundry" },
+  { id: "lagoon", name: "Lagoon" },
+  { id: "graphite", name: "Graphite" },
+  { id: "linen", name: "Linen" },
+  { id: "dusk", name: "Dusk" },
+  { id: "daylight", name: "Daylight" },
+  { id: "meadow", name: "Meadow" },
+  { id: "pop", name: "Pop" },
 ];
 
 /** "system" follows the OS between the light and dark skins below; anything else pins one skin. */

@@ -54,7 +54,7 @@ describe("the app tour", () => {
     expect(render(), "after a reload").toBeNull();
   });
 
-  it("still starts from Settings' Replay app tour, and not over the welcome", () => {
+  it("still starts from Settings' Replay tour, and not over the welcome", () => {
     store.state = { ...store.state, tourOpen: true };
     expect(render()?.type).toBe(Spotlight);
     store.state = { ...store.state, welcomeOpen: true };

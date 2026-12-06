@@ -36,7 +36,6 @@ describe("Settings → General", () => {
     expect(pt).toContain("Configurações");
     expect(pt).toContain("Provedores de modelos");
     expect(pt).toContain("Idioma do app");
-    expect(pt).toContain("Parar sem progresso após");
 
     // Same module instance, no reload: a frozen label would still say "Provedores de modelos" here.
     setLocale("ja");
@@ -60,7 +59,7 @@ describe("Settings → General", () => {
     const en = await renderSettings();
     expect(en).toContain("Settings");
     expect(en).toContain("Model providers");
-    expect(en).toContain("Stop after no progress for");
+    expect(en).toContain("App language");
   });
 
   it("offers a labeled compact section picker without removing desktop navigation", async () => {

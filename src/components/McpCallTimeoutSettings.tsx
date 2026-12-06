@@ -8,6 +8,7 @@ import {
 } from "@/lib/mcp-call-timeout";
 import { api, useStore, type ConfigStatus } from "@/state/store";
 import { t } from "@/lib/i18n";
+import { SettingRow } from "./SettingsPrimitives";
 
 export function McpCallTimeoutSettings() {
   const { state, dispatch } = useStore();
@@ -49,15 +50,9 @@ export function McpCallTimeoutSettings() {
   };
 
   return (
-    <div className="flex flex-col gap-2">
-      <label htmlFor="mcp-call-timeout" className="text-base font-medium text-ink">
-        {t("settings.mcpCalls.label")}
-      </label>
-      <div
-        className={`flex max-w-55 items-center rounded-lg border bg-inset ${
-          error ? "border-danger/60" : "border-hairline/40 focus-within:border-focus"
-        }`}
-      >
+    <SettingRow title={t("settings.mcpCalls.title")} subtitle={<span id="mcp-call-timeout-help">{t("settings.mcpCalls.subtitle")}</span>}
+      message={error ? <p id="mcp-call-timeout-error" role="alert" className="text-danger">{error}</p> : null}>
+      <div className={`flex w-40 items-center rounded-lg border bg-inset ${error ? "border-danger/60" : "border-hairline/40 focus-within:border-focus"}`}>
         <input
           id="mcp-call-timeout"
           type="number"
@@ -67,6 +62,7 @@ export function McpCallTimeoutSettings() {
           inputMode="numeric"
           value={value}
           disabled={saving}
+          aria-label={t("settings.mcpCalls.label")}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? "mcp-call-timeout-error mcp-call-timeout-help" : "mcp-call-timeout-help"}
           onChange={(event) => {
@@ -78,18 +74,10 @@ export function McpCallTimeoutSettings() {
           onKeyDown={(event) => {
             if (event.key === "Enter") event.currentTarget.blur();
           }}
-          className="min-w-0 flex-1 bg-transparent px-3 py-2 text-lg tabular-nums text-ink focus:outline-none"
+          className="min-w-0 flex-1 bg-transparent px-3 py-1.5 text-lg tabular-nums text-ink focus:outline-none"
         />
         <span className="pr-3 text-base text-ink-secondary">{t("settings.mcpCalls.minutes")}</span>
       </div>
-      <p id="mcp-call-timeout-help" className="text-sm leading-relaxed text-ink-secondary">
-        {t("settings.mcpCalls.help")}
-      </p>
-      {error ? (
-        <p id="mcp-call-timeout-error" role="alert" className="text-sm text-danger">
-          {error}
-        </p>
-      ) : null}
-    </div>
+    </SettingRow>
   );
 }

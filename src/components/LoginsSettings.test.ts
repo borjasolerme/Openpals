@@ -3,13 +3,17 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const fixture = vi.hoisted(() => ({ api: vi.fn(), admin: true as boolean | null, config: null as object | null }));
+const fixture = vi.hoisted(() => ({ api: vi.fn(), admin: true as boolean | null, config: null as object | null, advanced: true }));
 vi.mock("@/state/store", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/state/store")>(),
   api: fixture.api,
   useStore: () => ({ state: { bots: [{ id: "pepper", name: "Pepper" }, { id: "quill", name: "Quill" }], config: fixture.config }, dispatch: vi.fn() }),
 }));
 vi.mock("@/lib/use-owner-or-admin", () => ({ useOwnerOrAdmin: () => fixture.admin }));
+vi.mock("@/lib/interface-mode", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/interface-mode")>(),
+  useAdvancedMode: () => fixture.advanced,
+}));
 const { LoginsSettings } = await import("./LoginsSettings");
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -25,6 +29,7 @@ const OFF = { connected: false };
 beforeEach(() => {
   fixture.api.mockReset();
   fixture.admin = true;
+  fixture.advanced = true;
   fixture.config = null;
   host = document.createElement("div");
   document.body.append(host);
@@ -177,6 +182,13 @@ describe("Settings → Logins", () => {
     expect(fixture.api).toHaveBeenNthCalledWith(2, "/api/logins/1password/vaults/v1", { method: "PATCH", body: JSON.stringify({ bots: ["quill"] }) });
     expect(row().textContent).toContain("2 logins · Quill");
     expect(host.querySelector('[data-login-row="example.com"]')!.textContent).toContain("From 1Password · Quill");
+  });
+
+  it("leaves 1Password out of Simple mode until it is connected", async () => {
+    fixture.advanced = false;
+    fixture.api.mockResolvedValue({ logins: [], onePassword: OFF });
+    await render();
+    expect(host.querySelector("[data-onepassword]")).toBeNull();
   });
 
   it("says why 1Password refused a token", async () => {

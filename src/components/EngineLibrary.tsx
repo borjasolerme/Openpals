@@ -77,11 +77,14 @@ export function EngineCard({ instance, children, summary, bare = false }: { inst
   );
 }
 
-export function EngineSections({ instances, renderEngine, isReady = engineReady }: {
+export function EngineSections({ instances, renderEngine, isReady = engineReady, fold }: {
   instances: InstanceInfo[];
   renderEngine: (instance: InstanceInfo) => ReactNode;
   isReady?: (instance: InstanceInfo) => boolean;
+  /** The providers kept out of sight until `open`: still mounted, so a card keeps its unsaved input. */
+  fold?: { folded: (instance: InstanceInfo) => boolean; open: boolean; onToggle: () => void };
 }) {
+  const foldedCount = fold ? instances.filter(fold.folded).length : 0;
   // Flat, instance-keyed siblings: separate section parents would remount a card that moves between groups and drop
   // unsaved input.
   return <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] items-start gap-3">
@@ -94,9 +97,15 @@ export function EngineSections({ instances, renderEngine, isReady = engineReady 
           <h2 className="text-sm font-semibold text-ink-secondary">{label}</h2>
           <span className="text-xs tabular-nums text-ink-secondary">{t(rows.length === 1 ? "engines.library.countOne" : "engines.library.count", { count: rows.length })}</span>
         </div>,
-        ...rows.map((instance) => <div key={instance.instanceId} className="contents">{renderEngine(instance)}</div>),
+        ...rows.map((instance) => <div key={instance.instanceId} className={fold && !fold.open && fold.folded(instance) ? "hidden" : "contents"}>{renderEngine(instance)}</div>),
       ];
     })}
+    {fold && foldedCount > 0 && (
+      <button type="button" data-more-engines aria-expanded={fold.open} onClick={fold.onToggle}
+        className="col-span-full cursor-pointer px-4 text-start text-base font-medium text-ink-secondary hover:text-ink">
+        {t(fold.open ? "engines.library.fewer" : "settings.simple.ai.more", { count: String(foldedCount) })}
+      </button>
+    )}
     {instances.length === 0 && <p className="col-span-full py-4 text-base text-ink-secondary">{t("engines.none")}</p>}
   </div>;
 }

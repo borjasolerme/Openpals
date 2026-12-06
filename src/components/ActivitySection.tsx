@@ -83,7 +83,7 @@ export function ActivitySection() {
 
   const set = (patch: Partial<ActivityFilters>) => setFilters((current) => ({ ...current, ...patch }));
   return (
-    <Card title={t("activity.title")} subtitle={t("activity.subtitle", { days: String(days ?? 180) })}>
+    <Card subtitle={t("activity.subtitle", { days: String(days ?? 180) })}>
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1 text-sm text-ink-secondary">
           {t("activity.who")}

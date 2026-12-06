@@ -6,7 +6,6 @@ import { bootstrapBrand, productName } from "./lib/brand";
 import { loadPageLanguage } from "./lib/language-preference";
 import { applySkinChoice, readSkinChoice } from "./lib/skins";
 import { applyChatWidth, readChatWidth } from "./lib/chat-width";
-import { applyFont, readFont } from "./lib/fonts";
 import { applySoftwareRendering } from "./lib/software-rendering";
 import { watchThemeColor } from "./lib/theme-color";
 import { settleAdvancedModeDefault } from "./lib/interface-mode";
@@ -18,7 +17,6 @@ import "./styles.css";
 // Before first paint; settleAdvancedModeDefault must run before applySkin writes openpals-skin.
 settleAdvancedModeDefault();
 applySkinChoice(readSkinChoice());
-applyFont(readFont());
 applySoftwareRendering();
 applyChatWidth(readChatWidth());
 watchThemeColor();

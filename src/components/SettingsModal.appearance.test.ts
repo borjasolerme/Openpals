@@ -126,7 +126,7 @@ describe("Settings → Appearance", () => {
     expect(render()).not.toContain('aria-label="App language"');
   });
 
-  it("groups skins, pinned bots and tool-call display, with no thread switch", () => {
+  it("groups skins and pinned bots, with no thread switch and no chat rows", () => {
     const html = render();
     expect(html).toContain('<option value="appearance" selected="">Appearance</option>');
     expect(html).toContain("Midnight");
@@ -134,13 +134,15 @@ describe("Settings → Appearance", () => {
     expect(html).toContain('aria-label="Pinned bots as circles"');
     expect(html).toContain('aria-label="Universal pins"');
     expect(html).toContain("Keep pinned bots at the top of the sidebar");
-    expect(html).toContain("like Grok Bot");
-    expect(html).toContain('aria-label="Show tool calls in chat"');
+    expect(html).toContain("Show pinned bots as large avatars");
+    expect(html).not.toContain('aria-label="Show tool calls in chat"');
+    expect(html).not.toContain('aria-label="Notification sounds"');
     expect(html).not.toContain("Stop after no progress for");
   });
 
 
   it.each([true, false])("mutes notification sounds on this computer only when the switch is %s", (enabled) => {
+    fixture.section = "general";
     fixture.notificationSounds = enabled;
     const html = render();
     expect(html).toContain('aria-label="Notification sounds"');
@@ -182,6 +184,7 @@ describe("Settings → Appearance", () => {
     ["shift-enter", "Shift+Enter"],
     ["mod-enter", "Ctrl+Enter"],
   ] as const)("shows the saved send key (%s) on this device only", (sendKey, label) => {
+    fixture.section = "general";
     fixture.sendKey = sendKey;
     const html = render();
     expect(html).toContain("Send messages with");
@@ -198,6 +201,7 @@ describe("Settings → Appearance", () => {
 
   it("asks Japanese speakers in Japanese, with the key named for this computer", () => {
     setLocale("ja");
+    fixture.section = "general";
     fixture.sendKey = "shift-enter";
     const html = render();
     expect(html).toContain("メッセージの送信キー");
@@ -208,13 +212,14 @@ describe("Settings → Appearance", () => {
   });
 
   it("finds the send key by the keys' names on every platform", () => {
-    const appearance = SECTIONS.find((section) => section.id === "appearance")!;
+    const general = SECTIONS.find((section) => section.id === "general")!;
     for (const query of ["enter", "return", "shift+enter", "ctrl+enter", "cmd", "cmd+enter", "⌘", "⌘+enter", "command", "send", "new line", "ime"]) {
-      expect(sectionMatches(appearance, query), query).toBe(true);
+      expect(sectionMatches(general, query), query).toBe(true);
     }
   });
 
-  it("offers the notification feed in Appearance, off until chosen", () => {
+  it("offers the notification feed in General, off until chosen", () => {
+    fixture.section = "general";
     const html = render();
     expect(html).toContain("Notification feed");
     const toggle = fixture.switches.find((props) => props["aria-label"] === "Show the notification feed")!;
@@ -258,7 +263,8 @@ describe("Settings → Appearance", () => {
     }
   });
 
-  it("offers the run card visibility toggle in Appearance", () => {
+  it("offers the run card visibility toggle in General", () => {
+    fixture.section = "general";
     fixture.showRunCard = true;
     const html = render();
     expect(html).toContain('aria-label="Show the run card"');
@@ -279,19 +285,35 @@ describe("Settings → Appearance", () => {
     expect(fixture.setShowRunCard).toHaveBeenLastCalledWith(true);
   });
 
-  it("leaves non-appearance General settings in place", () => {
+  it("keeps the profile, language and chat rows in General, without looks, limits or diagnostics", () => {
     fixture.section = "general";
     const html = render();
     expect(html).toContain("Profile");
+    expect(html).toContain('aria-label="App language"');
+    expect(html).toContain('aria-label="Show tool calls in chat"');
+    expect(html).not.toContain('aria-label="Show threads"');
+    expect(html).not.toContain('aria-label="Choose tools layout"');
+    expect(html).not.toContain("Midnight");
+    expect(html).not.toContain("Stop after no progress for");
+    expect(html).not.toContain("Automatic recovery");
+    expect(html).not.toContain("Diagnostics");
+  });
+
+  it("gathers the three limits and automatic recovery on Limits", () => {
+    fixture.section = "limits";
+    const html = render();
+    expect(html).toContain('<option value="limits" selected="">Limits</option>');
     expect(html).toContain("Stop after no progress for");
     expect(html).toContain("Maximum running threads per bot");
     expect(html).toContain("Automatic recovery");
-    expect(html).toContain('aria-label="App language"');
-    expect(html).toContain("Diagnostics");
-    expect(html).not.toContain('aria-label="Show threads"');
-    expect(html).not.toContain('aria-label="Choose tools layout"');
-    expect(html).not.toContain('aria-label="Show tool calls in chat"');
-    expect(html).not.toContain("Midnight");
+  });
+
+  it("names the version on About, then the tour and diagnostics", () => {
+    fixture.section = "about";
+    const html = render();
+    expect(html).toContain('<option value="about" selected="">About</option>');
+    expect(html.indexOf("Replay tour")).toBeGreaterThan(-1);
+    expect(html.indexOf("Diagnostics")).toBeGreaterThan(html.indexOf("Replay tour"));
   });
 
 
@@ -309,8 +331,7 @@ describe("Settings → Appearance", () => {
     const html = render();
     for (const key of [
       "settings.section.appearance", "settings.pinnedCircles.title",
-      "settings.pinnedCircles.subtitle", "settings.universalPins.title",
-      "settings.universalPins.subtitle",
+      "settings.universalPins.title", "settings.universalPins.subtitle",
     ] as const) {
       expect(locales.ja[key], key).toBeTruthy();
       expect(locales.ja[key], key).not.toBe(en[key]);
@@ -327,7 +348,7 @@ describe("Settings → Appearance", () => {
       expect(html).toContain('aria-label="Pinned bots as circles"');
       expect(html).toContain('aria-label="Universal pins"');
       expect(html).toContain("Keep pinned bots at the top of the sidebar");
-      expect(html).toContain("like Grok Bot");
+      expect(html).toContain("Show pinned bots as large avatars");
     } finally {
       delete locales.zz;
       setLocale("en");

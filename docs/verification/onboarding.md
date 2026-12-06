@@ -19,7 +19,8 @@ key, all optional. Open Openpals opens the chat with the bot brought in (the one
 created first, else the first bot moved from Grok Bot), or the first bot's chat. A
 new install has no bots until the person creates one; with none, the main area
 offers Create your first bot. A hosted place's admin sees only its welcome. The
-app tour starts only from Settings → Replay app tour.
+app tour starts only from Settings → Replay tour, which shows the welcome
+again first.
 
 Launch the isolated full-app fixture following [Chat UI](chat-ui.md):
 

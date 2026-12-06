@@ -93,7 +93,7 @@ describe("Settings rail groups", () => {
     expect(SETTINGS_GROUPS.map((group) => group.id)).toEqual(["you", "ai", "computers", "account"]);
     const ids = SECTIONS.map((entry) => entry.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids).toHaveLength(16); // 13 + the shared Skills library (AI group) + Logins (Devices) + Import (Account)
+    expect(ids).toHaveLength(18);
     for (const entry of SECTIONS) expect(SETTINGS_GROUPS.map((group) => group.id)).toContain(entry.group);
   });
 
@@ -104,9 +104,9 @@ describe("Settings rail groups", () => {
     expect(html).toContain("glass-surface");
     expect(rail(html)).toEqual({
       you: ["general", "appearance", "companion"],
-      ai: ["engines", "connections", "decisionModel"],
+      ai: ["engines", "connections", "decisionModel", "limits"],
       computers: ["computer", "logins"],
-      account: ["usage", "backups", "import", "experimental"],
+      account: ["usage", "backups", "import", "experimental", "about"],
     });
     expect(html).toContain('<optgroup label="AI">');
   });
@@ -114,7 +114,7 @@ describe("Settings rail groups", () => {
   it("keeps the browser-only pages for a hosted workspace's admins", () => {
     fixture.ownerOrAdmin = true;
     const groups = rail(render());
-    expect(groups.account).toEqual(["usage", "backups", "import", "people", "activity", "experimental"]);
+    expect(groups.account).toEqual(["usage", "backups", "import", "people", "activity", "experimental", "about"]);
   });
 
 

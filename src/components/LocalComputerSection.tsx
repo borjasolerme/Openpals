@@ -6,6 +6,7 @@ import { Card } from "./ui/Card";
 import { Button } from "./ui/Button";
 import { MacLocalControl } from "./MacLocalControl";
 import { cn } from "@/lib/cn";
+import { useAdvancedMode } from "@/lib/interface-mode";
 import { VpsComputersCard } from "./VpsComputersCard"; import { KeysLink } from "./keys/KeysLink";
 
 export interface CloudComputerInventoryInstance {
@@ -402,6 +403,7 @@ export function LocalComputerSection() {
   const cloudInventoryRef = useRef<CloudComputerInventoryInstance[]>([]);
   const cloudOverridesRef = useRef<CloudPostActionOverrides>({});
   const [vpsInventory, setVpsInventory] = useState<VpsComputerInventoryInstance[]>([]);
+  const advanced = useAdvancedMode();
   const [vpsConfigured, setVpsConfigured] = useState<boolean | null>(null);
   const [vpsAliases, setVpsAliases] = useState<string[]>([]);
   const [vpsLoading, setVpsLoading] = useState(true);
@@ -606,7 +608,7 @@ export function LocalComputerSection() {
         onDelete={(instance) => void actOnCloudComputer("delete", instance)}
       />
 
-      <VpsComputersCard
+      {(advanced || vpsConfigured) && <VpsComputersCard
         instances={vpsInventory}
         configured={vpsConfigured}
         aliases={vpsAliases}
@@ -616,7 +618,7 @@ export function LocalComputerSection() {
         unavailableReason={vpsUnavailableReason}
         onRefresh={() => setVpsRefreshKey((key) => key + 1)}
         onRemove={(instance) => void removeVpsComputer(instance)}
-      />
+      />}
 
       <MacLocalControl />
     </>

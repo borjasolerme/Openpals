@@ -68,9 +68,9 @@ describe("Settings search in Simple mode", () => {
   });
 
   it("lists a builder control as Advanced and, when chosen, opens General at the Advanced mode row", () => {
-    type("font");
-    const result = host.querySelector<HTMLButtonElement>('[data-settings-advanced-only="settings.font.title"]')!;
-    expect(result.textContent).toBe("Interface font · Advanced");
+    type("width");
+    const result = host.querySelector<HTMLButtonElement>('[data-settings-advanced-only="settings.chatWidth.title"]')!;
+    expect(result.textContent).toBe("Chat width · Advanced");
     flushSync(() => result.click());
     expect(fixture.dispatch).toHaveBeenCalledWith({ type: "toggleAppSettings", open: true, section: "general" });
     expect(scrolled.map((element) => element.getAttribute("data-settings-block"))).toContain("advanced-mode");

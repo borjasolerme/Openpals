@@ -71,14 +71,9 @@ export function SkinPicker() {
             )}
           >
             <Miniature skin={skin.id} />
-            <div className="flex items-start gap-1.5 px-0.5 pb-0.5">
-              <div className="min-w-0 flex-1">
-                <div className="text-base font-medium text-ink">{skin.name}</div>
-                <div className="mt-0.5 text-xs leading-snug text-ink-secondary">
-                  {skin.tagline}
-                </div>
-              </div>
-              {selected && <Check size={13} className="mt-0.5 shrink-0 text-accent-text" />}
+            <div className="flex items-center gap-1.5 px-0.5 pb-0.5">
+              <div className="min-w-0 flex-1 text-base font-medium text-ink">{skin.name}</div>
+              {selected && <Check size={13} className="shrink-0 text-accent-text" />}
             </div>
           </button>
         );

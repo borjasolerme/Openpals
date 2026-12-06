@@ -11,7 +11,6 @@ import { DiagnosticsRow } from "./DiagnosticsRow";
 import { EnginesSettings } from "./EnginesSettings";
 import { LocalComputerSection } from "./LocalComputerSection";
 import { PeopleSection } from "./PeopleSection";
-import { ActivitySection } from "./ActivitySection";
 import { BuiltInBrowserRow, ServerSitesRow } from "./BrowserSettingsRows";
 import { LoginsSettings } from "./LoginsSettings";
 import { SettingRow, SettingsDisclosureRow, SettingsGroup, SettingsRows } from "./SettingsPrimitives";
@@ -32,7 +31,7 @@ export type Disclose = (id: SimpleDisclosureId) => { id: SimpleDisclosureId; ope
 
 export const SIMPLE_ADVANCED_ONLY: readonly LocaleKey[] = [
   "settings.newBotEffort.title", "newBot.defaults", "settings.roomTurns.title", "settings.mcpCalls.title", "settings.threads.title",
-  "settings.recovery.title", "settings.threadCleanup.title", "settings.font.title", "settings.chatWidth.title",
+  "settings.recovery.title", "settings.chatWidth.title",
   "settings.pinnedCircles.title", "settings.universalPins.title", "settings.toolCalls.title", "settings.runCard.title", "settings.keepWarm.title",
 ];
 
@@ -79,7 +78,6 @@ export function SimpleGeneralPage({ has, peopleOpen, onLooks }: { has: Has; peop
         </SettingsGroup>
       )}
       {has("import") && <SettingsGroup label={t("settings.section.import")} block="import"><AdminOnly><ImportSettings /></AdminOnly></SettingsGroup>}
-      {has("activity") && <SettingsGroup label={t("settings.section.activity")} block="activity"><ActivitySection /></SettingsGroup>}
       <div data-settings-block="advanced-mode" className="scroll-mt-4">
         <SettingsRows><AdvancedModeRow simple /></SettingsRows>
       </div>
@@ -118,13 +116,13 @@ export function SimpleComputerPage({ has, remoteAccess, disclose }: { has: Has; 
     <>
       {has("companion") && <div data-settings-block="place" className="scroll-mt-4 empty:hidden">{remoteAccess.client}</div>}
       {has("companion") && <div data-settings-block="lend" className="scroll-mt-4 empty:hidden">{remoteAccess.lend}</div>}
-      {has("computer") && <SettingsGroup label={t("settings.simple.computer.bots")} block="computer"><AdminOnly><LocalComputerSection /></AdminOnly></SettingsGroup>}
       {has("companion") && (
         <SettingsGroup label={t("settings.simple.computer.devices")} block="companion">
           {remoteAccess.pairing}
           {remoteAccess.companion}
         </SettingsGroup>
       )}
+      {has("computer") && <SettingsGroup label={t("settings.simple.computer.bots")} block="computer"><AdminOnly><LocalComputerSection /></AdminOnly></SettingsGroup>}
       {has("computer") && (
         <SettingsGroup label={t("settings.experimental.browser")} block="browser">
           <SettingsRows><BuiltInBrowserRow /><ServerSitesRow /></SettingsRows>
@@ -156,13 +154,15 @@ export function SimpleBillingPage({ has, disclose }: { has: Has; disclose: Discl
   );
 }
 
-const versionTitle = () => `${productName()} ${appVersion()}`;
+export function VersionRow() {
+  return <SettingRow title={`${productName()} ${appVersion()}`}>{null}</SettingRow>;
+}
 
 export function SimpleAboutPage() {
   return (
     <SettingsGroup block="about">
       <SettingsRows>
-        <SettingRow title={versionTitle()}>{null}</SettingRow>
+        <VersionRow />
         <ReplayTourRow />
         <DiagnosticsRow simple />
       </SettingsRows>

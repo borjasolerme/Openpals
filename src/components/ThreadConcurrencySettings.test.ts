@@ -16,7 +16,7 @@ describe("ThreadConcurrencySettings", () => {
     expect(markup).toContain('value="3" selected=""');
     expect(markup.match(/<option /g)).toHaveLength(16);
     expect(markup).toContain('value="16"');
-    expect(markup).toContain("Extra messages queue until a slot opens.");
+    expect(markup).toContain("Extra messages wait for a free one.");
     expect(markup).toContain("Maximum running threads per bot");
   });
   it("shows the confirmed server value", () => {

@@ -145,7 +145,7 @@ export function PeopleTable({ people, busy, onRole, onRemove, readOnly = false }
 export function PortalPeople({ peopleUrl, people }: { peopleUrl: string | null; people: Person[] }) {
   const noop = () => {};
   return (
-    <Card title={t("people.title")} subtitle={t("people.portal.subtitle")}>
+    <Card subtitle={t("people.portal.subtitle")}>
       <div data-people-portal className="flex flex-col gap-3 text-base leading-relaxed text-ink-secondary">
         <p>{t("people.portal.managed")}</p>
         {peopleUrl && (
@@ -254,5 +254,5 @@ export function PeopleSection({ simple = false, startOpen = false }: { simple?: 
       </div>
     );
   }
-  return portal ?? <Card title={t("people.title")} subtitle={t("people.subtitle")}>{content}</Card>;
+  return portal ?? <Card subtitle={t("people.subtitle")}>{content}</Card>;
 }

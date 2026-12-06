@@ -371,7 +371,7 @@ export type AppSettingsSection =
   | "activity"
   | "backups"
   | "workspaces"
-  | "skills" | "import" | "about"
+  | "skills" | "import" | "about" | "limits"
   /** General, scrolled to Check for updates (the app menu's Check for Updates…). */
   | "updates";
 

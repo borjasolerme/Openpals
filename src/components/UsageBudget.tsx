@@ -114,11 +114,13 @@ function PricesCard() {
   const saved = state.config?.billing;
   const [currency, setCurrency] = useState(saved?.currency ?? "USD");
   const [rows, setRows] = useState<PriceRow[]>(rowsFrom(saved?.prices));
+  const [open, setOpen] = useState(() => Object.keys(saved?.prices ?? {}).length > 0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     setCurrency(saved?.currency ?? "USD");
     setRows(rowsFrom(saved?.prices));
+    if (Object.keys(saved?.prices ?? {}).length > 0) setOpen(true);
   }, [saved]);
 
   const update = (index: number, patch: Partial<PriceRow>) => setRows((current) => current.map((row, i) => (i === index ? { ...row, ...patch } : row)));
@@ -153,6 +155,14 @@ function PricesCard() {
       setSaving(false);
     }
   };
+
+  if (!open) {
+    return (
+      <Card title={t("usage.prices.title")} subtitle={t("usage.prices.subtitle")}>
+        <button type="button" data-usage-prices-open className="ui-button" onClick={() => setOpen(true)}>{t("usage.prices.setUp")}</button>
+      </Card>
+    );
+  }
 
   const cell = "tabular-nums";
   return (

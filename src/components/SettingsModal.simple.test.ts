@@ -107,7 +107,7 @@ describe("Settings in Simple mode", () => {
     const placed = SIMPLE_PAGES.flatMap((page) => page.sections);
     expect(new Set(placed).size).toBe(placed.length);
     const hidden = SECTIONS.map((entry) => entry.id).filter((id) => !placed.includes(id));
-    expect(hidden).toEqual(["decisionModel", "skills", "backups", "workspaces", "experimental"]);
+    expect(hidden).toEqual(["decisionModel", "limits", "skills", "backups", "activity", "workspaces", "experimental"]);
     for (const id of hidden) expect(SIMPLE_HIDDEN_SECTIONS).toContain(id);
   });
 
@@ -135,25 +135,25 @@ describe("Settings in Simple mode", () => {
   });
 
 
-  it("keeps the everyday rows and leaves the fourteen builder controls to Advanced, where search still points", () => {
+  it("keeps the everyday rows and leaves the twelve builder controls to Advanced, where search still points", () => {
     const general = open("general");
     for (const shown of ['aria-label="Color my messages with the bot&#x27;s color"', 'aria-label="Send messages with"',
       'aria-label="Notification sounds"', 'aria-label="Show the notification feed"', 'aria-label="App language"', 'role="radiogroup" aria-label="Theme"']) {
       expect(placement(general, shown), shown).toBe("shown");
     }
     const everyPage = ["general", "engines", "companion", "usage", "about"].map((section) => open(section as AppSettingsSection)).join("");
-    for (const gone of ["Effort for new bots", "Defaults for new bots", "Group turns", "MCP calls", "Parallel threads", "Automatic recovery", "Event log cleanup",
-      "Interface font", "Chat width", "Pinned bots as circles", "Universal pins", "Tool calls", "This run", "Keep prompt cache warm"]) {
+    for (const gone of ["Effort for new bots", "Defaults for new bots", "Group turns", "MCP calls", "Parallel threads", "Automatic recovery",
+      "Chat width", "Pinned bots as circles", "Universal pins", "Tool calls", "This run", "Keep prompt cache warm"]) {
       expect(everyPage, gone).not.toContain(`>${gone}<`);
     }
-    expect(SIMPLE_ADVANCED_ONLY).toHaveLength(14);
-    expect(SIMPLE_ADVANCED_ONLY.map((key) => t(key))).toEqual(expect.arrayContaining(["Effort for new bots", "Interface font", "Keep prompt cache warm"]));
+    expect(SIMPLE_ADVANCED_ONLY).toHaveLength(12);
+    expect(SIMPLE_ADVANCED_ONLY.map((key) => t(key))).toEqual(expect.arrayContaining(["Effort for new bots", "Chat width", "Keep prompt cache warm"]));
   });
 
-  it("names this app and its version on About, then the welcome tour and diagnostics", () => {
+  it("names this app and its version on About, then the tour and diagnostics", () => {
     const html = open("about");
     expect(html).toMatch(/>Openpals [^<]+<\/div>/);
-    for (const shown of ["Replay welcome tour", "Diagnostics"]) expect(placement(html, shown), shown).toBe("shown");
+    for (const shown of ["Replay tour", "Diagnostics"]) expect(placement(html, shown), shown).toBe("shown");
     expect(html).not.toContain("Check for updates");
   });
 
@@ -176,12 +176,12 @@ describe("Settings in Simple mode", () => {
     expect(html).not.toContain("API keys and connections");
   });
 
-  it("orders Computer as where your bots live, lending this computer, their computers, your devices, the browser, logins, then Connect from elsewhere", () => {
+  it("orders Computer as where your bots live, lending this computer, your devices, their computers, the browser, logins, then Connect from elsewhere", () => {
     fixture.section = "companion";
     const html = render();
     expect(currentPage(html)).toBe("computer");
-    expect(blocks(html)).toEqual(["place", "lend", "computer", "companion", "browser", "logins", "elsewhere", "remote"]);
-    expect(groupLabels(html)).toEqual(["Your bots’ computers", "Your devices", "Built-in browser"].map((label) => label.replace("’", "&#x27;")));
+    expect(blocks(html)).toEqual(["place", "lend", "companion", "computer", "browser", "logins", "elsewhere", "remote"]);
+    expect(groupLabels(html)).toEqual(["Your devices", "Your bots’ computers", "Built-in browser"].map((label) => label.replace("’", "&#x27;")));
     expect(html).toContain('aria-label="Enable the built-in browser"');
   });
 
@@ -193,7 +193,7 @@ describe("Settings in Simple mode", () => {
     expect(placement(html, "MARKER:usage;")).toBe("folded");
   });
 
-  it("shows a hosted workspace's admins People in Account and Activity as its own group", () => {
+  it("shows a hosted workspace's admins People in Account, and leaves Activity to Advanced", () => {
     vi.stubGlobal("window", {});
     fixture.ownerOrAdmin = true;
     fixture.section = "people";
@@ -201,8 +201,8 @@ describe("Settings in Simple mode", () => {
     expect(pages(html)).toEqual(["general", "ai", "computer", "billing", "about"]);
     expect(currentPage(html)).toBe("general");
     expect(placement(html, "MARKER:people;")).toBe("shown");
-    expect(placement(html, "MARKER:activity;")).toBe("shown");
-    expect(groupLabels(html)).toContain("Activity");
+    expect(placement(html, "MARKER:activity;")).toBe("missing");
+    expect(groupLabels(html)).not.toContain("Activity");
   });
 
 
@@ -264,15 +264,18 @@ describe("Settings in Advanced mode", () => {
     expect(html.indexOf('aria-label="Advanced mode"')).toBeLessThan(html.indexOf("Language"));
     expect(html).toContain("Show every technical control on this device");
     expect(html).not.toContain("More settings");
-    for (const kept of ["Group turns", 'aria-label="Effort for new bots"', "Diagnostics"]) {
+    for (const kept of ['aria-label="Send messages with"', 'aria-label="Effort for new bots"']) {
       expect(placement(html, kept), kept).toBe("shown");
     }
   });
 
-  it("treats a link to About as General", () => {
+  it("opens About as its own page, and Limits with the tool time limit", () => {
     fixture.section = "about";
+    expect(render()).toContain('data-settings-section="about" aria-current="page"');
+    fixture.section = "limits";
     const html = render();
-    expect(html).toContain('data-settings-section="general" aria-current="page"');
+    expect(html).toContain('data-settings-section="limits" aria-current="page"');
+    expect(placement(html, "Tool time limit")).toBe("shown");
   });
 });
 

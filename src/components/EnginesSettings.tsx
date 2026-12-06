@@ -487,6 +487,7 @@ export function HiddenEngines() {
 
 export function EnginesSettings({ simple = false, more }: { simple?: boolean; more?: { id: string; open: boolean; onToggle: () => void } }) {
   const { state } = useStore();
+  const [allShown, setAllShown] = useState(false);
   // Leaving Settings ends the "now uses the copy Openpals installed" lines.
   useEffect(() => forgetAppCopySwitches, []);
   const listed = state.instances.filter((i) => i.readOnly || i.cli !== undefined || i.cliDefault !== undefined || i.snapshot.state === "unavailable" || isApiKeyEngine(i));
@@ -510,17 +511,16 @@ export function EnginesSettings({ simple = false, more }: { simple?: boolean; mo
   };
 
   if (simple && more) return <SimpleEngines rows={rows} isReady={isReady} renderEngine={renderEngine} more={more} />;
+  const featured = (instance: InstanceInfo) => isReady(instance) || instance.authentication !== undefined;
 
   return (
     <div className="flex min-w-0 flex-col gap-6 pb-2">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1 basis-60 space-y-2 px-4">
-          <h1 className="text-2xl font-semibold tracking-tight text-ink">{t("settings.engines.title")}</h1>
-          <p className="mt-2 max-w-lg text-base leading-relaxed text-ink-secondary">{t("engines.library.intro")}</p>
-        </div>
+        <p className="min-w-0 max-w-lg flex-1 basis-60 px-4 text-base leading-relaxed text-ink-secondary">{t("engines.library.intro")}</p>
         <RefreshEngines />
       </div>
-      <EngineSections instances={rows} isReady={isReady} renderEngine={renderEngine} />
+      <EngineSections instances={rows} isReady={isReady} renderEngine={renderEngine}
+        fold={{ folded: (instance) => !featured(instance), open: allShown, onToggle: () => setAllShown(!allShown) }} />
       <HiddenEngines />
       <CacheKeepWarmSettings />
     </div>

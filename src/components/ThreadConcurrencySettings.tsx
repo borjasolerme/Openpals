@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { api, useStore, type ConfigStatus } from "@/state/store";
 import { t } from "@/lib/i18n";
-import { Card } from "./ui/Card";
+import { SettingRow } from "./SettingsPrimitives";
 import { Select } from "./Select";
 
 export function ThreadConcurrencySettings() {
@@ -29,16 +29,14 @@ export function ThreadConcurrencySettings() {
     }
   };
   return (
-    <Card title={t("settings.threads.title")} subtitle={t("settings.threads.subtitle")}>
-      <label htmlFor="thread-concurrency" className="block text-base font-medium text-ink">{t("settings.threads.label")}</label>
-      <Select className="mt-2" id="thread-concurrency" value={pending ?? confirmed} disabled={pending !== null}
+    <SettingRow title={t("settings.threads.title")} subtitle={<span id="thread-concurrency-help">{t("settings.threads.subtitle")}</span>}
+      message={error ? <p role="alert" className="text-danger">{error}</p> : pending !== null ? <p role="status" className="text-ink-secondary">{t("settings.threads.saving")}</p> : null}>
+      <Select size="sm" className="w-full max-w-60" id="thread-concurrency" value={pending ?? confirmed} disabled={pending !== null}
+        aria-label={t("settings.threads.label")}
         aria-describedby="thread-concurrency-help"
         onChange={(event) => void save(Number(event.target.value))}>
         {Array.from({ length: 16 }, (_, i) => i + 1).map((limit) => <option key={limit} value={limit}>{limit}</option>)}
       </Select>
-      <p id="thread-concurrency-help" className="mt-2 text-sm leading-relaxed text-ink-secondary">{t("settings.threads.helpHanded")}</p>
-      {pending !== null && <p role="status" className="mt-2 text-sm text-ink-secondary">{t("settings.threads.saving")}</p>}
-      {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
-    </Card>
+    </SettingRow>
   );
 }

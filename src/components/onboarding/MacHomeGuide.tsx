@@ -7,6 +7,7 @@ import { api, useStore } from "@/state/store";
 import { deriveTailscalePairingStatus } from "../CompanionSection";
 import { companionBridge, PhoneSetupFlowView, usePhoneSetupController, type PhoneSetupController } from "../PhoneSetupFlow";
 import { Button } from "../ui/Button";
+import { Card } from "../ui/Card";
 
 const TAILSCALE_DOWNLOAD = "https://tailscale.com/download";
 
@@ -36,7 +37,7 @@ async function pauseAllRoutines(request: typeof api = api): Promise<number> {
 }
 
 /** "Move my bots here": the encrypted full backup, exported on the old server and restored here, in the right order. */
-export function MoveBotsGuide({ titled = true }: { titled?: boolean }) {
+function MoveBotsGuide({ titled = true }: { titled?: boolean }) {
   const { dispatch } = useStore();
   const [paused, setPaused] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -77,6 +78,17 @@ export function MoveBotsGuide({ titled = true }: { titled?: boolean }) {
         </GuideStep>
       </ol>
     </div>
+  );
+}
+
+export function MoveBotsFold() {
+  return (
+    <Card>
+      <details data-move-bots-fold>
+        <summary className="cursor-pointer text-base font-medium text-ink">{t("macHome.move.title")}</summary>
+        <div className="mt-3"><MoveBotsGuide titled={false} /></div>
+      </details>
+    </Card>
   );
 }
 
