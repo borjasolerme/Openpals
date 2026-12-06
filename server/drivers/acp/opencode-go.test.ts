@@ -1422,7 +1422,7 @@ describe("OpenCode session variants", () => {
   );
 
   it("is stored as a status row the person always sees", () => {
-    const source = readFileSync(new URL("../../index.ts", import.meta.url), "utf8");
+    const source = readFileSync(new URL("../../host/conversation-fold.ts", import.meta.url), "utf8");
     const handler = source.slice(source.indexOf('case "runtime.notice":'), source.indexOf('case "runtime.error":'));
     expect(handler).toContain("name: `notice: ${event.message.slice(0, 240)}`");
   });
