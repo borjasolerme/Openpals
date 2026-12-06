@@ -240,7 +240,6 @@ function Shell({ viewer }: { viewer: WelcomeViewer | null }) {
         className={framed ? "relative flex min-w-0 flex-1 flex-col overflow-hidden bg-app" : "contents"}>
       {framed && strips}
       <div data-file-stage={stageDocked ? "" : undefined} className={framed ? "relative flex min-h-0 flex-1" : "contents"}>
-      {dockedStage}
       {!calendarFocus && <div className={stageDocked ? "hidden" : sidebarHidden ? "contents md:hidden" : "contents"}><Sidebar
         collapseToIcons={collapseSidebar}
         open={drawerOpen}
@@ -270,6 +269,7 @@ function Shell({ viewer }: { viewer: WelcomeViewer | null }) {
           )}
         </main>
       )}
+      {dockedStage}
       {/* Sibling panels need distinct keys: two keyed `bot.id` collide in React's keyed reconciliation. */}
       {!stageDocked && <>
       {state.settingsOpen && bot && (

@@ -2364,7 +2364,7 @@ button:disabled.bg-danger {
 
 .file-stage {
   flex: 1 1 0;
-  border-inline-end: 1px solid color-mix(in srgb, var(--color-hairline) 40%, transparent);
+  border-inline-start: 1px solid color-mix(in srgb, var(--color-hairline) 40%, transparent);
 }
 @media (min-width: 900px) {
   [data-file-stage] > main { flex: 0 0 clamp(360px, 34%, 480px); }
@@ -2375,7 +2375,7 @@ button:disabled.bg-danger {
     position: absolute;
     inset: 0;
     z-index: 40;
-    border-inline-end: 0;
+    border-inline-start: 0;
   }
   .file-stage-close { display: none; }
 }
