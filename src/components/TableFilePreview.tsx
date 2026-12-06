@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { LoaderCircle, Table2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { requestMessageFile, type MessageAttachmentContext } from "./AttachmentPreview";
-import { RichTable, TableDialog } from "./RichTable";
-import { TABLE_FILE_MAX_BYTES, tableDelimiter, type TextTable } from "@/lib/table-data";
+import { StageGrid } from "./file-stage/StageGrid";
+import { StageLoading, StageMessage } from "./file-stage/StageParts";
+import { columnLetter } from "@/lib/file-quote";
+import { TABLE_FILE_MAX_BYTES, type TextTable } from "@/lib/table-data";
 import { t } from "@/lib/i18n";
 import { Button } from "./ui/Button";
 
@@ -28,18 +29,7 @@ export async function readTableResponse(response: Response, signal: AbortSignal,
   } finally { await reader.cancel().catch(() => {}); reader.releaseLock(); }
 }
 
-export function TableFileButton({ path, name, message }: { path: string; name: string; message: MessageAttachmentContext }) {
-  const [open, setOpen] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const delimiter = tableDelimiter(name) ?? tableDelimiter(path);
-  if (!delimiter) return null;
-  return <>
-    <button ref={trigger} type="button" className="table-action" title={t("table.preview", { name })} aria-label={t("table.preview", { name })} onClick={() => setOpen(true)}><Table2 size={14} /></button>
-    {open && <TableDialog title={name} returnFocus={trigger.current} onClose={() => setOpen(false)}><TableFileContent key={`${message.threadId}:${message.messageId}:${path}`} path={path} name={name} message={message} delimiter={delimiter} /></TableDialog>}
-  </>;
-}
-
-function TableFileContent({ path, name, message, delimiter }: {
+export function TableFileContent({ path, name, message, delimiter }: {
   path: string; name: string; message: MessageAttachmentContext; delimiter: "," | "\t";
 }) {
   const [attempt, setAttempt] = useState(0);
@@ -71,8 +61,12 @@ function TableFileContent({ path, name, message, delimiter }: {
     })();
     return () => { controller.abort(); worker?.terminate(); };
   }, [path, message.threadId, message.messageId, delimiter, attempt]);
-  const data = useMemo(() => table && ({ columns: table.headers.map((text) => ({ text })), rows: table.rows.map((row) => row.map((text) => ({ text }))) }), [table]);
-  if (error) return <div className="p-8 text-center text-lg"><p role="alert" className="mb-3 text-ink-secondary">{t(error === "size" ? "table.tooLarge" : error === "columns" || error === "format" ? "table.invalid" : "table.loadFailed")}</p><Button size="lg" onClick={() => setAttempt(attempt + 1)}>{t("chat.retry")}</Button></div>;
-  if (!data) return <div role="status" className="flex items-center justify-center gap-2 p-12 text-lg text-ink-secondary"><LoaderCircle size={16} className="animate-spin" />{t("table.loading")}</div>;
-  return <RichTable {...data} name={name} expanded />;
+  const grid = useMemo(() => table && {
+    letters: table.headers.map((_, index) => columnLetter(index)),
+    rowNumbers: table.rows.map((_, index) => index + 2),
+  }, [table]);
+  if (error) return <StageMessage><p role="alert">{t(error === "size" ? "table.tooLarge" : error === "columns" || error === "format" ? "table.invalid" : "table.loadFailed")}</p><Button size="lg" onClick={() => setAttempt(attempt + 1)}>{t("chat.retry")}</Button></StageMessage>;
+  if (!table || !grid) return <StageLoading label={t("table.loading")} />;
+  if (table.rows.length === 0) return <StageMessage><p>{t("table.empty")}</p></StageMessage>;
+  return <StageGrid label={name} headers={table.headers} letters={grid.letters} rows={table.rows} rowNumbers={grid.rowNumbers} />;
 }

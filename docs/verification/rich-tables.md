@@ -23,10 +23,10 @@ node scripts/testing/check-rich-tables.mjs http://127.0.0.1:PORT/__rich-tables.h
 ```
 
 The script creates a fresh browser context, checks sorting, rich Markdown links,
-RTL, expansion/Escape/focus return, lazy file loading, scrolling to the final CSV
-row, sticky headers, bounded DOM, whole-result copy/download, TSV newlines,
-malformed-file errors, network retry, dismissal during loading, and narrow/light
-layout. Screenshots go to `OPENPALS_TABLE_EVIDENCE` or `/tmp/openpals-rich-tables-evidence`.
+RTL, expansion/Escape/focus return, lazy file loading, the file stage's grid
+(bounded DOM, copying a selected cell range, scrolling to the final CSV row,
+sticky headers, find with its match count, zoom), TSV newlines, malformed-file
+errors, network retry, dismissal during loading, and narrow/light layout. Screenshots go to `OPENPALS_TABLE_EVIDENCE` or `/tmp/openpals-rich-tables-evidence`.
 The supplied address must be loopback and name this fixture page.
 
 ## Focused regression checks

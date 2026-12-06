@@ -1,4 +1,5 @@
 import { HTML_PREVIEW_CSP } from "@/components/HtmlFilePreview";
+import { FIND_ACTIVE_HIGHLIGHT, FIND_HIGHLIGHT } from "./find-in-dom";
 
 const ALLOWED_TAGS = new Set([
   "a", "b", "blockquote", "br", "caption", "code", "col", "colgroup", "dd", "div", "dl", "dt", "em", "h1", "h2", "h3", "h4",
@@ -55,7 +56,7 @@ export function sanitizeDocxHtml(html: string): string {
   return root.innerHTML;
 }
 
-export interface DocxPalette { background: string; text: string; muted: string; link: string; border: string; fill: string }
+export interface DocxPalette { background: string; text: string; muted: string; link: string; border: string; fill: string; found: string }
 
 const CSS_COLOR = /^[#a-z0-9(),.%\s/-]+$/i;
 
@@ -71,11 +72,14 @@ export function docxPreviewDocument(html: string, palette: DocxPalette): string 
   const link = paletteColor(palette.link, "LinkText");
   const border = paletteColor(palette.border, "GrayText");
   const fill = paletteColor(palette.fill, "Canvas");
+  const found = paletteColor(palette.found, "Mark");
   const css = `:root{color-scheme:light dark;background:${background};color:${text}}`
     + "body{margin:0 auto;padding:32px 40px;max-width:760px;font:15px/1.6 system-ui,-apple-system,'Segoe UI',sans-serif;overflow-wrap:anywhere}"
     + `a{color:${link}}img{max-width:100%;height:auto}h1,h2,h3,h4,h5,h6{line-height:1.25;margin:1.4em 0 .5em}`
     + `table{border-collapse:collapse;margin:1em 0;max-width:100%}td,th{border:1px solid ${border};padding:4px 8px;vertical-align:top}`
     + `th{background:${fill}}blockquote{margin:1em 0;padding-left:1em;border-left:3px solid ${border};color:${muted}}`
-    + `pre,code{background:${fill};border-radius:4px}pre{padding:8px;overflow:auto}hr{border:0;border-top:1px solid ${border}}`;
+    + `pre,code{background:${fill};border-radius:4px}pre{padding:8px;overflow:auto}hr{border:0;border-top:1px solid ${border}}`
+    + `::highlight(${FIND_HIGHLIGHT}){background-color:color-mix(in srgb,${found} 35%,transparent)}`
+    + `::highlight(${FIND_ACTIVE_HIGHLIGHT}){background-color:color-mix(in srgb,${found} 60%,transparent)}`;
   return `<meta http-equiv="Content-Security-Policy" content="${HTML_PREVIEW_CSP}"><meta charset="utf-8"><base target="_blank"><style>${css}</style>${html}`;
 }

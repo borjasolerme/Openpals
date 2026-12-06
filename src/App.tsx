@@ -11,6 +11,8 @@ import { parseComputerHelp } from "@/lib/computer-control";
 import { Sidebar } from "@/components/Sidebar";
 import { ChatView } from "@/components/ChatView";
 import { GroupView } from "@/components/GroupView";
+import { FileStage, FileStageOverlay, type StageConversation } from "@/components/file-stage/FileStage";
+import { closeFileStage, useOpenStage } from "@/lib/file-stage";
 import { SIDEBAR_AND_PANEL_FIT, TWO_SIDE_PANELS_FIT, useMediaQuery } from "@/lib/use-media-query";
 import { preloadConnectedApps } from "@/lib/connected-apps";
 import {
@@ -83,6 +85,13 @@ function Shell({ viewer }: { viewer: WelcomeViewer | null }) {
   const roomPanelOpen = useRoomPanelShown({ group, state, simple: !advanced });
   const sidePanelOpen = (Boolean(bot) && (state.settingsOpen || state.computerOpen || state.inspectorOpen || state.activityOpen)) || roomPanelOpen || (notificationFeed && state.notificationsOpen);
   const collapseSidebar = sidePanelOpen && !sidebarAndPanelFit;
+  const staged = useOpenStage();
+  const stageConversation: StageConversation | null = state.activeView !== "chat" || staged?.overDialog ? null
+    : group ? { ownerType: "group", ownerId: group.id, draftId: `group:${group.id}:${group.threadId}` }
+    : bot ? { ownerType: "bot", ownerId: bot.id, draftId: `bot:${bot.id}:${bot.threadId}` } : null;
+  const dockedStage = staged && stageConversation
+    && <FileStage key={`${staged.message.threadId}:${staged.message.messageId}:${staged.path}`} file={staged} opener={staged.opener} conversation={stageConversation} />;
+  const stageDocked = Boolean(dockedStage);
   const calendarFocus = state.activeView === "routines" && state.routinesFocus.view === "calendar";
   const notificationTray = notificationFeed && !calendarFocus;
 
@@ -146,6 +155,8 @@ function Shell({ viewer }: { viewer: WelcomeViewer | null }) {
   useEffect(() => {
     setDrawerOpen(false);
   }, [state.selectedId, bot?.threadId, group?.threadId, state.activeView, state.pluginsOpen, state.settingsOpen]);
+
+  useEffect(() => closeFileStage, [state.selectedId, bot?.threadId, group?.threadId, state.activeView]);
 
   useEffect(() => {
     if (state.activeView === "routines" && previousViewRef.current !== "routines") {
@@ -228,8 +239,9 @@ function Shell({ viewer }: { viewer: WelcomeViewer | null }) {
       <div data-window-card={framed ? "" : undefined}
         className={framed ? "relative flex min-w-0 flex-1 flex-col overflow-hidden bg-app" : "contents"}>
       {framed && strips}
-      <div className={framed ? "relative flex min-h-0 flex-1" : "contents"}>
-      {!calendarFocus && <div className={sidebarHidden ? "contents md:hidden" : "contents"}><Sidebar
+      <div data-file-stage={stageDocked ? "" : undefined} className={framed ? "relative flex min-h-0 flex-1" : "contents"}>
+      {dockedStage}
+      {!calendarFocus && <div className={stageDocked ? "hidden" : sidebarHidden ? "contents md:hidden" : "contents"}><Sidebar
         collapseToIcons={collapseSidebar}
         open={drawerOpen}
         onClose={closeDrawer}
@@ -259,6 +271,7 @@ function Shell({ viewer }: { viewer: WelcomeViewer | null }) {
         </main>
       )}
       {/* Sibling panels need distinct keys: two keyed `bot.id` collide in React's keyed reconciliation. */}
+      {!stageDocked && <>
       {state.settingsOpen && bot && (
         <BotSettingsDialog key={`settings:${bot.id}`} bot={bot} overlay={(state.inspectorOpen || state.computerOpen || (notificationFeed && state.notificationsOpen)) && !twoSidePanelsFit} />
       )}
@@ -272,8 +285,10 @@ function Shell({ viewer }: { viewer: WelcomeViewer | null }) {
       {state.activityOpen && bot && <ActivityPanel key={`activity:${bot.id}`} bot={bot} />}
       {notificationTray && state.notificationsOpen && <NotificationsPanel />}
       {notificationTray && !framed && <NotificationRail />}
+      </>}
       </div>
       </div>
+      {!stageDocked && <FileStageOverlay />}
       {state.appSettingsOpen && <SettingsModal />}
       {state.newBotStep && <NewBotWorkStep />}
       {state.pluginsOpen && <PluginsPanel />}

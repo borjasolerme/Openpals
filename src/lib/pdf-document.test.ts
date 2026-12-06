@@ -1,7 +1,7 @@
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { describe, expect, it } from "vitest";
 
-import { PDF_CSS_UNITS, pdfDocumentOptions, pdfZoomStep } from "./pdf-document";
+import { pdfDocumentOptions, pdfPageText } from "./pdf-document";
 import { PDF_NEEDS_PASSWORD, tinyPdf } from "@/testing/document-fixtures";
 
 const FILES = "https://app.invalid/assets/pdfjs/";
@@ -37,13 +37,9 @@ describe("pdfDocumentOptions", () => {
   });
 });
 
-describe("pdfZoomStep", () => {
-  const percent = (scale: number) => Math.round((scale / PDF_CSS_UNITS) * 100);
-  it("moves to the next step from any scale and stops at the ends", () => {
-    expect(percent(pdfZoomStep(PDF_CSS_UNITS, 1))).toBe(125);
-    expect(percent(pdfZoomStep(PDF_CSS_UNITS, -1))).toBe(75);
-    expect(percent(pdfZoomStep(PDF_CSS_UNITS * 1.1, -1))).toBe(100);
-    expect(percent(pdfZoomStep(PDF_CSS_UNITS * 4, 1))).toBe(400);
-    expect(percent(pdfZoomStep(PDF_CSS_UNITS * 0.5, -1))).toBe(50);
+describe("pdfPageText", () => {
+  it("joins a page's items as its text layer does: one break where a line ends, none for an empty item", () => {
+    expect(pdfPageText([{ str: "Net revenue", hasEOL: true }, { str: "", hasEOL: true }, { str: "grew " }, { str: "12%" }, { type: "beginMarkedContent" }]))
+      .toBe("Net revenue\ngrew 12%");
   });
 });
