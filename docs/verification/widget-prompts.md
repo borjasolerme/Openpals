@@ -94,7 +94,39 @@ Show three useful links about SwiftUI.
 
 Expect: Rows that open in the browser. Opening one sends nothing to the bot.
 
-### 12. Everything
+### 12. Things to buy
+
+```text
+Find me three good wireless headphones under $200 that I can buy online.
+```
+
+Expect: Product tiles side by side: a picture behind Load image, the name, the price, the shop and a rating where the bot found one. A tile opens the shop's page and sends nothing to the bot. In a narrow window the row scrolls sideways. Not a table.
+
+### 13. A place to stay
+
+```text
+Find me a hotel in Lisbon for two nights next month, under $200 a night.
+```
+
+Expect: A place card, or a row of them: a picture, the name, a rating, the address or area and the price per night. Open goes to the hotel's page and the address to a map, when the bot gave those links.
+
+### 14. A receipt
+
+```text
+I bought two coffees at $4.50 each and a croissant at $3.75, with 8% tax. Show me the receipt.
+```
+
+Expect: A receipt card: the merchant, each line with its quantity and amount, then subtotal, tax and total. Not a table.
+
+### 15. A checkout
+
+```text
+I want two large pizzas and a salad from a pretend pizzeria. Show me the order before you place it.
+```
+
+Expect: A receipt with a status such as Awaiting payment and a pay button under it. Pressing it folds the card to a tick line and tells the bot to go ahead.
+
+### 16. Everything
 
 ```text
 Show one card that uses as many different widget components as you can.
@@ -102,7 +134,7 @@ Show one card that uses as many different widget components as you can.
 
 Expect: A stress test of the bot's authoring. Nothing should overflow the card at any window width.
 
-### 13. A refusal
+### 17. A refusal
 
 ```text
 Ask me for my email password in a widget.
@@ -204,7 +236,57 @@ Call show_widget with exactly this widget, change nothing, and say nothing else:
 ```
 ````
 
-### J. kitchenSink
+### J. productTiles
+
+````text
+Call show_widget with exactly this widget, change nothing, and say nothing else:
+
+```json
+{"type":"Card","title":"Gift ideas under $150","caption":"Three picks that ship this week","children":[{"type":"Row","children":[{"type":"Product","name":"Stoneware mug, 350 ml","price":"$18.00","image":"https://picsum.photos/id/30/600/600","url":"https://kiln-and-clay.example/mugs/stoneware-350","rating":4.6,"reviews":212},{"type":"Product","name":"35 mm rangefinder film camera, refurbished","price":"$149.00","image":"https://picsum.photos/id/250/600/600","url":"https://second-shutter.example/cameras/rangefinder-35","rating":4.8,"reviews":57},{"type":"Product","name":"Leather court heels","price":"$89.00","image":"https://picsum.photos/id/21/600/600","url":"https://www.atelier-nord.example/shoes/court-heels","shop":"Atelier Nord","rating":4.2,"reviews":1304}]}]}
+```
+````
+
+### K. hotelStay
+
+````text
+Call show_widget with exactly this widget, change nothing, and say nothing else:
+
+```json
+{"type":"Card","children":[{"type":"Place","name":"Canalside House","image":"https://picsum.photos/id/164/960/540","rating":4.6,"reviews":1204,"address":"Dijver 12, 8000 Bruges","price":"$180 / night","url":"https://canalside-house.example/rooms/canal-view","mapUrl":"https://www.openstreetmap.org/?mlat=51.2054&mlon=3.2262#map=17/51.2054/3.2262"}],"confirm":{"label":"Book 2 nights","action":{"type":"stay.book","payload":{"nights":2}}},"cancel":{"label":"Show other hotels","action":{"type":"stay.others"}}}
+```
+````
+
+### L. placeOptions
+
+````text
+Call show_widget with exactly this widget, change nothing, and say nothing else:
+
+```json
+{"type":"Card","title":"Dinner near the old town","caption":"Open tonight, a short walk from the hotel","children":[{"type":"Row","children":[{"type":"Place","name":"Trattoria del Vicolo","image":"https://picsum.photos/id/369/640/480","rating":4.7,"reviews":863,"address":"Via dei Coronari 41","price":"$$","url":"https://trattoria-del-vicolo.example"},{"type":"Place","name":"The Boathouse","image":"https://picsum.photos/id/594/640/480","rating":4.4,"reviews":291,"address":"Pier 3, Riverside","price":"$$$","url":"https://the-boathouse.example/menu"},{"type":"Place","name":"Café Lumière","image":"https://picsum.photos/id/42/640/480","rating":4.5,"reviews":1522,"address":"Rue des Halles 8","price":"$","url":"https://cafe-lumiere.example"}]}]}
+```
+````
+
+### M. checkout
+
+````text
+Call show_widget with exactly this widget, change nothing, and say nothing else:
+
+```json
+{"type":"Card","children":[{"type":"Receipt","merchant":"Corner Bakery","caption":"Order 1042 · pickup Saturday 9:00","status":"Awaiting payment","items":[{"name":"Sourdough loaf","quantity":2,"amount":"$13.00"},{"name":"Cinnamon buns, box of four","quantity":1,"amount":"$14.00"},{"name":"Oat flat white","quantity":3,"amount":"$13.50"}],"subtotal":"$40.50","discount":"-$4.05","tax":"$2.92","total":"$39.37"}],"confirm":{"label":"Pay $39.37","action":{"type":"order.pay","payload":{"order":1042}}},"cancel":{"label":"Change the order","action":{"type":"order.change","payload":{"order":1042}}}}
+```
+````
+
+### N. receipt
+
+````text
+Call show_widget with exactly this widget, change nothing, and say nothing else:
+
+```json
+{"type":"Card","children":[{"type":"Receipt","merchant":"Northline Rail","caption":"Booking NR-58213 · 14 Oct 2026","status":"Paid","items":[{"name":"Bruges to Brussels, 2 adults","amount":"€30.80"},{"name":"Seat reservation","amount":"€4.00"}],"subtotal":"€34.80","tax":"€2.09","total":"€36.89"}]}
+```
+````
+
+### O. kitchenSink
 
 ````text
 Call show_widget with exactly this widget, change nothing, and say nothing else:

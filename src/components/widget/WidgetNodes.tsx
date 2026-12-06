@@ -3,8 +3,10 @@ import { Check, LoaderCircle } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { imeComposing } from "@/lib/send-key";
 import { widgetNumber, widgetString, type WidgetNode } from "../../../shared/widget";
+import { isWidgetTile } from "../../../shared/widget-commerce";
 import { ChatMarkdown } from "../ChatMarkdown";
 import { WidgetChart } from "./WidgetChart";
+import { WidgetPlace, WidgetProduct, WidgetReceipt, WidgetTileRow } from "./WidgetCommerce";
 import { WidgetBadge, WidgetImage, WidgetProgress } from "./WidgetContent";
 import { useWidgetForm, widgetActionUrl, widgetCanPress, widgetFieldId, WidgetButton, WidgetGlyph, type WidgetForm } from "./WidgetControls";
 import { WIDGET_CAPTION, WIDGET_FIELD_TYPES, WidgetFieldView } from "./WidgetFields";
@@ -65,6 +67,12 @@ export function WidgetNodeView({ node, where }: { node: WidgetNode; where: Widge
     }
     case "Chart":
       return <WidgetChart node={node} />;
+    case "Product":
+      return <WidgetProduct node={node} />;
+    case "Place":
+      return <WidgetPlace node={node} where={where} />;
+    case "Receipt":
+      return <WidgetReceipt node={node} />;
     case "Badge":
       return <WidgetBadge node={node} />;
     case "Progress":
@@ -116,6 +124,7 @@ function Layout({ node, where }: { node: WidgetNode; where: WidgetWhere }) {
   const gap = stacked ? 6 : widgetNumber(node, "gap") ?? (axis === "row" ? 8 : node.type === "Form" ? 12 : 0);
   const isForm = node.type === "Form";
   const shown = stacked ? kids(node).filter((child) => child.type !== "Spacer") : kids(node);
+  if (axis === "row" && shown.length > 0 && shown.every(isWidgetTile)) return <WidgetTileRow nodes={shown} where={where} />;
   const className = cn(
     "flex min-w-0",
     axis === "row" ? "flex-row" : "flex-col",

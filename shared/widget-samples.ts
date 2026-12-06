@@ -47,6 +47,8 @@ const dish = (value: string, title: string, detail: string, time: string) => ({
   children: [{ type: "Col", flex: 1, children: [{ type: "Text", value: title, weight: "medium" }, { type: "Caption", value: detail }] }, { type: "Caption", value: time, color: "tertiary" }],
 });
 
+const photo = (id: number, width: number, height: number) => `https://picsum.photos/id/${id}/${width}/${height}`;
+
 export const WIDGET_SAMPLES: Record<string, unknown> = {
   // A list the person picks one row from: `name` makes its rows selectable.
   dinnerChoice: {
@@ -180,6 +182,90 @@ export const WIDGET_SAMPLES: Record<string, unknown> = {
       { type: "ListViewItem", onClickAction: { type: "open_url", payload: { url: "https://widgets.chatkit.studio/gallery" } }, children: [{ type: "Icon", name: "globe" }, { type: "Col", flex: 1, children: [{ type: "Text", value: "Widget Builder gallery", weight: "medium" }, { type: "Caption", value: "widgets.chatkit.studio" }] }, { type: "Icon", name: "external-link", color: "tertiary" }] },
       { type: "ListViewItem", children: [{ type: "Icon", name: "document" }, { type: "Col", flex: 1, children: [{ type: "Text", value: "shared/wire.ts", weight: "medium" }, { type: "Caption", value: "Openpals · this computer" }] }] },
     ],
+  },
+
+  // Things to buy: tiles side by side, each opening its shop.
+  productTiles: {
+    type: "Card",
+    title: "Gift ideas under $150",
+    caption: "Three picks that ship this week",
+    children: [{
+      type: "Row",
+      children: [
+        { type: "Product", name: "Stoneware mug, 350 ml", price: "$18.00", image: photo(30, 600, 600), url: "https://kiln-and-clay.example/mugs/stoneware-350", rating: 4.6, reviews: 212 },
+        { type: "Product", name: "35 mm rangefinder film camera, refurbished", price: "$149.00", image: photo(250, 600, 600), url: "https://second-shutter.example/cameras/rangefinder-35", rating: 4.8, reviews: 57 },
+        { type: "Product", name: "Leather court heels", price: "$89.00", image: photo(21, 600, 600), url: "https://www.atelier-nord.example/shoes/court-heels", shop: "Atelier Nord", rating: 4.2, reviews: 1304 },
+      ],
+    }],
+  },
+
+  // One place to stay, with a booking to confirm.
+  hotelStay: {
+    type: "Card",
+    children: [{
+      type: "Place",
+      name: "Canalside House",
+      image: photo(164, 960, 540),
+      rating: 4.6,
+      reviews: 1204,
+      address: "Dijver 12, 8000 Bruges",
+      price: "$180 / night",
+      url: "https://canalside-house.example/rooms/canal-view",
+      mapUrl: "https://www.openstreetmap.org/?mlat=51.2054&mlon=3.2262#map=17/51.2054/3.2262",
+    }],
+    confirm: { label: "Book 2 nights", action: { type: "stay.book", payload: { nights: 2 } } },
+    cancel: { label: "Show other hotels", action: { type: "stay.others" } },
+  },
+
+  // Places to choose between: a price level in place of a nightly rate.
+  placeOptions: {
+    type: "Card",
+    title: "Dinner near the old town",
+    caption: "Open tonight, a short walk from the hotel",
+    children: [{
+      type: "Row",
+      children: [
+        { type: "Place", name: "Trattoria del Vicolo", image: photo(369, 640, 480), rating: 4.7, reviews: 863, address: "Via dei Coronari 41", price: "$$", url: "https://trattoria-del-vicolo.example" },
+        { type: "Place", name: "The Boathouse", image: photo(594, 640, 480), rating: 4.4, reviews: 291, address: "Pier 3, Riverside", price: "$$$", url: "https://the-boathouse.example/menu" },
+        { type: "Place", name: "Café Lumière", image: photo(42, 640, 480), rating: 4.5, reviews: 1522, address: "Rue des Halles 8", price: "$", url: "https://cafe-lumiere.example" },
+      ],
+    }],
+  },
+
+  // An order before it is paid: the confirm button is the checkout.
+  checkout: {
+    type: "Card",
+    children: [{
+      type: "Receipt",
+      merchant: "Corner Bakery",
+      caption: "Order 1042 · pickup Saturday 9:00",
+      status: "Awaiting payment",
+      items: [
+        { name: "Sourdough loaf", quantity: 2, amount: "$13.00" },
+        { name: "Cinnamon buns, box of four", quantity: 1, amount: "$14.00" },
+        { name: "Oat flat white", quantity: 3, amount: "$13.50" },
+      ],
+      subtotal: "$40.50",
+      discount: "-$4.05",
+      tax: "$2.92",
+      total: "$39.37",
+    }],
+    confirm: { label: "Pay $39.37", action: { type: "order.pay", payload: { order: 1042 } } },
+    cancel: { label: "Change the order", action: { type: "order.change", payload: { order: 1042 } } },
+  },
+
+  receipt: {
+    type: "Card",
+    children: [{
+      type: "Receipt",
+      merchant: "Northline Rail",
+      caption: "Booking NR-58213 · 14 Oct 2026",
+      status: "Paid",
+      items: [{ name: "Bruges to Brussels, 2 adults", amount: "€30.80" }, { name: "Seat reservation", amount: "€4.00" }],
+      subtotal: "€34.80",
+      tax: "€2.09",
+      total: "€36.89",
+    }],
   },
 
   // Everything the other samples leave out, in one card.
