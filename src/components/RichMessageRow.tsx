@@ -1,5 +1,5 @@
 import { AppWindow, Crosshair } from "lucide-react";
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { t } from "@/lib/i18n";
 import { AppMessage } from "./app/AppMessage";
 import { GoalRunRow } from "./GoalRunCard";

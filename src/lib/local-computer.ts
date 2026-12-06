@@ -1,5 +1,5 @@
 import { t } from "./i18n";
-import type { Bot, InstanceInfo } from "@/state/store";
+import type { Bot, InstanceInfo } from "@/state/store-types";
 
 export function instanceSupportsLocalComputer(
   instances: InstanceInfo[],

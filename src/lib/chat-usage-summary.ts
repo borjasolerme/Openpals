@@ -1,4 +1,4 @@
-import type { AppState, Bot } from "@/state/store";
+import type { AppState, Bot } from "@/state/store-types";
 import { keepWarmLine } from "./cache-keepwarm";
 import { t } from "./i18n";
 import { contextChip, contextDetail, contextShare, costCaption, formatUsd, hasFiniteCost, lastTurnDetail, usageChip, usageDetail } from "./usage";

@@ -1,4 +1,4 @@
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { formatElapsed } from "@/lib/working-time";
 import { t } from "@/lib/i18n";
 import { failedTurnCause } from "../../shared/failed-turn";

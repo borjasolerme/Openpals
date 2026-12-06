@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import type { Bot } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import type { Routine, RoutineRun } from "@/lib/routines";
 
 // RoutineCalendarPage imports DesktopCapabilities, which reads window.ogb at import time; the node environment has no

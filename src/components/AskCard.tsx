@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import type { MausColor } from "@/lib/mascot";
 import { imeComposing } from "@/lib/send-key";
-import type { Bot } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { BotAvatar } from "./Avatar";
 import { ELEVATED_CARD, ELEVATED_FLOAT } from "./elevated";
 import { Button } from "./ui/Button";

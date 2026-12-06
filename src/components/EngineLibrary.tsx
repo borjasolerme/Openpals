@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { useUpdatedOnce } from "@/hooks/use-updated-once";
 import { ArrowUpRight, Check, ChevronDown, RefreshCw } from "lucide-react";
-import { useStore, type InstanceInfo } from "@/state/store";
+import { useStore } from "@/state/store";
+import type { InstanceInfo } from "@/state/store-types";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { InstanceProviderMark } from "./ProviderIcons";

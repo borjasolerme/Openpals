@@ -1,7 +1,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { initialState, StoreContext, type Bot } from "@/state/store";
+import { initialState, StoreContext } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { ALL_BOTS, filterNotifications, notificationBots, notificationBotForAvatar, notificationThreadName, NotificationsPanel, postNotificationRead } from "./NotificationsPanel";
 
 const state = {

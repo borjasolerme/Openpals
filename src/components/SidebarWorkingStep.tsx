@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { Bot, Message } from "@/state/store";
+import type { Bot, Message } from "@/state/store-types";
 import { useTurnLive } from "@/state/turn-status";
 import { t } from "@/lib/i18n";
 import { sidebarMessage, sidebarStatus, turnNowPhrases } from "@/lib/live-activity";

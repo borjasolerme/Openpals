@@ -2,7 +2,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { StoreProvider, api, type Bot } from "@/state/store";
+import { StoreProvider, api } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { BotEditorContext } from "./BotEditorContext";
 
 const fixture = vi.hoisted(() => ({ bots: [] as Bot[] }));

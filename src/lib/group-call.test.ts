@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Bot } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { routeSpokenGroupMessage } from "./group-call";
 
 const members = [

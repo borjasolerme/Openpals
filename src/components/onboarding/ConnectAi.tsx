@@ -8,7 +8,8 @@ import { IconButton } from "@/components/ui/IconButton";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { aiChoices, aiWorks, plainSignIn } from "@/lib/onboarding";
-import { api, useStore, type InstanceInfo } from "@/state/store";
+import { api, useStore } from "@/state/store";
+import type { InstanceInfo } from "@/state/store-types";
 import { freeFallback } from "../../../shared/ai-ranking";
 import type { WelcomeAiNow } from "./welcome-ai";
 

@@ -6,11 +6,8 @@ import {
   api,
   useStore,
   formatTime,
-  type Bot,
-  type Group,
-  type GroupDefaultResponder,
-  type Message,
 } from "@/state/store";
+import type { Bot, Group, GroupDefaultResponder, Message } from "@/state/store-types";
 import { BotAvatar } from "./Avatar";
 import { Button } from "./ui/Button";
 import { IconButton } from "./ui/IconButton";

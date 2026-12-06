@@ -9,7 +9,7 @@ import { setLocale } from "@/lib/i18n";
 import { GROK_MOVE_NOTICE } from "@/lib/notices";
 import { EMPTY_ONBOARDING, QUIET_FIRST_CHAT_HINT, WELCOME_VERSION } from "@/lib/onboarding";
 import { saveWelcomeDraft } from "@/lib/welcome-draft";
-import type { InstanceInfo } from "@/state/store";
+import type { InstanceInfo } from "@/state/store-types";
 
 const f = vi.hoisted(() => ({ state: {} as Record<string, unknown>, dispatch: vi.fn(), api: vi.fn(), onDone: vi.fn(), onClose: vi.fn(), checks: [] as string[] }));
 vi.mock("@/state/store", () => ({ useStore: () => ({ state: f.state, dispatch: f.dispatch }), api: f.api }));

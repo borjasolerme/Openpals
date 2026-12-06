@@ -5,7 +5,8 @@ import { routineDateTime } from "@/lib/routine-display";
 import { t } from "@/lib/i18n";
 import { liveCardKind } from "../../shared/live-approval";
 import type { AutomationLine, RoutineRunCardData } from "../../shared/routine-run";
-import { formatTime, useStore, type Message } from "@/state/store";
+import { formatTime, useStore } from "@/state/store";
+import type { Message } from "@/state/store-types";
 
 const DETAIL_LIMIT = 280;
 

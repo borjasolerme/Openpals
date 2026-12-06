@@ -1,7 +1,7 @@
 import { X } from "lucide-react";
 import { t } from "@/lib/i18n";
 import { plainErrorLine } from "@/lib/plain-error";
-import type { AppState } from "@/state/store";
+import type { AppState } from "@/state/store-types";
 
 export function ChatNotice({ notice }: { notice: AppState["notice"] }) {
   if (!notice) return null;

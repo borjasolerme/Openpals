@@ -1,7 +1,7 @@
 import { Check, ChevronRight, Circle, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "@/state/api";
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { placeLabelKey, type Place } from "@/lib/work-place";

@@ -3,7 +3,8 @@ import { createElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BotEditorStore, initialState, reducer, type Action, type AppState, type Bot } from "@/state/store";
+import { BotEditorStore, initialState, reducer } from "@/state/store";
+import type { Action, AppState, Bot } from "@/state/store-types";
 import { BotContextMenu } from "./Sidebar";
 import { setLocale } from "@/lib/i18n";
 

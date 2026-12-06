@@ -2,7 +2,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import { StoreProvider, type Bot } from "@/state/store";
+import { StoreProvider } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { MASCOT_BODY_IDS, MASCOT_BODIES } from "../../shared/mascot-bodies";
 import { BotProfileAvatarCard } from "./BotProfileAvatarCard";
 

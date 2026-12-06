@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { InstanceInfo, Message } from "@/state/store";
+import type { InstanceInfo, Message } from "@/state/store-types";
 import { failedTurnTool } from "../../shared/failed-turn";
 import { setLocale } from "@/lib/i18n";
 

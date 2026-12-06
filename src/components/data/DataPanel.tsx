@@ -1,7 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { ChevronDown, Database, History, Loader2, Maximize2, Minimize2, Pin } from "lucide-react";
 import { DATA_ROUTES, type DataRunRequest } from "../../../shared/data-surface";
-import { api, useStore, type Bot } from "@/state/store";
+import { api, useStore } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { t } from "@/lib/i18n";
 import { useColorScheme } from "@/lib/color-scheme";
 import { SourcesStrip } from "./SourcesStrip";

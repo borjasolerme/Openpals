@@ -2,7 +2,8 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { BotEditorStore, initialState, type InstanceInfo, type useStore } from "@/state/store";
+import { BotEditorStore, initialState, type useStore } from "@/state/store";
+import type { InstanceInfo } from "@/state/store-types";
 import { EnginesSettings } from "./EnginesSettings";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

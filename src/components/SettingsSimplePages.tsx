@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { AppSettingsSection } from "@/state/store";
+import type { AppSettingsSection } from "@/state/store-types";
 import { t } from "@/lib/i18n";
 import { appVersion } from "@/lib/app-links";
 import type { LocaleKey } from "@/locales";

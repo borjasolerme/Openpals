@@ -1,5 +1,6 @@
 import { useContext, useMemo, useSyncExternalStore } from "react";
-import { useStore, type AppState } from "./store";
+import { useStore } from "./store";
+import type { AppState } from "./store-types";
 import { StoreSourceContext, type StoreActions, type StoreSource, type StoreValue } from "./store-context";
 
 const scopedSources = new WeakMap<StoreValue, StoreSource>();

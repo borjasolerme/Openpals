@@ -1,5 +1,6 @@
 import { t } from "@/lib/i18n";
-import { api, openBot, type Action, type Bot } from "@/state/store";
+import { api, openBot } from "@/state/store";
+import type { Action, Bot } from "@/state/store-types";
 
 /** The sidebar's corner notice: "Archived {name}" with Undo, or why an archive failed. */
 export interface ArchiveNotice {

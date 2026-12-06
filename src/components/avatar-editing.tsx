@@ -1,6 +1,7 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from "react";
 
-import { useStore, type Bot } from "@/state/store";
+import { useStore } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { imageAttachmentFromFile } from "@/lib/composer-attachments";
 import {
   AVATAR_FOCUS_CENTER,

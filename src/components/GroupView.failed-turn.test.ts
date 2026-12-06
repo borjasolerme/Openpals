@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import type { Bot, InstanceInfo, Message } from "@/state/store";
+import type { Bot, InstanceInfo, Message } from "@/state/store-types";
 
 const fixture = vi.hoisted(() => {
   vi.stubGlobal("window", {});

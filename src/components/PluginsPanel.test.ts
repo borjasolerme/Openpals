@@ -16,7 +16,7 @@ import {
   requiresAccountAlias,
   type ConnectorStatus,
 } from "@/lib/connector-status";
-import type { Bot, InstanceInfo } from "@/state/store";
+import type { Bot, InstanceInfo } from "@/state/store-types";
 
 // Narrow fixtures: the helper reads four fields, so the casts keep the test about the rule.
 const engine = (instanceId: string, composioMcp: boolean) =>

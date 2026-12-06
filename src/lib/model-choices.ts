@@ -1,4 +1,4 @@
-import type { InstanceInfo, ModelSelection } from "@/state/store";
+import type { InstanceInfo, ModelSelection } from "@/state/store-types";
 import { typedOpenCodeModel, typedOpenCodeModelId } from "../../shared/opencode-model-id";
 import { t } from "./i18n";
 

@@ -4,7 +4,7 @@ import {
   Search, Smartphone, Sparkles, SquareTerminal, Users, Wrench, type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
-import type { Bot } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import type { TraceToolIcon } from "../../../shared/usage-trace";
 import { BotAvatar } from "../Avatar";
 import { loadAppCards } from "../bot-settings/useBotApps";

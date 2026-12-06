@@ -3,7 +3,7 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 
 vi.mock("@/state/store", async (original) => {
   const store = await original<typeof import("@/state/store")>();

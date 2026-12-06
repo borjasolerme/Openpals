@@ -8,7 +8,7 @@ import { useModalDialog } from "@/hooks/use-modal-dialog";
 import { callConversation, type CallConversationEntry, type CallRecordLine } from "@/lib/call-record";
 import { t } from "@/lib/i18n";
 import { activityStepLabel } from "@/lib/live-activity";
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { approvalCardOutcome, toolLabel } from "./ApprovalCard";
 import { ChatMarkdown } from "./ChatMarkdown";
 import { IconButton } from "./ui/IconButton";

@@ -2,7 +2,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { StoreProvider, type Message } from "@/state/store";
+import { StoreProvider } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { optionsCardRow } from "./OptionsCardRow";
 
 const quiz: Message = { id: "quiz", role: "bot", kind: "options", at: 1, card: { title: "What do you mostly want help with?", subtitle: "Pick whatever's closest.", options: ["Work & projects"] } };

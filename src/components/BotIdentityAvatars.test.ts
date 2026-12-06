@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Bot, Group, Message } from "@/state/store";
+import type { Bot, Group, Message } from "@/state/store-types";
 const fixtureAt = Date.UTC(2026, 8, 7, 12);
 const avatarBots: Bot[] = ["Atlas", "Juniper"].map((name, i) => ({
   id: name.toLowerCase(), threadId: "thread-" + name.toLowerCase(), name,

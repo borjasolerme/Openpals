@@ -1,6 +1,8 @@
 import { useMemo, useState, type JSX } from "react";
 import { Bug, Copy, Cpu, Download, Gauge, ListChecks, Monitor, MoreHorizontal, Search, Share, UserRound } from "lucide-react";
-import { currentTaskBot, useStore, visibleMessages, type Bot } from "@/state/store";
+import { useStore, visibleMessages } from "@/state/store";
+import { currentTaskBot } from "@/state/current-task-bot";
+import type { Bot } from "@/state/store-types";
 import { useAdvancedMode } from "@/lib/interface-mode";
 import { requestChatFind, useChatFindOpen } from "@/lib/chat-find";
 import { usageSummary } from "@/lib/chat-usage-summary";

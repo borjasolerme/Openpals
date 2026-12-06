@@ -1,6 +1,6 @@
 import { ImagePlus, Loader2, Trash2 } from "lucide-react";
 
-import type { Bot } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { cn } from "@/lib/cn";
 import {
   PICKABLE_STATES,

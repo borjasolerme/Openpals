@@ -1,6 +1,7 @@
 import { FileText, FolderOpen } from "lucide-react";
 import { useMemo } from "react";
-import { useStore, visibleMessages, type Bot } from "@/state/store";
+import { useStore, visibleMessages } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { useDesktopCapabilities } from "./DesktopCapabilities";
 import { collectMessageFiles, fileIdentity, splitMessageAttachments, type GalleryFile } from "./AttachmentGallery";
 import { AttachedFileChip, type MessageAttachmentContext } from "./AttachmentPreview";

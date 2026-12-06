@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { roomQueueLabel, roomSpeakerIds, roomThreadQueue, roomThreadSpeakerId, roomThreadWorking, roomThreadsWorkingElsewhere } from "./room-threads";
-import type { Group } from "@/state/store";
+import type { Group } from "@/state/store-types";
 
 type Room = Pick<Group, "threadId" | "working" | "busyBotId" | "tasks">;
 

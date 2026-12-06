@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { ComputerFilesPane } from "../../src/components/ComputerFilesPane";
-import { BotEditorStore, initialState, type Bot } from "../../src/state/store";
+import { BotEditorStore, initialState } from "../../src/state/store";
+import type { Bot } from "../../src/state/store-types";
 import { applySkin } from "../../src/lib/skins";
 import { setLocale } from "../../src/lib/i18n";
 import "../../src/styles.css";

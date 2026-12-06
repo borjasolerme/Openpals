@@ -16,7 +16,7 @@ import {
   streamedReply,
   withLiveRows,
 } from "./live-reply";
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 
 let seq = 0;
 const frame = (event: Partial<RuntimeEvent>, threadId = "t"): RuntimeEvent =>

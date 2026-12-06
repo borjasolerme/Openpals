@@ -1,4 +1,4 @@
-import type { InstanceInfo } from "@/state/store";
+import type { InstanceInfo } from "@/state/store-types";
 
 /** Servers added from Settings → API keys → Other; matches the server's ADDED_ENDPOINT_PREFIX. */
 export function addedServers(instances: readonly InstanceInfo[]): Array<InstanceInfo & { url?: string; managedModels?: string[] }> {

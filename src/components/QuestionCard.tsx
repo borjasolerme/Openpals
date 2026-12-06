@@ -1,7 +1,8 @@
 // A bot's question to the person, whatever asked it: a pick from its choices, its own words, or both.
 import { useMemo, useState } from "react";
 import { Check } from "lucide-react";
-import { useStore, type Message } from "@/state/store";
+import { useStore } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import {

@@ -1,7 +1,7 @@
 import { Children, createElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AppState, Bot } from "@/state/store";
+import type { AppState, Bot } from "@/state/store-types";
 import type { Routine, RoutineRun } from "@/lib/routines";
 import { Button } from "./ui/Button";
 import { IconButton } from "./ui/IconButton";

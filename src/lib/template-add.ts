@@ -1,5 +1,6 @@
 import type { Routine } from "@/lib/routines";
-import { api, type Action, type Bot, type Group } from "@/state/store";
+import { api } from "@/state/store";
+import type { Action, Bot, Group } from "@/state/store-types";
 
 export interface AddedTemplate {
   bots: Bot[];

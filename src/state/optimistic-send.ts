@@ -1,6 +1,6 @@
 // A send shows at once as an optimistic user message; the server's copy, which carries the same sendId, replaces it.
 import { ApiError } from "./api";
-import type { Message } from "./store";
+import type { Message } from "./store-types";
 
 export const optimisticMessageId = (sendId: string): string => `optimistic-${sendId}`;
 

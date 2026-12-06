@@ -1,6 +1,7 @@
 import { memo, useState, type ReactNode } from "react";
 import { ChevronDown, Send, ShieldCheck, TriangleAlert } from "lucide-react";
-import { useStore, type Bot, type Message } from "@/state/store";
+import { useStore } from "@/state/store";
+import type { Bot, Message } from "@/state/store-types";
 import { cn } from "@/lib/cn";
 import { t, tFromServer } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";

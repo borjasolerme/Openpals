@@ -1,7 +1,7 @@
 // What GET /api/config tells the app about the server and its settings (re-exported by store.tsx).
 import type { EffortLevel, LiveSettings } from "../../shared/wire";
 import type { OnboardingStatus } from "@/lib/onboarding";
-import type { ModelSelection } from "./store";
+import type { ModelSelection } from "./store-types";
 
 /** A saved credential: whether it is set and, for admins, its last four characters. The key itself never comes back. */
 export interface SavedKey { configured: boolean; last4?: string }

@@ -1,7 +1,8 @@
 import { Children, createElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ConfigStatus, InstanceInfo } from "@/state/store";
+import type { ConfigStatus } from "@/state/store";
+import type { InstanceInfo } from "@/state/store-types";
 import { AutomaticRecoverySettings } from "./AutomaticRecoverySettings";
 import { Switch } from "./SettingsPrimitives";
 

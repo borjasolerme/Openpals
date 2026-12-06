@@ -1,4 +1,4 @@
-import type { Bot } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { SoulField } from "../SoulField";
 import { ProposalStatus } from "./ProposalStatus";
 import { ReplyStyleField } from "./ReplyStyleField";

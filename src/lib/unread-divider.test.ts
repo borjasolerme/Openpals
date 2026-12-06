@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { firstUnreadMessageId, threadOpensUnread, unreadMessageIds } from "./unread-divider";
-import { initialState, reducer, type AppState, type Bot, type Group, type Message } from "@/state/store";
+import { initialState, reducer } from "@/state/store";
+import type { AppState, Bot, Group, Message } from "@/state/store-types";
 
 const line = (id: string, role: Message["role"], fields: Partial<Message> = {}): Message =>
   ({ id, role, kind: "text", text: id, at: Number(id.replace(/\D/g, "")) || 1, ...fields });

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Bot, Message } from "@/state/store";
+import type { Bot, Message } from "@/state/store-types";
 import { ApprovalCard } from "./ApprovalCard";
 import { MessageBoundary } from "./MessageBoundary";
 import { OptionCard, shouldHideOnboardingCard } from "./OptionCard";

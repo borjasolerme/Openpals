@@ -2,7 +2,8 @@
 import { describe, expect, it } from "vitest";
 
 import { savedStateAction, type SavedSnapshot } from "./saved-state";
-import { initialState, reducer, type AppState, type Bot, type Group, type Message } from "./store";
+import { initialState, reducer } from "./store";
+import type { AppState, Bot, Group, Message } from "./store-types";
 
 const said = { id: "m1", at: 1, role: "user", kind: "text", text: "Keep this" } as Message;
 const bot = {

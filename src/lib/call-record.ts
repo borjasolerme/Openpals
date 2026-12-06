@@ -1,4 +1,4 @@
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { isToolStep } from "@/lib/activity-runs";
 
 export type CallRecordLine =

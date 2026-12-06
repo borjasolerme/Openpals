@@ -4,7 +4,7 @@ import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setLocale } from "@/lib/i18n";
-import type { AppSettingsSection } from "@/state/store";
+import type { AppSettingsSection } from "@/state/store-types";
 
 const fx = vi.hoisted(() => ({
   section: "engines" as AppSettingsSection,

@@ -1,4 +1,4 @@
-import type { AppState, GroupTask } from "./store";
+import type { AppState, GroupTask } from "./store-types";
 
 export function patchGroupTask(state: AppState, groupId: string, threadId: string, patch: Partial<GroupTask>): AppState {
   return {

@@ -1,4 +1,4 @@
-import type { Bot, TaskUsage } from "@/state/store";
+import type { Bot, TaskUsage } from "@/state/store-types";
 import { t } from "./i18n";
 
 const EMPTY_USAGE: TaskUsage = { input: 0, output: 0, costUsd: null, turns: 0 };

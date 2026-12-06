@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import type { Bot } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import type { CalendarEventItem } from "../RoutineCalendarPage";
 import { CalendarEventCard, cardLayout, HOUR_HEIGHT } from "./CalendarEventCard";
 

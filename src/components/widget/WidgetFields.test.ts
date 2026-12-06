@@ -3,7 +3,8 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { BotEditorStore, type Message, type useStore } from "@/state/store";
+import { BotEditorStore, type useStore } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { t } from "@/lib/i18n";
 import { WIDGET_SAMPLES } from "../../../shared/widget-samples";
 import { dayList, parseWidgetInput, type WidgetNode, type WidgetRoot } from "../../../shared/widget";

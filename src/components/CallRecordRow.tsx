@@ -4,7 +4,7 @@ import { AudioLines, ChevronRight } from "lucide-react";
 import { formatCallDuration } from "../../shared/live-call";
 import { callRecordIsPartial, callRecordLines } from "@/lib/call-record";
 import { t } from "@/lib/i18n";
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { CallLineItem, CallSheet } from "./CallSheet";
 
 export function CallRecordRow({ message, transcript, botName, threadId, busy, hasMore }: {

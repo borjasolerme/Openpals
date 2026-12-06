@@ -1,5 +1,5 @@
 import type { LocaleKey } from "@/locales";
-import type { BotSettingsSection } from "@/state/store";
+import type { BotSettingsSection } from "@/state/store-types";
 
 export const PANEL_TABS = ["details", "library", "computer"] as const;
 export type PanelTab = (typeof PANEL_TABS)[number];

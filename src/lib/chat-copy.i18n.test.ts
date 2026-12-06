@@ -5,7 +5,7 @@ import { activeLocale, setLocale } from "./i18n";
 import { liveActivityLabel } from "./live-activity";
 import { replyAuthor, replySnippet } from "./replies";
 import { costCaption, usageChip, usageDetail } from "./usage";
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 
 const activity = (name: string, extra: Record<string, unknown> = {}): Message =>
   ({ id: "a", at: 1, role: "bot", kind: "activity", tool: { ...extra, name } }) as Message;

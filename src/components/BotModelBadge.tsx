@@ -1,4 +1,4 @@
-import type { Bot, InstanceInfo } from "@/state/store";
+import type { Bot, InstanceInfo } from "@/state/store-types";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { InstanceProviderMark } from "./ProviderIcons";

@@ -1,4 +1,4 @@
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 
 /** Whether the mascot and its status line show under the transcript. They stay for the whole turn: a bot's text in the
  * middle of a turn ("Now I'll build the dashboard") is not its end, and the engine may then spend minutes writing a

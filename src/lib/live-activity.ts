@@ -1,4 +1,4 @@
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import type { LiveStatus } from "@/state/turn-status";
 import { activeLocale, t } from "./i18n";
 import type { LocaleKey } from "@/locales";

@@ -115,8 +115,8 @@ const __APP_VERSION__: string;
           mode: import("../../shared/approval-mode").ApprovalMode,
           options?: { acknowledgeLocalAuto?: boolean; threadId?: string; threadOnly?: boolean; allThreads?: boolean;
             refreshPermissions?: boolean;
-            modelSelection?: import("../state/store").ModelSelection; updateBotDefault?: boolean },
-        ): Promise<import("../state/store").Bot>;
+            modelSelection?: import("../state/store-types").ModelSelection; updateBotDefault?: boolean },
+        ): Promise<import("../state/store-types").Bot>;
       };
       localControl: {
         status(): Promise<LinuxLocalControlStatus>;

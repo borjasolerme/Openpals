@@ -1,6 +1,6 @@
 import { notificationTrayPinned } from "@/lib/notification-preferences";
 import type { NotificationTarget } from "@/lib/notify";
-import type { Action, AppState } from "./store";
+import type { Action, AppState } from "./store-types";
 
 interface NotificationThreadOwner {
   id: string;

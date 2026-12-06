@@ -3,7 +3,8 @@ import { createElement, type Dispatch } from "react";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { initialState, StoreProvider, useStore, type Action, type Bot } from "./store";
+import { initialState, StoreProvider, useStore } from "./store";
+import type { Action, Bot } from "./store-types";
 
 const profile: Bot = {
   id: "B", name: "B", threadId: "B-old", title: "", description: "", color: "green", unread: false, notifications: true,

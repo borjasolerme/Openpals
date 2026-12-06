@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { CircleAlert, X } from "lucide-react";
-import { useStore, type Message } from "@/state/store";
+import { useStore } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { openExternalLink } from "@/lib/app-links";
 import { phonePairingSettingsAction } from "@/lib/phone-pairing";
 import { resolvedThreadTarget } from "@/lib/thread-target";

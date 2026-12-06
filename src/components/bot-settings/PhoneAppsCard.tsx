@@ -2,7 +2,7 @@ import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
 import { nextPhoneApps, phoneAppRows, phoneNames, usePhones } from "@/lib/phones";
-import type { Bot } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { SegmentedControl } from "../ui/SegmentedControl";
 import type { BotPatch } from "./useBotSettingsDerived";
 

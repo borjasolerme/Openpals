@@ -8,7 +8,8 @@ import { cn } from "@/lib/cn";
 import { Chip, chipClass } from "@/components/ui/Chip";
 import { t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
-import { api, type Bot, type Message } from "@/state/store";
+import { api } from "@/state/store";
+import type { Bot, Message } from "@/state/store-types";
 import { useStoreRef } from "@/state/store-ref";
 
 const LABEL: Record<Reaction, LocaleKey> = {

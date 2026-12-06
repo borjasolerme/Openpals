@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { EXCERPT_SUMMARY_HEADER } from "../../shared/wire";
 import { CompactionChip, DigestChip } from "./DigestChip";
 

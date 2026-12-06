@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Plus, Users, X } from "lucide-react";
-import { openBot, useStore, type Bot } from "@/state/store";
+import { openBot, useStore } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { rankByName } from "@/lib/palette-rank";
 import { usePopoverDismiss } from "@/hooks/use-popover-dismiss";
 import { t } from "@/lib/i18n";

@@ -4,7 +4,7 @@ import { ChevronRight, Circle, Sparkles } from "lucide-react";
 import type { BotOverview } from "@/lib/bot-overview-types";
 import { t } from "@/lib/i18n";
 import { whenLabel } from "@/lib/schedule-label";
-import type { BotSettingsSection } from "@/state/store";
+import type { BotSettingsSection } from "@/state/store-types";
 import { PromptPreview, type PromptPreviewData } from "./PromptPreview";
 
 export function OverviewSection({

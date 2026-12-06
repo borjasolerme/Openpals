@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { fetchMemoryDoc, MEMORY_INDEX, type MemoryDoc } from "@/lib/memory";
-import type { Bot } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 
 export interface MemoryNotesState {
   /** MEMORY.md. Null until read. */

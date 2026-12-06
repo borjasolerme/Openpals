@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import type { AppState, Bot, InstanceInfo } from "@/state/store";
+import type { AppState, Bot, InstanceInfo } from "@/state/store-types";
 
 const captured = vi.hoisted(() => ({ posts: 0 }));
 vi.mock("./DesktopCapabilities", async (importOriginal) => ({

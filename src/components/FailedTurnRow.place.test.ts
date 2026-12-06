@@ -2,7 +2,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Bot, InstanceInfo, Message } from "@/state/store";
+import type { Bot, InstanceInfo, Message } from "@/state/store-types";
 import { failedTurnCause, failedTurnTool } from "../../shared/failed-turn";
 import { placeRowText, type PlaceRow } from "../../shared/place-view";
 

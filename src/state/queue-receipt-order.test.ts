@@ -1,7 +1,8 @@
 import { expect, it } from "vitest";
 
 import { reconcileSnapshotQueues } from "./queue-receipts";
-import { initialState, reducer, type Message } from "./store";
+import { initialState, reducer } from "./store";
+import type { Message } from "./store-types";
 
 it("keeps live consumed receipts ahead of overlapping loaded history", () => {
   const recent = reducer(reducer(initialState, { type: "consumePendingQueued", threadId: "live", queueId: "overlap" }),

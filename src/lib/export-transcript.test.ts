@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fromMarkdown } from "mdast-util-from-markdown";
 
-import { visibleMessages, type Bot, type Message } from "@/state/store";
+import { visibleMessages } from "@/state/store";
+import type { Bot, Message } from "@/state/store-types";
 import { composeMessage, fileAttachment } from "./composer-attachments";
 import { WIDGET_SAMPLES } from "../../shared/widget-samples";
 import { parseWidgetInput, widgetToText } from "../../shared/widget";

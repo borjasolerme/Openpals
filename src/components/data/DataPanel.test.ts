@@ -5,7 +5,7 @@ import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DataCard, DataPage, DataSheet, DataTable } from "../../../shared/data-surface";
-import type { Bot } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { setLocale } from "@/lib/i18n";
 
 const fixture = vi.hoisted(() => ({

@@ -8,7 +8,6 @@ import {
   api,
   ApiError,
   configStatusFromFrame,
-  currentTaskBot,
   desktopApprovalBridge,
   initialState,
   liveCallFromFrame,
@@ -26,14 +25,10 @@ import {
   useStore,
   visibleMessages,
   visibleNotificationThread,
-  type AppState,
-  type Bot,
-  type BotAnnouncement,
   type ConfigStatusFrame,
-  type Group,
-  type Message,
-  type Action,
 } from "./store";
+import { currentTaskBot } from "./current-task-bot";
+import type { AppState, Bot, BotAnnouncement, Group, Message, Action } from "./store-types";
 import { LAST_CONVERSATION_KEY } from "@/lib/last-conversation";
 import { cacheDesktopCapabilities, desktopCapabilitiesNow } from "@/lib/desktop";
 import { LAST_BOT_SECTION_KEY } from "@/lib/last-bot-section";

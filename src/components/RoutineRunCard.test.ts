@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import type { RoutineRunCardData } from "../../shared/routine-run";
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { RoutineRunCard } from "./RoutineRunCard";
 
 function message(

@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { AppState } from "@/state/store";
+import type { AppState } from "@/state/store-types";
 import { closeRoomPanel, openRoomPanel, simpleRoomHeader, useRoomPanel, useRoomPanelShown } from "./room-panel";
 
 type Shell = Pick<AppState, "selectedId" | "activeView" | "settingsOpen">;

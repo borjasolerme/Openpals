@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { Bot, InstanceInfo } from "@/state/store";
+import type { Bot, InstanceInfo } from "@/state/store-types";
 
 vi.hoisted(() => vi.stubGlobal("window", {}));
 const { activityPreview, botEngine, failedTurnCause, signedOutEngine } = await import("./failed-turn");

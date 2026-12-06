@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { Globe, Plus, Trash2 } from "lucide-react";
-import { api, ApiError, useStore, type Bot, type BotAnnouncement, type BrowserProfile, type ConfigStatus } from "@/state/store";
+import { api, ApiError, useStore, type BrowserProfile, type ConfigStatus } from "@/state/store";
+import type { Bot, BotAnnouncement } from "@/state/store-types";
 import { browserProfileDeletionBlockReason, browserProfilesMutation, newBrowserProfileId } from "@/lib/browser-profiles";
 import { isOwnerOrAdmin, readSessionState } from "@/lib/session";
 import { t } from "@/lib/i18n";

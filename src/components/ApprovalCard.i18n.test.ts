@@ -3,7 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { setLocale } from "@/lib/i18n";
-import { StoreProvider, type Bot, type Message } from "@/state/store";
+import { StoreProvider } from "@/state/store";
+import type { Bot, Message } from "@/state/store-types";
 import { ApprovalCard } from "./ApprovalCard";
 import {
   PendingApprovalActions,

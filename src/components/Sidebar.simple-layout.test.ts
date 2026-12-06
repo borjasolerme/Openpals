@@ -1,6 +1,6 @@
 import { Children, isValidElement, type EffectCallback, type ReactElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AppState, Bot, Group } from "@/state/store";
+import type { AppState, Bot, Group } from "@/state/store-types";
 
 const fixture = vi.hoisted(() => ({
   values: [] as unknown[], index: 0, effects: [] as EffectCallback[], advanced: false,

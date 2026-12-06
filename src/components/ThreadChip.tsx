@@ -1,5 +1,6 @@
 import { ChevronRight, MessagesSquare } from "lucide-react";
-import { openBot, useStore, type Message } from "@/state/store";
+import { openBot, useStore } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import { BotAvatar } from "./Avatar";

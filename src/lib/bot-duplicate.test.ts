@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Bot } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { duplicateBotProfile, restrictedCopyRequest } from "./bot-duplicate";
 
 describe("what a duplicated bot is created with", () => {

@@ -1,5 +1,5 @@
 import { Check, KeyRound, Plus, Search } from "lucide-react";
-import type { InstanceInfo } from "@/state/store";
+import type { InstanceInfo } from "@/state/store-types";
 import { isClaudeAccount, SIGN_IN_FAMILY_LABEL, signInFamily, splitEngineRail, type SignInFamily } from "@/lib/engine-rail";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";

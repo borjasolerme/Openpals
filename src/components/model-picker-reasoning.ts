@@ -1,5 +1,5 @@
 import { useEffect, useRef, type RefObject } from "react";
-import type { AppState, Bot, InstanceInfo, ModelSelection } from "@/state/store";
+import type { AppState, Bot, InstanceInfo, ModelSelection } from "@/state/store-types";
 import type { ModelVariantOption } from "../../shared/runtime-events";
 import { t } from "@/lib/i18n";
 

@@ -1,7 +1,7 @@
 import { Children, createElement, isValidElement, type DependencyList, type EffectCallback, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Bot, InstanceInfo } from "@/state/store";
+import type { Bot, InstanceInfo } from "@/state/store-types";
 import { api } from "@/state/store";
 
 // PluginsPanel's own state, seeded by call order: effects never run under server rendering, so the catalog is placed as

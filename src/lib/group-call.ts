@@ -1,4 +1,4 @@
-import type { Bot } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 
 export interface SpokenGroupMessage {
   text: string;

@@ -1,6 +1,6 @@
 import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
-import type { Bot, Message } from "@/state/store";
+import type { Bot, Message } from "@/state/store-types";
 import { handoffResult } from "@/lib/handoff-result";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/cn";

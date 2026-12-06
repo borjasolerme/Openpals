@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { X } from "lucide-react";
-import { useStore, visibleMessages, type Message } from "@/state/store";
+import { useStore, visibleMessages } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { isPersistentQuestionCard, parseChoices } from "../../shared/ask-question";

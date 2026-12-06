@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EngineLimit } from "../../shared/limit-reset";
 import { failedTurnTool } from "../../shared/failed-turn";
 import type { Routine } from "@/lib/routines";
-import type { Bot, InstanceInfo } from "@/state/store";
+import type { Bot, InstanceInfo } from "@/state/store-types";
 
 const fixture = vi.hoisted(() => ({
   state: {} as Record<string, unknown>,

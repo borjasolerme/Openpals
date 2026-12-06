@@ -9,7 +9,8 @@ import {
 
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
-import { useStore, type Message } from "@/state/store";
+import { useStore } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import type { GroupGoalRunCardData } from "../../shared/group-goal-run";
 import { Button } from "./ui/Button";
 

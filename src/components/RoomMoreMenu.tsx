@@ -11,7 +11,8 @@ import {
 } from "@/lib/export-transcript";
 import { t } from "@/lib/i18n";
 import { localizedTaskTitle } from "@/lib/task-title";
-import { useStore, type Group } from "@/state/store";
+import { useStore } from "@/state/store";
+import type { Group } from "@/state/store-types";
 import { PRESET_TURN_LIMITS, useConversationTurnLimit } from "./ConversationTurnLimit";
 import { groupUsageSummary } from "./GroupUsageChip";
 import { ShortcutHint } from "./ShortcutHint";

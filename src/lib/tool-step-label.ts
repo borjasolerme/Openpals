@@ -1,7 +1,7 @@
 import { composioActionPhrase } from "@/lib/approval-summary";
 import { t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 
 type StepTool = Pick<NonNullable<Message["tool"]>, "name" | "summary" | "whose" | "label">;
 

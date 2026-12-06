@@ -4,7 +4,7 @@ import { t } from "@/lib/i18n";
 import type { Routine, RoutineRun } from "@/lib/routines";
 import { scheduleLabel } from "@/lib/schedule-label";
 import { latestRoutineRun, routineDateTime, routineFinished, routineHeldNote, routineNextLabel, routineRunLabel, routineRunTone, routineScheduleState } from "@/lib/routine-display";
-import type { Bot } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { Switch } from "../SettingsPrimitives";
 import { Button } from "../ui/Button";
 

@@ -1,4 +1,4 @@
-import type { Bot } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { t } from "@/lib/i18n";
 import { EffortRow } from "./ModelPicker";
 

@@ -2,7 +2,8 @@ import { defaultResponderName, effectiveDefaultResponder, jevRoomRoutingOn } fro
 import { t } from "@/lib/i18n";
 import { normalizeState } from "@/lib/mascot";
 import { chosenResponder, responderChoice, type ResponderChoice } from "@/lib/room-responder";
-import { useStore, type Bot, type Group } from "@/state/store";
+import { useStore } from "@/state/store";
+import type { Bot, Group } from "@/state/store-types";
 import { BotAvatar } from "../Avatar";
 import { Card, RadioRow } from "../bot-panel/rows";
 

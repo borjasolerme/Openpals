@@ -3,7 +3,8 @@ import { createPortal } from "react-dom";
 import { Archive, Loader2, Trash2, X } from "lucide-react";
 
 import { t } from "@/lib/i18n";
-import { api, openBot, useStore, type Bot } from "@/state/store";
+import { api, openBot, useStore } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 
 import { BotAvatar } from "./Avatar";
 import { ConfirmDialog } from "./ConfirmDialog";

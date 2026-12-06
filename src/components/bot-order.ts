@@ -1,6 +1,7 @@
 import type { Dispatch } from "react";
 import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
-import { api, type Action, type Bot } from "@/state/store";
+import { api } from "@/state/store";
+import type { Action, Bot } from "@/state/store-types";
 
 const failure = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
 

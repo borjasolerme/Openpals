@@ -16,7 +16,7 @@ import {
   User,
 } from "lucide-react";
 
-import type { BotSettingsSection } from "@/state/store";
+import type { BotSettingsSection } from "@/state/store-types";
 import type { LocaleKey } from "@/locales";
 import { t } from "@/lib/i18n";
 import type { BotApps } from "./useBotApps";

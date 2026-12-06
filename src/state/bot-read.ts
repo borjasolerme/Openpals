@@ -1,5 +1,5 @@
 import { api, ApiError } from "./api";
-import type { BotAnnouncement } from "./store";
+import type { BotAnnouncement } from "./store-types";
 import { NO_SUCH_BOT } from "../../shared/bot-read";
 
 type Read = <T>(path: string, init?: { signal?: AbortSignal }) => Promise<T>;

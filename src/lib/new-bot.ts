@@ -1,5 +1,6 @@
 import type { NewBotDefaults } from "../../shared/new-bot-defaults";
-import { api, type Action, type Bot, type ModelSelection } from "@/state/store";
+import { api } from "@/state/store";
+import type { Action, Bot, ModelSelection } from "@/state/store-types";
 import { BotCreationDraft } from "./bot-creation-draft";
 import { createConfiguredBot } from "./create-configured-bot";
 import { t } from "./i18n";

@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { Children, createElement, isValidElement, type ChangeEvent, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
-import type { AppState, Bot, InstanceInfo } from "@/state/store";
+import type { AppState, Bot, InstanceInfo } from "@/state/store-types";
 import { modelSwitchNeedsAsk } from "../../shared/approval-mode";
 import { Select } from "./Select";
 import { resolveCopilotModels } from "../../server/drivers/acp/copilot";

@@ -1,5 +1,5 @@
 import type { LocaleKey } from "@/locales";
-import type { Action } from "@/state/store";
+import type { Action } from "@/state/store-types";
 import { readMembership } from "./membership";
 import { isOwnerOrAdmin, readSessionState, type SessionState } from "./session";
 

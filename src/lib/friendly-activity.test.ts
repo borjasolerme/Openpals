@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { friendlyNowPhrases, toolService } from "./friendly-activity";
 
 const running = (name: string, extra: Partial<NonNullable<Message["tool"]>> = {}): Message =>

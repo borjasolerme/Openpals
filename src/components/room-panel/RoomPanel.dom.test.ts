@@ -4,7 +4,8 @@ import { createElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AppState, Bot, ConfigStatus, Group } from "@/state/store";
+import type { ConfigStatus } from "@/state/store";
+import type { AppState, Bot, Group } from "@/state/store-types";
 
 const fixture = vi.hoisted(() => ({ dispatch: vi.fn(), config: null as ConfigStatus | null }));
 vi.mock("@/state/store", async (importOriginal) => {

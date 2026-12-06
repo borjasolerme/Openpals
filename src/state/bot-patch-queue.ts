@@ -1,4 +1,4 @@
-import type { Bot, BotAnnouncement } from "./store";
+import type { Bot, BotAnnouncement } from "./store-types";
 
 export type BotUpdatePatch = Partial<
   Pick<

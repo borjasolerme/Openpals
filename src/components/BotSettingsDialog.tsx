@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Search, X } from "lucide-react";
 
-import { useStore, type Bot, type BotSettingsSection } from "@/state/store";
+import { useStore } from "@/state/store";
+import type { Bot, BotSettingsSection } from "@/state/store-types";
 import { cn } from "@/lib/cn";
 import { IconButton } from "./ui/IconButton";
 import { useCaptionChrome } from "./DesktopCapabilities";

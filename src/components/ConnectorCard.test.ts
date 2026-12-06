@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { t } from "@/lib/i18n";
 import { ConnectorCard } from "./ConnectorCard";
 

@@ -3,7 +3,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RuntimeEvent } from "../../shared/runtime-events";
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { noteTurnEvent, resetTurnLive } from "@/state/turn-status";
 import { SidebarWorkingStep, useHeldText } from "./SidebarWorkingStep";
 

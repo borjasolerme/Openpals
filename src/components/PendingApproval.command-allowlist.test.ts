@@ -1,7 +1,7 @@
 import { Children, createElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Bot, Message } from "@/state/store";
+import type { Bot, Message } from "@/state/store-types";
 
 const fixture = vi.hoisted(() => ({ admin: true as boolean | null, dispatch: vi.fn() }));
 vi.mock("@/state/store", async (original) => ({

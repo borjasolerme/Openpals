@@ -6,7 +6,8 @@ import { formatTokens, hasFiniteCost } from "@/lib/usage";
 import {
   formatCost, formatDuration, formatTick, groupLabel, runTitle, timeAxis, toolLabel, traceBadges, traceRows, type TraceRow,
 } from "@/lib/usage-trace";
-import { useStore, type InstanceInfo } from "@/state/store";
+import { useStore } from "@/state/store";
+import type { InstanceInfo } from "@/state/store-types";
 import type { TraceDetail, TraceNode, TraceRootSummary, TraceTotals } from "../../../shared/usage-trace";
 import { appName, StepIcon, ToolIcon, TurnAvatar, useAppCards } from "./TraceIcon";
 

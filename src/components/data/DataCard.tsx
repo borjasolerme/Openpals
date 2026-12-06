@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode, type RefObject } from "react";
 import { ChevronDown, Download, Loader2 } from "lucide-react";
 import { DATA_ROUTES, type DataCard as DataCardModel, type DataColumn, type DataExportFormat, type DataExportRequest, type DataReduction } from "../../../shared/data-surface";
-import { api, type Bot } from "@/state/store";
+import { api } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
 import { cn } from "@/lib/cn";

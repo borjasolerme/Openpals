@@ -1,5 +1,6 @@
 import { AudioLines, Blocks, CalendarClock, Fingerprint, Image, LockKeyhole, Monitor, Phone, Search, Server, Zap, type LucideIcon } from "lucide-react";
-import type { AppSettingsSection, ConfigStatus } from "@/state/store";
+import type { ConfigStatus } from "@/state/store";
+import type { AppSettingsSection } from "@/state/store-types";
 import type { SavedKey } from "@/state/config-status";
 import { t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";

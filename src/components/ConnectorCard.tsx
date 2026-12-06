@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, PlugZap, RefreshCw, X } from "lucide-react";
 
 import { FIRST_HOUR_OFFER_KEY } from "../../shared/person-wait";
-import { api, type Bot, type Message } from "@/state/store";
+import { api } from "@/state/store";
+import type { Bot, Message } from "@/state/store-types";
 import { ApiError } from "@/state/api";
 import { t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";

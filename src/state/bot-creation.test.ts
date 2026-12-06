@@ -1,7 +1,8 @@
 import { createElement, type Dispatch } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { initialState, reducer, StoreProvider, useStore, type Action, type Bot } from "./store";
+import { initialState, reducer, StoreProvider, useStore } from "./store";
+import type { Action, Bot } from "./store-types";
 
 const response = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const deferred = () => {

@@ -5,7 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { DATA_ROUTES, type DataSheet } from "../../shared/data-surface";
 import type { ServerFrame } from "../../shared/wire";
-import type { AppState, BotAnnouncement } from "./store";
+import type { AppState, BotAnnouncement } from "./store-types";
 
 class FixtureEventSource {
   static opened: FixtureEventSource[] = [];

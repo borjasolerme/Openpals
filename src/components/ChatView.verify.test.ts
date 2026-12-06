@@ -1,7 +1,7 @@
 import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
-import type { AppState, Bot, InstanceInfo, Message } from "@/state/store";
+import type { AppState, Bot, InstanceInfo, Message } from "@/state/store-types";
 import { t } from "@/lib/i18n";
 import { askText, runSteps, skillPrompt } from "@/lib/verify-steps";
 import { SAVE_RUN_AS_SKILL_LINE } from "../../shared/learn-request";

@@ -1,5 +1,5 @@
 import { SAVE_RUN_AS_SKILL_LINE } from "../../shared/learn-request";
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { t } from "./i18n";
 
 export type RunStep = {

@@ -2,7 +2,8 @@
 // force.
 import { useState } from "react";
 import { HardDrive, Loader2 } from "lucide-react";
-import { api, type InstanceInfo } from "@/state/store";
+import { api } from "@/state/store";
+import type { InstanceInfo } from "@/state/store-types";
 import { t } from "@/lib/i18n";
 import { Button } from "./ui/Button";
 

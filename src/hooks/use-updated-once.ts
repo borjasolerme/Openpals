@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { InstanceInfo } from "@/state/store";
+import type { InstanceInfo } from "@/state/store-types";
 
 const SEEN_KEY = "omb-engine-updated-seen";
 

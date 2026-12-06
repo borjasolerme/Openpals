@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createBotPatchQueue, type BotUpdatePatch } from "./bot-patch-queue";
-import type { Bot, BotAnnouncement } from "./store";
+import type { Bot, BotAnnouncement } from "./store-types";
 
 const bot = (overrides: Partial<Bot> = {}): Bot => ({
   id: "bot-1",

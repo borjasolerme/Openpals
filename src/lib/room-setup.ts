@@ -1,4 +1,4 @@
-import type { Group } from "@/state/store";
+import type { Group } from "@/state/store-types";
 
 type RoomSetupFields = {
   setupPending?: boolean;

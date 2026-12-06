@@ -7,7 +7,8 @@ import { pageOnRemoteServer } from "@/lib/local-computer";
 import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
 import { openBotSettings } from "@/components/bot-panel/panel-link";
 import { openKeySettings } from "@/components/keys/key-focus";
-import type { Action, Bot, ConfigStatus, InstanceInfo } from "@/state/store";
+import type { ConfigStatus } from "@/state/store";
+import type { Action, Bot, InstanceInfo } from "@/state/store-types";
 import type { LocaleKey } from "@/locales";
 import {
   placeRowView, placeView, type Place, type PlaceActionId, type PlaceFacts, type PlaceRow, type PlaceTranslate, type PlaceView, type ServerKind,

@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 
-import type { AppState, Group } from "@/state/store";
+import type { AppState, Group } from "@/state/store-types";
 
 const watchers = new Set<() => void>();
 let openGroupId: string | null = null;

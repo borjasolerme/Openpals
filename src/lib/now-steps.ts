@@ -1,5 +1,5 @@
 import type { LocaleKey } from "@/locales";
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import type { LiveStatus } from "@/state/turn-status";
 import type { StepQuiet } from "../../shared/turn-progress";
 import { t } from "./i18n";

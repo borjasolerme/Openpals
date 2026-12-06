@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Bot, Group, Message } from "@/state/store";
+import type { Bot, Group, Message } from "@/state/store-types";
 import { botPreview, groupPreview, lastPreviewable } from "./sidebar-preview";
 
 let at = 0;

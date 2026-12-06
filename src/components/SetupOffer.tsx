@@ -10,7 +10,8 @@ import { currentReactor, useReactor } from "@/lib/reactor";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
-import { api, useStore, type Bot, type Message } from "@/state/store";
+import { api, useStore } from "@/state/store";
+import type { Bot, Message } from "@/state/store-types";
 import { moveChoiceFocus, returnFocusToComposer } from "./AskCard";
 import { IconButton } from "./ui/IconButton";
 

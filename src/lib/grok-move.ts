@@ -1,6 +1,7 @@
 import { t } from "@/lib/i18n";
 import { addTemplate } from "@/lib/template-add";
-import { api, type Action, type Bot } from "@/state/store";
+import { api } from "@/state/store";
+import type { Action, Bot } from "@/state/store-types";
 import type { LocaleKey } from "@/locales";
 import { takeImportName } from "../../shared/import-name";
 import { GrokImportError, grokMovePlan, grokTeamFacts, mergeGrokBots, parseGrokExport, type GrokBot, type GrokMovePlan, type GrokPlanApp } from "../../shared/grok-import";

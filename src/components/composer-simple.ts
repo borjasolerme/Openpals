@@ -1,4 +1,4 @@
-import type { Bot, Group } from "@/state/store";
+import type { Bot, Group } from "@/state/store-types";
 import { effectiveDefaultResponder, groupComposerHint } from "@/lib/group-routing";
 import { t } from "@/lib/i18n";
 import { BOT_BUTTON, botButtonStyle, botButtonTone, type BotButton } from "@/lib/bot-button";

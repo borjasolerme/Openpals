@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setLocale } from "@/lib/i18n";
 import type { SendKey } from "@/lib/send-key";
 import { en, locales } from "@/locales";
-import type { AppSettingsSection } from "@/state/store";
+import type { AppSettingsSection } from "@/state/store-types";
 import type { Switch } from "./SettingsPrimitives";
 import { SECTIONS, sectionMatches, SettingsModal } from "./SettingsModal";
 

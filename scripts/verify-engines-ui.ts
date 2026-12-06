@@ -3,7 +3,7 @@
 import { fileURLToPath } from "node:url";
 import { createServer as createHttpServer, type IncomingMessage } from "node:http";
 import { createServer } from "vite";
-import type { InstanceInfo } from "../src/state/store.tsx";
+import type { InstanceInfo } from "../src/state/store-types.ts";
 import { launchVerificationServer } from "./control-omb.ts";
 import { providerIconError, type ProviderIcon } from "../shared/provider-icon.ts";
 

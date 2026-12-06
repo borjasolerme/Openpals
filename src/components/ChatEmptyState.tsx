@@ -1,4 +1,5 @@
-import { useStore, type Bot } from "@/state/store";
+import { useStore } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { useAdvancedMode } from "@/lib/interface-mode";
 import { t } from "@/lib/i18n";
 import { BotAvatar } from "./Avatar";

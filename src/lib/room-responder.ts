@@ -1,4 +1,4 @@
-import type { Bot, Group, GroupDefaultResponder } from "@/state/store";
+import type { Bot, Group, GroupDefaultResponder } from "@/state/store-types";
 import { defaultResponderName, effectiveDefaultResponder } from "./group-routing";
 import { t } from "./i18n";
 

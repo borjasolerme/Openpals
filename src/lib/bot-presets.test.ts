@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { api, persistBotUpdate, type Bot } from "@/state/store";
+import { api, persistBotUpdate } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { BotCreationDraft, EMPTY_BOT_DEFAULTS } from "./bot-creation-draft";
 import { chosenPreset, presetDraftPatch, presetPictureFile, presetSummaryLines, type BotPreset } from "./bot-presets";
 import { createConfiguredBot } from "./create-configured-bot";

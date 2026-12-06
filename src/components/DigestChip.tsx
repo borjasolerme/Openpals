@@ -3,7 +3,7 @@ import { ClipboardList } from "lucide-react";
 
 import { t } from "@/lib/i18n";
 import { formatDuration } from "@/lib/usage-trace";
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { traceRootId } from "../../shared/usage-trace";
 import { EXCERPT_SUMMARY_HEADER } from "../../shared/wire";
 import { TraceDialog } from "./usage/TraceView";

@@ -5,7 +5,7 @@ vi.mock("@/state/thread-navigation", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/state/thread-navigation")>(), openBot: fixture.openBot,
 }));
 
-import type { Action, Bot } from "@/state/store";
+import type { Action, Bot } from "@/state/store-types";
 import { makeNewBot, type BotDefaultsAnswer } from "./new-bot";
 
 function server(answer: Partial<BotDefaultsAnswer> = {}, fail?: { on: "POST" | "PATCH"; error: string }) {

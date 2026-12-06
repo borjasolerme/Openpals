@@ -1,7 +1,7 @@
 import { SquareSlash } from "lucide-react";
 import { useState } from "react";
 
-import type { Bot } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { t } from "@/lib/i18n";
 import {
   WRITTEN_SKILL_SOURCE, writtenSkillMd, writtenSkillProblem, type WrittenSkillProblem,

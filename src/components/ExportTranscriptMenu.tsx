@@ -9,7 +9,7 @@ import {
   formatTranscriptMarkdown,
   slugifyTranscriptFilename,
 } from "@/lib/export-transcript";
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { MENU_HEADING, MENU_SHEET } from "./menu-recipe";
 import { MenuItem } from "./ui/MenuItem";
 

@@ -9,7 +9,7 @@ import { DigestChip } from "@/components/DigestChip";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/Input";
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 
 const src = join(dirname(fileURLToPath(import.meta.url)), "..");
 // windows checkouts can carry crlf line endings

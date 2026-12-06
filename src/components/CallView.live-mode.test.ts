@@ -2,7 +2,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ApiError, StoreProvider, type Bot } from "@/state/store";
+import { ApiError, StoreProvider } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 
 vi.mock("./DesktopCapabilities", () => ({
   // capabilities still loading: a take-turns call cannot start yet

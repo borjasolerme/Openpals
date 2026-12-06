@@ -4,7 +4,7 @@ import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Bot, Group, Message } from "@/state/store";
+import type { Bot, Group, Message } from "@/state/store-types";
 
 const fixture = vi.hoisted(() => ({ dispatch: vi.fn(), canWrite: true as boolean | null }));
 vi.mock("@/state/store", async (importOriginal) => {

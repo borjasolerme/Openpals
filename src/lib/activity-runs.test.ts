@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { describeRun, groupActivityRuns, groupTranscript, isRecoveryActivity, isToolStep, roomTurnFolds, statusActivity } from "./activity-runs";
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 
 let seq = 0;
 const tool = (name: string, ok = true): Message =>

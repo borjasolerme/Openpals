@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { InstanceInfo, ModelSelection } from "@/state/store";
+import type { InstanceInfo, ModelSelection } from "@/state/store-types";
 import { modelName, shortAccountName, shortModelName, simpleModelMenu, SIMPLE_SEARCH_AFTER } from "./simple-model-menu";
 
 vi.hoisted(() => {

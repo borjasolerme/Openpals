@@ -1,7 +1,7 @@
 import { createElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import type { Bot, Task } from "@/state/store";
+import type { Bot, Task } from "@/state/store-types";
 import { botShowsUnread } from "@/lib/bot-unread";
 import { SidebarBotActivity } from "./SidebarBotActivity";
 

@@ -4,7 +4,8 @@ import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAppStore } from "./app-store";
-import { initialState, reducer, type Action, type AppState, type Bot } from "./store";
+import { initialState, reducer } from "./store";
+import type { Action, AppState, Bot } from "./store-types";
 import { StoreContext, StoreSourceContext, type StoreSource, type StoreValue } from "./store-context";
 import { sameFields, sameItems, useStoreActions, useStoreSelector } from "./store-select";
 

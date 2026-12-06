@@ -1,7 +1,7 @@
 import { BotAvatar } from "./Avatar";
 import { cn } from "@/lib/cn";
 import { MAUS_COLOR_NAMES, normalizeState, type MausColor } from "@/lib/mascot";
-import type { Bot } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 
 function isPaletteColor(color: string): color is MausColor {
   return (MAUS_COLOR_NAMES as readonly string[]).includes(color);

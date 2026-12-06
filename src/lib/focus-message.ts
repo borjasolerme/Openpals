@@ -1,6 +1,7 @@
 // Rows are `display: contents` wrappers with no box, so their last child is what gets scrolled and highlighted.
 import { useEffect } from "react";
-import { api, MESSAGE_PAGE_SIZE, type Action, type AppState, type Message } from "@/state/store";
+import { api, MESSAGE_PAGE_SIZE } from "@/state/store";
+import type { Action, AppState, Message } from "@/state/store-types";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import type { SearchHit } from "@/lib/search-hit";
 

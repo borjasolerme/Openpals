@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
-import { useStore, type Group } from "@/state/store";
+import { useStore } from "@/state/store";
+import type { Group } from "@/state/store-types";
 import { activeLocale, t } from "@/lib/i18n";
 import { roomThreadSpeakerId, roomThreadWorking } from "@/lib/room-threads";
 import { BulkSelectFilters, ThreadListFooter, deleteThreadsInBulk, useBulkSelect } from "./BulkSelectBar";

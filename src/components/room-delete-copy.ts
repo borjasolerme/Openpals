@@ -1,6 +1,6 @@
 // What deleting a room asks first: a chat with one bot, or a channel.
 import { t } from "@/lib/i18n";
-import type { Group } from "@/state/store";
+import type { Group } from "@/state/store-types";
 
 export function roomDeleteCopy(group: Pick<Group, "name" | "dm">) {
   const isBotChat = Boolean(group.dm);

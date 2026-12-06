@@ -1,5 +1,6 @@
 import { Monitor } from "lucide-react";
-import { useStore, type Message } from "@/state/store";
+import { useStore } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { rememberComputerPanelOpen } from "@/lib/computer-panel-focus";
 import { writeComputerPanelView } from "@/lib/computer-panel-view";
 import { liveScreenPlace, type EffectivePlace } from "@/lib/work-place";

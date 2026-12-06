@@ -1,4 +1,4 @@
-import type { AppState } from "@/state/store";
+import type { AppState } from "@/state/store-types";
 
 type ShownChatState = Pick<AppState, "activeView" | "selectedId" | "bots" | "groups">;
 

@@ -9,7 +9,8 @@ import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { askResetBridge } from "@/lib/desktop";
 import { t } from "@/lib/i18n";
 import { api } from "@/state/api";
-import { currentTaskBot, type Action, type Bot, type Message } from "@/state/store";
+import { currentTaskBot } from "@/state/current-task-bot";
+import type { Action, Bot, Message } from "@/state/store-types";
 import { approvalModeFor } from "../../shared/approval-mode";
 import { turnStartCount } from "./stop-turn";
 

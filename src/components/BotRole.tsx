@@ -1,4 +1,4 @@
-import type { Bot } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 
 export function SidebarBotRole({ role }: { role: string }) {
   return (

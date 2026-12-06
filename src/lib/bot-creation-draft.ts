@@ -1,5 +1,6 @@
 import type { NewBotDefaults, BotDefaultsProfile, BotRoutineTemplate } from "../../shared/new-bot-defaults";
-import { api, type Bot, type ModelSelection } from "@/state/store";
+import { api } from "@/state/store";
+import type { Bot, ModelSelection } from "@/state/store-types";
 import type { BotUpdatePatch } from "@/state/bot-patch-queue";
 import type { Routine, RoutineInput } from "./routines";
 import type { ChosenPreset } from "./bot-presets";

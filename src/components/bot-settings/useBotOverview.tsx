@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 
-import { api, useStore, type Bot } from "@/state/store";
+import { api, useStore } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import type { BotOverview } from "@/lib/bot-overview-types";
 import { ConfirmDialog } from "../ConfirmDialog";
 import type { HistoryRow } from "./HistorySection";

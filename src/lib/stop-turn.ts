@@ -6,7 +6,7 @@ import { useSyncExternalStore } from "react";
 
 import type { RuntimeEvent } from "../../shared/runtime-events";
 import { isCancelledTranscriptRow } from "../../shared/client-cancel";
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { stopLiveReply } from "@/state/live-reply";
 
 export const STOP_REPEAT_MS = 1_000;

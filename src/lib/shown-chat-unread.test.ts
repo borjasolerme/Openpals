@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { initialState, type AppState, type Bot, type Group } from "@/state/store";
+import { initialState } from "@/state/store";
+import type { AppState, Bot, Group } from "@/state/store-types";
 import { shownChatIsUnread } from "./shown-chat-unread";
 
 const bot: Bot = {

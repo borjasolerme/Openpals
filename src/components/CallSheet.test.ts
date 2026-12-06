@@ -4,7 +4,7 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
 
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { CallRecordRow } from "./CallRecordRow";
 
 const at = 1_700_000_000_000;

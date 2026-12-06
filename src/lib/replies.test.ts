@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { escapeCancelsReply, replyAuthor, replySnippet } from "./replies";
 import { citationAttachment, createCitationTextSelector, serializeCitation } from "./citations";
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 
 const base: Message = { id: "m1", at: 1, role: "bot", kind: "text", text: "hello" };
 

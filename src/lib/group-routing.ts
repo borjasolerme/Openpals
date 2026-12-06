@@ -1,4 +1,5 @@
-import type { Bot, ConfigStatus, Group, GroupDefaultResponder } from "@/state/store";
+import type { ConfigStatus } from "@/state/store";
+import type { Bot, Group, GroupDefaultResponder } from "@/state/store-types";
 import { isMentionBoundary, isMentionNameContinuation } from "../../shared/mention-boundary";
 import { resolveMentions } from "../../shared/room-mentions";
 import { t } from "./i18n";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { nowSteps, quietText, stepLabel } from "./now-steps";
 
 let id = 0;

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Action, AppState, Bot, Group, Message } from "@/state/store";
+import type { Action, AppState, Bot, Group, Message } from "@/state/store-types";
 
 const fixture = vi.hoisted(() => ({ api: vi.fn() }));
 vi.mock("@/state/store", async (original) => ({

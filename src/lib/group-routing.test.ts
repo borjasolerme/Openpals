@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { setLocale } from "./i18n";
 import { goalCoordinatorForComposer, groupComposerHint, openTaskWorking, roomRespondersForComposer, roomRouteForComposer } from "./group-routing";
-import type { Group, GroupDefaultResponder } from "@/state/store";
+import type { Group, GroupDefaultResponder } from "@/state/store-types";
 
 describe("openTaskWorking", () => {
   const tasks = [

@@ -1,5 +1,5 @@
 import { peerLine } from "@/lib/peer-message";
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 
 type Line = Pick<Message, "id" | "role" | "text" | "peerAsk">;
 

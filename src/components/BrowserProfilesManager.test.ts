@@ -1,7 +1,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Bot, BrowserProfile } from "@/state/store";
+import type { BrowserProfile } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 
 const fixture = vi.hoisted(() => ({ profiles: [] as BrowserProfile[], bots: [] as Bot[], myChrome: true }));
 vi.mock("@/state/store", () => ({

@@ -1,4 +1,4 @@
-import type { Bot } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 
 const drawn = (bot: Bot) => [
   bot.id, bot.name, bot.title, bot.hidden, bot.color, bot.mascotBody, bot.mascotExpression,

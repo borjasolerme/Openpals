@@ -1,7 +1,7 @@
 import { Users } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { SidebarDensity } from "@/lib/sidebar-preferences";
-import type { Bot } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { BotAvatar } from "./Avatar";
 
 export function StackedMauses({ members, density, large = false }: { members: Bot[]; density: SidebarDensity; large?: boolean }) {

@@ -3,7 +3,8 @@ import { Repeat } from "lucide-react";
 
 import { t } from "@/lib/i18n";
 import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
-import { api, type Message } from "@/state/store";
+import { api } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { Badge } from "./ui/Badge";
 
 export function SavedStepsChip({ botId, message }: { botId: string; message: Message }) {

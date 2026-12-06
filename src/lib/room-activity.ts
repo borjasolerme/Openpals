@@ -1,4 +1,4 @@
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { isStatusActivity } from "@/lib/activity-runs";
 import { failedTurnCause } from "../../shared/failed-turn";
 

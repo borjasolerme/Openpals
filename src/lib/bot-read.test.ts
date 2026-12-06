@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { initialState, reducer, type AppState, type Bot, type BotAnnouncement, type Message } from "@/state/store";
+import { initialState, reducer } from "@/state/store";
+import type { AppState, Bot, BotAnnouncement, Message } from "@/state/store-types";
 import { botUnreadThreadIds, markBotRead } from "./mark-read";
 
 const owner: Bot = {

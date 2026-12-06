@@ -1,5 +1,5 @@
 import { hintSeen, QUIET_FIRST_CHAT_HINT, welcomeDue, type WelcomeViewer } from "@/lib/onboarding";
-import type { AppState } from "@/state/store";
+import type { AppState } from "@/state/store-types";
 
 export function cornerPopupWaits(state: AppState,
   { quiet = false, idle = false, viewer, duringFirstChat = false }: { quiet?: boolean; idle?: boolean; viewer?: WelcomeViewer | null; duringFirstChat?: boolean } = {}): boolean {

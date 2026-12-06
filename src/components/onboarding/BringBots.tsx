@@ -3,7 +3,8 @@ import { Check, Plus } from "lucide-react";
 import { GrokBotMark } from "@/components/GrokBotMark";
 import { GrokMoveDialog } from "@/components/lazy-screens";
 import { t } from "@/lib/i18n";
-import { useStore, type Bot } from "@/state/store";
+import { useStore } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { ROW_LIST, Row, RowAction, RowStatus, Section } from "./rows";
 
 /** What the person brought: the bot they created here, and the bots that came over from Grok Bot. */

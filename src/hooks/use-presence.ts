@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
 import { useLanguageChoice } from "@/lib/language-preference";
 import { duePing, presenceBody, shownLanguage } from "@/lib/presence-client";
-import { api, type AppState } from "@/state/store";
+import { api } from "@/state/store";
+import type { AppState } from "@/state/store-types";
 
 const ACTIVITY = ["focus", "pointerdown", "keydown"] as const;
 

@@ -2,7 +2,8 @@ import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setLocale } from "@/lib/i18n";
-import type { ConfigStatus, InstanceInfo } from "@/state/store";
+import type { ConfigStatus } from "@/state/store";
+import type { InstanceInfo } from "@/state/store-types";
 
 const fixture = vi.hoisted(() => ({ config: {} as Partial<ConfigStatus>, instances: [] as InstanceInfo[] }));
 vi.mock("@/state/store", async (original) => {

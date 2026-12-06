@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Bot as BotIcon, MessageSquare, Search, Users } from "lucide-react";
-import { api, openBot, useStore, type Bot, type Group } from "@/state/store";
+import { api, openBot, useStore } from "@/state/store";
+import type { Bot, Group } from "@/state/store-types";
 import { t } from "@/lib/i18n";
 import { rankByName } from "@/lib/palette-rank";
 import { cn } from "@/lib/cn";

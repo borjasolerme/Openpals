@@ -1,5 +1,5 @@
 import { t } from "@/lib/i18n";
-import type { OptionCardData } from "@/state/store";
+import type { OptionCardData } from "@/state/store-types";
 
 export interface OutboundCall {
   app: string | null;

@@ -1,6 +1,7 @@
 import type { EffectCallback } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { initialState, type Action, type AppState, type Bot, type Group } from "@/state/store";
+import { initialState } from "@/state/store";
+import type { Action, AppState, Bot, Group } from "@/state/store-types";
 
 const fixture = vi.hoisted(() => ({ effects: [] as EffectCallback[], link: null as string | null }));
 vi.mock("react", async (original) => ({

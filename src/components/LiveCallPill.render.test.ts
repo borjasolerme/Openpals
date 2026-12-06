@@ -1,7 +1,7 @@
 import { Children, createElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Bot } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 
 const atlas: Bot = {
   id: "atlas", threadId: "thread-atlas", name: "Atlas", title: "", description: "", notifications: true,

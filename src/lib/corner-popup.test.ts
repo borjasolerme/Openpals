@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { AppState } from "@/state/store";
+import type { AppState } from "@/state/store-types";
 import { firstChatQuiet, firstReplyPending } from "./corner-popup";
 import { EMPTY_ONBOARDING, QUIET_FIRST_CHAT_HINT } from "./onboarding";
 

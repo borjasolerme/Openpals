@@ -1,4 +1,4 @@
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { t } from "./i18n";
 import { peerLine } from "./peer-message";
 import { citationPreviewText } from "./citations";

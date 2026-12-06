@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Check, Loader2, MoreHorizontal, Plus } from "lucide-react";
-import { api, useStore, type InstanceInfo } from "@/state/store";
+import { api, useStore } from "@/state/store";
+import type { InstanceInfo } from "@/state/store-types";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import type { LocaleKey } from "@/locales";

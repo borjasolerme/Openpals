@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { activityStepLabel, formatProgressSize, liveActivityLabel, liveActivityPhrases, phraseAt, phraseHoldMs, turnNowPhrases } from "./live-activity";
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 
 const activity = (name: string, extra: Partial<NonNullable<Message["tool"]>> = {}): Message => ({
   id: "activity",

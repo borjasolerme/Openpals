@@ -1,4 +1,4 @@
-import type { AppState } from "@/state/store";
+import type { AppState } from "@/state/store-types";
 
 /** What the sidebar list draws: a change anywhere else in the store leaves it alone. */
 export const sidebarState = (s: AppState) => ({

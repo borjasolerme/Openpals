@@ -8,7 +8,7 @@ import {
   parseOutboundCalls,
   type OutboundCall,
 } from "./approval-summary";
-import type { OptionCardData } from "@/state/store";
+import type { OptionCardData } from "@/state/store-types";
 
 // The subtitle the computer writes for two held Linear comments: heading, then raw arguments.
 const linearSubtitle = [

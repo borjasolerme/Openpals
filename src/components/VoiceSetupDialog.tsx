@@ -4,7 +4,8 @@ import { CheckCircle2, ChevronRight, Loader2, Phone, X } from "lucide-react";
 
 import { glassPopupFrameStyle } from "@/lib/glass-popup";
 import { t } from "@/lib/i18n";
-import { openBot, useStore, type Bot } from "@/state/store";
+import { openBot, useStore } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { BotAvatar } from "./Avatar";
 import { VoiceSettings } from "./VoiceSettings";
 import { useBotSettingsDerived } from "./bot-settings/useBotSettingsDerived";

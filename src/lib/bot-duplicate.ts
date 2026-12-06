@@ -1,6 +1,6 @@
 // A copy's restrictions go in the request that creates it: a later patch that failed would leave it unrestricted.
 import { helperModelAllowed } from "../../shared/wire";
-import type { Bot } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 
 export type RestrictedSource = Pick<Bot, "visibility" | "toolScope" | "helperModel">;
 

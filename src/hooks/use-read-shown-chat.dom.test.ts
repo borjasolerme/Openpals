@@ -3,7 +3,8 @@ import { createElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
-import { initialState, type Action, type AppState, type Bot } from "@/state/store";
+import { initialState } from "@/state/store";
+import type { Action, AppState, Bot } from "@/state/store-types";
 
 const store = vi.hoisted(() => ({ state: null as unknown as AppState, dispatch: (_action: unknown) => {} }));
 vi.mock("@/state/store", async (original) => ({ ...(await original<typeof import("@/state/store")>()), useStore: () => store }));

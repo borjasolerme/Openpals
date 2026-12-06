@@ -1,4 +1,5 @@
-import { api, desktopApprovalBridge, persistBotUpdate, persistTaskApproval, type Bot } from "@/state/store";
+import { api, desktopApprovalBridge, persistBotUpdate, persistTaskApproval } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import type { Routine } from "./routines";
 import type { BotCreationDraft } from "./bot-creation-draft";
 import { imageAttachmentFromFile } from "./composer-attachments";

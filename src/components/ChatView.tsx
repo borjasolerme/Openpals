@@ -12,17 +12,13 @@ import { computerStartLine, useScreensWhile } from "@/lib/computer-start";
 import { rememberComputerPanelOpen } from "@/lib/computer-panel-focus";
 import { useCaptionChrome, useDesktopCapabilities } from "@/components/DesktopCapabilities";
 import {
-  currentTaskBot,
   formatTime,
   openThread,
   visibleMessages,
-  type Action,
-  type Bot,
   type ConfigStatus,
-  type InstanceInfo,
-  type Message,
-  type AppState,
 } from "@/state/store";
+import { currentTaskBot } from "@/state/current-task-bot";
+import type { Action, Bot, InstanceInfo, Message, AppState } from "@/state/store-types";
 import { EngineSetup } from "./EngineSetup";
 import { CHATGPT_USAGE_URL, ManageUsageLink } from "./ChatGptPlanStatus";
 import { CODEX_USAGE_URL, codexUsageLimitReached } from "../../shared/codex-usage-limit";

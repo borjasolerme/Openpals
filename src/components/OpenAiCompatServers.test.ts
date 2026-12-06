@@ -2,6 +2,7 @@ import { Children, createElement, isValidElement, type ReactElement, type ReactN
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as store from "@/state/store";
+import type { InstanceInfo } from "@/state/store-types";
 import { BuiltInReplyWait, modelIds, OtherOpenAiCompatServers, LmStudioServer, lmStudioBaseUrl } from "./OpenAiCompatServers";
 
 const fixture = vi.hoisted(() => ({ counting: false, values: [] as unknown[], index: 0, api: vi.fn() }));
@@ -24,9 +25,9 @@ afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 const instance = (instanceId: string, displayName: string, extra: Record<string, unknown> = {}) => ({
   instanceId, driverKind: "openai-compat", displayName,
   snapshot: { state: "available" }, models: { default: "m", options: [] }, ...extra,
-}) as unknown as store.InstanceInfo;
+}) as unknown as InstanceInfo;
 
-function render(instances: store.InstanceInfo[]) {
+function render(instances: InstanceInfo[]) {
   vi.stubGlobal("window", {});
   vi.spyOn(store, "useStore").mockReturnValue({
     state: { ...store.initialState, instances },

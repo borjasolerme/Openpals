@@ -1,7 +1,8 @@
 // An engine whose CLI runs the copy OpenMausBot installed: the person's terminal does not reach it, so it is
 // finished here, never with a terminal step.
 import { Check, KeyRound, X } from "lucide-react";
-import { useStore, type InstanceInfo } from "@/state/store";
+import { useStore } from "@/state/store";
+import type { InstanceInfo } from "@/state/store-types";
 import { dismissAppCopySwitch, useAppCopySwitch } from "@/state/engine-install";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";

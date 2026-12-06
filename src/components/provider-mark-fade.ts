@@ -1,4 +1,4 @@
-import type { InstanceInfo } from "@/state/store";
+import type { InstanceInfo } from "@/state/store-types";
 
 export type ProviderMarkTone = "brand" | "mono";
 

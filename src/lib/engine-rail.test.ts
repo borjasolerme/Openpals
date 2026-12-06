@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { InstanceInfo } from "@/state/store";
+import type { InstanceInfo } from "@/state/store-types";
 import { configuredModelInstances, modelsAwaitEngine, splitEngineRail } from "./engine-rail";
 
 describe("splitEngineRail", () => {

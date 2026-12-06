@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import type { Bot, Message } from "@/state/store";
+import type { Bot, Message } from "@/state/store-types";
 import { RoomContextWarningsView, ThreadContextWarningView } from "@/components/ContextWarning";
 import { CONTEXT_WARNING_PERCENT, compactedSinceReading, roomContextWarnings, threadContextWarning } from "./context-warning";
 

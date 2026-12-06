@@ -25,7 +25,7 @@ vi.mock("./bot-settings/BotEditorContext", () => ({ useBotEditor: () => ({ reque
 import { SkillsSection } from "./SkillsSection";
 import { SkillsSection as BotSkillsSection } from "./bot-settings/SkillsSection";
 import { Button } from "./ui/Button";
-import type { Bot } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 
 type Props = { children?: ReactNode; onClick?: () => void; disabled?: boolean; [key: string]: unknown };
 function nodes(value: ReactNode): ReactElement<Props>[] {

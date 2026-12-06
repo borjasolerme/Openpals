@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { aiSignInKey, type AiTestState } from "../../../shared/ai-ranking";
 import { engineReady } from "@/components/EngineLibrary";
 import { welcomeAi } from "@/lib/onboarding";
-import { api, type InstanceInfo } from "@/state/store";
+import { api } from "@/state/store";
+import type { InstanceInfo } from "@/state/store-types";
 
 type Answer = { ok?: boolean | null; error?: string } | undefined;
 type Known = { state: AiTestState; error?: string };

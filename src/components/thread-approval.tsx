@@ -1,7 +1,7 @@
 import { useState, type ComponentProps, type ReactNode } from "react";
 
 import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
-import type { Bot } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { approvalModeFor, type ApprovalMode } from "../../shared/approval-mode";
 import type { ApprovalModeSelector } from "./ApprovalModeSelector";

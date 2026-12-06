@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { HandoffChip } from "./HandoffReply";
 
 const row = (phase: "request" | "result", output?: string): Message => ({

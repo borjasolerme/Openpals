@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, AtSign, Bell, CheckCircle2, CircleHelp, HandHelping, Info, KeyRound, LogIn, Pin, RotateCcw, Wallet, X, type LucideIcon } from "lucide-react";
-import { api, useStore, openNotificationTarget, type Action } from "@/state/store";
+import { api, useStore, openNotificationTarget } from "@/state/store";
+import type { Action } from "@/state/store-types";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { setNotificationTrayPinned } from "@/lib/notification-preferences";

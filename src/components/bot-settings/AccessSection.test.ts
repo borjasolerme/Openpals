@@ -2,7 +2,8 @@ import { Children, createElement, isValidElement, type ReactElement, type ReactN
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { api, StoreProvider, type Bot, type ConfigStatus } from "@/state/store";
+import { api, StoreProvider, type ConfigStatus } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { BotEditorContext } from "./BotEditorContext";
 import type { useBotSettingsDerived } from "./useBotSettingsDerived";
 

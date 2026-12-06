@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Archive, ArchiveRestore, Check, Clock3, Loader2, MoreHorizontal, Pencil, Pin, PinOff, Trash2 } from "lucide-react";
-import type { AppState, Task } from "@/state/store";
+import type { AppState, Task } from "@/state/store-types";
 import { cn } from "@/lib/cn";
 import { MENU_SHEET } from "./menu-recipe";
 import { useHeldMenuMotion } from "./MenuMotion";

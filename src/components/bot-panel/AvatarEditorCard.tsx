@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
 import { colorSwatch, MAUS_COLOR_LABEL, MAUS_COLOR_NAMES, PICKABLE_STATES, type MausState } from "@/lib/mascot";
-import type { Bot } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { DEFAULT_MASCOT_BODY, MASCOT_BODIES, MASCOT_BODY_IDS } from "../../../shared/mascot-bodies";
 import type { BotBodyId } from "../../../shared/bot-body";
 import { MausAvatar } from "../Avatar";

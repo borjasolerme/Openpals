@@ -3,7 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { EngineUpdateNotice } from "./EngineSetup";
-import { StoreProvider, type InstanceInfo } from "@/state/store";
+import { StoreProvider } from "@/state/store";
+import type { InstanceInfo } from "@/state/store-types";
 
 const update = {
   title: "Update Codex for GPT-6 Astra",

@@ -1,7 +1,8 @@
 import { createElement, type MemoExoticComponent, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { initialState, type AppState, type Bot, type InstanceInfo } from "@/state/store";
+import { initialState } from "@/state/store";
+import type { AppState, Bot, InstanceInfo } from "@/state/store-types";
 import type { SidebarDensity } from "@/lib/sidebar-preferences";
 
 const fixture = vi.hoisted(() => ({ state: {} as Partial<AppState>, advanced: true }));

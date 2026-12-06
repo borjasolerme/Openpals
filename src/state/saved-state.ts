@@ -1,4 +1,4 @@
-import type { Action, BotAnnouncement, Group } from "./store";
+import type { Action, BotAnnouncement, Group } from "./store-types";
 
 export type SavedOwner = { botId: string } | { groupId: string };
 

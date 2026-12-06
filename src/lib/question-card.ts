@@ -1,4 +1,4 @@
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 
 /** A provider's or the harness's question to the person: the one card every question is answered with. */
 export const isQuestionCard = (card: Message["card"]): boolean =>

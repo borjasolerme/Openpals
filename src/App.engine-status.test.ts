@@ -3,7 +3,8 @@ import { createElement, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
-import { initialState, type AppState, type Bot } from "./state/store";
+import { initialState } from "./state/store";
+import type { AppState, Bot } from "./state/store-types";
 
 let state: AppState;
 vi.mock("./state/store", async (original) => ({

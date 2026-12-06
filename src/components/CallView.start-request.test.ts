@@ -5,7 +5,7 @@ import { createElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AppState } from "@/state/store";
+import type { AppState } from "@/state/store-types";
 
 const fixture = vi.hoisted(() => ({ liveCall: null as AppState["liveCall"] }));
 vi.mock("@/state/store", async (importOriginal) => {

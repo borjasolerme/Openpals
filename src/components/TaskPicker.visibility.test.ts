@@ -5,7 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { t } from "@/lib/i18n";
-import type { Group } from "@/state/store";
+import type { Group } from "@/state/store-types";
 
 const fixture = vi.hoisted(() => ({ dispatch: vi.fn() }));
 

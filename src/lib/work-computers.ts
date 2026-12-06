@@ -2,7 +2,8 @@
 // the server itself. The choice is a bot patch; the lent computers come from /api/work-computers.
 import { useEffect, useState } from "react";
 import { t } from "@/lib/i18n";
-import { api, type Bot } from "@/state/store";
+import { api } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import type { BotUpdatePatch } from "@/state/bot-patch-queue";
 
 export interface WorkComputer {

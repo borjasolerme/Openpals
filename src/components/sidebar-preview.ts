@@ -1,5 +1,5 @@
 import { approvalCardOutcome } from "./ApprovalCard";
-import type { Bot, Group, InstanceInfo, Message } from "@/state/store";
+import type { Bot, Group, InstanceInfo, Message } from "@/state/store-types";
 import type { RoutineRunCardData } from "../../shared/routine-run";
 import { peerLine } from "@/lib/peer-message";
 import { isReceipt } from "@/lib/receipts";

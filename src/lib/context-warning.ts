@@ -1,4 +1,4 @@
-import type { Bot, Group, Message, TaskUsage } from "@/state/store";
+import type { Bot, Group, Message, TaskUsage } from "@/state/store-types";
 import { contextShare } from "./usage";
 
 export const CONTEXT_WARNING_PERCENT = 80;

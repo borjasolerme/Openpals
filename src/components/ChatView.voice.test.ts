@@ -1,7 +1,7 @@
 import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, describe, expect, it, vi } from "vitest";
-import type { Bot, InstanceInfo, Message } from "@/state/store";
+import type { Bot, InstanceInfo, Message } from "@/state/store-types";
 import type { ApprovalModeSelector } from "./ApprovalModeSelector";
 
 const fixture = vi.hoisted(() => {

@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { groupTranscript, isStatusActivity } from "@/lib/activity-runs";
 import { activityPreview, failedTurnCause } from "@/lib/failed-turn";
 import { roomActivityVisible } from "@/lib/room-activity";

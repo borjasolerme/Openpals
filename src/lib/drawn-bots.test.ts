@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Bot } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { sameDrawnBots } from "./drawn-bots";
 
 const bot = (fields: Partial<Bot> = {}): Bot => ({

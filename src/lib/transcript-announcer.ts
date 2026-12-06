@@ -1,7 +1,7 @@
 // The transcript is not a live region: a polite log would re-read every ticking timer and chip.
 import { t } from "@/lib/i18n";
 import { failedTurnCause } from "../../shared/failed-turn";
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { isCancelledTranscriptRow } from "../../shared/client-cancel";
 
 export interface TranscriptSnapshot {

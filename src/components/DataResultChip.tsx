@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { ArrowUpRight, ChartNoAxesCombined, ChevronRight, Table2 } from "lucide-react";
-import { useStore, type Message } from "@/state/store";
+import { useStore } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { t } from "@/lib/i18n";
 import { InlineDataChart } from "./data/InlineDataChart";
 

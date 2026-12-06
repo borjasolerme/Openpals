@@ -1,6 +1,7 @@
 import { CalendarClock, ChevronRight, FileText, Plus } from "lucide-react";
 import { useState } from "react";
-import { useStore, type Bot } from "@/state/store";
+import { useStore } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import type { Routine, RoutineRun, RoutineRunOn } from "@/lib/routines";
 import { t } from "@/lib/i18n";
 import { RoutineEditor } from "../RoutinesPage";

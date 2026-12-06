@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Check, Loader2 } from "lucide-react";
 
-import { api, useStore, type Bot } from "@/state/store";
+import { api, useStore } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { t } from "@/lib/i18n";
 import type { BotVisibility } from "../../../shared/wire";
 import { Button } from "../ui/Button";

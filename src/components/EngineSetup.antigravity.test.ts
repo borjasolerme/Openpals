@@ -5,7 +5,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { setLocale } from "@/lib/i18n";
-import { BotEditorStore, type InstanceInfo, type useStore } from "@/state/store";
+import { BotEditorStore, type useStore } from "@/state/store";
+import type { InstanceInfo } from "@/state/store-types";
 import { EngineSetup } from "./EngineSetup";
 
 const antigravity: InstanceInfo = {

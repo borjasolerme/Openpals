@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { parseChatLink } from "@/lib/chat-links";
-import { openBot, openThread, type Action, type AppState } from "@/state/store";
+import { openBot, openThread } from "@/state/store";
+import type { Action, AppState } from "@/state/store-types";
 
 /** Security: a link from outside the app only navigates. A bot's link opens its chat; a room's opens the room. */
 export function openChatLink(dispatch: (action: Action) => void, link: string, state: AppState): boolean {

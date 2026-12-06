@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Pin, PinOff, Search, SquarePen, Trash2 } from "lucide-react";
-import { useStore, type Group, type Task } from "@/state/store";
+import { useStore } from "@/state/store";
+import type { Group, Task } from "@/state/store-types";
 import { cn } from "@/lib/cn";
 import { MENU_ITEM_SEPARATOR, MENU_SHEET } from "./menu-recipe";
 import { roomThreadsWorkingElsewhere } from "@/lib/room-threads";

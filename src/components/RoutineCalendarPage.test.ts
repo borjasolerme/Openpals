@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AppState, Bot } from "@/state/store";
+import type { AppState, Bot } from "@/state/store-types";
 import type { RoutineRun } from "@/lib/routines";
 
 const fixture = vi.hoisted(() => {

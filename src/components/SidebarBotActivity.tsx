@@ -1,6 +1,6 @@
 import { CircleAlert } from "lucide-react";
 import type { Dispatch } from "react";
-import type { Action, Bot, Task } from "@/state/store";
+import type { Action, Bot, Task } from "@/state/store-types";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { isArchived, orderedThreadList } from "./SidebarThreadRow";

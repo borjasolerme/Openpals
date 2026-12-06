@@ -1,4 +1,4 @@
-import type { BotSettingsSection } from "@/state/store";
+import type { BotSettingsSection } from "@/state/store-types";
 
 export const LAST_BOT_SECTION_KEY = "openmausbot.lastBotSection.v1";
 

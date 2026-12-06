@@ -8,7 +8,7 @@ import type { WebhookAttempt, WebhookTrigger } from "@/lib/webhooks";
 import { limitResetWhen } from "@/lib/limit-resets";
 import { appEventWhen } from "@/lib/app-events";
 import { partlyDone } from "@/lib/routine-display";
-import type { OptionCardData } from "@/state/store";
+import type { OptionCardData } from "@/state/store-types";
 
 /** "event": a routine that starts when a connected app reports something. */
 export type AutomationKind = "schedule" | "webhook" | "event";

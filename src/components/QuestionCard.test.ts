@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, describe, expect, it, vi } from "vitest";
 
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import type { AskQuestion, QuestionRequestCardData } from "../../shared/ask-question";
 import { formatQuestionAnswers } from "../../shared/ask-question";
 

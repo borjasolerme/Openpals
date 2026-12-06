@@ -6,7 +6,7 @@ import { NewBotDialog } from "./lazy-screens";
 import { READY_BOT_CATEGORIES, READY_BOTS, matchesReadyBot, type ReadyBotCategory } from "@/lib/ready-bots";
 import { t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
-import type { Bot } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { Button } from "./ui/Button";
 import { Chip } from "./ui/Chip";
 

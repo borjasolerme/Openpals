@@ -1,5 +1,6 @@
 import { memo, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type DragEvent, type KeyboardEvent } from "react";
-import { openBot, visibleMessages, type Bot, type Message } from "@/state/store";
+import { openBot, visibleMessages } from "@/state/store";
+import type { Bot, Message } from "@/state/store-types";
 import { avatarCropRadius, botAvatarProfile } from "../../shared/bot-avatar";
 import { BotAvatar } from "./Avatar";
 import { stateForBot } from "@/lib/mascot";

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { LocaleKey } from "@/locales";
-import type { Bot, Message } from "@/state/store";
+import type { Bot, Message } from "@/state/store-types";
 import { useStoreDispatch } from "@/state/store-select";
 import type { TurnLive } from "@/state/turn-status";
 import { cn } from "@/lib/cn";

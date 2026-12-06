@@ -1,4 +1,4 @@
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { splitTranscriptAttachments } from "./composer-attachments";
 import { copyText } from "./copy-text";
 

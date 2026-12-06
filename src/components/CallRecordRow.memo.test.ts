@@ -4,7 +4,7 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 
 vi.mock("@/lib/call-record", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/lib/call-record")>();

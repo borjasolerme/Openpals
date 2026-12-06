@@ -2,7 +2,7 @@ import { Children, createElement, type ChangeEvent, type ReactElement, type Reac
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { AppState, Bot, InstanceInfo } from "@/state/store";
+import type { AppState, Bot, InstanceInfo } from "@/state/store-types";
 import type { EffortLevel } from "../../shared/wire";
 import { Select } from "./Select";
 

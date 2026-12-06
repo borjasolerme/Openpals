@@ -1,6 +1,7 @@
 import { useContext, useState, type ReactNode } from "react";
 import { Check, Clock3, ShieldCheck, Undo2, X } from "lucide-react";
-import { api, ApiError, StoreContext, type Bot, type Message, type OptionCardData } from "@/state/store";
+import { api, ApiError, StoreContext } from "@/state/store";
+import type { Bot, Message, OptionCardData } from "@/state/store-types";
 import { shareLearnedSkillsMode } from "@/lib/feature-flags";
 import { cn } from "@/lib/cn";
 import { t, tFromServer } from "@/lib/i18n";

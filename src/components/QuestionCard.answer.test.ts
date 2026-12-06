@@ -3,7 +3,8 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { BotEditorStore, type Message, type useStore } from "@/state/store";
+import { BotEditorStore, type useStore } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import type { AskQuestion } from "../../shared/ask-question";
 import { answersInOneTap, QuestionCard } from "./QuestionCard";
 

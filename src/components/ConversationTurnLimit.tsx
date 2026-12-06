@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 
 import { t } from "@/lib/i18n";
 import { parseRoomTurnTimeoutMinutes } from "@/lib/room-turn-timeout";
-import { useStore, type Group } from "@/state/store";
+import { useStore } from "@/state/store";
+import type { Group } from "@/state/store-types";
 import { Select } from "./Select";
 import { Input } from "./ui/Input";
 

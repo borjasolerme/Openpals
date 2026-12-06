@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { setLocale } from "@/lib/i18n";
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { ComposerReplyStrip, ReplyQuote } from "./ReplyQuote";
 
 setLocale("en");

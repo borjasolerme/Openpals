@@ -2,7 +2,8 @@
 import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { BotEditorStore, initialState, type InstanceInfo, type useStore } from "@/state/store";
+import { BotEditorStore, initialState, type useStore } from "@/state/store";
+import type { InstanceInfo } from "@/state/store-types";
 import { EngineSetup } from "./EngineSetup";
 import { RefreshEngines } from "./EngineLibrary";
 

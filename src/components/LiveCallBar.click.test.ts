@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { endCall } from "@/lib/call";
 import { configureLiveMedia, resetLiveMedia, startLiveCall } from "@/lib/live-call-media";
-import { StoreProvider, type Bot } from "@/state/store";
+import { StoreProvider } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { LiveCallBar } from "./LiveCallBar";
 
 const bot: Bot = {

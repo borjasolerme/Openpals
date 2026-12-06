@@ -1,7 +1,8 @@
 import { useCallback, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { t } from "@/lib/i18n";
 import { archivedIds, chunkIds, clearSelection, clickRow, isTickable, olderThanIds, selectAll, summarizeDelete, type DeleteResponse, type SelectableRow } from "@/lib/bulk-select";
-import { api, type Action, type Group } from "@/state/store";
+import { api } from "@/state/store";
+import type { Action, Group } from "@/state/store-types";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Button } from "./ui/Button";
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { quietRow } from "@/components/chat-bubble";
 import { roomActivityVisible } from "./room-activity";
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 
 const chip = (partial: Partial<Message>): Message => ({
   id: "m",

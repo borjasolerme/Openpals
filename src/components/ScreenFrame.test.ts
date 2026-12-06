@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { ScreenFrame, screenFramePreview } from "./ScreenFrame";
 
 const shot = (patch: Partial<Message> = {}): Message =>

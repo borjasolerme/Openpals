@@ -1,4 +1,4 @@
-import type { InstanceInfo, ModelSelection } from "@/state/store";
+import type { InstanceInfo, ModelSelection } from "@/state/store-types";
 import { needsCli, needsSignIn } from "@/components/EngineSetup";
 import { t } from "./i18n";
 import { filterCustomModels, partitionCustomModels, suggestedModels } from "./custom-models";

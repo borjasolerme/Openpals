@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { peerLine } from "@/lib/peer-message";
 import { UNREAD_DIVIDER_FADE_MS, UNREAD_DIVIDER_LINGER_MS } from "@/lib/unread-divider";
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 
 export function useUnreadDivider({ threadId, messages, following }: {

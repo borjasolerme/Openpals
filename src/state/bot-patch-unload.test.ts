@@ -2,7 +2,8 @@
 import { act, createElement, type Dispatch } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
-import { initialState, StoreProvider, useStore, type Action, type BotAnnouncement } from "./store";
+import { initialState, StoreProvider, useStore } from "./store";
+import type { Action, BotAnnouncement } from "./store-types";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { callConversation, callRecordIsPartial, callRecordLines } from "./call-record";
 
 let at = 0;

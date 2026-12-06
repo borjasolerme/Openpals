@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { useStore, type Group } from "@/state/store";
+import { useStore } from "@/state/store";
+import type { Group } from "@/state/store-types";
 import { BotPickerList } from "./BotPickerList";
 import { Button } from "./ui/Button";
 import { nextMemberIds } from "@/lib/room-members";

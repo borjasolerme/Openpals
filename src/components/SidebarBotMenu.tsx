@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Archive, BellDot, CheckCheck, ClipboardCopy, Copy, Loader2, MoreHorizontal, Pencil, Pin, PinOff, SquarePen } from "lucide-react";
-import { api, useStore, openBot, type Bot } from "@/state/store";
+import { api, useStore, openBot } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { cn } from "@/lib/cn";
 import { useHeldMenuMotion } from "./MenuMotion";
 import { t } from "@/lib/i18n";

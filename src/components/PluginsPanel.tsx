@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, ChevronRight, Loader2, RefreshCw, Search, Server, TriangleAlert, X } from "lucide-react";
-import { api, useStore, type Bot, type InstanceInfo } from "@/state/store";
+import { api, useStore } from "@/state/store";
+import type { Bot, InstanceInfo } from "@/state/store-types";
 import { cn } from "@/lib/cn";
 import { glassPopupFrameStyle } from "@/lib/glass-popup";
 import { activeLocale, t } from "@/lib/i18n";

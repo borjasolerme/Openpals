@@ -1,7 +1,7 @@
 import { offersSignIn } from "@/components/EngineSetup";
 import { t } from "@/lib/i18n";
 import { plainErrorLine } from "@/lib/plain-error";
-import type { Bot, InstanceInfo, Message } from "@/state/store";
+import type { Bot, InstanceInfo, Message } from "@/state/store-types";
 import { failedTurnCause } from "../../shared/failed-turn";
 import { toolStepLabel } from "@/lib/tool-step-label";
 import { isClientCancellation, isStoppedTurnName } from "../../shared/client-cancel";

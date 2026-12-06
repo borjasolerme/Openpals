@@ -1,7 +1,8 @@
 import { Pause } from "lucide-react";
 
 import { t } from "@/lib/i18n";
-import { useStore, type Bot, type Group } from "@/state/store";
+import { useStore } from "@/state/store";
+import type { Bot, Group } from "@/state/store-types";
 
 export function RoomHoldsBanner({ group, members }: { group: Group; members: Bot[] }) {
   const { dispatch } = useStore();

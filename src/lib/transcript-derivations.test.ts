@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { formatTime } from "@/state/store";
 import { setLocale, t } from "./i18n";
 import { dayLabel, localDay, transcriptLookups } from "./transcript-derivations";

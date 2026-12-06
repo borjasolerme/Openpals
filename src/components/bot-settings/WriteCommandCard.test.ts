@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import type { Bot } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 
 vi.mock("./BotEditorContext", () => ({ useBotEditor: () => ({ request: vi.fn() }) }));
 

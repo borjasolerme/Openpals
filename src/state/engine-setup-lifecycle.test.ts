@@ -3,7 +3,8 @@
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
-import { StoreProvider, useStore, type InstanceInfo } from "./store";
+import { StoreProvider, useStore } from "./store";
+import type { InstanceInfo } from "./store-types";
 import { EngineCard, engineReady } from "../components/EngineLibrary";
 import { EngineSetup } from "../components/EngineSetup";
 

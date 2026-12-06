@@ -1,7 +1,8 @@
 import { createElement, type Dispatch } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { initialState, MESSAGE_PAGE_SIZE, StoreProvider, useStore, type Action, type BotAnnouncement } from "./store";
+import { initialState, MESSAGE_PAGE_SIZE, StoreProvider, useStore } from "./store";
+import type { Action, BotAnnouncement } from "./store-types";
 
 const SNAPSHOT = `/api/bots/bot?messages=${MESSAGE_PAGE_SIZE}`;
 

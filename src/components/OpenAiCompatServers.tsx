@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Loader2, Pencil, Plus, RotateCw, Trash2 } from "lucide-react";
-import { api, useStore, type InstanceInfo } from "@/state/store";
+import { api, useStore } from "@/state/store";
+import type { InstanceInfo } from "@/state/store-types";
 import { t } from "@/lib/i18n";
 import { addedServers } from "@/lib/openai-compat-endpoints";
 import { cn } from "@/lib/cn";

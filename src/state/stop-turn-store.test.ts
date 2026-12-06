@@ -4,7 +4,7 @@ import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { ServerFrame } from "../../shared/wire";
-import type { BotAnnouncement } from "./store";
+import type { BotAnnouncement } from "./store-types";
 
 class FixtureEventSource {
   static opened: FixtureEventSource[] = [];

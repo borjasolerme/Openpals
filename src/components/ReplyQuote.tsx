@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn";
 import { peerLine } from "@/lib/peer-message";
 import { replyAuthor, replySnippet } from "@/lib/replies";
 import { t } from "@/lib/i18n";
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { IconButton } from "./ui/IconButton";
 
 export function ReplyQuote({

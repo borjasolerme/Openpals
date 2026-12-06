@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { browserUnavailableReason, builtInBrowserEnabled } from "@/lib/feature-flags";
 import { ChevronDown, ChevronRight, FolderOpen, Plus } from "lucide-react";
 
-import { api, useStore, type Bot } from "@/state/store";
+import { api, useStore } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { useBotEditor } from "./BotEditorContext";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";

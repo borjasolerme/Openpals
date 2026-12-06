@@ -3,7 +3,8 @@ import { Pin } from "lucide-react";
 
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
-import { useStore, type Group } from "@/state/store";
+import { useStore } from "@/state/store";
+import type { Group } from "@/state/store-types";
 
 export function useBulletinEditor(group: Group) {
   const { dispatch } = useStore();

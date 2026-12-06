@@ -1,7 +1,7 @@
 import { useMemo, useState, type DragEvent } from "react";
 import { GripVertical, Search, UsersRound } from "lucide-react";
 import { BotAvatar } from "@/components/Avatar";
-import type { Bot } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { MiniMonth } from "./MiniMonth";
 import { t } from "@/lib/i18n";
 import { Input } from "@/components/ui/Input";

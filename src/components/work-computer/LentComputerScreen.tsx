@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Laptop, Loader2 } from "lucide-react";
 import { t } from "@/lib/i18n";
 import { testWorkComputer, useWorkComputers, type ConnectionTest } from "@/lib/work-computers";
-import type { Bot } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { Button } from "../ui/Button";
 import { WorkComputerBadge } from "./WorkComputerBadge";
 

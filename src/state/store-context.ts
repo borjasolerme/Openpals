@@ -1,5 +1,5 @@
 import { createContext, type Dispatch } from "react";
-import type { Action, AppState, BotAnnouncement } from "./store";
+import type { Action, AppState, BotAnnouncement } from "./store-types";
 
 export interface StoreActions {
   dispatch: Dispatch<Action>;

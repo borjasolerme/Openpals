@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { InstanceInfo, ModelSelection } from "@/state/store";
+import type { InstanceInfo, ModelSelection } from "@/state/store-types";
 import { choiceIsSelected, modelChoices, withTypedModels } from "./model-choices";
 import { simpleModelMenu } from "./simple-model-menu";
 

@@ -4,7 +4,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Routine } from "@/lib/routines";
 import type { MemoryDoc } from "@/lib/memory";
-import type { Bot, BotSettingsSection, InstanceInfo } from "@/state/store";
+import type { Bot, BotSettingsSection, InstanceInfo } from "@/state/store-types";
 import { AVATAR_FOCUS_CENTER, AVATAR_ZOOM_MIN } from "../../shared/bot-avatar";
 import type { ManagedSkill } from "./bot-settings/SkillsSection";
 import type { McpServerSummary } from "@/lib/mcp-servers";

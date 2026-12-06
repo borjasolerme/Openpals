@@ -1,7 +1,8 @@
 import { EffortRow, ModelPicker } from "../ModelPicker";
 import { X } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { useStore, type Bot, type InstanceInfo } from "@/state/store";
+import { useStore } from "@/state/store";
+import type { Bot, InstanceInfo } from "@/state/store-types";
 import { useBotEditor } from "./BotEditorContext";
 import { ProposalStatus } from "./ProposalStatus";
 import { t } from "@/lib/i18n";

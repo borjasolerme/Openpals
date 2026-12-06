@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Archive, ChartNoAxesColumn, Coins, Download, FlaskConical, Info, KeyRound, LockKeyhole, Monitor, Palette, ScrollText, Search, Settings, Sparkles, TabletSmartphone, Terminal, User, Users, X, Building2, Zap, BookOpen } from "lucide-react";
-import { useStore, type AppSettingsSection } from "@/state/store";
+import { useStore } from "@/state/store";
+import type { AppSettingsSection } from "@/state/store-types";
 import { skillsLibraryEnabled } from "@/lib/feature-flags";
 import { type LocaleKey } from "@/locales";
 import { t } from "@/lib/i18n";

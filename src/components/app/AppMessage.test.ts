@@ -5,7 +5,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { BotEditorStore, type Message, type useStore } from "@/state/store";
+import { BotEditorStore, type useStore } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import type { AppDocument, AppPayload } from "../../../shared/app";
 import { APP_SAMPLES, MCP_APP_SAMPLES } from "../../../shared/app-samples";
 import { botHtmlDocument, mcpAppDocument } from "../../../shared/app-frame/document";

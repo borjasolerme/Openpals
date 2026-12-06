@@ -3,7 +3,8 @@ import { Check, Copy, Download, Loader2, RefreshCw, X } from "lucide-react";
 
 import { t } from "@/lib/i18n";
 import { useCopyFeedback } from "@/lib/copy-text";
-import { api, useStore, type InstanceInfo } from "@/state/store";
+import { api, useStore } from "@/state/store";
+import type { InstanceInfo } from "@/state/store-types";
 import { Button } from "./ui/Button";
 import { IconButton } from "./ui/IconButton";
 

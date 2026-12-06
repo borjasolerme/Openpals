@@ -2,7 +2,8 @@ import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { BotEditorStore, initialState, StoreProvider, type AppState, type Bot } from "@/state/store";
+import { BotEditorStore, initialState, StoreProvider } from "@/state/store";
+import type { AppState, Bot } from "@/state/store-types";
 import { endCall } from "@/lib/call";
 import { configureLiveMedia, resetLiveMedia, startLiveCall } from "@/lib/live-call-media";
 import { LiveCallBar } from "./LiveCallBar";

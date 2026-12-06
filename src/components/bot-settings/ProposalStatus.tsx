@@ -1,5 +1,6 @@
 import { t } from "@/lib/i18n";
-import { useStore, type Bot } from "@/state/store";
+import { useStore } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { useBotEditor } from "./BotEditorContext";
 
 /** `teammate`: another bot may propose this change, which arrives as a card the person confirms. `owner`: only the

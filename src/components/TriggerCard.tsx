@@ -6,7 +6,8 @@ import { automationFor, automationSentence, automationStatus, capital, cardAutom
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { saveWebhookCredential, webhookCredentialStore } from "@/lib/webhook-credentials";
-import { api, ApiError, useStore, type OptionCardData } from "@/state/store";
+import { api, ApiError, useStore } from "@/state/store";
+import type { OptionCardData } from "@/state/store-types";
 import { useAutomationActions } from "./automations/actions";
 import { Button } from "./ui/Button";
 

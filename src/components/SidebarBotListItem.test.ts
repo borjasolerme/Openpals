@@ -2,7 +2,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { formatTime, initialState, type Bot } from "@/state/store";
+import { formatTime, initialState } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 
 vi.mock("./DesktopCapabilities", () => ({
   useDesktopCapabilities: () => ({}),

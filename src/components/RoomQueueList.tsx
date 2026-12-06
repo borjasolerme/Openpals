@@ -1,6 +1,6 @@
 import { t } from "@/lib/i18n";
 import { roomQueueLabel, roomThreadQueue } from "@/lib/room-threads";
-import type { Bot, Group, Message } from "@/state/store";
+import type { Bot, Group, Message } from "@/state/store-types";
 
 const nameIn = (members: Bot[]) => (botId: string) => members.find((member) => member.id === botId)?.name;
 

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { NO_SUCH_BOT } from "../../shared/bot-read";
 import { ApiError } from "./api";
 import { readOneBot } from "./bot-read";
-import type { BotAnnouncement } from "./store";
+import type { BotAnnouncement } from "./store-types";
 
 const bot = (id: string) => ({ id, threadId: `${id}-thread`, name: id }) as BotAnnouncement;
 

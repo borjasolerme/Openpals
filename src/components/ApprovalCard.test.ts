@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 
 import { ApprovalCard } from "./ApprovalCard";
 import { pendingApprovals, PendingApprovalActions, PendingApprovalPanel, spokenApprovalPrompt, type Pending } from "./PendingApproval";
-import { StoreProvider, type Bot, type Message } from "@/state/store";
+import { StoreProvider } from "@/state/store";
+import type { Bot, Message } from "@/state/store-types";
 import { skillRequestBehavior } from "../../shared/skill-request";
 
 const routineRequest = {

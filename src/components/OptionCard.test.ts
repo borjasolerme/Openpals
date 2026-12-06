@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 
 import { OptionCard, canDismissOptionCard, shouldHideOnboardingCard } from "./OptionCard";
 import { t } from "@/lib/i18n";
-import { StoreProvider, type Message } from "@/state/store";
+import { StoreProvider } from "@/state/store";
+import type { Message } from "@/state/store-types";
 
 const msg = (partial: Partial<Message> & Pick<Message, "id" | "kind">): Message => ({
   role: "bot",

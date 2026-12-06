@@ -3,7 +3,8 @@ import { builtInBrowserEnabled } from "@/lib/feature-flags";
 import { browserProfilesMutation, newBrowserProfileId } from "@/lib/browser-profiles";
 import { t } from "@/lib/i18n";
 import type { MausColor } from "@/lib/mascot";
-import { api, useStore, type Bot, type BotAnnouncement, type BrowserProfile, type ConfigStatus } from "@/state/store";
+import { api, useStore, type BrowserProfile, type ConfigStatus } from "@/state/store";
+import type { Bot, BotAnnouncement } from "@/state/store-types";
 import { NoteRow, SwitchRow } from "../bot-panel/rows";
 
 /** The shared browser profile: the first one there is, or a new one named Shared, saved first. Throws when it can't be. */

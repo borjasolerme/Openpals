@@ -2,7 +2,8 @@ import { Children, createElement, isValidElement, type ComponentProps, type Memo
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { initialState, type Bot } from "@/state/store";
+import { initialState } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import type { BotAvatarCrop } from "../../shared/bot-avatar";
 
 vi.mock("@/lib/interface-mode", async (original) => ({

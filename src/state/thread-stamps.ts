@@ -1,5 +1,5 @@
 import { movesThreadToTop } from "../../shared/wire";
-import type { AppState, Message } from "./store";
+import type { AppState, Message } from "./store-types";
 
 export function mergeTaskStamps<T extends { threadId: string; updatedAt?: number; lastThreadOrderAt?: number }>(previous: T[] | undefined, incoming: T[] | undefined): T[] | undefined {
   if (!incoming) return previous;

@@ -16,7 +16,7 @@ import {
   verifySteps,
   verifySummary,
 } from "./verify-steps";
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 
 let seq = 0;
 const claude = (command: string, ok?: boolean): Message =>

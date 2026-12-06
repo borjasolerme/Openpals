@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { setLocale } from "@/lib/i18n";
 import { ApiError } from "@/state/api";
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 
 const fixture = vi.hoisted(() => ({ api: vi.fn(), openExternal: vi.fn(async (_url: string) => {}) }));
 vi.mock("@/state/store", () => ({

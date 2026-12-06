@@ -5,7 +5,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ApiError, type Message } from "@/state/store";
+import { ApiError } from "@/state/store";
+import type { Message } from "@/state/store-types";
 
 const fixture = vi.hoisted(() => ({
   state: {} as Record<string, unknown>,

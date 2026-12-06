@@ -5,7 +5,8 @@ import { t } from "@/lib/i18n";
 import { limitLine, loadLimits, nearLimit, resetTime, useEngineLimits } from "@/lib/limit-resets";
 import type { Routine } from "@/lib/routines";
 import { failedTurnCause } from "@/lib/failed-turn";
-import { api, useStore, type Message } from "@/state/store";
+import { api, useStore } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { codexUsageLimitReached } from "../../shared/codex-usage-limit";
 
 /** The stopped turn's "Continue at 3:40 PM when your limit resets": one click sets up a one-time automation in this

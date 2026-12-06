@@ -1,4 +1,4 @@
-import type { Bot, Group, Message } from "./store";
+import type { Bot, Group, Message } from "./store-types";
 
 // One branch per transcript array and leaf: every sidebar row, the composer and the chat ask for it on each store
 // change, and an unchanged transcript keeps the same array (so memos keyed on it hold).

@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { EngineSetup, EngineUpdateNotice, installCommandFor, needsCli, needsSignIn } from "./EngineSetup";
 import { engineStatus } from "./ModelPickerFull";
-import { StoreProvider, type InstanceInfo } from "@/state/store";
+import { StoreProvider } from "@/state/store";
+import type { InstanceInfo } from "@/state/store-types";
 
 afterEach(() => vi.unstubAllGlobals());
 

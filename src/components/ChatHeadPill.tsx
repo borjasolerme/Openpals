@@ -3,7 +3,7 @@ import type { ComponentProps } from "react";
 
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
-import type { Bot } from "@/state/store"; import { useStoreSelector } from "@/state/store-select";
+import type { Bot } from "@/state/store-types"; import { useStoreSelector } from "@/state/store-select";
 import { BotAvatar } from "./Avatar";
 import { ELEVATED_FLOAT, ELEVATED_HOVER } from "./elevated";
 import { BOT_PANEL_ID } from "./bot-panel/side-panel";

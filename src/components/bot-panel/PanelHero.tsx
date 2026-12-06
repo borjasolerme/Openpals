@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { imeComposing } from "@/lib/send-key";
 import type { MausState } from "@/lib/mascot";
-import type { Bot } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { BOT_PROFILE_LIMITS } from "../../../shared/bot-profile";
 import { BotAvatar } from "../Avatar";
 import type { BotPatch } from "../bot-settings/useBotSettingsDerived";

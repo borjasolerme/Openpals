@@ -1,5 +1,5 @@
 import { toolSurfaceKind } from "../../shared/tool-surface";
-import type { Bot, Task } from "@/state/store";
+import type { Bot, Task } from "@/state/store-types";
 import type { LocaleKey } from "@/locales";
 
 export type Place = "cloud" | "local" | "browser";

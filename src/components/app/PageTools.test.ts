@@ -5,7 +5,8 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { BotEditorStore, type Message, type useStore } from "@/state/store";
+import { BotEditorStore, type useStore } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { addPointedChip, forgetPointedChips, takePointedChips, usePointedChips } from "@/lib/pointed-chips";
 import type { AppPayload } from "../../../shared/app";
 import { botHtmlDocument } from "../../../shared/app-frame/document";

@@ -1,7 +1,8 @@
 import { Code, Copy, Eye, Pencil, Pin, PinOff, RefreshCw, Square, Volume2 } from "lucide-react";
 import { copyText } from "@/lib/copy-text";
 import { t } from "@/lib/i18n";
-import type { ConfigStatus, Group, Message, useStore } from "@/state/store";
+import type { ConfigStatus, useStore } from "@/state/store";
+import type { Group, Message } from "@/state/store-types";
 import { ACTION_ICON, type MessageMenuItem } from "@/components/MessageActions";
 import { useSpeakAction } from "@/components/SpeakButton";
 

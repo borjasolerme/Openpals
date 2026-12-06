@@ -1,4 +1,4 @@
-import type { Bot, BotAnnouncement } from "@/state/store";
+import type { Bot, BotAnnouncement } from "@/state/store-types";
 
 type ReadableBot = Pick<Bot, "id" | "threadId" | "unread" | "tasks">;
 

@@ -1,6 +1,6 @@
 // Queued-message chips and their receipts: a queued send shows as a chip until
 // its message lands, and a consumed id keeps a slower POST from adding it back.
-import type { AppState, Message } from "./store";
+import type { AppState, Message } from "./store-types";
 
 const MAX_CONSUMED_QUEUE_IDS = 64;
 

@@ -7,7 +7,7 @@ import { createContext, useEffect, useMemo, useSyncExternalStore } from "react";
 import type { RuntimeEvent } from "../../shared/runtime-events";
 import { isClientCancellation } from "../../shared/client-cancel";
 import { redactSecretsInText } from "../../shared/redact";
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 
 export interface LiveReplyItem {
   key: string;

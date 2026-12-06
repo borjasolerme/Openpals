@@ -4,7 +4,8 @@ import { Gauge } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { roomContextWarnings, threadContextWarning } from "@/lib/context-warning";
 import { t } from "@/lib/i18n";
-import { api, useStore, type Bot, type Group, type Message } from "@/state/store";
+import { api, useStore } from "@/state/store";
+import type { Bot, Group, Message } from "@/state/store-types";
 
 const pill = "flex items-center gap-1.5 rounded-full border border-warning/40 bg-warning/10 px-2.5 py-1 text-base text-ink";
 const action = "rounded-full px-1.5 font-medium text-accent hover:underline disabled:cursor-not-allowed disabled:opacity-50 disabled:no-underline";

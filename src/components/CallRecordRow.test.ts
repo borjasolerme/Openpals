@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { setLocale } from "@/lib/i18n";
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { CallRecordRow } from "./CallRecordRow";
 
 const at = 1_700_000_000_000;

@@ -6,7 +6,7 @@ import { BotAvatar } from "./Avatar";
 import { Button } from "./ui/Button";
 import { IconButton } from "./ui/IconButton";
 import { normalizeState } from "@/lib/mascot";
-import type { Bot } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { t } from "@/lib/i18n";
 
 export function BotInstructionsDialog({ bot, onClose, inline = false }: { bot: Bot; onClose: () => void; inline?: boolean }) {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { boatCapableEngine, isActiveTurnRefusal, isRemoteScreenshotContention } from "./remote-desktop";
-import type { InstanceInfo } from "@/state/store";
+import type { InstanceInfo } from "@/state/store-types";
 import { CLOUD_COMPUTER_BUSY_ERROR } from "../../shared/computer-contention";
 
 describe("cloud computer preview", () => {

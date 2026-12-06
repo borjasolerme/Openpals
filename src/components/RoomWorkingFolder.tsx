@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Folder, FolderOpen } from "lucide-react";
-import { api, type Group } from "@/state/store";
+import { api } from "@/state/store";
+import type { Group } from "@/state/store-types";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { shortPath } from "@/lib/short-path";

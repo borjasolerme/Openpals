@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { BOTS_SECTION_ID } from "@/lib/sidebar-layout";
 import { BOT_ROW_DRAG_TYPE, botDropPlace, planBotDrop, sameBotDrop, stepBot, type BotDrop, type BotDropPlace } from "@/lib/sidebar-bot-drop";
-import type { Action, Bot } from "@/state/store";
+import type { Action, Bot } from "@/state/store-types";
 import { saveBotOrder, useMayMoveBots } from "./bot-order";
 
 type DropHandlers = { onDragOver: (event: DragEvent<HTMLElement>) => void; onDrop: (event: DragEvent<HTMLElement>) => void };

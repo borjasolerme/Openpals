@@ -2,7 +2,8 @@ import { Plus } from "lucide-react";
 
 import { t } from "@/lib/i18n";
 import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
-import { useStore, type Bot } from "@/state/store";
+import { useStore } from "@/state/store";
+import type { Bot } from "@/state/store-types";
 import { SignedInSites } from "../SignedInSites";
 import { BotSharedLogins } from "../work-computer/SharedLogins";
 import { Card, ColRow, LinkRow, NoteRow } from "./rows";

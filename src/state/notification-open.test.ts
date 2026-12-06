@@ -5,7 +5,7 @@ import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ServerFrame } from "../../shared/wire";
-import type { Action, AppState, BotAnnouncement } from "./store";
+import type { Action, AppState, BotAnnouncement } from "./store-types";
 import { LAST_CONVERSATION_KEY } from "@/lib/last-conversation";
 
 class FixtureEventSource {

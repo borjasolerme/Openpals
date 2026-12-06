@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ChevronRight, Check } from "lucide-react";
-import type { Message } from "@/state/store";
+import type { Message } from "@/state/store-types";
 import { describeRun } from "@/lib/activity-runs";
 import { t } from "@/lib/i18n";
 import { useAdvancedMode } from "@/lib/interface-mode";

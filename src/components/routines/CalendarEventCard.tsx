@@ -9,7 +9,7 @@ import { CALENDAR_SLOT_MINUTES } from "@/lib/routine-calendar";
 import { partlyDone, routineHeldNote, routineRunLabel } from "@/lib/routine-display";
 import type { RoutineRunStatus } from "@/lib/routines";
 import { intervalLabel, niceTime } from "@/lib/schedule-label";
-import type { Bot, Group } from "@/state/store";
+import type { Bot, Group } from "@/state/store-types";
 import type { CalendarEventItem } from "../RoutineCalendarPage";
 import { EVENT_DRAG_TYPE } from "./LimitResetMarkers";
 
