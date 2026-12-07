@@ -22,10 +22,6 @@
 
 <p align="center"><sub><em><a href="docs/assets/video/openpals-intro.mp4">Watch the 84-second intro</a> (with sound). Music: "Dreaming Big" by Ahjay Stelino (Mixkit). Sounds: "Keyboard Typing Sounds" by crz1990 (CC BY 3.0), "whoosh.soft.wav" by junggle (CC BY 4.0) and Kenney Interface Sounds (CC0).</em></sub></p>
 
-<img src="docs/assets/screenshots/chat.png" alt="Openpals in light mode and Simple view: a sidebar of seven bots, each a coloured space mascot (a blue star, a blue ringed planet, a red comet, a blue rocket, a green saucer, a teal moon and a pink nebula), and under Group chats the Offsite group, open. Your message &quot;@everyone let's lock the March offsite this week&quot; sits in a dark bubble, and three bots answer in turn under their own names and mascots: the Researcher picks Quinta do Vale in Sintra at €165 a night, Travel gives the metro and train from Lisbon airport, and the Planner proposes 16 to 18 March and says it held those days on the team calendar. In the message box below, an unsent draft, &quot;Sintra it is. Book it for those dates&quot;, waits beside the blue send button" width="100%">
-
-<p align="center"><sub><em>Each bot has its own chat, its own little mascot and its own colour. Put several in a group chat and they answer in turn, each under its own name.</em></sub></p>
-
 ---
 
 ## What is this, really?
