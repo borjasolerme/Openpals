@@ -18,7 +18,7 @@
 > silicon), or build it from source for Linux. Some translations are still incomplete. Everything below that is marked
 > as working runs today.
 
-<a href="docs/assets/video/openpals-intro.mp4"><img src="docs/assets/video/openpals-intro-poster.jpg" alt="Play the 84-second Openpals intro film. The still shows ten bot mascots in a row, each named underneath (Planner, Researcher, Writer, Developer, Inbox, Travel, Designer, Coach, Finance and Support), under the line &quot;Each one has its own chat, its own face, its own job.&quot;, with a play button below them" width="100%"></a>
+https://github.com/user-attachments/assets/3fb2e831-0ca5-48f3-b81f-8406bddd0c3e
 
 <p align="center"><sub><em><a href="docs/assets/video/openpals-intro.mp4">Watch the 84-second intro</a> (with sound). Music: "Dreaming Big" by Ahjay Stelino (Mixkit). Sounds: "Keyboard Typing Sounds" by crz1990 (CC BY 3.0), "whoosh.soft.wav" by junggle (CC BY 4.0) and Kenney Interface Sounds (CC0).</em></sub></p>
 
