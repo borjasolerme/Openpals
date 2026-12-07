@@ -28,7 +28,11 @@ function harness({ state = env.LOCAL_PLACE, answer = 0, lending = null, logout =
   const context = vm.createContext({
     ...env, placeState: state, URL, AbortSignal, Promise, URLSearchParams, lending, parseLendLink,
     fetch: async (url) => { calls.health.push(url); return health(url); },
-    showMessage: async (options) => { calls.dialogs.push(options); return { response: answer }; },
+    showMessage: async (options) => { calls.dialogs.push(options); return { response: Array.isArray(answer) ? answer[calls.dialogs.length - 1] : answer }; },
+    serverWaitingPage: (name) => `data:waiting:${name}`,
+    clockNow: 0,
+    Date: { now: () => context.clockNow },
+    delay: async (ms) => { context.clockNow += ms; },
     dialog: { showMessageBox: async (options) => { calls.dialogs.push(options); return { response: 0 }; } },
     clipboard: { readText: () => LINK },
     savePlace: (next) => { calls.saved.push(next); context.placeState = next; },
@@ -41,8 +45,8 @@ function harness({ state = env.LOCAL_PLACE, answer = 0, lending = null, logout =
     } },
     slog: () => {},
   });
-  vm.runInContext(`${section("async function connectServer(input) {", "let unreachableAsked")}
-    Object.assign(this, { connectServer, connectFromClipboard, disconnectServer, disconnectFromMenu });`, context);
+  vm.runInContext(`${section("async function connectServer(input) {", "// Per-server microphone consent")}
+    Object.assign(this, { connectServer, connectFromClipboard, disconnectServer, confirmDisconnect, serverUnreachable });`, context);
   return { context, calls };
 }
 
@@ -128,15 +132,52 @@ test("disconnect on this computer changes nothing; the menu asks first", async (
   await local.context.disconnectServer();
   assert.deepEqual([local.calls.saved, local.calls.navigated, local.calls.logouts], [[], [], []]);
   const kept = harness({ state: env.withServer(env.LOCAL_PLACE, { origin: VPS, name: "VPS" }), answer: 1 });
-  await kept.context.disconnectFromMenu();
+  await kept.context.confirmDisconnect();
   assert.equal(kept.calls.dialogs[0].message, "Disconnect from “VPS”?");
   assert.deepEqual(kept.calls.saved, [], "Cancel keeps the server");
+});
+
+const ANSWERS = () => new Response(JSON.stringify({ app: "openmausbot" }));
+const SILENT = () => { throw new Error("ERR_INTERNET_DISCONNECTED"); };
+
+test("a server that does not answer yet is waited for, with no question, and opened once it answers", async () => {
+  let probes = 0;
+  const server = { origin: VPS, name: "VPS" };
+  const h = harness({ state: env.withServer(env.LOCAL_PLACE, server), health: async () => (++probes < 4 ? SILENT() : ANSWERS()) });
+  await h.context.serverUnreachable(server, "ERR_INTERNET_DISCONNECTED");
+  assert.deepEqual(h.calls.navigated, ["data:waiting:VPS", VPS]);
+  assert.deepEqual([h.calls.dialogs, h.calls.saved, h.calls.logouts, h.calls.cleared], [[], [], [], []]);
+});
+
+test("after two silent minutes it asks, and Disconnect still warns that a new pairing link is needed", async () => {
+  const server = { origin: VPS, name: "VPS" };
+  const h = harness({ state: env.withServer(env.LOCAL_PLACE, server), answer: [1, 0], health: async () => SILENT() });
+  await h.context.serverUnreachable(server, "ERR_NAME_NOT_RESOLVED");
+  assert.equal(h.calls.dialogs[0].message, "VPS isn't answering");
+  assert.deepEqual(plain(h.calls.dialogs[0].buttons), ["Keep waiting", "Disconnect…"]);
+  assert.equal(h.calls.dialogs[0].cancelId, 0);
+  assert.ok(h.context.clockNow >= 120_000, "asked only after the wait");
+  assert.equal(h.calls.dialogs[1].message, "Disconnect from “VPS”?");
+  assert.match(h.calls.dialogs[1].detail, /new pairing link/);
+  assert.deepEqual(plain(h.calls.saved), [plain(env.LOCAL_PLACE)]);
+});
+
+test("cancelling the disconnect warning keeps the server and keeps waiting for it", async () => {
+  const server = { origin: VPS, name: "VPS" };
+  let h;
+  h = harness({ state: env.withServer(env.LOCAL_PLACE, server), answer: [1, 1], health: async () => (h.calls.dialogs.length < 2 ? SILENT() : ANSWERS()) });
+  await h.context.serverUnreachable(server, "ERR_INTERNET_DISCONNECTED");
+  assert.deepEqual(h.calls.saved, [], "the server and its sign-in stay");
+  assert.deepEqual([h.calls.logouts, h.calls.cleared], [[], []]);
+  assert.deepEqual(h.calls.navigated, ["data:waiting:VPS", VPS]);
 });
 
 test("main answers the place channels only for the main window's own page, and the preload gates changes on a click", async () => {
   for (const channel of ["place:current", "place:connect", "place:disconnect"]) {
     assert.match(MAIN, new RegExp(`ipcMain\\.handle\\("${channel}", workspaceOnly\\(`), channel);
   }
+  assert.match(MAIN, /ipcMain\.handle\("place:disconnect", workspaceOnly\(\(\) => confirmDisconnect\(\)\)\);/,
+    "the Settings button erases the sign-in only after the native warning");
   assert.match(MAIN, /mainWindow\.webContents\.send\("place:changed", placeView\(placeState\)\);/);
   const invoked = [];
   const page = (origin, activation) => {

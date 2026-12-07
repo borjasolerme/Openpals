@@ -8,7 +8,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildErrorPage, desktopViewerErrorPage } from "./error-pages.mjs";
+import { buildErrorPage, desktopViewerErrorPage, serverWaitingPage } from "./error-pages.mjs";
+import { setTimeout as delay } from "node:timers/promises";
 import { startCua, stopCua, registerCuaIpc, setCuaStateListener, grantLocalComputer, requestComputerUse } from "./cua.mjs";
 import { createAndroidDeviceController } from "./android-device.mjs";
 import { finishSpeech, startSpeech, stopSpeech } from "./speech.mjs";
@@ -859,7 +860,7 @@ function refreshApplicationMenu() {
     buildApplicationMenu({
       server: activeServer(placeState),
       onConnectFromClipboard: () => void menuAction(connectFromClipboard),
-      onDisconnect: () => void menuAction(disconnectFromMenu),
+      onDisconnect: () => void menuAction(confirmDisconnect),
       onOpenSettings: () => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("app:open-settings"); },
       onCheckForUpdates: () => void checkForUpdatesFromMenu(),
       openAtLogin: loginItem.available() ? { checked: loginItem.chosen(), onToggle: on => { loginItem.choose(on); refreshApplicationMenu(); } } : null,
@@ -960,7 +961,7 @@ async function disconnectServer() {
   await forgetServer(server);
 }
 
-async function disconnectFromMenu() {
+async function confirmDisconnect() {
   const server = activeServer(placeState);
   if (!server) return;
   const { response } = await showMessage({
@@ -969,7 +970,7 @@ async function disconnectFromMenu() {
     defaultId: 1,
     cancelId: 1,
     message: `Disconnect from “${server.name}”?`,
-    detail: "This app signs out of that server and shows this computer's bots. The server keeps its own session list; revoke it there too if the device is gone.",
+    detail: "This app signs out of that server and shows this computer's bots. To connect again, you need a new pairing link from that server. The server keeps its own session list; revoke it there too if the device is gone.",
   });
   if (response === 0) await disconnectServer();
 }
@@ -996,24 +997,41 @@ async function forgetServer(server) {
   }
 }
 
-let unreachableAsked = false;
+const SERVER_WAIT_MS = 120_000;
+const SERVER_RETRY_MS = 3_000;
+let serverWaiting = null;
+
+/** At login macOS can open this app before Wi-Fi and Tailscale are up: wait for the server by itself, and ask only
+ * once it has stayed silent for a while. Disconnecting erases the sign-in, so it always goes through the warning. */
 async function serverUnreachable(server, description) {
-  if (unreachableAsked) return;
-  unreachableAsked = true;
+  if (serverWaiting === server.origin) return;
+  serverWaiting = server.origin;
+  const stillShown = () => activeServer(placeState)?.origin === server.origin;
   try {
-    const { response } = await showMessage({
-      type: "warning",
-      buttons: ["Try again", "Disconnect"],
-      defaultId: 0,
-      cancelId: 0,
-      message: `${server.name} isn't answering`,
-      detail: `${description}. Try again once it is back, or disconnect to use this computer's bots instead.`,
-    });
-    if (activeServer(placeState)?.origin !== server.origin) return;
-    if (response === 1) await disconnectServer();
-    else void navigateMainWindow(server.origin);
+    void navigateMainWindow(serverWaitingPage(server.name));
+    for (;;) {
+      const since = Date.now();
+      while (Date.now() - since < SERVER_WAIT_MS) {
+        if (!stillShown()) return;
+        if (await serverAnswers(server.origin)) {
+          void navigateMainWindow(server.origin);
+          return;
+        }
+        await delay(SERVER_RETRY_MS);
+      }
+      if (!stillShown()) return;
+      const { response } = await showMessage({
+        type: "warning",
+        buttons: ["Keep waiting", "Disconnect…"],
+        defaultId: 0,
+        cancelId: 0,
+        message: `${server.name} isn't answering`,
+        detail: `${description}. Openpals keeps trying by itself. Check that this computer is online and that the server is running.`,
+      });
+      if (response === 1) await confirmDisconnect();
+    }
   } finally {
-    unreachableAsked = false;
+    serverWaiting = null;
   }
 }
 
@@ -1530,7 +1548,7 @@ ipcMain.handle("dialog:confirm", localWorkspaceOnly("dialog:confirm", async (_ev
 // The one place the window shows: read on any page of it, changed only from the person's click (preload) on that page.
 ipcMain.handle("place:current", workspaceOnly(() => placeView(placeState)));
 ipcMain.handle("place:connect", workspaceOnly((_event, link) => connectServer(link)));
-ipcMain.handle("place:disconnect", workspaceOnly(() => disconnectServer()));
+ipcMain.handle("place:disconnect", workspaceOnly(() => confirmDisconnect()));
 
 const INSTALLER_FILE = app.isPackaged ? path.join(process.resourcesPath, "install-server.sh") : path.join(__dirname, "..", "scripts", "install-server.sh");
 let serverSetupRun = null;

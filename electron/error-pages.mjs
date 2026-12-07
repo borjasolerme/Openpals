@@ -20,6 +20,16 @@ export function buildErrorPage({ allPortsOccupied, logDir }) {
   );
 }
 
+/** The page the main window shows while the server it is connected to does not answer yet. */
+export function serverWaitingPage(serverName) {
+  return (
+    "data:text/html;charset=utf-8," +
+    encodeURIComponent(
+      `<!doctype html><meta name="color-scheme" content="light dark"><title>Openpals</title><body style="margin:0;display:grid;place-items:center;height:100vh;font:15px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif"><main style="max-width:380px;padding:32px;text-align:center"><h2 style="margin:0 0 8px;font-size:18px;font-weight:600">Waiting for ${escapeHtml(serverName)}</h2><p style="margin:0;opacity:.7;line-height:1.5">Openpals connects by itself as soon as this computer is online and the server answers.</p></main></body>`,
+    )
+  );
+}
+
 /** The page the live-desktop viewer shows when it cannot open. */
 export function desktopViewerErrorPage(message, retryUrl) {
   const escape = (value) =>
