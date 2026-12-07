@@ -18,7 +18,7 @@
 > silicon), or build it from source for Linux. Some translations are still incomplete. Everything below that is marked
 > as working runs today.
 
-https://github.com/user-attachments/assets/3fb2e831-0ca5-48f3-b81f-8406bddd0c3e
+https://github.com/user-attachments/assets/c9bb5f2f-cc8d-4001-b922-b21a4428cd77
 
 <p align="center"><sub><em>The 84-second intro (with sound). Music: "Dreaming Big" by Ahjay Stelino (Mixkit). Sounds: "Keyboard Typing Sounds" by crz1990 (CC BY 3.0), "whoosh.soft.wav" by junggle (CC BY 4.0) and Kenney Interface Sounds (CC0).</em></sub></p>
 
