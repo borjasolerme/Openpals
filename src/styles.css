@@ -2338,6 +2338,24 @@ button:disabled.bg-danger {
   background-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
 }
 
+[data-side-panel-handle] { display: none; }
+@media (min-width: 768px) {
+  [data-side-panel]:not(.file-stage) { position: relative; }
+  [data-side-panel]:not(.file-stage) > [data-side-panel-handle] { display: block; }
+  [data-side-panel][data-side-panel-sized]:not(.file-stage) {
+    width: var(--side-panel-width);
+    max-width: none;
+    min-width: 320px;
+    flex-shrink: 1;
+  }
+  :has(> [data-side-panel-sized]) > main { min-width: 360px; }
+}
+@media (min-width: 900px) {
+  .file-stage { position: relative; }
+  .file-stage > [data-side-panel-handle] { display: block; }
+  [data-file-stage]:has(> .file-stage[data-side-panel-sized]) > main { flex: 1 1 0; }
+  .file-stage[data-side-panel-sized] { flex: 0 1 var(--side-panel-width); min-width: 320px; }
+}
 .file-stage {
   flex: 1 1 0;
   border-inline-start: 1px solid color-mix(in srgb, var(--color-hairline) 40%, transparent);

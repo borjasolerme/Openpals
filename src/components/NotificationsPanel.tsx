@@ -12,6 +12,7 @@ import type { NotificationLogEntry, NotifyKind } from "../../shared/notification
 import { plainPreviewText } from "../../shared/plain-preview";
 import { Select } from "./Select";
 import { IconButton, iconButtonClass } from "./ui/IconButton";
+import { SidePanelHandle, useSidePanelResize } from "./SidePanelResize";
 
 const KIND_LOOK: Record<NotifyKind, { Icon: LucideIcon; className: string; status: LocaleKey }> = {
   done: { Icon: CheckCircle2, className: "text-success", status: "notifications.status.done" },
@@ -119,6 +120,7 @@ export async function postNotificationRead(path: string, dispatch: (action: Acti
 
 export function NotificationsPanel() {
   const { state, dispatch } = useStore();
+  const resize = useSidePanelResize("notifications");
   const [now, setNow] = useState(() => Date.now());
   const [botFilter, setBotFilter] = useState(ALL_BOTS);
   const bots = notificationBots(state.notifications);
@@ -152,6 +154,7 @@ export function NotificationsPanel() {
 
   return (
     <aside
+      {...resize.panel}
       aria-label={t("notifications.title")}
       className="animate-panel-in flex h-full w-75 max-w-full shrink-0 flex-col border-l border-hairline/40 bg-panel max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:z-30"
     >
@@ -201,6 +204,7 @@ export function NotificationsPanel() {
       <div className="border-t border-hairline/40 px-3.5 py-2 text-center text-sm text-ink-tertiary">
         {t("notifications.retention")}
       </div>
+      <SidePanelHandle handle={resize.handle} />
     </aside>
   );
 }

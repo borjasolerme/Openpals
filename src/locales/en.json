@@ -3390,6 +3390,7 @@
   "computer.mac.permission.driverDetail": "Driver detail",
   "computer.phase.error": "Couldn't reach the bot's screen",
   "computer.resizeAria": "Resize panel",
+  "sidePanel.resizeHint": "Drag to resize, or use the arrow keys. Double-click to reset.",
   "computer.botSettings": "Bot settings",
   "computer.tab.computer": "Screen",
   "computer.tab.routines": "Routines",

@@ -21,6 +21,7 @@ import { stepMatch } from "@/lib/find-in-text";
 import { t } from "@/lib/i18n";
 import { isMacPlatform } from "@/lib/keyboard-shortcuts";
 import { tableDelimiter } from "@/lib/table-data";
+import { SidePanelHandle, useSidePanelResize } from "../SidePanelResize";
 
 /** The conversation docked beside the stage, whose composer takes a comment. */
 export interface StageConversation { ownerType: "bot" | "group"; ownerId: string; draftId: string }
@@ -117,6 +118,7 @@ export function FileStage({ file, opener, conversation }: { file: StagedFile; op
   const titleId = useId();
   const { capabilities } = useDesktopCapabilities();
   const { dragProps } = useCaptionChrome();
+  const resize = useSidePanelResize("file");
   const clearsTrafficLights = capabilities.windowChrome === "mac-inset" && !windowFramed(capabilities);
   const shownMatch = matches ? Math.min(match, matches - 1) : 0;
 
@@ -224,9 +226,10 @@ export function FileStage({ file, opener, conversation }: { file: StagedFile; op
       </dialog>, document.body,
     );
   }
-  return <section ref={region} tabIndex={-1} aria-labelledby={titleId} data-file-stage-region onKeyDown={onKeyDown}
+  return <section ref={region} tabIndex={-1} aria-labelledby={titleId} data-file-stage-region onKeyDown={onKeyDown} {...resize.panel}
     className="file-stage flex h-full min-w-0 flex-col bg-panel text-ink focus-visible:outline-none">
     {stage}
+    <SidePanelHandle handle={resize.handle} />
   </section>;
 }
 

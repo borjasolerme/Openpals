@@ -30,6 +30,7 @@ import type { SimplePageId } from "./bot-panel/page-registry";
 import { BOT_PANEL_ID, sidePanelCls } from "./bot-panel/side-panel";
 import { HistoryRollbackDialog, useBotHistory, useBotOverview } from "./bot-settings/useBotOverview";
 import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
+import { SidePanelHandle, useSidePanelResize } from "./SidePanelResize";
 
 /** Where the Library's memory, skills and folder rows lead in Advanced settings. */
 const LIBRARY_LINKS: Partial<Record<SimplePageId, BotSettingsSection>> = { memory: "memory", skills: "skills", folder: "access" };
@@ -39,6 +40,7 @@ export function BotSettingsDialog({ bot, overlay = false }: {
   overlay?: boolean;
 }) {
   const { state, dispatch } = useStore();
+  const resize = useSidePanelResize("settings");
   const section = state.botSettingsSection;
   const derived = useBotSettingsDerived(bot);
   const dialogRef = useRef<HTMLElement | null>(null);
@@ -168,6 +170,7 @@ export function BotSettingsDialog({ bot, overlay = false }: {
         role="dialog"
         aria-labelledby="bot-settings-title"
         tabIndex={-1}
+        {...(overlay ? {} : resize.panel)}
         className={sidePanelCls(overlay, simpleView)}
       >
         {simpleView ? (
@@ -268,6 +271,7 @@ export function BotSettingsDialog({ bot, overlay = false }: {
           })}
         </div>
         </>}
+        {!overlay && <SidePanelHandle handle={resize.handle} />}
       </aside>
       <HistoryRollbackDialog history={history} returnFocusRef={dialogRef} />
     </>

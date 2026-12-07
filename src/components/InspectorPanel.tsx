@@ -13,6 +13,7 @@ import { t } from "@/lib/i18n";
 import { chipClass } from "./ui/Chip";
 import { IconButton } from "./ui/IconButton";
 import { appendInspectorRuntime, mergeInspectorSnapshot, INSPECTOR_WINDOW_LIMIT } from "@/lib/inspector-window";
+import { SidePanelHandle, useSidePanelResize } from "./SidePanelResize";
 
 type Lens = "run" | "events" | "raw";
 
@@ -23,6 +24,7 @@ type Lens = "run" | "events" | "raw";
 export function InspectorPanel({ bot }: { bot: Bot }) {
   const { dispatch } = useStore();
   const { dragProps } = useCaptionChrome();
+  const resize = useSidePanelResize("inspector");
   const threadId = bot.threadId;
   const [lens, setLens] = useState<Lens>("run");
   const activity = useMemo(() => timelineEvents(visibleMessages(bot), bot), [bot]);
@@ -163,7 +165,7 @@ export function InspectorPanel({ bot }: { bot: Bot }) {
   const total = lens === "raw" ? (page?.total.native ?? 0) : (page?.total.runtime ?? 0);
 
   return (
-    <aside aria-label="Inspector" className="animate-panel-in absolute inset-0 z-40 flex h-full min-w-0 flex-col border-l border-hairline/40 bg-panel md:static md:z-auto md:w-[min(460px,45vw)] md:shrink-0">
+    <aside {...resize.panel} aria-label="Inspector" className="animate-panel-in absolute inset-0 z-40 flex h-full min-w-0 flex-col border-l border-hairline/40 bg-panel md:static md:z-auto md:w-[min(460px,45vw)] md:shrink-0">
       <div {...dragProps} className="flex items-center justify-between px-4 py-3">
         <span className="flex items-center gap-2 text-lg font-semibold text-ink">
           <Bug size={16} className="text-ink-secondary" /> Inspector
@@ -218,6 +220,7 @@ export function InspectorPanel({ bot }: { bot: Bot }) {
         ))}
       </div>}
       </div>
+      <SidePanelHandle handle={resize.handle} />
     </aside>
   );
 }

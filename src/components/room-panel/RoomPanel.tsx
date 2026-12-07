@@ -19,6 +19,7 @@ import { buttonCls, Card, ColRow, NavRow, PageHeader, roundButtonCls, rowCls, Ro
 import { sidePanelCls } from "../bot-panel/side-panel";
 import { ResponderPage } from "./ResponderPage";
 import { TextArea } from "../ui/Input";
+import { SidePanelHandle, useSidePanelResize } from "../SidePanelResize";
 
 type RoomPage = "responder" | "folder";
 
@@ -118,6 +119,7 @@ function InstructionsRow({ group }: { group: Group }) {
 export function RoomPanel({ group, overlay = false }: { group: Group; overlay?: boolean }) {
   const { state } = useStore();
   const { dragProps } = useCaptionChrome();
+  const resize = useSidePanelResize("room");
   const [page, setPage] = useState<RoomPage | null>(null);
   const [membersOpen, setMembersOpen] = useState(false);
   const dialogRef = useRef<HTMLElement>(null);
@@ -179,6 +181,7 @@ export function RoomPanel({ group, overlay = false }: { group: Group; overlay?: 
         aria-labelledby="room-panel-title"
         tabIndex={-1}
         data-room-panel
+        {...(overlay ? {} : resize.panel)}
         onKeyDown={onKeyDown}
         className={sidePanelCls(overlay, true)}
       >
@@ -230,6 +233,7 @@ export function RoomPanel({ group, overlay = false }: { group: Group; overlay?: 
             </div>
           )}
         </div>
+        {!overlay && <SidePanelHandle handle={resize.handle} />}
       </aside>
       {membersOpen && createPortal(
         <ManageMembersPanel group={group} onClose={closeMembers} triggerRef={membersRowRef} />,

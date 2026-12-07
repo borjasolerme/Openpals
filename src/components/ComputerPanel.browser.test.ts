@@ -69,8 +69,8 @@ describe("Computer panel on a narrow screen", () => {
     const markup = render({});
     const aside = /<aside class="([^"]*)"/.exec(markup)!;
     expect(aside[1].split(" ")).toEqual(expect.arrayContaining(["max-md:absolute", "max-md:inset-0", "max-md:z-40", "max-md:w-full!"]));
-    const separator = /<div role="separator"[^>]*class="([^"]*)"/.exec(markup)!;
-    expect(separator[1].split(" ")).toContain("max-md:hidden");
+    expect(markup).toContain('data-side-panel="computer"');
+    expect(markup).toMatch(/<div role="separator"[^>]*data-side-panel-handle=""/);
   });
 });
 

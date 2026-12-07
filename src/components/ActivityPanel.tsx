@@ -15,6 +15,7 @@ import { listenLiveFrames } from "@/lib/live-events";
 import { useActivityFocus } from "@/lib/activity-focus";
 import { t } from "@/lib/i18n";
 import { IconButton } from "./ui/IconButton";
+import { SidePanelHandle, useSidePanelResize } from "./SidePanelResize";
 
 const LIMIT = 300;
 
@@ -28,6 +29,7 @@ const TONE_CLASS: Record<ChipTone, string> = {
 export function ActivityPanel({ bot }: { bot: Bot }) {
   const { dispatch } = useStore();
   const { dragProps } = useCaptionChrome();
+  const resize = useSidePanelResize("activity");
   const [rows, setRows] = useState<ActivityRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const loadAbort = useRef<AbortController | null>(null);
@@ -101,7 +103,7 @@ export function ActivityPanel({ bot }: { bot: Bot }) {
   };
 
   return (
-    <aside aria-label={t("activity.panel.aria", { name: bot.name })} className="animate-panel-in flex h-full w-100 max-w-full shrink-0 flex-col border-l border-hairline/40 bg-panel max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:z-30">
+    <aside {...resize.panel} aria-label={t("activity.panel.aria", { name: bot.name })} className="animate-panel-in flex h-full w-100 max-w-full shrink-0 flex-col border-l border-hairline/40 bg-panel max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:z-30">
       <div {...dragProps} className="flex items-center justify-between px-4 py-3">
         <span className="flex items-center gap-2 text-lg font-semibold text-ink">
           <ListChecks size={16} className="text-ink-secondary" /> {t("activity.panel.title")}
@@ -135,6 +137,7 @@ export function ActivityPanel({ bot }: { bot: Bot }) {
           </section>
         ))}
       </div>
+      <SidePanelHandle handle={resize.handle} />
     </aside>
   );
 }
