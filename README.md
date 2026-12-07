@@ -102,7 +102,7 @@ with the system's Increase contrast setting on.
       <sub><b>A flat list of bots.</b> Each bot keeps one chat, and replies can carry tables, files and code.</sub>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/assets/screenshots/file-viewer.png" alt="offsite-venues.xlsx open in the app's preview, with Shortlist and Costs (EUR) sheet tabs, a search box and the venue rows" width="100%">
+      <img src="docs/assets/screenshots/file-viewer.png" alt="offsite-venues.xlsx open beside the Researcher's chat: the chat with the venue table and the file link on the left, and on the right the spreadsheet's venue rows with zoom and Find in file above them and Shortlist and Costs (EUR) sheet tabs below" width="100%">
       <br>
       <sub><b>Files open in the app.</b> Spreadsheets with their sheet tabs, PDFs with zoom, and Word pages.</sub>
     </td>
@@ -151,20 +151,7 @@ It stays simple on purpose. Openpals is a fork of [OpenMausBot](https://github.c
 Milind Soni, cut down to feel like a messaging app: no thread lists, no departments, no places switcher, no hosted
 cloud, plans, promos, telemetry or private desktops. Updates come only from this repository's releases: the Mac app
 looks for one soon after it opens and every 6 hours (you can turn that off in Settings), and nothing downloads until you
-choose **Update and restart**. Removed features are deleted from the code, not hidden.
-
-## Three little stories
-
-**The Monday brief.** You asked the Planner for a routine at 8:00 on weekdays. It reads the calendar, skims the inbox,
-asks the Researcher how the venue search is going, and posts five lines before you've had coffee.
-
-**The laptop that closed.** You started an inbox sweep at your desk and closed the lid for a train ride. The bots
-live on a small always-on server, so the sweep finished anyway, and the summary was waiting on your phone when you
-sat down.
-
-**The bug that fixed itself overnight.** A Developer bot noticed a failing signup test, found the renamed button
-and handed the fix to T3 Code on a dev machine with `t3 thread start`. In the morning there was a pull request
-waiting. (That last hop is a personal setup, not a built-in feature. Bots can run any command you allow.)
+choose **Update and restart**.
 
 ## Getting started
 
@@ -220,6 +207,24 @@ Without `--public-url` it serves `https://<public-ip>.sslip.io` through Caddy (p
 Either way it installs Openpals as the `openpals` service, creates `/etc/openpals/secrets.env` for API keys you'd
 rather keep outside the data folder, and prints a one-time pairing link to paste into the app. For Tailscale and other
 options, see [docs/deploy-vps.md](docs/deploy-vps.md).
+
+**A Mac that stays on**, like a Mac mini at home, works too. With Node 24 and git on that Mac, and
+[Tailscale](https://tailscale.com) signed in on it and on your other devices (with HTTPS certificates turned on for
+your tailnet):
+
+```bash
+git clone https://github.com/borjasolerme/Openpals.git && cd Openpals
+ELECTRON_SKIP_BINARY_DOWNLOAD=1 corepack pnpm install --frozen-lockfile
+corepack pnpm exec vite build
+node --experimental-strip-types server/openpals.ts setup
+node --experimental-strip-types server/openpals.ts service install --tailscale
+```
+
+`setup` picks your AI accounts, and `service install` writes a launchd agent that starts Openpals at login and restarts
+it if it stops; it prints the two commands that turn it on. Then
+`node --experimental-strip-types server/openpals.ts pair --label "My laptop"` prints a one-time link. Copy it, and on
+your laptop choose **Server → Connect to a Server from Copied Pairing Link…** in the app. Only devices on your tailnet
+can reach it. Set the Mac never to sleep. More in [docs/self-hosting.md](docs/self-hosting.md).
 
 ### I want to hack on it
 
@@ -363,17 +368,6 @@ Found a bug or have an idea? Open an issue at
 [github.com/borjasolerme/Openpals/issues](https://github.com/borjasolerme/Openpals/issues). Pull requests are
 welcome: read [CONTRIBUTING.md](CONTRIBUTING.md), follow the [code of conduct](CODE_OF_CONDUCT.md), and report
 security problems privately as described in [SECURITY.md](SECURITY.md).
-
-## What it is not
-
-- Not a hosted service. There is no Openpals cloud, account or plan.
-- Not a new AI model. Your bots think with the engines you already use.
-- Not a workflow builder. You talk to bots; there is no canvas of boxes and arrows.
-- Not a team chat for people. It's your bots and you.
-- Not finished. Some languages are half translated, and on Linux you build it yourself for now.
-
-**What it is:** a small, open-source chat app that gives you a team of AI bots that keep working on your own
-computer or server.
 
 ## Credits
 
