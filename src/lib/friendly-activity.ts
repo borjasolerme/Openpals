@@ -2,6 +2,7 @@ import type { LocaleKey } from "@/locales";
 import type { Message } from "@/state/store-types";
 import type { LiveStatus } from "@/state/turn-status";
 import { FORMER_TOOL_SERVER_NAMES } from "../../electron/former-names.mjs";
+import { isComposioTool } from "../../shared/composio-tool.ts";
 import { t } from "./i18n";
 import { turnNowPhrases, type LiveActivityPhrases } from "./live-activity";
 
@@ -26,7 +27,7 @@ export function toolService(name: string | undefined): string | null {
   if (!server) return null;
   const [, id, tool] = server;
   if (OWN_SERVERS.has(id!.toLowerCase())) return null;
-  const raw = id!.toLowerCase() === "composio" ? /^([A-Za-z]+)_/.exec(tool!)?.[1] : id;
+  const raw = isComposioTool(id, tool!) ? /^([A-Za-z]+)_/.exec(tool!)?.[1] : id;
   if (!raw) return null;
   return raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase();
 }

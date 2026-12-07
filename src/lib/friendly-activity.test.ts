@@ -40,4 +40,10 @@ describe("Simple mode's working line", () => {
     expect(toolService("Bash")).toBeNull();
     expect(friendlyNowPhrases(null, running("mcp__notion__search")).phrases).toEqual(["Working in Notion"]);
   });
+
+  it("names a Composio server a person added under their own name as Composio, not by that name", () => {
+    expect(toolService("mcp__composio-personal__COMPOSIO_MULTI_EXECUTE_TOOL")).toBe("Composio");
+    expect(toolService("mcp__composio__COMPOSIO_MULTI_EXECUTE_TOOL")).toBe("Composio");
+    expect(toolService("mcp__composio-personal__search_docs")).toBe("Composio-personal");
+  });
 });

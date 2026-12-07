@@ -5,6 +5,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
+import { servesCardTools } from "./connector-card-calls.ts";
 import type { McpServerSpec } from "./contracts.ts";
 import { toolUiResource, toolVisibility, uiMeta, type AppVisibility } from "./mcp-app-observer.ts";
 
@@ -23,6 +24,9 @@ interface McpAppCatalogTool {
 
 export interface McpAppCatalogEntry {
   apps: boolean;
+  /** The server lists a Composio tool whose calls become cards. Absent from an entry an older Openpals wrote, which
+   * is then stale. */
+  cards?: boolean;
   uiExtension: UiExtensionState;
   tools: Record<string, McpAppCatalogTool>;
   at: number;
@@ -116,7 +120,7 @@ export class McpAppCatalog {
 
   stale(name: string, server: McpServerSpec | Json): boolean {
     const entry = this.get(name, server);
-    return !entry || this.now() - entry.at > MCP_APP_CATALOG_STALE_MS;
+    return !entry || entry.cards === undefined || this.now() - entry.at > MCP_APP_CATALOG_STALE_MS;
   }
 
   private put(name: string, server: McpServerSpec | Json, update: (previous: McpAppCatalogEntry | undefined) => McpAppCatalogEntry): McpAppCatalogEntry {
@@ -140,6 +144,7 @@ export class McpAppCatalog {
     }
     return this.put(name, server, (previous) => ({
       apps: Object.values(known).some((tool) => tool.resourceUri !== undefined),
+      cards: servesCardTools(tools.flatMap((tool) => (isRecord(tool) && typeof tool.name === "string" ? [tool.name] : []))),
       uiExtension: uiExtension ?? previous?.uiExtension ?? "unknown",
       tools: known,
       at: this.now(),
@@ -151,6 +156,7 @@ export class McpAppCatalog {
     if (!tool || !tool.resourceUri) return undefined;
     return this.put(name, server, (previous) => ({
       apps: true,
+      ...(previous?.cards !== undefined ? { cards: previous.cards } : {}),
       uiExtension: previous?.uiExtension ?? "unknown",
       tools: { ...previous?.tools, [(definition as { name: string }).name]: tool },
       at: previous?.at ?? this.now(),

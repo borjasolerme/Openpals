@@ -7,6 +7,7 @@ import {
 import { BOT_HTML_NETWORK } from "../shared/app-frame/csp.ts";
 import { botHtmlDocument, mcpAppDocument } from "../shared/app-frame/document.ts";
 import { AppDocs, type AppDocData, type AppDocPut } from "./app-docs.ts";
+import type { BotColor } from "../shared/wire.ts";
 import type { AgentCardResult, AgentCardStore } from "./chat-widgets.ts";
 import { compileJsxPage } from "./jsx-compile.ts";
 import { appDocRefs } from "./message-db.ts";
@@ -412,6 +413,8 @@ export interface ChatApps {
   withAppContext(text: string, threadId: string): { text: string; deliver(): void };
   mcpAccess?: McpAppAccess;
   recordMcpAppCall?(args: { bot: { id: string; name: string }; threadId: string; input: Record<string, unknown>; authored?(messageId: string): void }): Promise<AgentCardResult>;
+  /** A call on one of the bot's own MCP servers that Openpals shows as a card (connector_call reports). */
+  recordConnectorCall?(args: { bot: { id: string; name: string; color: BotColor }; threadId: string; input: Record<string, unknown> }): AgentCardResult;
   sweep(): number;
   close(): void;
 }

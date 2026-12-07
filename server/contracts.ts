@@ -187,7 +187,8 @@ export interface SendTurnInput {
     custom?: Record<string, McpServerSpec>;
     /** The `custom` servers this turn mounts through an MCP Apps observer; `extension`: advertise the
      * UI extension (false once the server refused it). A server not named here is mounted unchanged. */
-    mcpApps?: Record<string, { extension: boolean }>;
+    /** The person's servers Openpals watches: `apps` when it has app views, else only for calls that become cards. */
+    mcpApps?: Record<string, { apps: boolean; extension: boolean }>;
     /** Characters of one tool result per `custom` server; 0 = never trim, a missing name = the app default. */
     customResultBudgets?: Record<string, number>;
   };

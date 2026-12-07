@@ -67,12 +67,22 @@ export interface ChatAppsMcp {
   recordMcpAppCall(args: McpAppCallArgs): Promise<AgentCardResult>;
   access(row: Message & { app: AppPayload }, threadId: string): { can: AppCan; blocked?: AppDocument["blocked"] };
   rpc(request: McpRpcRequest): Promise<McpRpcAnswer>;
-  turnMounts(custom: Record<string, McpServerSpec>, toolScope?: unknown): { mcpApps?: Record<string, { extension: boolean }> };
+  turnMounts(custom: Record<string, McpServerSpec>, toolScope?: unknown): { mcpApps?: Record<string, { apps: boolean; extension: boolean }> };
   hasApps(name: string): boolean | undefined;
+  /** The server is mounted for this bot and inside its tool selection. */
+  ownsServer(botId: string, name: string): boolean;
+  /** One of the bot's own servers, signed in, for a card the bot's call there made; null once the bot no longer has it. */
+  connectorServer(botId: string, name: string, signal: AbortSignal): Promise<ConnectorServer | null>;
   probeOptions(name: string, server: StoredMcpServer): McpProbeOptions;
   serverChanged(name: string): void;
   forgetServer(name: string): void;
   close(): void;
+}
+
+export interface ConnectorServer {
+  /** The server lists this tool and the bot's selection allows it. */
+  has(tool: string): boolean;
+  call(tool: string, args: Record<string, unknown>): Promise<unknown>;
 }
 
 function storedServer(name: string, raw: unknown): StoredMcpServer | null {
@@ -259,6 +269,31 @@ export function createChatAppsMcp(deps: ChatAppsMcpDeps): ChatAppsMcp {
     return { can: { ...CLOSED }, blocked: { reason, text: appBlockedText(reason, ref?.serverTitle ?? ref?.server) } };
   }
 
+  const mountedFor = (botId: string, name: string) => {
+    const bot = store.bot(botId);
+    if (!bot) return null;
+    const mounted = deps.mountedServers(bot);
+    const server = Object.hasOwn(mounted, name) ? mounted[name] : undefined;
+    return server && canUseMcpServer(bot.toolScope, name) ? { bot, server } : null;
+  };
+
+  async function connectorServer(botId: string, name: string, signal: AbortSignal): Promise<ConnectorServer | null> {
+    const found = mountedFor(botId, name);
+    const spec = found && await signedIn(name, found.server);
+    if (!found || !spec) return null;
+    const extension = extensionFor(name, spec);
+    const listed = new Set((await connections.tools(name, spec, signal, extension)).map((tool) => String(tool.name)));
+    const allowed = (tool: string, args: Record<string, unknown> = {}) =>
+      listed.has(tool) && allowsTool(found.bot.toolScope, { kind: "mcp", server: name, name: tool }, args);
+    return {
+      has: (tool) => allowed(tool),
+      call: async (tool, args) => {
+        if (!allowed(tool, args)) throw new Error(`The bot's tool selection does not include ${tool}.`);
+        return connections.request(name, spec, "tools/call", { name: tool, arguments: args }, signal, extension);
+      },
+    };
+  }
+
   const approvalOf = (botId: string, threadId: string): "full" | "confirm" => {
     const task = store.projectBotForTask(botId, threadId);
     return task && approvalModeFor({ ...task, threadId }) === "full" ? "full" : "confirm";
@@ -403,14 +438,15 @@ export function createChatAppsMcp(deps: ChatAppsMcpDeps): ChatAppsMcp {
     }).catch((error: unknown) => log(`probe of ${name} failed: ${String(error)}`));
   }
 
-  function turnMounts(custom: Record<string, McpServerSpec>, toolScope?: unknown): { mcpApps?: Record<string, { extension: boolean }> } {
-    const mcpApps: Record<string, { extension: boolean }> = {};
+  function turnMounts(custom: Record<string, McpServerSpec>, toolScope?: unknown): { mcpApps?: Record<string, { apps: boolean; extension: boolean }> } {
+    const mcpApps: Record<string, { apps: boolean; extension: boolean }> = {};
     const stored = deps.storedServers();
     for (const [name, server] of Object.entries(custom)) {
       if (storedServer(name, stored[name])?.apps === false) continue;
       const entry = catalog.get(name, server);
       if (catalog.stale(name, server) && canUseMcpServer(toolScope, name)) probeStale(name);
-      if (entry?.apps) mcpApps[name] = { extension: entry.uiExtension !== "refused" };
+      if (entry?.apps) mcpApps[name] = { apps: true, extension: entry.uiExtension !== "refused" };
+      else if (entry?.cards) mcpApps[name] = { apps: false, extension: false };
     }
     return Object.keys(mcpApps).length ? { mcpApps } : {};
   }
@@ -427,6 +463,7 @@ export function createChatAppsMcp(deps: ChatAppsMcpDeps): ChatAppsMcp {
 
   const service: ChatAppsMcp = {
     catalog, connections, recordMcpAppCall, access, rpc, turnMounts, probeOptions, serverChanged,
+    ownsServer: (botId, name) => mountedFor(botId, name) !== null, connectorServer,
     hasApps(name) {
       const raw = deps.storedServers()[name];
       return raw && typeof raw === "object" ? catalog.get(name, raw as Record<string, unknown>)?.apps : undefined;

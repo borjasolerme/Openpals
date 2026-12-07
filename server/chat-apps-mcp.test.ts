@@ -284,6 +284,16 @@ describe("rpc", () => {
 });
 
 describe("mounts and probes", () => {
+  it("watches a server with no app views once its catalog says it lists Composio's card tools", () => {
+    const { mcp } = setup({ probe: vi.fn(async () => ({ ok: false as const, error: "offline" })) });
+    const composio = { command: "composio-mcp", args: [], env: {} };
+    mcp.catalog.recordList("composio-personal", composio, [{ name: "COMPOSIO_SEARCH_TOOLS" }], "unknown");
+    expect(mcp.turnMounts({ "composio-personal": composio })).toEqual({});
+    mcp.catalog.recordList("composio-personal", composio, [{ name: "COMPOSIO_SEARCH_TOOLS" }, { name: "COMPOSIO_MULTI_EXECUTE_TOOL" }], "unknown");
+    expect(mcp.turnMounts({ "composio-personal": composio })).toEqual({ mcpApps: { "composio-personal": { apps: false, extension: false } } });
+    expect(mcp.catalog.stale("composio-personal", composio)).toBe(false);
+  });
+
   it("mounts a server through an observer only once its catalog says it has apps and its switch is on", async () => {
     const probe = vi.fn(async () => ({ ok: false as const, error: "offline" }));
     const { mcp, servers } = setup({ probe });
@@ -291,9 +301,9 @@ describe("mounts and probes", () => {
     // a turn that found it unknown asks for one background probe
     await vi.waitFor(() => expect(probe).toHaveBeenCalledTimes(1));
     mcp.catalog.recordList("board", board(), [{ name: "show_board", _meta: { ui: { resourceUri: BOARD_URI } } }], "ok");
-    expect(mcp.turnMounts({ board: board(), plain: { command: "x", args: [], env: {} } })).toEqual({ mcpApps: { board: { extension: true } } });
+    expect(mcp.turnMounts({ board: board(), plain: { command: "x", args: [], env: {} } })).toEqual({ mcpApps: { board: { apps: true, extension: true } } });
     mcp.catalog.recordList("board", board(), [{ name: "show_board", _meta: { ui: { resourceUri: BOARD_URI } } }], "refused");
-    expect(mcp.turnMounts({ board: board() })).toEqual({ mcpApps: { board: { extension: false } } });
+    expect(mcp.turnMounts({ board: board() })).toEqual({ mcpApps: { board: { apps: true, extension: false } } });
     servers.board = { ...board(), enabled: true, apps: false };
     expect(mcp.turnMounts({ board: board() })).toEqual({});
     // a turn that finds it unknown again within ten minutes asks for none
@@ -335,7 +345,7 @@ describe("mounts and probes", () => {
     const { mcp } = setup();
     expect(mcp.turnMounts({ board: board() })).toEqual({});
     await vi.waitFor(() => expect(mcp.catalog.get("board", board())?.apps).toBe(true), { timeout: 20_000 });
-    expect(mcp.turnMounts({ board: board() })).toEqual({ mcpApps: { board: { extension: true } } });
+    expect(mcp.turnMounts({ board: board() })).toEqual({ mcpApps: { board: { apps: true, extension: true } } });
     mcp.forgetServer("board");
     expect(mcp.turnMounts({ board: board() })).toEqual({});
     await new Promise((resolve) => setTimeout(resolve, 1_000));

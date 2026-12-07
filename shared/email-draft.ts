@@ -21,6 +21,8 @@ export interface EmailDraftCardData {
   draftId: string;
   /** The connected account the draft was written in, when the bot named one. */
   account?: string;
+  /** The bot's own MCP server the draft was written through; absent for Openpals's connected apps. */
+  server?: string;
   /** The Gmail conversation the draft replies in. */
   gmailThreadId?: string;
   to: string[];

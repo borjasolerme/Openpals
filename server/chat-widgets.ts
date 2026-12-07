@@ -106,7 +106,7 @@ export interface AgentCardArgs {
   authored?(messageId: string): void;
   /** The server built this card from records, not the bot. */
   serverCard?: true;
-  apps?: Pick<ChatApps, "createAppCard" | "recordMcpAppCall">;
+  apps?: Pick<ChatApps, "createAppCard" | "recordMcpAppCall" | "recordConnectorCall">;
   /** The bot's own folders, for a page shown from a folder. */
   folders?: BotFolders;
 }
@@ -122,6 +122,10 @@ export function createAgentCard(args: AgentCardArgs): AgentCardResult | Promise<
   if (input.tool === "mcp_app") {
     if (!args.apps?.recordMcpAppCall) return Promise.resolve({ ok: false, status: 400, error: "MCP apps are not available on this computer." });
     return args.apps.recordMcpAppCall({ bot, threadId, input, ...(args.authored ? { authored: args.authored } : {}) });
+  }
+  if (input.tool === "connector_call") {
+    if (!args.apps?.recordConnectorCall) return { ok: false, status: 400, error: "Connector cards are not available on this computer." };
+    return args.apps.recordConnectorCall({ bot, threadId, input });
   }
   if (input.tool === "show_html" || input.tool === "update_html") {
     if (!args.apps) return { ok: false, status: 400, error: "Pages are not available on this computer." };

@@ -5,14 +5,13 @@ import {
   type EmailDraftAction, type EmailDraftCardData, type EmailDraftEdits, type EmailDraftState,
 } from "../shared/email-draft.ts";
 import type { CardAnswerer } from "../shared/wire.ts";
+import { cardCallsIn, MULTI_EXECUTE, UPDATE_DRAFT, type ComposioCall } from "./connector-card-calls.ts";
 import { parseMcpResponse } from "./connector-tools-list.ts";
 import type { Message } from "./store.ts";
 
-export const CREATE_DRAFT = "GMAIL_CREATE_EMAIL_DRAFT";
-export const UPDATE_DRAFT = "GMAIL_UPDATE_DRAFT";
+export { CREATE_DRAFT, UPDATE_DRAFT } from "./connector-card-calls.ts";
 const SEND_DRAFT = "GMAIL_SEND_DRAFT";
 const DELETE_DRAFT = "GMAIL_DELETE_DRAFT";
-const MULTI_EXECUTE = "COMPOSIO_MULTI_EXECUTE_TOOL";
 
 type Fields = Partial<Pick<EmailDraftCardData, "to" | "cc" | "bcc" | "subject" | "body" | "gmailThreadId" | "html">>;
 
@@ -52,28 +51,10 @@ function draftIn(data: unknown): { id?: string; threadId?: string } {
   return {};
 }
 
-interface Item { slug: string; args: Record<string, unknown>; account?: string }
-
-function draftItems(rpc: Record<string, unknown>): Item[] {
-  const params = record(rpc.params);
-  const name = params?.name;
-  const args = record(params?.arguments);
-  if (rpc.method !== "tools/call" || !args) return [];
-  const items: Item[] = name === MULTI_EXECUTE
-    ? (Array.isArray(args.tools) ? args.tools : [args]).flatMap((raw) => {
-      const item = record(raw);
-      const slug = item && [item.tool_slug, item.slug].find((value) => typeof value === "string");
-      const account = text(item?.account);
-      return typeof slug === "string" ? [{ slug, args: record(item!.arguments) ?? {}, ...(account ? { account } : {}) }] : [];
-    })
-    : typeof name === "string" ? [{ slug: name, args }] : [];
-  return items.filter((item) => item.slug === CREATE_DRAFT || item.slug === UPDATE_DRAFT);
-}
-
 type Answer = { ok: true; data: unknown } | { ok: false; error: string };
 
 /** Each call's own answer, in the order the calls were made. */
-function answersFor(items: readonly Item[], frame: Record<string, unknown> | null): Answer[] {
+function answersFor(items: readonly ComposioCall[], frame: Record<string, unknown> | null): Answer[] {
   const failed = (error: string): Answer[] => items.map(() => ({ ok: false, error }));
   if (!frame) return failed("No answer.");
   const rpcError = record(frame.error)?.message;
@@ -102,11 +83,17 @@ function answersFor(items: readonly Item[], frame: Record<string, unknown> | nul
 /** The drafts a relayed connector request created or changed. Anything it cannot read is left out. */
 export function draftWritesIn(rpc: unknown, answer: string): DraftWrite[] {
   const request = record(rpc);
-  if (!request) return [];
-  const items = draftItems(request);
-  if (!items.length) return [];
+  const params = record(request?.params);
+  if (!request || request.method !== "tools/call" || !cardCallsIn(params?.name, params?.arguments).length) return [];
   let frame: Record<string, unknown> | null;
   try { frame = parseMcpResponse(answer, request.id); } catch { return []; }
+  return draftWritesFrom(params?.name, params?.arguments, frame);
+}
+
+/** The drafts one MCP tool call created or changed, from its JSON-RPC answer frame. */
+export function draftWritesFrom(name: unknown, args: unknown, frame: Record<string, unknown> | null): DraftWrite[] {
+  const items = cardCallsIn(name, args);
+  if (!items.length) return [];
   const answers = answersFor(items, frame);
   return items.flatMap((item, index) => {
     const answer = answers[index]!;
@@ -129,27 +116,37 @@ export interface DraftCardStore {
 const cardRow = (message: Message, draftId: string): boolean => message.kind === "draft" && message.emailDraft?.draftId === draftId;
 const withText = (card: EmailDraftCardData): Partial<Message> => ({ emailDraft: card, text: emailDraftText(card) });
 
-/** Shows each draft as a card in the conversation, or brings an open card up to date with the bot's change. */
+/** Shows each draft as a card in the conversation, or brings an open card up to date with the bot's change.
+ * `server`: the bot's own MCP server the draft was written through, absent for Openpals's connected apps. */
 export function recordDraftWrites(
   store: DraftCardStore,
   threadId: string,
   writes: readonly DraftWrite[],
-  from?: Message["from"],
-): void {
+  where: { from?: Message["from"]; server?: string } = {},
+): string[] {
+  const ids: string[] = [];
   for (const write of writes) {
     const existing = store.messagesFor(threadId).findLast((message) => cardRow(message, write.draftId));
     if (existing?.emailDraft) {
       if (existing.emailDraft.state !== "open") continue;
       store.patchMessage(threadId, existing.id, withText({ ...existing.emailDraft, ...write.fields }));
+      ids.push(existing.id);
       continue;
     }
     if (write.update && write.fields.body === undefined) continue;
     const card: EmailDraftCardData = {
-      draftId: write.draftId, ...(write.account ? { account: write.account } : {}),
+      draftId: write.draftId, ...(write.account ? { account: write.account } : {}), ...(where.server ? { server: where.server } : {}),
       to: [], cc: [], bcc: [], subject: "", body: "", ...write.fields, state: "open",
     };
-    store.appendMessage(threadId, { role: "bot", kind: "draft", ...withText(card), ...(from ? { from } : {}) });
+    ids.push(store.appendMessage(threadId, { role: "bot", kind: "draft", ...withText(card), ...(where.from ? { from: where.from } : {}) }).id);
   }
+  return ids;
+}
+
+/** The card's row, in its conversation. */
+export interface DraftAt {
+  threadId: string;
+  message: Message;
 }
 
 export interface DraftPress {
@@ -166,8 +163,8 @@ export type DraftPressResult = { status: number; body: { emailDraft: EmailDraftC
 
 export interface DraftActionDeps {
   store: Pick<DraftCardStore, "messagesFor" | "patchMessage">;
-  /** Runs one Gmail tool and returns its data, or throws with Gmail's reason. */
-  run(slug: string, args: Record<string, unknown>, account: string | undefined): Promise<unknown>;
+  /** Runs one Gmail tool where the card's draft was written, and returns its data, or throws with Gmail's reason. */
+  run(slug: string, args: Record<string, unknown>, card: EmailDraftCardData, at: DraftAt): Promise<unknown>;
   /** Why the bot that drafted this may not reach Gmail now, or null. */
   refusal(threadId: string, message: Message): string | null;
   decided(press: DraftPress, message: Message, card: EmailDraftCardData, tool: string): void;
@@ -219,15 +216,15 @@ export function createDraftActions(deps: DraftActionDeps) {
           user_id: "me", draft_id: card.draftId, recipient_email: first, extra_recipients: rest, cc: press.edits.cc, bcc: card.bcc,
           subject: press.edits.subject, body: press.edits.body, is_html: card.html === true,
           ...(card.gmailThreadId ? { thread_id: card.gmailThreadId } : {}),
-        }, card.account);
+        }, card, { threadId: press.threadId, message });
         card = { ...card, ...press.edits };
         deps.decided(press, message, card, UPDATE_DRAFT);
       }
       if (press.action === "send") {
-        await deps.run(SEND_DRAFT, { user_id: "me", draft_id: card.draftId }, card.account);
+        await deps.run(SEND_DRAFT, { user_id: "me", draft_id: card.draftId }, card, { threadId: press.threadId, message });
         deps.decided(press, message, card, SEND_DRAFT);
       } else if (press.action === "discard") {
-        await deps.run(DELETE_DRAFT, { user_id: "me", draft_id: card.draftId }, card.account);
+        await deps.run(DELETE_DRAFT, { user_id: "me", draft_id: card.draftId }, card, { threadId: press.threadId, message });
         deps.decided(press, message, card, DELETE_DRAFT);
       }
     } catch (error) {
@@ -254,7 +251,7 @@ export type DraftActions = ReturnType<typeof createDraftActions>;
 export function createGmailRunner(relay: (payload: unknown, transport: string | undefined, signal: AbortSignal) => Promise<{
   status: number; bytes: Uint8Array; transportSessionId?: string;
 }>, timeoutMs = 60_000) {
-  return async (slug: string, args: Record<string, unknown>, account: string | undefined): Promise<unknown> => {
+  return async (slug: string, args: Record<string, unknown>, { account }: EmailDraftCardData): Promise<unknown> => {
     const signal = AbortSignal.timeout(timeoutMs);
     const init = await relay({
       jsonrpc: "2.0", id: "openpals-draft-init", method: "initialize",
@@ -268,8 +265,34 @@ export function createGmailRunner(relay: (payload: unknown, transport: string | 
       params: { name: MULTI_EXECUTE, arguments: { tools: [{ tool_slug: slug, arguments: args, ...(account ? { account } : {}) }] } },
     }, init.transportSessionId, signal);
     if (answer.status !== 200) throw new Error(`Gmail answered HTTP ${answer.status}.`);
-    const [result] = answersFor([{ slug, args }], parseMcpResponse(new TextDecoder().decode(answer.bytes), id));
-    if (!result!.ok) throw new Error(result!.error.slice(0, 300));
-    return result!.data;
+    return answerData(slug, args, parseMcpResponse(new TextDecoder().decode(answer.bytes), id));
+  };
+}
+
+function answerData(slug: string, args: Record<string, unknown>, frame: Record<string, unknown> | null): unknown {
+  const [result] = answersFor([{ slug, args }], frame);
+  if (!result!.ok) throw new Error(result!.error.slice(0, 300));
+  return result!.data;
+}
+
+/** One of the bot's own MCP servers, as a press reaches it. */
+export interface DraftServer {
+  /** The bot may call this tool there. */
+  has(tool: string): boolean;
+  /** The tool's MCP result, or throws with the server's reason. */
+  call(tool: string, args: Record<string, unknown>): Promise<unknown>;
+}
+
+/** Runs one Gmail tool through the bot's own MCP server: the tool itself when the server lists it, else through
+ * Composio's multi-execute tool. */
+export function createServerGmailRunner(server: (card: EmailDraftCardData, at: DraftAt) => Promise<DraftServer>) {
+  return async (slug: string, args: Record<string, unknown>, card: EmailDraftCardData, at: DraftAt): Promise<unknown> => {
+    const reached = await server(card, at);
+    const direct = reached.has(slug);
+    if (!direct && !reached.has(MULTI_EXECUTE)) throw new Error(`${card.server ?? "This server"} has no ${slug} tool.`);
+    const result = direct
+      ? await reached.call(slug, args)
+      : await reached.call(MULTI_EXECUTE, { tools: [{ tool_slug: slug, arguments: args, ...(card.account ? { account: card.account } : {}) }] });
+    return answerData(slug, args, { result });
   };
 }

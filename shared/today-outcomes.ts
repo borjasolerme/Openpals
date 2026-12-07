@@ -3,6 +3,7 @@
 // APP_VERB_NOUN (Composio's GMAIL_SEND_EMAIL, an MCP server's
 // mcp__notion__notion-create-pages); built-in tools and the app's own
 // coordination tools are not outcomes and classify as nothing.
+import { COMPOSIO_LOOKUP_TOOLS, COMPOSIO_MULTI_EXECUTE_TOOL as MULTI_EXECUTE, isComposioTool } from "./composio-tool.ts";
 import { connectorCallsIn, isOutboundTool } from "./outbound.ts";
 
 export const OUTCOME_CATEGORIES = ["emailRead", "draft", "emailSent", "message", "doc", "report", "lead", "other"] as const;
@@ -53,8 +54,6 @@ const LEAD_VERBS = new Set(["CREATE", "ADD", "UPDATE", "UPSERT", "ENRICH", "SEAR
 
 /** The app's own MCP servers: coordination, computers and the permission bridge, never a business outcome. */
 const OWN_SERVERS = new Set(["agents", "computer", "localComputer", "phone", "device", "browser", "dweb", "ogb"]);
-const COMPOSIO_META = new Set(["COMPOSIO_SEARCH_TOOLS", "COMPOSIO_GET_TOOL_SCHEMAS", "COMPOSIO_MANAGE_CONNECTIONS", "COMPOSIO_WAIT_FOR_CONNECTIONS", "COMPOSIO_CHECK_ACTIVE_CONNECTION", "COMPOSIO_INITIATE_CONNECTION"]);
-const MULTI_EXECUTE = "COMPOSIO_MULTI_EXECUTE_TOOL";
 const APP_TOOL = /^[A-Z][A-Z0-9]*_[A-Z0-9_]+$/;
 
 const words = (text: string): string[] => text.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
@@ -67,7 +66,7 @@ function appTool(name: string): AppTool | null {
   if (name.startsWith("mcp__")) {
     const [, server = "", ...rest] = name.split("__");
     const action = rest.join("__");
-    if (server === "composio" || server === "highlevel") return appTool(action);
+    if (server === "highlevel" || isComposioTool(server, action)) return appTool(action);
     if (OWN_SERVERS.has(server) || !action) return null;
     const app = words(server.replace(/^claude_ai_/, "")).join("");
     const tokens = words(action);
@@ -82,7 +81,7 @@ function appTool(name: string): AppTool | null {
 }
 
 function classifyAction({ app, action }: AppTool, name: string): OutcomeCategory | null {
-  if (app === "COMPOSIO") return COMPOSIO_META.has(name) ? null : "other";
+  if (app === "COMPOSIO") return COMPOSIO_LOOKUP_TOOLS.has(name) ? null : "other";
   const first = action[0] ?? "";
   if (action.includes("DRAFT") || action.includes("DRAFTS")) {
     if (action.includes("SEND")) return "emailSent";

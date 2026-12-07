@@ -54,10 +54,10 @@ describe("what an app is", () => {
   });
 
   it("reads a mount's settings, and refuses unreadable ones instead of not observing", () => {
-    const mount = { server: "draw", harnessUrl: "http://127.0.0.1:8799", token: "t", extension: true };
+    const mount = { server: "draw", harnessUrl: "http://127.0.0.1:8799", token: "t", apps: true, extension: true };
     expect(parseAppMount(JSON.stringify(mount))).toEqual(mount);
     expect(parseAppMount(undefined)).toBeUndefined();
-    for (const bad of ["{", JSON.stringify({ ...mount, server: "Bad Name" }), JSON.stringify({ ...mount, harnessUrl: "file:///x" }), JSON.stringify({ ...mount, token: "" })]) {
+    for (const bad of ["{", JSON.stringify({ ...mount, server: "Bad Name" }), JSON.stringify({ ...mount, harnessUrl: "file:///x" }), JSON.stringify({ ...mount, token: "" }), JSON.stringify({ ...mount, apps: undefined })]) {
       expect(() => parseAppMount(bad)).toThrow(/invalid MCP apps configuration/);
     }
   });
@@ -131,7 +131,7 @@ describe("the observer in a process", () => {
     const notify = (method: string) => child!.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", method })}\n`);
     return { ask, notify };
   };
-  const mountFor = (server: string, extension = true): AppMount => ({ server, harnessUrl: harness!.url, token: TOKEN, extension });
+  const mountFor = (server: string, extension = true): AppMount => ({ server, harnessUrl: harness!.url, token: TOKEN, apps: true, extension });
   const appServer = (env: Record<string, string> = {}) => ({ command: process.execPath, args: ["--experimental-strip-types", "--no-warnings", FAKE_APP], env });
   const logged = (file: string) => readFileSync(file, "utf8").trim().split("\n").map((line) => JSON.parse(line) as { method?: string; params?: any });
   const until = async (check: () => boolean, ms = 10_000) => {
@@ -275,7 +275,7 @@ describe("the observer in a process", () => {
 describe("the observer object", () => {
   it("reports nothing for a tool it never saw listed, or one without a UI, and never throws into the relay", async () => {
     const posted: string[] = [];
-    const observer = new AppObserver({ server: "draw", harnessUrl: "http://127.0.0.1:9", token: "t", extension: true }, { post: async (body) => { posted.push(body); }, log: () => {} });
+    const observer = new AppObserver({ server: "draw", harnessUrl: "http://127.0.0.1:9", token: "t", apps: true, extension: true }, { post: async (body) => { posted.push(body); }, log: () => {} });
     observer.returned({ name: "create_view", arguments: {} }, { content: [] });
     observer.listed({ tools: HTTP_TOOLS });
     observer.returned({ name: "list_notes", arguments: {} }, { content: [] });
@@ -289,18 +289,36 @@ describe("the observer object", () => {
     expect(JSON.parse(posted[0]!)).toMatchObject({ call: { arguments: { a: 1 } }, result: { isError: true } });
   });
 
+  it("reports a Composio Gmail draft on any server as a connector call, and app views only on an app server", async () => {
+    const posted: string[] = [];
+    const observer = new AppObserver({ server: "composio-personal", harnessUrl: "http://127.0.0.1:9", token: "t", apps: false, extension: false },
+      { post: async (body) => { posted.push(body); }, log: () => {} });
+    observer.listed({ tools: HTTP_TOOLS });
+    observer.returned({ name: "create_view", arguments: {} }, { content: [] });
+    const draft = { tools: [{ tool_slug: "GMAIL_CREATE_EMAIL_DRAFT", arguments: { recipient_email: "ada@example.com", body: "Hi" } }] };
+    const answer = { content: [{ type: "text", text: "{\"successful\":true}" }] };
+    observer.returned({ name: "COMPOSIO_MULTI_EXECUTE_TOOL", arguments: draft }, { ...answer, isError: true });
+    observer.returned({ name: "COMPOSIO_MULTI_EXECUTE_TOOL", arguments: { tools: [{ tool_slug: "GMAIL_FETCH_EMAILS", arguments: {} }] } }, answer);
+    observer.returned({ name: "COMPOSIO_MULTI_EXECUTE_TOOL", arguments: draft }, answer);
+    await Promise.all(observer.inFlight);
+    expect(posted.map((body) => JSON.parse(body))).toEqual([{
+      tool: "connector_call", server: "composio-personal", call: { name: "COMPOSIO_MULTI_EXECUTE_TOOL", arguments: draft }, result: answer,
+    }]);
+    expect(observer.appOnly("save_checkpoint")).toBe(false);
+  });
+
   it("goes to the harness over HTTP, and a refusal only reaches stderr", async () => {
     const harness = await fakeHarness();
     try {
       const lines: string[] = [];
-      const observer = new AppObserver({ server: "draw", harnessUrl: `${harness.url}/elsewhere/`, token: TOKEN, extension: true }, { log: (line) => lines.push(line) });
+      const observer = new AppObserver({ server: "draw", harnessUrl: `${harness.url}/elsewhere/`, token: TOKEN, apps: true, extension: true }, { log: (line) => lines.push(line) });
       observer.listed({ tools: HTTP_TOOLS });
       observer.returned({ name: "create_view", arguments: {} }, { content: [] });
       await Promise.all(observer.inFlight);
       expect(harness.reports).toHaveLength(1);
       expect(lines).toEqual([]);
       // a dead harness: logged, nothing thrown
-      const dead = new AppObserver({ server: "draw", harnessUrl: "http://127.0.0.1:9", token: TOKEN, extension: true }, { log: (line) => lines.push(line) });
+      const dead = new AppObserver({ server: "draw", harnessUrl: "http://127.0.0.1:9", token: TOKEN, apps: true, extension: true }, { log: (line) => lines.push(line) });
       dead.listed({ tools: HTTP_TOOLS });
       dead.returned({ name: "create_view", arguments: {} }, { content: [] });
       await Promise.all(dead.inFlight);

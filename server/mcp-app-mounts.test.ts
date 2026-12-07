@@ -17,8 +17,8 @@ const board = { command: "board-mcp", args: ["--stdio"], env: { BOARD_KEY: "k" }
 const notes = { command: "notes-mcp", args: [], env: {} };
 const draw = { type: "http" as const, url: "https://draw.example/mcp", headers: { Authorization: "Bearer d" } };
 const docs = { type: "http" as const, url: "https://docs.example/mcp", headers: {} };
-const mount = (server: string, extension = true) => ({ server, harnessUrl: HARNESS, token: "comms-fixture", extension });
-const APPS = { board: { extension: true }, draw: { extension: true } };
+const mount = (server: string, extension = true, apps = true) => ({ server, harnessUrl: HARNESS, token: "comms-fixture", apps, extension });
+const APPS = { board: { apps: true, extension: true }, draw: { apps: true, extension: true } };
 
 type Turn = Pick<SendTurnInput, "threadId" | "text" | "integrations" | "toolScope">;
 const turn = (extra: Partial<Turn> = {}): SendTurnInput => ({ threadId: "t-apps", text: "go", integrations: { agents, custom: { board, notes, draw, docs }, mcpApps: APPS }, ...extra }) as SendTurnInput;
@@ -34,7 +34,9 @@ describe("the shared decision", () => {
     expect(appMountFor("board", turn({ integrations: { agents, custom: { board } } }))).toBeUndefined();
     expect(appMountFor("board", turn({ integrations: { custom: { board }, mcpApps: APPS } }))).toBeUndefined();
     expect(appMountFor("board", turn({ integrations: { agents, custom: {}, mcpApps: APPS } }))).toBeUndefined();
-    expect(appMountFor("board", turn({ integrations: { agents, custom: { board }, mcpApps: { board: { extension: false } } } }))).toEqual(mount("board", false));
+    expect(appMountFor("board", turn({ integrations: { agents, custom: { board }, mcpApps: { board: { apps: true, extension: false } } } }))).toEqual(mount("board", false));
+    expect(appMountFor("notes", turn({ integrations: { agents, custom: { notes }, mcpApps: { notes: { apps: false, extension: false } } } })))
+      .toEqual(mount("notes", false, false));
   });
 
   it("gates a command app server with no budget or selection, and puts its settings in a private record when asked", () => {
@@ -133,7 +135,7 @@ describe("the Chat Completions runtime", () => {
     const reporting = { ...app(), env: { OPENPALS_HARNESS_URL: url, OPENPALS_COMMS_TOKEN: "comms-fixture" } };
     const controller = new AbortController();
     session = await mountChatTools({ agents: reporting, custom: { board: app(), strict: app({ FAKE_APP_STRICT: "1" }), plain: app() },
-      mcpApps: { board: { extension: true }, strict: { extension: true } } }, controller.signal);
+      mcpApps: { board: { apps: true, extension: true }, strict: { apps: true, extension: true } } }, controller.signal);
     const names = session.definitions.map((definition) => definition.function.name);
     for (const server of ["board", "strict", "plain"]) {
       expect(names.filter((name) => name.startsWith(`${server}_`))).toEqual([`${server}_show_board`, `${server}_paint_board`, `${server}_peek_board`, `${server}_plain_echo`]);

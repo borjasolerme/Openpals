@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { EmailDraftCardData } from "../shared/email-draft.ts";
-import { createDraftActions, draftWritesIn, recordDraftWrites, type DraftCardStore } from "./email-draft-cards.ts";
+import {
+  createDraftActions, createServerGmailRunner, draftWritesFrom, draftWritesIn, recordDraftWrites, type DraftCardStore, type DraftServer,
+} from "./email-draft-cards.ts";
 import type { Message } from "./store.ts";
 
 const multi = (tools: unknown[], id: unknown = 7) => ({ jsonrpc: "2.0", id, method: "tools/call", params: { name: "COMPOSIO_MULTI_EXECUTE_TOOL", arguments: { tools } } });
@@ -91,8 +93,55 @@ describe("recordDraftWrites", () => {
   it("names the bot on a card in a room", () => {
     const store = memoryStore();
     const from = { botId: "b1", name: "Scout", color: "blue" as const };
-    recordDraftWrites(store, "room", [{ draftId: "r-1", update: false, fields: { to: ["ada@example.com"], body: "x" } }], from as Message["from"]);
+    recordDraftWrites(store, "room", [{ draftId: "r-1", update: false, fields: { to: ["ada@example.com"], body: "x" } }], { from: from as Message["from"] });
     expect(store.rows[0]!.from).toEqual(from);
+  });
+
+  it("keeps the person's own MCP server a draft was written through on its card", () => {
+    const store = memoryStore();
+    const ids = recordDraftWrites(store, "th", [{ draftId: "r-1", update: false, fields: { to: ["ada@example.com"], body: "x" } }], { server: "composio-personal" });
+    expect(ids).toEqual([store.rows[0]!.id]);
+    expect(store.rows[0]!.emailDraft).toMatchObject({ draftId: "r-1", server: "composio-personal", state: "open" });
+  });
+});
+
+describe("draftWritesFrom", () => {
+  const text = (body: unknown) => ({ content: [{ type: "text", text: JSON.stringify(body) }] });
+
+  it("reads a draft from a tool result as an MCP server returns it, through multi-execute or the tool itself", () => {
+    const viaMulti = draftWritesFrom("COMPOSIO_MULTI_EXECUTE_TOOL", { tools: [{ tool_slug: "GMAIL_CREATE_EMAIL_DRAFT", arguments: draftArgs }] },
+      { result: text(results(created("r-9"))) });
+    expect(viaMulti.map((write) => write.draftId)).toEqual(["r-9"]);
+    const direct = draftWritesFrom("GMAIL_CREATE_EMAIL_DRAFT", draftArgs, { result: text({ successful: true, data: { id: "r-10" } }) });
+    expect(direct).toMatchObject([{ draftId: "r-10", update: false, fields: { subject: "Re: Plans" } }]);
+    expect(draftWritesFrom("GMAIL_FETCH_EMAILS", {}, { result: text({ successful: true, data: { id: "r-11" } }) })).toEqual([]);
+    expect(draftWritesFrom("GMAIL_CREATE_EMAIL_DRAFT", draftArgs, { result: { ...text({ data: { id: "r-12" } }), isError: true } })).toEqual([]);
+  });
+});
+
+describe("createServerGmailRunner", () => {
+  const ok = { content: [{ type: "text", text: JSON.stringify({ successful: true, data: { sent: true } }) }] };
+  const at = { threadId: "th", message: { id: "d1", role: "bot", kind: "draft", at: 1, text: "" } as Message };
+  const card = { draftId: "r-1", account: "ca_1", server: "composio-personal", to: [], cc: [], bcc: [], subject: "", body: "", state: "open" } as EmailDraftCardData;
+  const server = (tools: string[], answer: unknown = ok) => {
+    const calls: Array<[string, Record<string, unknown>]> = [];
+    const reached: DraftServer = { has: (tool) => tools.includes(tool), call: async (tool, args) => { calls.push([tool, args]); return answer; } };
+    return { calls, run: createServerGmailRunner(async () => reached) };
+  };
+
+  it("calls the Gmail tool itself when the server lists it, else through multi-execute with the draft's account", async () => {
+    const own = server(["GMAIL_SEND_DRAFT", "COMPOSIO_MULTI_EXECUTE_TOOL"]);
+    expect(await own.run("GMAIL_SEND_DRAFT", { draft_id: "r-1" }, card, at)).toEqual({ sent: true });
+    expect(own.calls).toEqual([["GMAIL_SEND_DRAFT", { draft_id: "r-1" }]]);
+    const router = server(["COMPOSIO_MULTI_EXECUTE_TOOL"]);
+    await router.run("GMAIL_SEND_DRAFT", { draft_id: "r-1" }, card, at);
+    expect(router.calls).toEqual([["COMPOSIO_MULTI_EXECUTE_TOOL", { tools: [{ tool_slug: "GMAIL_SEND_DRAFT", arguments: { draft_id: "r-1" }, account: "ca_1" }] }]]);
+  });
+
+  it("throws with the server's reason, or when the server has no way to reach the tool", async () => {
+    await expect(server([]).run("GMAIL_SEND_DRAFT", {}, card, at)).rejects.toThrow(/composio-personal has no GMAIL_SEND_DRAFT/);
+    const refused = server(["GMAIL_SEND_DRAFT"], { content: [{ type: "text", text: "not allowed" }], isError: true });
+    await expect(refused.run("GMAIL_SEND_DRAFT", {}, card, at)).rejects.toThrow("not allowed");
   });
 });
 
@@ -108,9 +157,9 @@ describe("createDraftActions", () => {
     const decided: string[] = [];
     const actions = createDraftActions({
       store,
-      run: async (slug, args, account) => {
+      run: async (slug, args, card) => {
         states.push(store.rows[0]!.emailDraft!.state);
-        calls.push([slug, args, account]);
+        calls.push([slug, args, card.account]);
         if (options.fail) throw new Error(options.fail);
         return {};
       },

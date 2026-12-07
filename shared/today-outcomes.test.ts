@@ -79,6 +79,16 @@ describe("the outcome a finished tool call counts as", () => {
     expect(toolApps("COMPOSIO_MULTI_EXECUTE_TOOL", input)).toEqual(["GMAIL", "GOOGLECALENDAR"]);
   });
 
+  it("reads a Composio server a person added under their own name as the built-in one", () => {
+    const input = JSON.stringify({ tools: [{ tool_slug: "GMAIL_SEND_EMAIL", arguments: {} }, { tool_slug: "NOTION_CREATE_PAGE", arguments: {} }] });
+    expect(classifyToolCall("mcp__composio-personal__COMPOSIO_MULTI_EXECUTE_TOOL", input)).toEqual(["emailSent", "doc"]);
+    expect(toolApps("mcp__composio-personal__COMPOSIO_MULTI_EXECUTE_TOOL", input)).toEqual(["GMAIL", "NOTION"]);
+    expect(classifyToolCall("mcp__composio-personal__COMPOSIO_MULTI_EXECUTE_TOOL")).toEqual(["other"]);
+    expect(classifyToolCall("mcp__composio-personal__COMPOSIO_SEARCH_TOOLS")).toEqual([]);
+    expect(classifyToolCall("mcp__work_apps__COMPOSIO_REMOTE_WORKBENCH")).toEqual(["other"]);
+    expect(toolApps("mcp__composio-personal__COMPOSIO_MANAGE_CONNECTIONS")).toEqual([]);
+  });
+
   it("reads the slugs of a preview cut short, and counts a call it cannot read once", () => {
     const cut = `{\n  "tools": [\n    {\n      "tool_slug": "SLACK_SEND_MESSAGE",\n      "arguments": {}\n    },\n    {\n      "tool_slug": "NOTION_CREATE_PAGE",\n      "arguments": {\n        "title": "Week${"x".repeat(40)}\n[… preview shortened]`;
     expect(classifyToolCall("COMPOSIO_MULTI_EXECUTE_TOOL", cut)).toEqual(["message", "doc"]);

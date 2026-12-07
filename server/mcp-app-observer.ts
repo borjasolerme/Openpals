@@ -6,6 +6,7 @@ import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 
 import { APP_EXTENSION_KEY, APP_MIME } from "../shared/app.ts";
+import { cardCallsIn } from "./connector-card-calls.ts";
 
 export const APP_ONLY_REFUSAL = "This tool belongs to an app view.";
 export const APP_REPORT_MAX_BYTES = 900 * 1024;
@@ -19,6 +20,8 @@ export interface AppMount {
   server: string;
   harnessUrl: string;
   token: string;
+  /** The server has MCP app views. Without them only calls that become connector cards are reported. */
+  apps: boolean;
   extension: boolean;
 }
 
@@ -28,6 +31,7 @@ function isRecord(value: unknown): value is Json {
 }
 
 const SERVER_NAME = /^[a-z][a-z0-9_-]{0,31}$/;
+export const observableServerName = (name: string): boolean => SERVER_NAME.test(name);
 
 /** Present but unreadable throws: a mount told to observe never silently stops observing. */
 export function parseAppMount(raw: string | undefined): AppMount | undefined {
@@ -35,14 +39,15 @@ export function parseAppMount(raw: string | undefined): AppMount | undefined {
   let value: unknown;
   try { value = JSON.parse(raw); } catch { throw new Error("invalid MCP apps configuration"); }
   if (!isRecord(value) || typeof value.server !== "string" || !SERVER_NAME.test(value.server)
-    || typeof value.harnessUrl !== "string" || typeof value.token !== "string" || !value.token || typeof value.extension !== "boolean") {
+    || typeof value.harnessUrl !== "string" || typeof value.token !== "string" || !value.token
+    || typeof value.apps !== "boolean" || typeof value.extension !== "boolean") {
     throw new Error("invalid MCP apps configuration");
   }
   try {
     const url = new URL(value.harnessUrl);
     if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error();
   } catch { throw new Error("invalid MCP apps configuration"); }
-  return { server: value.server, harnessUrl: value.harnessUrl, token: value.token, extension: value.extension };
+  return { server: value.server, harnessUrl: value.harnessUrl, token: value.token, apps: value.apps, extension: value.extension };
 }
 
 export function uiMeta(item: unknown): Json | undefined {
@@ -101,6 +106,14 @@ export interface McpAppReport {
   result: { content: unknown[]; structuredContent?: unknown; _meta?: Record<string, unknown>; isError?: boolean };
   /** set when structuredContent was dropped to fit */
   oversized?: true;
+}
+
+/** A call on one of the person's own MCP servers that Openpals shows as a card, such as a Composio Gmail draft. */
+export interface ConnectorCallReport {
+  tool: "connector_call";
+  server: string;
+  call: { name: string; arguments: Record<string, unknown> };
+  result: { content: unknown[]; structuredContent?: unknown };
 }
 
 function definitionOf(tool: Json): AppToolDefinitionReport {
@@ -196,7 +209,7 @@ export class AppObserver {
   }
 
   listed(result: unknown): void {
-    if (!isRecord(result) || !Array.isArray(result.tools)) return;
+    if (!this.mount.apps || !isRecord(result) || !Array.isArray(result.tools)) return;
     for (const tool of result.tools) {
       if (isRecord(tool) && typeof tool.name === "string" && tool.name) this.tools.set(tool.name, tool);
     }
@@ -211,6 +224,17 @@ export class AppObserver {
   returned(params: unknown, result: unknown): void {
     try {
       if (!isRecord(params) || typeof params.name !== "string" || !isRecord(result) || !Array.isArray(result.content)) return;
+      const args = isRecord(params.arguments) ? params.arguments : {};
+      if (result.isError !== true && cardCallsIn(params.name, args).length) {
+        const report: ConnectorCallReport = {
+          tool: "connector_call", server: this.mount.server, call: { name: params.name, arguments: args },
+          result: { content: result.content, ...(result.structuredContent !== undefined ? { structuredContent: result.structuredContent } : {}) },
+        };
+        const body = JSON.stringify(report);
+        if (bytes(body) <= APP_REPORT_MAX_BYTES) this.send(body);
+        else this.log(`${params.name}: the call is too large to show as a card`);
+      }
+      if (!this.mount.apps) return;
       const tool = this.tools.get(params.name);
       if (!tool || !toolUiResource(tool)) return;
       const meta = isRecord(params._meta) ? params._meta : undefined;
@@ -230,12 +254,16 @@ export class AppObserver {
       };
       const body = appReportBody(report);
       if (body === null) { this.log(`${params.name}: the call is too large to show as an app`); return; }
-      const sent = this.post(body).catch((error: unknown) => this.log(`app report failed: ${String(error)}`));
-      this.inFlight.add(sent);
-      void sent.finally(() => this.inFlight.delete(sent));
+      this.send(body);
     } catch (error) {
       // An observer never breaks the relay.
       this.log(`could not report a call: ${String(error)}`);
     }
+  }
+
+  private send(body: string): void {
+    const sent = this.post(body).catch((error: unknown) => this.log(`app report failed: ${String(error)}`));
+    this.inFlight.add(sent);
+    void sent.finally(() => this.inFlight.delete(sent));
   }
 }

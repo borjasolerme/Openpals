@@ -4,7 +4,7 @@ import { parseToolScope, type ToolScope } from "../shared/tool-scope.ts";
 import { DATA_DIR } from "./config.ts";
 import type { SendTurnInput } from "./contracts.ts";
 import { unbridgedServer } from "./drivers/agents-bridge.ts";
-import { GATE_APPS_ENV, REMOTE_MCP_APPS_ENV, type AppMount } from "./mcp-app-observer.ts";
+import { GATE_APPS_ENV, observableServerName, REMOTE_MCP_APPS_ENV, type AppMount } from "./mcp-app-observer.ts";
 import { DEFAULT_RESULT_BUDGET, QUERY_TOOL_NAME } from "./mcp-trim.ts";
 import { REMOTE_MCP_CONFIG_ENV, remoteMcpSpec } from "./mcp-http.ts";
 import { SPAWNED_PROXIES } from "./proxy-paths.ts";
@@ -12,12 +12,13 @@ import { TOOL_SCHEMA_PROFILE_ENV, type ToolSchemaProfileId } from "./tool-schema
 
 export type { AppMount } from "./mcp-app-observer.ts";
 
+/** What a person's own server reports to Openpals: its MCP app views, and calls that become connector cards. */
 export function appMountFor(name: string, turn: Pick<SendTurnInput, "integrations">): AppMount | undefined {
   const app = turn.integrations?.mcpApps?.[name];
   const agents = turn.integrations?.agents?.env;
-  if (!app || !Object.hasOwn(turn.integrations?.custom ?? {}, name)) return undefined;
+  if (!app || !Object.hasOwn(turn.integrations?.custom ?? {}, name) || !observableServerName(name)) return undefined;
   if (!agents?.OPENPALS_HARNESS_URL || !agents.OPENPALS_COMMS_TOKEN) return undefined;
-  return { server: name, harnessUrl: agents.OPENPALS_HARNESS_URL, token: agents.OPENPALS_COMMS_TOKEN, extension: app.extension };
+  return { server: name, harnessUrl: agents.OPENPALS_HARNESS_URL, token: agents.OPENPALS_COMMS_TOKEN, apps: app.apps, extension: app.extension };
 }
 
 /** `OPENPALS_MCP_RESULT_BUDGET=0` mounts bot servers directly, for a bot that needs whole payloads. */

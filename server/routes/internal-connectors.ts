@@ -264,7 +264,7 @@ export function createInternalConnectorRoutes(deps: InternalConnectorRouteDeps):
         const writes = draftWritesIn(body, new TextDecoder().decode(upstream.bytes));
         if (owner && writes.length) {
           recordDraftWrites(store, internalCapability.threadId, writes,
-            owner.group ? { botId: owner.bot.id, name: owner.bot.name, color: owner.bot.color } : undefined);
+            owner.group ? { from: { botId: owner.bot.id, name: owner.bot.name, color: owner.bot.color } } : {});
         }
       }
       res.writeHead(upstream.status, headers);
