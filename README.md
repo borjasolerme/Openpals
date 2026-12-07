@@ -18,9 +18,9 @@
 > silicon), or build it from source for Linux. Some translations are still incomplete. Everything below that is marked
 > as working runs today.
 
-<img src="docs/assets/screenshots/chat.png" alt="Openpals in light mode: a sidebar of seven bots, each a coloured space mascot (a blue star, a blue ringed planet, a red comet, a blue rocket, a green saucer, a teal moon and a pink nebula), and the chat with the Planner, a blue star, where your question &quot;What do I need to know before my 10:00?&quot; sits in a blue bubble and the answer is a morning brief: today's meetings, two things that need you, and what it already handled" width="100%">
+<img src="docs/assets/screenshots/chat.png" alt="Openpals in light mode and Simple view: a sidebar of seven bots, each a coloured space mascot (a blue star, a blue ringed planet, a red comet, a blue rocket, a green saucer, a teal moon and a pink nebula), and under Group chats the Offsite group, open. Your message &quot;@everyone let's lock the March offsite this week&quot; sits in a dark bubble, and three bots answer in turn under their own names and mascots: the Researcher picks Quinta do Vale in Sintra at €165 a night, Travel gives the metro and train from Lisbon airport, and the Planner proposes 16 to 18 March and says it held those days on the team calendar. In the message box below, an unsent draft, &quot;Sintra it is. Book it for those dates&quot;, waits beside the blue send button" width="100%">
 
-<p align="center"><sub><em>Each bot has its own chat, its own little mascot and its own colour, which your messages in its chat take on. The Planner answers with your morning brief.</em></sub></p>
+<p align="center"><sub><em>Each bot has its own chat, its own little mascot and its own colour. Put several in a group chat and they answer in turn, each under its own name.</em></sub></p>
 
 ---
 
