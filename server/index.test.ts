@@ -642,6 +642,15 @@ beforeAll(async () => {
   mkdirSync(join(home, "Downloads"), { recursive: true });
   writeFileSync(outsideImage, "outside photo bytes");
   writeFileSync(deliveredImage, "delivered photo bytes");
+  // A Markdown file a bot delivered with attach_file, kept in its folder, and one it delivered from outside its folders.
+  const briefSource = join(linkedWorkspace, "brief.md");
+  const deliveredBrief = join(privateAttachments, "0b7e6f3c-1d2a-4c5b-8e9f-a0b1c2d3e4f5.md");
+  const outsideNotes = join(home, "Downloads", "notes.md");
+  const deliveredNotes = join(privateAttachments, "6c5d4e3f-2a1b-4c0d-9e8f-7a6b5c4d3e2f.md");
+  writeFileSync(briefSource, "# Brief\n");
+  writeFileSync(deliveredBrief, "# Brief\n");
+  writeFileSync(outsideNotes, "# Notes\n");
+  writeFileSync(deliveredNotes, "# Notes\n");
   writeFileSync(
     join(home, ".openpals", "messages-test-linked-file-room-thread.json"),
     JSON.stringify({
@@ -725,6 +734,16 @@ beforeAll(async () => {
         {
           id: "linked-video-message", at: 13, parentId: "delivered-image-reply-message", role: "bot", kind: "text",
           text: `[Clip](<${pathToFileURL(linkedVideo).href}>) and [notes](<${pathToFileURL(linkedFile).href}>)`,
+          from: { botId: "test-bot-a", name: "Test bot A", color: "purple" },
+        },
+        {
+          id: "delivered-brief-message", at: 14, parentId: "linked-video-message", role: "bot", kind: "text", text: "",
+          attachments: [{ kind: "file", path: deliveredBrief, mime: "text/markdown", name: "brief.md", source: briefSource }],
+          from: { botId: "test-bot-a", name: "Test bot A", color: "purple" },
+        },
+        {
+          id: "delivered-notes-message", at: 15, parentId: "linked-video-message", role: "bot", kind: "text", text: "",
+          attachments: [{ kind: "file", path: deliveredNotes, mime: "text/markdown", name: "notes.md", source: outsideNotes }],
           from: { botId: "test-bot-a", name: "Test bot A", color: "purple" },
         },
       ],
@@ -12789,7 +12808,7 @@ describe("message pages", () => {
       writeFileSync(other, "untouched");
       expect((await put("linked-file-message", { path: other, content: "x", version: null })).status).toBe(403);
       expect(readFileSync(other, "utf8")).toBe("untouched");
-      expect((await put("generated-image-message", { path: join(home, ".openpals", "attachments", "generated.png"), content: "x", version: null })).status).toBe(403);
+      expect((await put("generated-image-message", { path: join(home, ".openpals", "attachments", "generated.png"), content: "x", version: null })).status).toBe(415);
       expect((await put("user-attached-file-message", { path: join(home, ".openpals", "attachments", "shared-notes.pdf"), content: "x", version: null })).status).toBe(403);
       expect((await put("no-such-message", { path: linkedFile, content: "x", version: null })).status).toBe(404);
       expect((await put("linked-file-message", { path: linkedFile, content: 7, version: null })).status).toBe(400);
@@ -12811,6 +12830,75 @@ describe("message pages", () => {
       expect(readFileSync(linkedFile, "utf8")).toBe("# Replaced\n");
     } finally {
       writeFileSync(linkedFile, original);
+    }
+  });
+
+  it("saves an edit to a Markdown file a bot delivered into its original and the chat's copy, only for the owner", async () => {
+    const threadId = "test-linked-file-room-thread";
+    const attachments = join(home, ".openpals", "attachments");
+    const brief = { copy: join(attachments, "0b7e6f3c-1d2a-4c5b-8e9f-a0b1c2d3e4f5.md"), source: join(home, ".openpals", "workspaces", "test-bot-a", "brief.md") };
+    const notes = { copy: join(attachments, "6c5d4e3f-2a1b-4c0d-9e8f-7a6b5c4d3e2f.md"), source: join(home, "Downloads", "notes.md") };
+    const route = (messageId: string) => `${BASE}/api/threads/${threadId}/messages/${messageId}/file`;
+    const open = (messageId: string, path: string, headers: Record<string, string> = {}) => fetch(route(messageId), {
+      method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify({ path }),
+    });
+    const put = (messageId: string, body: Record<string, unknown>, headers: Record<string, string> = {}) => fetch(route(messageId), {
+      method: "PUT", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body),
+    });
+    const restore = () => {
+      for (const [file, text] of [[brief.copy, "# Brief\n"], [brief.source, "# Brief\n"], [notes.copy, "# Notes\n"], [notes.source, "# Notes\n"]] as const) writeFileSync(file, text);
+    };
+    try {
+      const opened = await open("delivered-brief-message", brief.copy);
+      expect(await opened.text()).toBe("# Brief\n");
+      const version = opened.headers.get("x-openpals-file-version");
+      expect(version).toMatch(/^\d+-\d+$/);
+
+      const saved = await put("delivered-brief-message", { path: brief.copy, content: "# Brief, edited\n", version });
+      expect(saved.status).toBe(200);
+      const savedBody = await saved.json() as { version: string; sourceUnchanged?: string };
+      expect(savedBody.sourceUnchanged).toBeUndefined();
+      expect(readFileSync(brief.source, "utf8")).toBe("# Brief, edited\n");
+      expect(readFileSync(brief.copy, "utf8")).toBe("# Brief, edited\n");
+      const reopened = await open("delivered-brief-message", brief.copy);
+      expect(await reopened.text()).toBe("# Brief, edited\n");
+      expect(reopened.headers.get("x-openpals-file-version")).toBe(savedBody.version);
+
+      writeFileSync(brief.source, "# The bot kept working\n");
+      const diverged = await put("delivered-brief-message", { path: brief.copy, content: "# Mine\n", version: savedBody.version });
+      expect(diverged.status).toBe(409);
+      expect(((await diverged.json()) as { code: string }).code).toBe("source_changed");
+      expect(readFileSync(brief.source, "utf8")).toBe("# The bot kept working\n");
+      expect((await put("delivered-brief-message", { path: brief.copy, content: "# Mine\n", version: null })).status).toBe(200);
+      expect(readFileSync(brief.source, "utf8")).toBe("# Mine\n");
+
+      const outsideOpened = await open("delivered-notes-message", notes.copy);
+      await outsideOpened.text();
+      const outside = await put("delivered-notes-message", {
+        path: notes.copy, content: "# Notes, edited\n", version: outsideOpened.headers.get("x-openpals-file-version"),
+      });
+      expect(outside.status).toBe(200);
+      expect(((await outside.json()) as { sourceUnchanged?: string }).sourceUnchanged).toBe("it is outside the bot's folders");
+      expect(readFileSync(notes.source, "utf8")).toBe("# Notes\n");
+      expect(readFileSync(notes.copy, "utf8")).toBe("# Notes, edited\n");
+
+      expect((await put("delivered-notes-message", { path: brief.copy, content: "x", version: null })).status).toBe(403);
+      expect((await put("delivered-brief-message", { path: brief.source, content: "x", version: null })).status).toBe(403);
+      expect(readFileSync(brief.source, "utf8")).toBe("# Mine\n");
+
+      const window = await api("POST", "/api/auth/pairing", { scopes: ["client"] });
+      const paired = await fetch(`${BASE}/api/auth/pair`, {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: window.body.code }),
+      });
+      const asChatOnly = { authorization: `Bearer ${((await paired.json()) as any).token as string}` };
+      const read = await open("delivered-brief-message", brief.copy, asChatOnly);
+      expect(read.status).toBe(200);
+      expect(read.headers.get("x-openpals-file-version")).toBeNull();
+      await read.text();
+      expect((await put("delivered-brief-message", { path: brief.copy, content: "# Phone edit\n", version: null }, asChatOnly)).status).toBe(403);
+      expect(readFileSync(brief.copy, "utf8")).toBe("# Mine\n");
+    } finally {
+      restore();
     }
   });
 

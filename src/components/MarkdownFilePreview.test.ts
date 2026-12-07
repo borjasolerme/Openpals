@@ -142,6 +142,32 @@ describe("a Markdown file in the file stage", () => {
     expect(disk[brief.path]!.text).toBe("# Mine\n");
   });
 
+  it("asks before replacing the bot's own file when it changed after the bot sent this copy", async () => {
+    await open(brief);
+    await click("Edit");
+    await type("# Mine\n");
+    saveAnswer = () => Response.json({ error: "the bot's own file changed since it sent this copy", code: "source_changed" }, { status: 409 });
+    await click("Save");
+    expect(notice()).toContain("The bot changed its own copy of platform-brief.md after sending it");
+    expect(button("Discard mine and reload")).not.toBeNull();
+    saveAnswer = null;
+    await click("Save anyway");
+    expect(saves.map((save) => save.version)).toEqual(["10-1", null]);
+  });
+
+  it("says the bot's own file was left as it was when only the chat's copy could be saved, until the next edit", async () => {
+    await open(brief);
+    await click("Edit");
+    await type("# Mine\n");
+    saveAnswer = () => Response.json({ version: "7-2", bytes: 7, sourceUnchanged: "it is outside the bot's folders" });
+    await click("Save");
+    expect(notice()).toBe("Saved in the chat. The bot's own file wasn't changed: it is outside the bot's folders.");
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 2100)); });
+    expect(notice()).toContain("The bot's own file wasn't changed");
+    await type("# Mine, again\n");
+    expect(notice()).toContain("Unsaved changes");
+  });
+
   it("says why a save failed and keeps the edit", async () => {
     await open(brief);
     await click("Edit");

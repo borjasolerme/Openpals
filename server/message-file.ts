@@ -470,6 +470,33 @@ export async function editableFileVersion(file: OpenedMessageFile, refuse: reado
   return await editRefusal(file, stats, refuse) ? null : messageFileVersion(stats);
 }
 
+/** Opens a Markdown file for writing through the same containment checks as reading it, refusing any it may not change. */
+async function openEditable(href: string, roots: readonly string[], refuse: readonly string[]): Promise<{ file: OpenedMessageFile; version: string }> {
+  const file = await openMessageFile(href, roots, MARKDOWN_EDIT_MAX_BYTES, "write");
+  const stats = await file.handle.stat();
+  const refusal = await editRefusal(file, stats, refuse);
+  if (refusal) {
+    await file.handle.close().catch(() => undefined);
+    throw refusal;
+  }
+  return { file, version: messageFileVersion(stats) };
+}
+
+async function overwrite(file: OpenedMessageFile, bytes: Buffer): Promise<string> {
+  await file.handle.write(bytes, 0, bytes.byteLength, 0);
+  await file.handle.truncate(bytes.byteLength);
+  await file.handle.datasync();
+  return messageFileVersion(await file.handle.stat());
+}
+
+function editBytes(content: string, href: string): Buffer {
+  const bytes = Buffer.from(content, "utf8");
+  if (bytes.byteLength > MARKDOWN_EDIT_MAX_BYTES) throw fileTooLarge(bytes.byteLength, MARKDOWN_EDIT_MAX_BYTES, referencedPath(href));
+  return bytes;
+}
+
+const fileChanged = () => statusError(409, "the file changed since it was opened", "file_changed");
+
 /** Writes `content` over a Markdown file a bot message links, through the same containment checks as reading it.
  * `version` is what the editor loaded; null overwrites whatever is there. */
 export async function saveMessageFile(
@@ -478,22 +505,55 @@ export async function saveMessageFile(
   content: string,
   options: { version: string | null; refuse: readonly string[] },
 ): Promise<{ version: string; bytes: number }> {
-  const bytes = Buffer.from(content, "utf8");
-  if (bytes.byteLength > MARKDOWN_EDIT_MAX_BYTES) throw fileTooLarge(bytes.byteLength, MARKDOWN_EDIT_MAX_BYTES, referencedPath(href));
-  const file = await openMessageFile(href, roots, MARKDOWN_EDIT_MAX_BYTES, "write");
+  const bytes = editBytes(content, href);
+  const { file, version } = await openEditable(href, roots, options.refuse);
   try {
-    const before = await file.handle.stat();
-    const refusal = await editRefusal(file, before, options.refuse);
-    if (refusal) throw refusal;
-    if (options.version !== null && messageFileVersion(before) !== options.version) {
-      throw statusError(409, "the file changed since it was opened", "file_changed");
-    }
-    await file.handle.write(bytes, 0, bytes.byteLength, 0);
-    await file.handle.truncate(bytes.byteLength);
-    await file.handle.datasync();
-    return { version: messageFileVersion(await file.handle.stat()), bytes: bytes.byteLength };
+    if (options.version !== null && version !== options.version) throw fileChanged();
+    return { version: await overwrite(file, bytes), bytes: bytes.byteLength };
   } finally {
     await file.handle.close().catch(() => undefined);
+  }
+}
+
+function sourceRefusal(error: unknown): string {
+  const { status, code } = (error ?? {}) as { status?: unknown; code?: unknown };
+  if (typeof status !== "number") throw error;
+  if (status === 404) return "it is no longer there";
+  if (code === "outside_workspace") return "it is outside the bot's folders";
+  return (error as Error).message;
+}
+
+/** Writes `content` over a Markdown copy a bot delivered to the chat, and over the bot's original at `source` when that
+ * is still a file the bot's folders hold and may be changed. `version` is the copy's, as the editor loaded it; a save
+ * that would replace an original that no longer matches the copy is refused unless `version` is null. */
+export async function saveDeliveredFile(
+  copy: { href: string; roots: readonly string[] },
+  source: { href: string; roots: readonly string[]; refuse: readonly string[] } | null,
+  content: string,
+  version: string | null,
+): Promise<{ version: string; bytes: number; sourceUnchanged?: string }> {
+  const bytes = editBytes(content, copy.href);
+  const delivered = await openEditable(copy.href, copy.roots, []);
+  let original: OpenedMessageFile | null = null;
+  try {
+    if (version !== null && delivered.version !== version) throw fileChanged();
+    let sourceUnchanged: string | undefined = source ? undefined : "the bot's original file isn't recorded";
+    if (source) {
+      try {
+        original = (await openEditable(source.href, source.roots, source.refuse)).file;
+      } catch (error) {
+        sourceUnchanged = sourceRefusal(error);
+      }
+    }
+    if (original && version !== null) {
+      const [kept, current] = await Promise.all([delivered.file.handle.readFile(), original.handle.readFile()]);
+      if (!kept.equals(current)) throw statusError(409, "the bot's own file changed since it sent this copy", "source_changed");
+    }
+    if (original) await overwrite(original, bytes);
+    const saved = await overwrite(delivered.file, bytes);
+    return { version: saved, bytes: bytes.byteLength, ...(sourceUnchanged ? { sourceUnchanged } : {}) };
+  } finally {
+    await Promise.all([delivered.file.handle.close(), original?.handle.close()].map((closing) => closing?.catch(() => undefined)));
   }
 }
 

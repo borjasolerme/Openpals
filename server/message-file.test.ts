@@ -19,6 +19,7 @@ import {
   openMessageFolderEntry,
   editableFileVersion,
   messageFileVersion,
+  saveDeliveredFile,
   saveMessageFile,
 } from "./message-file.ts";
 import { MARKDOWN_EDIT_MAX_BYTES } from "../shared/upload-limits.ts";
@@ -524,5 +525,90 @@ describe("saving an edited Markdown file", () => {
       await brief.handle.close();
       await csv.handle.close();
     }
+  });
+});
+
+describe("saving an edited Markdown copy a bot delivered", () => {
+  const copies = () => join(suite, "attachments");
+  const deliver = (text: string, name = "brief.md") => {
+    mkdirSync(copies(), { recursive: true });
+    const source = join(workspace, name);
+    const copy = join(copies(), `copy-${name}`);
+    writeFileSync(source, text);
+    writeFileSync(copy, text);
+    return { source, copy };
+  };
+  const save = (copy: string, source: string | null, content: string, version: string | null) =>
+    saveDeliveredFile({ href: copy, roots: [copies()] }, source ? { href: source, roots: [workspace, copies()], refuse: [copies()] } : null, content, version);
+  const versionOf = (path: string) => messageFileVersion(statSync(path));
+
+  beforeEach(() => rmSync(copies(), { recursive: true, force: true }));
+
+  it("writes the bot's original and the chat's copy, and answers the copy's new version", async () => {
+    const { source, copy } = deliver("# Draft\n");
+    const saved = await save(copy, source, "# Edited\n", versionOf(copy));
+    expect(readFileSync(source, "utf8")).toBe("# Edited\n");
+    expect(readFileSync(copy, "utf8")).toBe("# Edited\n");
+    expect(saved).toEqual({ version: versionOf(copy), bytes: 9 });
+  });
+
+  it("saves only the copy, and says why, when the original is gone, outside the bot's folders, or has other names", async () => {
+    const gone = deliver("gone", "gone.md");
+    rmSync(gone.source);
+    expect(await save(gone.copy, gone.source, "mine", versionOf(gone.copy))).toMatchObject({ sourceUnchanged: "it is no longer there" });
+    expect(readFileSync(gone.copy, "utf8")).toBe("mine");
+
+    const elsewhere = join(outside, "notes.md");
+    writeFileSync(elsewhere, "outside");
+    const far = deliver("outside", "far.md");
+    expect(await save(far.copy, elsewhere, "mine", versionOf(far.copy))).toMatchObject({ sourceUnchanged: "it is outside the bot's folders" });
+    expect(readFileSync(elsewhere, "utf8")).toBe("outside");
+
+    const linked = deliver("linked", "linked.md");
+    linkSync(linked.source, join(outside, "second-name.md"));
+    const answer = await save(linked.copy, linked.source, "mine", versionOf(linked.copy));
+    expect(answer.sourceUnchanged).toMatch(/other names/);
+    expect(readFileSync(join(outside, "second-name.md"), "utf8")).toBe("linked");
+    expect(readFileSync(linked.copy, "utf8")).toBe("mine");
+
+    const unrecorded = deliver("old", "old.md");
+    expect(await save(unrecorded.copy, null, "mine", versionOf(unrecorded.copy))).toMatchObject({ sourceUnchanged: expect.any(String) });
+  });
+
+  it("never follows a symlinked original out of the bot's folders", async () => {
+    const elsewhere = join(outside, "notes.md");
+    writeFileSync(elsewhere, "outside");
+    mkdirSync(copies(), { recursive: true });
+    const copy = join(copies(), "copy.md");
+    writeFileSync(copy, "outside");
+    symlinkSync(elsewhere, join(workspace, "link.md"));
+    expect((await save(copy, join(workspace, "link.md"), "mine", versionOf(copy))).sourceUnchanged).toBeTruthy();
+    expect(readFileSync(elsewhere, "utf8")).toBe("outside");
+  });
+
+  it("refuses to replace an original that no longer matches the copy, or a copy changed since it was opened, unless told to", async () => {
+    const { source, copy } = deliver("sent");
+    const opened = versionOf(copy);
+    writeFileSync(source, "the bot kept working");
+    await expect(save(copy, source, "mine", opened)).rejects.toMatchObject({ status: 409, code: "source_changed" });
+    expect(readFileSync(source, "utf8")).toBe("the bot kept working");
+    expect(readFileSync(copy, "utf8")).toBe("sent");
+
+    writeFileSync(copy, "another save landed");
+    await expect(save(copy, source, "mine", opened)).rejects.toMatchObject({ status: 409, code: "file_changed" });
+
+    await save(copy, source, "mine", null);
+    expect(readFileSync(source, "utf8")).toBe("mine");
+    expect(readFileSync(copy, "utf8")).toBe("mine");
+  });
+
+  it("edits only a Markdown copy within the limit", async () => {
+    mkdirSync(copies(), { recursive: true });
+    writeFileSync(join(copies(), "data.json"), "{}");
+    await expect(save(join(copies(), "data.json"), null, "x", null)).rejects.toMatchObject({ status: 415, code: "not_markdown" });
+    const { source, copy } = deliver("small");
+    await expect(save(copy, source, "x".repeat(MARKDOWN_EDIT_MAX_BYTES + 1), null)).rejects.toMatchObject({ status: 413 });
+    expect(readFileSync(source, "utf8")).toBe("small");
+    expect(readFileSync(copy, "utf8")).toBe("small");
   });
 });

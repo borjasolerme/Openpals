@@ -18,7 +18,11 @@ import { FILE_VERSION_HEADER, MARKDOWN_EDIT_MAX_BYTES } from "../../shared/uploa
 
 const DRAFT_WRITE_MS = 400;
 
-type SaveState = { kind: "idle" | "saving" | "saved" | "conflict" } | { kind: "failed"; reason: string };
+type SaveState =
+  | { kind: "idle" | "saving" }
+  | { kind: "saved"; sourceUnchanged?: string }
+  | { kind: "conflict"; source: boolean }
+  | { kind: "failed"; reason: string };
 
 export class FileSaveError extends Error {
   constructor(message: string, readonly code: string | undefined) {
@@ -26,16 +30,22 @@ export class FileSaveError extends Error {
   }
 }
 
-/** Writes `content` over the linked file; `version` null replaces whatever is on disk now. Resolves to the new version. */
-export async function saveMessageFile(path: string, message: MessageAttachmentContext, content: string, version: string | null): Promise<string> {
+export interface SavedMessageFile {
+  version: string;
+  /** Why the bot's original of a delivered copy was left as it was; absent when it was saved too. */
+  sourceUnchanged?: string;
+}
+
+/** Writes `content` over the linked or delivered file; `version` null replaces whatever is on disk now. */
+export async function saveMessageFile(path: string, message: MessageAttachmentContext, content: string, version: string | null): Promise<SavedMessageFile> {
   const response = await fetch(`/api/threads/${encodeURIComponent(message.threadId)}/messages/${encodeURIComponent(message.messageId)}/file`, {
     method: "PUT",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ path, content, version }),
   });
-  const body = await response.json().catch(() => null) as { version?: string; error?: string; code?: string } | null;
+  const body = await response.json().catch(() => null) as { version?: string; sourceUnchanged?: string; error?: string; code?: string } | null;
   if (!response.ok || typeof body?.version !== "string") throw new FileSaveError(body?.error ?? t("markdown.saveFailedUnknown"), body?.code);
-  return body.version;
+  return { version: body.version, ...(typeof body.sourceUnchanged === "string" ? { sourceUnchanged: body.sourceUnchanged } : {}) };
 }
 
 function isSaveShortcut(event: Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey">): boolean {
@@ -121,15 +131,17 @@ export function MarkdownFileContent({ path, name, message }: { path: string; nam
     try {
       const saved = await saveMessageFile(path, message, content, version);
       forgetDraft();
-      setLoaded({ text: content, version: saved });
-      setBase(saved);
+      setLoaded({ text: content, version: saved.version });
+      setBase(saved.version);
       setDraft((current) => current === content ? null : current);
       setRestored(false);
-      setSaving({ kind: "saved" });
+      setSaving({ kind: "saved", ...(saved.sourceUnchanged ? { sourceUnchanged: saved.sourceUnchanged } : {}) });
       setLeaving(null);
       leaving?.leave();
     } catch (reason) {
-      if (reason instanceof FileSaveError && reason.code === "file_changed") setSaving({ kind: "conflict" });
+      if (reason instanceof FileSaveError && (reason.code === "file_changed" || reason.code === "source_changed")) {
+        setSaving({ kind: "conflict", source: reason.code === "source_changed" });
+      }
       else setSaving({ kind: "failed", reason: reason instanceof Error ? reason.message : t("markdown.saveFailedUnknown") });
     }
   };
@@ -165,11 +177,12 @@ export function MarkdownFileContent({ path, name, message }: { path: string; nam
     if (dirty) void save(base);
   };
 
+  const lingers = saving.kind === "saved" && Boolean(saving.sourceUnchanged);
   useEffect(() => {
-    if (saving.kind !== "saved") return;
+    if (saving.kind !== "saved" || lingers) return;
     const timer = setTimeout(() => setSaving({ kind: "idle" }), 2000);
     return () => clearTimeout(timer);
-  }, [saving.kind]);
+  }, [saving.kind, lingers]);
 
   if (problem) {
     return <StageMessage>
@@ -192,7 +205,7 @@ export function MarkdownFileContent({ path, name, message }: { path: string; nam
       onStay={() => { setLeaving(null); editor.current?.focus(); }} />}
     {editing
       ? <div className="flex min-h-0 flex-1 bg-panel">
-          <textarea ref={editor} value={text} onChange={(event) => setDraft(event.target.value)} aria-label={t("markdown.editor", { name })}
+          <textarea ref={editor} value={text} onChange={(event) => { setDraft(event.target.value); if (saving.kind === "saved") setSaving({ kind: "idle" }); }} aria-label={t("markdown.editor", { name })}
             className="min-h-0 flex-1 resize-none bg-transparent p-4 font-mono text-base leading-normal text-ink focus-visible:outline-none" />
         </div>
       : <MarkdownRendered text={text} name={name} />}
@@ -206,9 +219,9 @@ function EditBar({ name, dirty, restored, saving, leaving, onSave, onSaveAnyway,
   const saveButton = useRef<HTMLButtonElement>(null);
   useEffect(() => { if (leaving) saveButton.current?.focus(); }, [leaving]);
   const busy = saving.kind === "saving";
-  const line = saving.kind === "conflict" ? t("markdown.conflict", { name })
+  const line = saving.kind === "conflict" ? t(saving.source ? "markdown.sourceConflict" : "markdown.conflict", { name })
     : saving.kind === "failed" ? t("markdown.saveFailed", { reason: saving.reason })
-    : saving.kind === "saved" ? t("markdown.saved")
+    : saving.kind === "saved" ? saving.sourceUnchanged ? t("markdown.savedCopyOnly", { reason: saving.sourceUnchanged }) : t("markdown.saved")
     : leaving ? t("markdown.leavePrompt", { name })
     : restored ? t("markdown.restored")
     : t("markdown.unsaved");

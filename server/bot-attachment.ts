@@ -22,7 +22,8 @@ function statusError(status: number, message: string): Error & { status: number 
   return Object.assign(new Error(message), { status });
 }
 
-const sourceFileLink = (path: string): string => /^file:/i.test(path) ? path : path.replace(/[%?#]/g, encodeURIComponent);
+/** A recorded file path as a link the message file reader accepts. */
+export const sourceFileLink = (path: string): string => /^file:/i.test(path) ? path : path.replace(/[%?#]/g, encodeURIComponent);
 
 /** Directory parts are dropped, never trusted. */
 function displayNameFor(requested: string | undefined, fallback: string): string {
