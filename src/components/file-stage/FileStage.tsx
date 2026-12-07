@@ -8,6 +8,7 @@ import { useCaptionChrome, useDesktopCapabilities, windowFramed } from "../Deskt
 import { DocumentFileContent } from "../document-preview/DocumentFilePreview";
 import { HtmlFileContent, SaveIconButton } from "../HtmlFilePreview";
 import { MarkdownFileContent } from "../MarkdownFilePreview";
+import type { MarkupTarget } from "../ImageMarkup";
 import { ImageFileContent, TextFileContent } from "../PlainFilePreview";
 import { TableFileContent } from "../TableFilePreview";
 import { Input } from "../ui/Input";
@@ -85,11 +86,11 @@ function FindControls({ input, query, match, matches, onQuery, onStep }: {
   </div>;
 }
 
-function StageContent({ file }: { file: StagedFile }) {
+function StageContent({ file, markup }: { file: StagedFile; markup: MarkupTarget | null }) {
   const kind = stageKind(file);
   if (kind === "html") return <HtmlFileContent path={file.path} name={file.name} message={file.message} />;
   if (kind === "markdown") return <MarkdownFileContent path={file.path} name={file.name} message={file.message} />;
-  if (kind === "image") return <ImageFileContent path={file.path} name={file.name} message={file.message} />;
+  if (kind === "image") return <ImageFileContent path={file.path} name={file.name} message={file.message} markup={markup} />;
   if (kind === "text") return <TextFileContent path={file.path} name={file.name} message={file.message} />;
   if (kind === "table") return <TableFileContent path={file.path} name={file.name} message={file.message} delimiter={tableDelimiter(file.name) ?? tableDelimiter(file.path) ?? ","} />;
   return kind && <DocumentFileContent path={file.path} name={file.name} message={file.message} kind={kind} />;
@@ -138,12 +139,16 @@ export function FileStage({ file, opener, conversation }: { file: StagedFile; op
     appendDraftAttachments(conversation.draftId, [fileCitation({ ownerType: conversation.ownerType, ownerId: conversation.ownerId, ...file.message }, quote)]);
     offer.clear();
     offerComment(null);
+    backToComposer();
+  };
+  const backToComposer = () => {
     if (!window.matchMedia(STAGE_BESIDE_CHAT).matches) {
       returnsFocus.current = false;
       closeFileStage();
     }
     focusComposer();
   };
+  const markup = conversation && { conversation, done: () => backToComposer() };
 
   const onKey = (event: KeyboardEvent) => {
     if (event.defaultPrevented || event.isComposing) return;
@@ -202,7 +207,7 @@ export function FileStage({ file, opener, conversation }: { file: StagedFile; op
     </header>
     {save.state === "failed" && <p role="alert" className="shrink-0 border-b border-hairline/40 px-4 py-1.5 text-end text-sm text-danger">{save.reason}</p>}
     <div className="flex min-h-0 flex-1 flex-col bg-inset">
-      <StageContext.Provider value={controls}><StageContent file={file} /></StageContext.Provider>
+      <StageContext.Provider value={controls}><StageContent file={file} markup={markup} /></StageContext.Provider>
     </div>
     {offer && conversation && commentPlace && createPortal(
       <div className="fixed z-50 rounded-full bg-composer shadow-popup ring-[0.5px] ring-composer-ring" style={commentPlace}>

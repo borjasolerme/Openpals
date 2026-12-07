@@ -94,7 +94,7 @@ describe("QuestionCard", () => {
     expect(html).toMatch(/text-ink"><bdi dir="auto">Should I apply the fix to the pricing page\?</);
     for (const choice of CHOICES) expect(html).toContain(`>${choice}</span>`);
     expect(html.match(/data-ask-choice=""/g)).toHaveLength(3);
-    expect(html).not.toContain("aria-keyshortcuts");
+    expect(html).toContain('aria-keyshortcuts="A"');
     expect(html).toContain('placeholder="Something else…"');
     expect(html).not.toContain("Submit");
   });

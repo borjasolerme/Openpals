@@ -2,7 +2,7 @@ import { createElement, type KeyboardEvent } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { askPrimary, AskCard, AskChoices, AskDetail, AskHeader, AskReply, AskSettledLine, ASK_SECONDARY_BUTTON, ASK_QUIET_ANSWER, moveChoiceFocus, settledAnswer } from "./AskCard";
+import { askPrimary, AskCard, AskChoices, choiceForLetter, choiceLabel, AskDetail, AskHeader, AskReply, AskSettledLine, ASK_SECONDARY_BUTTON, ASK_QUIET_ANSWER, moveChoiceFocus, settledAnswer } from "./AskCard";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -51,13 +51,29 @@ describe("AskChoices", () => {
       expect(classes).not.toContain("whitespace-nowrap");
     }
     expect(html).toContain('role="radiogroup"');
-    expect(html).toMatch(/class="block break-words[^"]*">Yes, the welcome text too/);
+    expect(html).toMatch(/class="block break-words[^"]*"><span data-ask-choice-label="">Yes, the welcome text too/);
   });
 
-  it("has no letter keys: a choice is pressed, never typed", () => {
+  it("letters each choice A, B, C and names the letter as its key", () => {
     const html = render();
-    expect(html).not.toContain("aria-keyshortcuts");
-    expect(html).not.toMatch(/>A</);
+    expect(html).toMatch(/>A<\/kbd>/);
+    expect(html).toContain('aria-keyshortcuts="C"');
+  });
+
+  it("shows a choice the bot marks (Recommended) with a tag and keeps its label for the answer", () => {
+    expect(choiceLabel("Pro (Recommended)")).toEqual({ text: "Pro", recommended: true });
+    expect(choiceLabel("Keep it [recommended]")).toEqual({ text: "Keep it", recommended: true });
+    expect(choiceLabel("Recommended")).toEqual({ text: "Recommended", recommended: false });
+    expect(choiceLabel("Pro")).toEqual({ text: "Pro", recommended: false });
+  });
+
+  it("maps a letter key to its choice, ignoring modifiers and letters past the last choice", () => {
+    const key = (k: string, extra = {}) => choiceForLetter({ key: k, metaKey: false, ctrlKey: false, altKey: false, ...extra }, 3);
+    expect(key("a")).toBe(0);
+    expect(key("C")).toBe(2);
+    expect(key("d")).toBeNull();
+    expect(key("b", { metaKey: true })).toBeNull();
+    expect(key("Enter")).toBeNull();
   });
 
   it("shows the tapped choice on its way and holds the others until it lands", () => {

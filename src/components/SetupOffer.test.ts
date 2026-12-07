@@ -2,6 +2,7 @@ import { Children, createElement, isValidElement, type ReactElement, type ReactN
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Bot, Message } from "@/state/store-types";
+import { CHOICE_LETTERS } from "./AskCard";
 import { SetupOffer, SetupRequestChip, setupRequestPlaceholder } from "./SetupOffer";
 
 const fixture = vi.hoisted(() => ({ values: [] as unknown[], index: 0, api: vi.fn(), focus: vi.fn(), dispatch: vi.fn(), bots: [] as unknown[], instances: [] as unknown[], reactor: "user" }));
@@ -66,7 +67,9 @@ beforeEach(() => {
 
 describe("the setup card under a new bot's greeting", () => {
   const offered = { ...greeting, setupChoices: ["Plan my trips", "Watch the news"] } as Message;
-  const label = (node: Node) => nodes(node.props.children).map((child) => child.props.children).filter((text) => typeof text === "string").join("|");
+  const label = (node: Node) => nodes(node.props.children)
+    .map((child) => typeof child.props.index === "number" ? CHOICE_LETTERS[child.props.index] : child.props.children)
+    .filter((text) => typeof text === "string").join("|");
 
   it("asks what to help with first, with the greeting's own answers lettered in order, then Something else", () => {
     const view = renderOffer(offered);

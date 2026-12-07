@@ -113,6 +113,31 @@ export function AskDetail({ text, mono = false, label }: { text: string; mono?: 
 export type AskChoice = { label: string; description?: string };
 
 /** The answers a question offers, one button each, stacked so a long label wraps instead of being cut. */
+export const CHOICE_LETTERS = "ABCDEFGHIJKL";
+
+/** The choice a letter key picks: A for the first, B for the second. Null for any other key, a key with a modifier, or
+ * a letter past the last choice. */
+export function choiceForLetter(event: Pick<KeyboardEvent<HTMLElement>, "key" | "metaKey" | "ctrlKey" | "altKey">, count: number): number | null {
+  if (event.key.length !== 1 || event.metaKey || event.ctrlKey || event.altKey) return null;
+  const index = CHOICE_LETTERS.indexOf(event.key.toUpperCase());
+  return index >= 0 && index < count ? index : null;
+}
+
+export function ChoiceLetter({ index, quiet = false }: { index: number; quiet?: boolean }) {
+  return <kbd aria-hidden="true" className={cn("flex size-6 shrink-0 items-center justify-center rounded-md font-sans text-sm font-medium",
+    quiet ? "bg-fill-subtle text-ink-tertiary" : "bg-fill text-ink-secondary")}>
+    {CHOICE_LETTERS[index]}
+  </kbd>;
+}
+
+const RECOMMENDED = /\s*[([]\s*recommended\s*[)\]]\s*$/i;
+
+/** A choice's label as shown, and whether the bot recommends it: models mark it with "(Recommended)" after the label. */
+export function choiceLabel(label: string): { text: string; recommended: boolean } {
+  const text = label.replace(RECOMMENDED, "");
+  return text && text !== label ? { text, recommended: true } : { text: label, recommended: false };
+}
+
 export function AskChoices({ choices, label, onPick, sending = null, picked = [], multi = false, disabled = false, quiet = false, tag }: {
   choices: readonly AskChoice[];
   /** The question, for screen readers. */
@@ -128,10 +153,18 @@ export function AskChoices({ choices, label, onPick, sending = null, picked = []
   /** A data attribute each choice carries with its label, for the surface that shows it. */
   tag?: `data-${string}`;
 }) {
+  const lettered = choices.length <= CHOICE_LETTERS.length;
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    const index = lettered && !disabled && sending === null ? choiceForLetter(event, choices.length) : null;
+    if (index === null) { moveChoiceFocus(event); return; }
+    event.preventDefault();
+    onPick(choices[index]!.label);
+  };
   return (
-    <div role={multi ? "group" : "radiogroup"} aria-label={label} onKeyDown={moveChoiceFocus} className="flex flex-col gap-1.5">
-      {choices.map((choice) => {
+    <div role={multi ? "group" : "radiogroup"} aria-label={label} onKeyDown={onKeyDown} className="flex flex-col gap-0.5">
+      {choices.map((choice, index) => {
         const on = picked.includes(choice.label) || sending === choice.label;
+        const shown = choiceLabel(choice.label);
         return (
           <button
             key={choice.label}
@@ -141,12 +174,17 @@ export function AskChoices({ choices, label, onPick, sending = null, picked = []
             role={multi ? "checkbox" : "radio"}
             aria-checked={on}
             aria-busy={sending === choice.label || undefined}
+            aria-keyshortcuts={lettered ? CHOICE_LETTERS[index] : undefined}
             disabled={disabled || (sending !== null && sending !== choice.label)}
             onClick={() => onPick(choice.label)}
-            className={cn(ASK_CHOICE, on ? "bg-fill ring-ink/25" : "enabled:hover:bg-fill-subtle", quiet && !on && "text-ink-secondary")}
+            className={cn(ASK_CHOICE, on ? "bg-fill" : "enabled:hover:bg-fill-subtle", quiet && !on && "text-ink-secondary")}
           >
+            {lettered && <ChoiceLetter index={index} quiet={quiet && !on} />}
             <span className="min-w-0 flex-1">
-              <span dir="auto" className="block break-words [unicode-bidi:plaintext]">{choice.label}</span>
+              <span dir="auto" className="block break-words [unicode-bidi:plaintext]">
+                <span data-ask-choice-label="">{shown.text}</span>
+                {shown.recommended && <span className="ms-2 inline-block rounded-full bg-accent/12 px-2 py-px align-[1px] text-xs font-medium text-accent">{t("question.recommended")}</span>}
+              </span>
               {choice.description && <span dir="auto" className="mt-0.5 block break-words text-base text-ink-secondary [unicode-bidi:plaintext]">{choice.description}</span>}
             </span>
             {sending === choice.label
@@ -284,7 +322,7 @@ export const ASK_SECONDARY_BUTTON = `${ASK_BUTTON_SHAPE} ${ASK_LOOK} bg-fill tex
 /** An extra option that should not compete with the answer: Always allow, Details. */
 export const ASK_QUIET_ANSWER = `${ASK_BUTTON_SHAPE} ${ASK_LOOK} text-ink-secondary enabled:hover:bg-fill enabled:hover:text-ink enabled:active:bg-fill`;
 
-const ASK_CHOICE = `flex min-h-10 w-full items-center gap-2.5 rounded-2xl px-3.5 py-2 text-start text-lg leading-5 text-ink ring-[0.5px] ring-line-strong transition-colors ${ASK_LOOK} disabled:cursor-default pointer-coarse:min-h-11`;
+const ASK_CHOICE = `flex min-h-10 w-full items-center gap-3 rounded-xl px-3 py-2 text-start text-lg leading-5 text-ink transition-colors ${ASK_LOOK} disabled:cursor-default pointer-coarse:min-h-11`;
 
 export const ASK_CHIP = `${ASK_CONTROL} max-w-full border`;
 export const ASK_CHIP_IDLE = "border-transparent bg-fill text-ink hover:bg-fill-strong";

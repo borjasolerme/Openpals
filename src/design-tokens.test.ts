@@ -41,6 +41,7 @@ const ALLOWED: Record<string, Partial<Record<Kind, number>> & { why: string }> =
   "components/data/SqlEditor.tsx": { "raw colour": 6, why: "CodeMirror's syntax palette, one tone per light and dark scheme" },
   "components/PairingQr.tsx": { "raw colour": 2, why: QR },
   "components/PhoneSetupFlow.tsx": { "raw colour": 2, why: QR },
+  "lib/image-markup.ts": { "raw colour": 5, why: "marks painted into a copy of a picture for a bot to read, not the interface" },
   "components/app/app-host-context.ts": { "raw colour": 3, why: "the MCP Apps host theme variables an embedded app reads, fixed by that spec" },
 };
 

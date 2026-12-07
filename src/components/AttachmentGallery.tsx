@@ -5,6 +5,7 @@ import { fromMarkdown } from "mdast-util-from-markdown";
 import { ChevronDown, ChevronUp, Download, Film, LoaderCircle, Music, Play, X } from "lucide-react";
 import { attachmentBasename, PREVIEW_MAX_BYTES, type TranscriptFileAttachment, type TranscriptImageAttachment } from "@/lib/composer-attachments";
 import { cn } from "@/lib/cn";
+import { openFileStage } from "@/lib/file-stage";
 import { t } from "@/lib/i18n";
 import { collectLinkPreviews, type LinkPreview } from "@/lib/link-previews";
 import { windowsPathDestinations } from "../../shared/markdown-windows-paths";
@@ -431,7 +432,7 @@ function AudioAttachment({ file, message }: { file: GalleryFile; message: Messag
 }
 
 type GalleryItem = { key: string; source?: string } & (
-  | { kind: "image"; image: PreviewImage }
+  | { kind: "image"; image: PreviewImage; path: string }
   | { kind: "video" | "audio" | "file"; file: GalleryFile }
 );
 
@@ -463,7 +464,7 @@ export function AttachmentGallery({ images = [], files = [], webLinks = NO_WEB_L
         ? previewImage(path, typeof reference === "string" ? undefined : reference.name)
         : null;
       const source = originalOf(originals, path);
-      if (image) result.push({ key, source, kind: "image", image });
+      if (image) result.push({ key, source, kind: "image", image, path });
       else result.push({ key, source, kind: "file", file: typeof reference === "string" ? { path, name: attachmentBasename(path) } : reference });
     }
     for (const file of files) {
@@ -475,6 +476,10 @@ export function AttachmentGallery({ images = [], files = [], webLinks = NO_WEB_L
     }
     return result;
   }, [images, files, originals, message]);
+  const preview = (item: Extract<GalleryItem, { kind: "image" }>) => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (!message || !openFileStage({ path: item.path, name: item.image.name, message }, opener)) setSelected(item.image);
+  };
   const reveal = useRevealOriginalMenu();
   const linkCards = <LinkCards links={webLinks} className="mt-2.5" />;
   if (!items.length) return linkCards;
@@ -500,7 +505,7 @@ export function AttachmentGallery({ images = [], files = [], webLinks = NO_WEB_L
           <div className={cn("flex max-w-full flex-wrap gap-2", end && "justify-end")}>
             {thumbs.map((item) => item.kind === "image" && (
               <div key={item.key} className="min-w-0" title={item.image.name} {...reveal.targetProps(item.source)}>
-                <AttachmentThumbnail key={item.image.src} image={item.image} eager={eager} onPreview={() => setSelected(item.image)} className="h-24 w-auto max-w-48 rounded-2xl bg-inset" />
+                <AttachmentThumbnail key={item.image.src} image={item.image} eager={eager} onPreview={() => preview(item)} className="h-24 w-auto max-w-48 rounded-2xl bg-inset" />
               </div>
             ))}
           </div>
@@ -537,7 +542,7 @@ export function AttachmentGallery({ images = [], files = [], webLinks = NO_WEB_L
         <div className={cn("grid gap-2", media.length === 1 ? "grid-cols-1" : "grid-cols-2")}>
           {media.map((item) => item.kind === "image" ? (
             <div key={item.key} className="min-w-0" title={item.image.name} {...reveal.targetProps(item.source)}>
-              <AttachmentThumbnail key={item.image.src} image={item.image} eager={eager} onPreview={() => setSelected(item.image)} className={cn("max-h-72 rounded-card", end && "ml-auto")} />
+              <AttachmentThumbnail key={item.image.src} image={item.image} eager={eager} onPreview={() => preview(item)} className={cn("max-h-72 rounded-card", end && "ml-auto")} />
             </div>
           ) : item.kind === "video" && message ? (
             <span key={`${message.threadId}:${message.messageId}:${item.key}`} className="contents" {...reveal.targetProps(item.source)}><VideoAttachment file={item.file} message={message} /></span>

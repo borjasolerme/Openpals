@@ -34,6 +34,7 @@ import {
   type TranscriptImageAttachment,
 } from "@/lib/composer-attachments";
 import { cn } from "@/lib/cn";
+import { openFileStage } from "@/lib/file-stage";
 import { fileSizeLabel } from "@/lib/file-kind";
 import { t } from "@/lib/i18n";
 import { CopyImageButton } from "./CopyImageButton";
@@ -864,6 +865,10 @@ export function MarkdownImagePreview({
       ? canonicalDownloadFilename({ fallback: name, source: filePath })
       : undefined,
   };
+  const preview = () => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (!(localMessageImage && filePath && message && openFileStage({ path: filePath, name, message }, opener))) setOpen(true);
+  };
   return (
     <>
       <span ref={containerRef} className="my-2 block w-[min(36rem,70vw)] max-w-full">
@@ -878,7 +883,7 @@ export function MarkdownImagePreview({
             <ImageOff size={17} /> {t("attach.oldImage")}
           </span>
         ) : visibleSource ? (
-          <AttachmentThumbnail key={image.src} image={image} onPreview={() => setOpen(true)} eager explainRefusal={localMessageImage} />
+          <AttachmentThumbnail key={image.src} image={image} onPreview={preview} eager explainRefusal={localMessageImage} />
         ) : (
           <ImageLoading name={name} className={cn("aspect-[4/3] max-h-96", IMAGE_FRAME)} />
         )}

@@ -20,6 +20,8 @@ let draftHelper: any;
 let outboundPolicyBot: any;
 let noRuleBot: any;
 const gmailDrafts = new Map<string, Record<string, unknown>>();
+const sentDrafts = new Set<string>();
+let draftsMade = 0;
 let brokerOrigin = "";
 const relayed: unknown[] = [];
 const evidence: unknown[] = [];
@@ -78,10 +80,16 @@ beforeAll(async () => {
     if (req.url === "/mcp") {
       relayed.push(body);
       const tools = body.params?.arguments?.tools ?? [{ tool_slug: body.params?.name, arguments: body.params?.arguments }];
-      if (tools.every((tool: any) => ["GMAIL_CREATE_EMAIL_DRAFT", "GMAIL_UPDATE_DRAFT"].includes(tool.tool_slug))) {
+      if (tools.every((tool: any) => ["GMAIL_CREATE_EMAIL_DRAFT", "GMAIL_UPDATE_DRAFT", "GMAIL_SEND_DRAFT", "GMAIL_DELETE_DRAFT"].includes(tool.tool_slug))) {
         const results = tools.map((tool: any) => {
           const args = tool.arguments;
-          const id = tool.tool_slug === "GMAIL_CREATE_EMAIL_DRAFT" ? `draft-${gmailDrafts.size + 1}` : args.draft_id;
+          if (tool.tool_slug === "GMAIL_SEND_DRAFT" || tool.tool_slug === "GMAIL_DELETE_DRAFT") {
+            if (!gmailDrafts.has(args.draft_id) || sentDrafts.has(args.draft_id)) return { tool_slug: tool.tool_slug, response: { successful: false, error: "Requested entity was not found." } };
+            if (tool.tool_slug === "GMAIL_SEND_DRAFT") sentDrafts.add(args.draft_id);
+            else gmailDrafts.delete(args.draft_id);
+            return { tool_slug: tool.tool_slug, response: { successful: true, data: { id: `sent-${args.draft_id}` } } };
+          }
+          const id = tool.tool_slug === "GMAIL_CREATE_EMAIL_DRAFT" ? `draft-${++draftsMade}` : args.draft_id;
           if (tool.tool_slug === "GMAIL_UPDATE_DRAFT" && !gmailDrafts.has(id)) return { tool_slug: tool.tool_slug, response: { successful: false, error: "Draft not found" } };
           gmailDrafts.set(id, args);
           return { tool_slug: tool.tool_slug, response: { successful: true, data: { id, message: { threadId: args.thread_id, body: args.body } } } };
@@ -632,4 +640,51 @@ it("preserves accounts referenced by a fallback chain before delete or credentia
   expect((await api("PATCH", `/api/instances/${instanceId}`, { configDir: join(fixture.info.dataDir, "synthetic-account-directory") })).status).toBe(409);
   await api("PATCH", `/api/bots/${b.id}`, { fallback: [] });
   expect((await api("DELETE", `/api/instances/${instanceId}`)).status).toBe(200);
+});
+
+it("shows a bot's Gmail draft as a card the person sends, edits or discards, from the account it was written in", async () => {
+  const b = await bot("Draft card");
+  const token = await mint(b.id, b.threadId);
+  const draft = { user_id: "me", thread_id: "card-thread", recipient_email: "Ada <ada@example.test>", subject: "Re: Pricing", body: "Here are the prices." };
+  const create = (args: Record<string, unknown>) => relay(token, "COMPOSIO_MULTI_EXECUTE_TOOL", { tools: [{ tool_slug: "GMAIL_CREATE_EMAIL_DRAFT", arguments: args, account: "fixture-account" }] });
+  expect((await create(draft)).body.result.isError).not.toBe(true);
+  const draftRows = async () => (await cards(b.threadId)).filter((row: any) => row.kind === "draft");
+  const [row] = await draftRows();
+  expect(row.emailDraft).toMatchObject({ account: "fixture-account", gmailThreadId: "card-thread", to: ["Ada <ada@example.test>"], subject: "Re: Pricing", body: "Here are the prices.", state: "open" });
+  const draftId = row.emailDraft.draftId;
+  expect(gmailDrafts.has(draftId)).toBe(true);
+
+  const pressPath = `/api/threads/${b.threadId}/messages/${row.id}/draft`;
+  const formPost = await fetch(fixture.info.url + pressPath, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", authorization: `Bearer ${admin}` }, body: "action=send" });
+  expect(formPost.status).toBe(415);
+  expect((await api("POST", pressPath, { action: "send", edits: { to: ["not an address"], cc: [], subject: "x", body: "y" } })).status).toBe(400);
+  expect(sentDrafts.has(draftId)).toBe(false);
+
+  const before = relayed.length;
+  const edits = { to: ["Ada <ada@example.test>"], cc: ["bo@example.test"], subject: "Re: Pricing", body: "Here are this month's prices." };
+  const sent = await api("POST", pressPath, { action: "send", edits });
+  expect(sent.status, JSON.stringify(sent.body)).toBe(200);
+  const reached = relayed.slice(before).filter((frame: any) => frame.method === "tools/call").map((frame: any) => frame.params.arguments.tools[0]);
+  expect(reached.map((tool: any) => [tool.tool_slug, tool.arguments.draft_id, tool.account])).toEqual([
+    ["GMAIL_UPDATE_DRAFT", draftId, "fixture-account"], ["GMAIL_SEND_DRAFT", draftId, "fixture-account"],
+  ]);
+  expect(gmailDrafts.get(draftId)).toMatchObject({ body: "Here are this month's prices.", cc: ["bo@example.test"], thread_id: "card-thread" });
+  expect(sentDrafts.has(draftId)).toBe(true);
+  expect((await draftRows())[0].emailDraft).toMatchObject({ state: "sent", cc: ["bo@example.test"], by: { kind: "session" } });
+  expect((await api("POST", pressPath, { action: "send" })).status).toBe(409);
+  expect(relayed.filter((frame: any) => frame.params?.arguments?.tools?.[0]?.tool_slug === "GMAIL_SEND_DRAFT")).toHaveLength(1);
+
+  expect((await create({ ...draft, thread_id: "other-thread", subject: "Re: Other" })).body.result.isError).not.toBe(true);
+  const other = (await draftRows()).find((one: any) => one.emailDraft.gmailThreadId === "other-thread");
+  expect((await api("POST", `/api/threads/${b.threadId}/messages/${other.id}/draft`, { action: "discard" })).status).toBe(200);
+  expect(gmailDrafts.has(other.emailDraft.draftId)).toBe(false);
+  expect((await draftRows()).find((one: any) => one.id === other.id).emailDraft.state).toBe("discarded");
+
+  expect((await create({ ...draft, thread_id: "third" })).body.result.isError).not.toBe(true);
+  const third = (await draftRows()).find((one: any) => one.emailDraft.gmailThreadId === "third");
+  expect((await api("PATCH", `/api/bots/${b.id}`, { composio: false })).status).toBe(200);
+  const refused = await api("POST", `/api/threads/${b.threadId}/messages/${third.id}/draft`, { action: "send" });
+  expect(refused.status).toBe(403);
+  expect(sentDrafts.has(third.emailDraft.draftId)).toBe(false);
+  expect((await draftRows()).find((one: any) => one.id === third.id).emailDraft.state).toBe("open");
 });

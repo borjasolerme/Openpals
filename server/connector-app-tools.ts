@@ -74,7 +74,7 @@ export const APP_TOOLS: readonly AppTool[] = [
   {
     name: "gmail.create_draft",
     slug: "GMAIL_CREATE_EMAIL_DRAFT",
-    description: "Create a new Gmail draft without sending. For a reply, read the original thread and provide its thread_id and matching subject. Each call creates a separate draft: first check gmail.list_drafts; revise an existing draft with gmail.update_draft and its draft ID. Never use send_email or a reply/send action to save a draft.",
+    description: "Create a new Gmail draft without sending. For a reply, read the original thread and provide its thread_id and matching subject. Each call creates a separate draft: first check gmail.list_drafts; revise an existing draft with gmail.update_draft and its draft ID. Never use send_email or a reply/send action to save a draft. The person sees each draft as a card in this chat and sends, edits or discards it there: do not send it yourself unless they ask.",
     properties: {
       to: { type: "string", description: "The recipient's address; several separated by commas." },
       subject: { type: "string" },

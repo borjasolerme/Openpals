@@ -21,6 +21,7 @@ import { connectorRequestItems } from "../connector-request-items.ts";
 import { describeTool } from "../activity.ts";
 import { existsSync } from "node:fs";
 import { reserveGmailDrafts } from "../gmail-draft-policy.ts";
+import { CREATE_DRAFT, draftWritesIn, recordDraftWrites, UPDATE_DRAFT } from "../email-draft-cards.ts";
 import { saveAudio } from "../attachments.ts";
 import * as tts from "../tts/index.ts";
 import { withScopeHint } from "../connector-scope-hint.ts";
@@ -258,6 +259,14 @@ export function createInternalConnectorRoutes(deps: InternalConnectorRouteDeps):
         "cache-control": "no-store",
       };
       if (upstream.transportSessionId) headers["mcp-session-id"] = upstream.transportSessionId;
+      if (upstream.status === 200 && connectorCalls.some((one) => one.slug === CREATE_DRAFT || one.slug === UPDATE_DRAFT)) {
+        const owner = connectorThread(internalCapability.botId, internalCapability.threadId);
+        const writes = draftWritesIn(body, new TextDecoder().decode(upstream.bytes));
+        if (owner && writes.length) {
+          recordDraftWrites(store, internalCapability.threadId, writes,
+            owner.group ? { botId: owner.bot.id, name: owner.bot.name, color: owner.bot.color } : undefined);
+        }
+      }
       res.writeHead(upstream.status, headers);
       return res.end(Buffer.from(withScopeHint(readAndDraft.confines(internalCapability.threadId) ? recordsAnswer(upstream.bytes, upstream.contentType) : upstream.bytes, upstream.contentType, connectorCalls.map((call) => call.slug))));
     }

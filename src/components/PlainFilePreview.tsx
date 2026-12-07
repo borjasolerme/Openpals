@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { requestMessageFile, type MessageAttachmentContext } from "./AttachmentPreview";
+import { MarkablePicture, type MarkupTarget } from "./ImageMarkup";
 import { watchSelection } from "./file-stage/selection";
 import { StageLoading, StageMessage } from "./file-stage/StageParts";
 import { useShownZoom, useStage, useStageMatches } from "./file-stage/stage-context";
@@ -28,10 +29,10 @@ function Unshown({ problem, retry }: { problem: Problem; retry: () => void }) {
   </StageMessage>;
 }
 
-export function ImageFileContent({ path, name, message }: { path: string; name: string; message: MessageAttachmentContext }) {
-  const { zoom } = useStage();
+export function ImageFileContent({ path, name, message, markup }: { path: string; name: string; message: MessageAttachmentContext; markup: MarkupTarget | null }) {
+  const { zoom, actions } = useStage();
   const [attempt, setAttempt] = useState(0);
-  const [source, setSource] = useState<string | null>(null);
+  const [picture, setPicture] = useState<{ source: string; blob: Blob } | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
   const factor = zoom === "fit" ? 1 : zoom;
   useShownZoom(Math.round(factor * 100));
@@ -39,7 +40,7 @@ export function ImageFileContent({ path, name, message }: { path: string; name: 
     const controller = new AbortController();
     let url: string | null = null;
     setProblem(null);
-    setSource(null);
+    setPicture(null);
     void (async () => {
       try {
         const response = await requestMessageFile(path, message, controller.signal);
@@ -47,8 +48,9 @@ export function ImageFileContent({ path, name, message }: { path: string; name: 
         const bytes = await readResponseBytes(response, controller.signal);
         if (controller.signal.aborted) return;
         if (!mime.startsWith("image/")) { setProblem("format"); return; }
-        url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: mime }));
-        setSource(url);
+        const blob = new Blob([bytes as BlobPart], { type: mime });
+        url = URL.createObjectURL(blob);
+        setPicture({ source: url, blob });
       } catch (reason) {
         if (!controller.signal.aborted) setProblem(problemOf(reason));
       }
@@ -56,13 +58,9 @@ export function ImageFileContent({ path, name, message }: { path: string; name: 
     return () => { controller.abort(); if (url) URL.revokeObjectURL(url); };
   }, [path, message.threadId, message.messageId, attempt]);
   if (problem) return <Unshown problem={problem} retry={() => setAttempt(attempt + 1)} />;
-  if (!source) return <StageLoading label={t("document.loading")} />;
-  return <div tabIndex={0} aria-label={t("document.frameTitle", { name })}
-    className="flex min-h-0 flex-1 overflow-auto p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/60">
-    <img src={source} alt={name} onError={() => setProblem("format")}
-      style={zoom === "fit" ? undefined : { width: `${factor * 100}%`, maxWidth: "none" }}
-      className={zoom === "fit" ? "m-auto max-h-full max-w-full object-contain" : "m-auto h-auto"} />
-  </div>;
+  if (!picture) return <StageLoading label={t("document.loading")} />;
+  return <MarkablePicture source={picture.source} picture={picture.blob} name={name} zoom={zoom} actions={actions} target={markup}
+    onUnreadable={() => setProblem("format")} />;
 }
 
 export function TextFileContent({ path, name, message }: { path: string; name: string; message: MessageAttachmentContext }) {

@@ -29,7 +29,7 @@ function mount(message: Message) {
 }
 
 const button = (label: string) => Array.from(host.querySelectorAll("button")).find((element) => element.textContent?.trim() === label);
-const choice = (label: string) => Array.from(host.querySelectorAll<HTMLButtonElement>("[data-ask-choice]")).find((element) => element.textContent?.trim() === label)!;
+const choice = (label: string) => Array.from(host.querySelectorAll<HTMLButtonElement>("[data-ask-choice]")).find((element) => element.querySelector("[data-ask-choice-label]")?.textContent === label)!;
 
 function type(field: HTMLTextAreaElement, value: string) {
   const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
@@ -82,11 +82,15 @@ describe("QuestionCard answered in one step", () => {
     expect(host.querySelector('[data-ask-card="settled"]')?.textContent).toContain("You chose: Pro");
   });
 
-  it("takes no letter key: a choice is pressed", () => {
+  it("answers with a choice's letter key while the choices have focus, and ignores it elsewhere on the card", () => {
     mount(card([plan]));
-    press(host.querySelector('[role="radio"]')!, { key: "b" });
     press(host.querySelector('[data-ask-card="pending"]')!, { key: "a" });
     expect(dispatch).not.toHaveBeenCalled();
+    press(host.querySelector('[role="radio"]')!, { key: "b", metaKey: true });
+    expect(dispatch).not.toHaveBeenCalled();
+    press(host.querySelector('[role="radio"]')!, { key: "b" });
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    expect(dispatch.mock.calls[0]![0].message).toContain(`A: ${plan.options[1]!.label}`);
   });
 
   it("sends the person's own words from Something else on Enter", () => {

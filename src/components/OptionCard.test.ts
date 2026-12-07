@@ -82,13 +82,13 @@ describe("OptionCard", () => {
     createElement(StoreProvider, null, createElement(OptionCard, { botId: "atlas", message: msg({ id: "ask", kind: "options", card }) })),
   );
 
-  it("waits in the shared ask card, its title then its question, one button per choice and no letter keys", () => {
+  it("waits in the shared ask card, its title then its question, one lettered button per choice", () => {
     const markup = render({ title: "Pick a region", subtitle: "Where should the bucket live?", options: ["us-east-1", "eu-west-1"], requestId: "r1" });
     expect(markup).toContain('data-ask-card="pending"');
     expect(markup).toContain("Pick a region");
     expect(markup).toContain("Where should the bucket live?");
     expect(markup.match(/data-ask-choice=""/g)).toHaveLength(2);
-    expect(markup).not.toContain("aria-keyshortcuts");
+    expect(markup).toContain('aria-keyshortcuts="B"');
     expect(markup).toContain('placeholder="Something else…"');
   });
 

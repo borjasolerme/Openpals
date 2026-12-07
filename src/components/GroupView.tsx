@@ -48,14 +48,12 @@ import { RoomContextWarnings } from "./ContextWarning";
 import { ChatFindBar } from "./ChatFindBar";
 import { isPureLeakedSystemHarnessMessage, stripLeakedSystemHarnessMessages } from "../../shared/system-message-guard.ts";
 import { ReplyQuote } from "./ReplyQuote";
-import { ConnectorCard } from "./ConnectorCard";
-import { SecretRequestCard } from "./SecretRequestCard";
-import { SignInRequestCard } from "./SignInRequestCard";
 import { RoutineRunCard } from "./RoutineRunCard";
 import { GoalRunCard } from "./GoalRunCard";
 import { AttachmentGallery, MessageAttachmentGallery, replyAttachmentGroup } from "./AttachmentGallery";
 import { VoiceNoteBubble, type VoiceNoteAttachment } from "./VoiceNoteBubble";
 import { OptionCard } from "./OptionCard";
+import { personCardRow } from "./PersonCardRow";
 import { GroupCallOverlay } from "./GroupCallView";
 
 import { ApprovalCard } from "./ApprovalCard";
@@ -406,16 +404,11 @@ export const Transcript = memo(function Transcript({
         const user = m.role === "user";
         const newCluster = !prev || prev.role !== m.role || prev.from?.botId !== m.from?.botId || Boolean(prev.comm) || newDay;
         const canRetryRoom = m.id === retryableId && retryRequest !== null && !roomBusy;
+        const card = m.from?.botId ? personCardRow({ message: m, botId: m.from.botId, botName: m.from.name, color: m.from.color, threadId: group.threadId }) : null;
         const row = isCancelledTranscriptRow(m) ? (
           <CancelledTurnRow onRetry={canRetryRoom ? retryRoom : undefined} />
         ) :
-          m.kind === "secret" && m.secret && m.from?.botId ? (
-            <SecretRequestCard botId={m.from.botId} color={m.from.color} threadId={group.threadId} message={m} />
-          ) : m.kind === "signin" && m.signIn && m.from?.botId ? (
-            <SignInRequestCard botId={m.from.botId} botName={m.from.name} color={m.from.color} threadId={group.threadId} message={m} />
-          ) : m.kind === "connector" && m.connector && m.from?.botId ? (
-            <ConnectorCard botId={m.from.botId} color={m.from.color} threadId={group.threadId} message={m} />
-          ) : m.kind === "options" && isQuestionCard(m.card) ? (
+          card ? card : m.kind === "options" && isQuestionCard(m.card) ? (
             <div className="flex justify-start">
               <MessageBoundary fallbackText={m.card?.subtitle || m.card?.title || ""}>
                 <QuestionCard threadId={group.threadId} asker={memberOf(m.from?.botId)} message={m} />

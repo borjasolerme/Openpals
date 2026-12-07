@@ -68,9 +68,7 @@ import { ThreadContextWarning } from "./ContextWarning";
 import { EngineLimitNotice, useLimitResetContinue, usePastLimitNotice } from "./LimitResetContinue";
 import { ChatFindBar } from "./ChatFindBar";
 import { ReplyQuote } from "./ReplyQuote";
-import { ConnectorCard } from "./ConnectorCard";
-import { SecretRequestCard } from "./SecretRequestCard";
-import { SignInRequestCard } from "./SignInRequestCard";
+import { personCardRow } from "./PersonCardRow";
 import { AutomationCaption, RoutineRunList } from "./RoutineRunCard";
 import { CallRecordRow } from "./CallRecordRow";
 import { AttachmentGallery, collectMessageFiles, replyAttachmentGroup, splitMessageAttachments } from "./AttachmentGallery";
@@ -699,12 +697,8 @@ const MessagesList = memo(function MessagesList({
             );
           }
           switch (richRowKind(m)) {
-            case "secret":
-              return m.secret ? <SecretRequestCard botId={botId} color={botColor} threadId={threadId} message={m} /> : null;
-            case "signin":
-              return m.signIn ? <SignInRequestCard botId={botId} botName={botName} color={botColor} threadId={threadId} message={m} /> : null;
-            case "connector":
-              return m.connector ? <ConnectorCard botId={botId} color={botColor} threadId={threadId} message={m} /> : null;
+            case "secret": case "signin": case "connector": case "draft":
+              return personCardRow({ message: m, botId, botName, color: botColor, threadId });
             case "options":
               return optionsCardRow({ message: m, transcript, botId, botName, botColor, threadId, asker: bots.find((one) => one.id === botId) });
             case "widget":

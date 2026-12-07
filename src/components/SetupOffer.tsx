@@ -12,11 +12,10 @@ import { t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
 import { api, useStore } from "@/state/store";
 import type { Bot, Message } from "@/state/store-types";
-import { moveChoiceFocus, returnFocusToComposer } from "./AskCard";
+import { ChoiceLetter, choiceForLetter, moveChoiceFocus, returnFocusToComposer } from "./AskCard";
 import { IconButton } from "./ui/IconButton";
 
 const blank = (bot: Pick<Bot, "soul" | "description">): boolean => !bot.soul?.trim() && !bot.description?.trim();
-const LETTERS = "ABCDEFGH";
 const FALLBACK_CHOICES: LocaleKey[] = [
   "chat.setupCard.research", "chat.setupCard.watch", "chat.setupCard.inbox", "chat.setupCard.errands", "chat.setupCard.data",
 ];
@@ -98,8 +97,8 @@ export function SetupOffer({ botId, threadId, message, transcript }: { botId: st
   };
   const options = [...choices.map((choice) => ({ label: choice, pick: () => ask(choice) })), { label: t("chat.setupCard.other"), pick: () => ask() }];
   const byLetter = (event: KeyboardEvent<HTMLElement>) => {
-    const index = LETTERS.indexOf(event.key.toUpperCase());
-    if (event.key.length !== 1 || index < 0 || index >= options.length || event.metaKey || event.ctrlKey || event.altKey) {
+    const index = choiceForLetter(event, options.length);
+    if (index === null) {
       moveChoiceFocus(event);
       return;
     }
@@ -126,10 +125,7 @@ export function SetupOffer({ botId, threadId, message, transcript }: { botId: st
           <button key={option.label} type="button" data-ask-choice="" disabled={quiet || busy} onClick={option.pick}
             className={cn("group flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-start",
               quiet ? "cursor-default" : "hover:bg-fill-subtle disabled:cursor-default")}>
-            <kbd className={cn("flex size-6 shrink-0 items-center justify-center rounded-md font-sans text-sm font-medium",
-              quiet ? "bg-fill-subtle text-ink-tertiary" : "bg-fill text-ink-secondary group-hover:bg-fill")}>
-              {LETTERS[index]}
-            </kbd>
+            <ChoiceLetter index={index} quiet={quiet} />
             <span dir="auto" className={cn("min-w-0 break-words text-lg leading-5", quiet ? "text-ink-tertiary" : "text-ink")}>{option.label}</span>
           </button>
         ))}
