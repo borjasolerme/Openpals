@@ -9,7 +9,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildErrorPage, desktopViewerErrorPage, serverWaitingPage } from "./error-pages.mjs";
-import { setTimeout as delay } from "node:timers/promises";
+import { serverWaiter } from "./server-waiting.mjs";
 import { startCua, stopCua, registerCuaIpc, setCuaStateListener, grantLocalComputer, requestComputerUse } from "./cua.mjs";
 import { createAndroidDeviceController } from "./android-device.mjs";
 import { finishSpeech, startSpeech, stopSpeech } from "./speech.mjs";
@@ -997,43 +997,11 @@ async function forgetServer(server) {
   }
 }
 
-const SERVER_WAIT_MS = 120_000;
-const SERVER_RETRY_MS = 3_000;
-let serverWaiting = null;
-
-/** At login macOS can open this app before Wi-Fi and Tailscale are up: wait for the server by itself, and ask only
- * once it has stayed silent for a while. Disconnecting erases the sign-in, so it always goes through the warning. */
-async function serverUnreachable(server, description) {
-  if (serverWaiting === server.origin) return;
-  serverWaiting = server.origin;
-  const stillShown = () => activeServer(placeState)?.origin === server.origin;
-  try {
-    void navigateMainWindow(serverWaitingPage(server.name));
-    for (;;) {
-      const since = Date.now();
-      while (Date.now() - since < SERVER_WAIT_MS) {
-        if (!stillShown()) return;
-        if (await serverAnswers(server.origin)) {
-          void navigateMainWindow(server.origin);
-          return;
-        }
-        await delay(SERVER_RETRY_MS);
-      }
-      if (!stillShown()) return;
-      const { response } = await showMessage({
-        type: "warning",
-        buttons: ["Keep waiting", "Disconnect…"],
-        defaultId: 0,
-        cancelId: 0,
-        message: `${server.name} isn't answering`,
-        detail: `${description}. Openpals keeps trying by itself. Check that this computer is online and that the server is running.`,
-      });
-      if (response === 1) await confirmDisconnect();
-    }
-  } finally {
-    serverWaiting = null;
-  }
-}
+const serverUnreachable = serverWaiter({
+  isShown: (origin) => activeServer(placeState)?.origin === origin,
+  answers: serverAnswers, navigate: navigateMainWindow, waitingPage: serverWaitingPage, ask: showMessage,
+  disconnect: confirmDisconnect,
+});
 
 // Per-server microphone consent; "Don't Allow" holds until quit or disconnect, so a page cannot keep re-asking.
 const remoteMicrophoneAsks = new Map();

@@ -5,6 +5,7 @@ import test from "node:test";
 import vm from "node:vm";
 
 import { parseLendLink } from "./computer-sharing.mjs";
+import { serverWaiter } from "./server-waiting.mjs";
 
 const require = createRequire(import.meta.url);
 const env = require("./environments.cjs");
@@ -31,8 +32,7 @@ function harness({ state = env.LOCAL_PLACE, answer = 0, lending = null, logout =
     showMessage: async (options) => { calls.dialogs.push(options); return { response: Array.isArray(answer) ? answer[calls.dialogs.length - 1] : answer }; },
     serverWaitingPage: (name) => `data:waiting:${name}`,
     clockNow: 0,
-    Date: { now: () => context.clockNow },
-    delay: async (ms) => { context.clockNow += ms; },
+    serverWaiter: (deps) => serverWaiter({ ...deps, now: () => context.clockNow, sleep: async (ms) => { context.clockNow += ms; } }),
     dialog: { showMessageBox: async (options) => { calls.dialogs.push(options); return { response: 0 }; } },
     clipboard: { readText: () => LINK },
     savePlace: (next) => { calls.saved.push(next); context.placeState = next; },
