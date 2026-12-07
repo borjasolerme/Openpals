@@ -16,10 +16,13 @@ interface OpenStage extends StagedFile {
   overDialog: boolean;
 }
 
-export type StageKind = "html" | "table" | DocumentKind;
+export type StageKind = "html" | "table" | "markdown" | DocumentKind;
+
+const MARKDOWN = /\.(?:md|markdown)$/i;
 
 export function stageKind(file: Pick<StagedFile, "name" | "path">): StageKind | null {
   if (/\.html?$/i.test(file.name) || /\.html?$/i.test(file.path)) return "html";
+  if (MARKDOWN.test(file.name) || MARKDOWN.test(file.path)) return "markdown";
   const kind = documentKind(file.name) ?? documentKind(file.path);
   if (kind) return kind;
   return tableDelimiter(file.name) ?? tableDelimiter(file.path) ? "table" : null;
@@ -33,15 +36,45 @@ function publish(next: OpenStage | null): void {
   for (const listener of listeners) listener();
 }
 
+/** Asked before the open file closes or another opens in its place. It calls `leave` once the person has saved or let
+ * go of what they changed, or never, to stay. */
+export type StageLeaveGuard = (leave: () => void) => void;
+
+let leaveGuard: StageLeaveGuard | null = null;
+
+/** Puts `guard` between the person and closing the open file, until the returned function takes it away. */
+export function guardFileStage(guard: StageLeaveGuard): () => void {
+  leaveGuard = guard;
+  return () => { if (leaveGuard === guard) leaveGuard = null; };
+}
+
+function sameFile(a: StagedFile | null, b: StagedFile): boolean {
+  return Boolean(a) && a!.path === b.path && a!.message.threadId === b.message.threadId && a!.message.messageId === b.message.messageId;
+}
+
+function leave(next: OpenStage | null): void {
+  if (leaveGuard) leaveGuard(() => publish(next));
+  else publish(next);
+}
+
 /** Opens `file` in the file stage: the document fills the window with its conversation beside it. A file the stage
  * cannot show (`stageKind` is null) is left alone. `opener` is the control that asked, which gets focus back. */
 export function openFileStage(file: StagedFile, opener: HTMLElement | null = null): boolean {
   if (!stageKind(file)) return false;
-  publish({ path: file.path, name: file.name, message: file.message, opener, overDialog: Boolean(opener?.closest("dialog, [role=dialog]")) });
+  const next = { path: file.path, name: file.name, message: file.message, opener, overDialog: Boolean(opener?.closest("dialog, [role=dialog]")) };
+  if (sameFile(open, file)) publish(next);
+  else leave(next);
   return true;
 }
 
+/** The person closes the open file; a viewer with unsaved changes asks first. */
 export function closeFileStage(): void {
+  if (open) leave(null);
+}
+
+/** The window moved on (another conversation or screen) without asking; a viewer keeps any unsaved changes as a draft
+ * for the next time that file opens. */
+export function dropFileStage(): void {
   if (open) publish(null);
 }
 

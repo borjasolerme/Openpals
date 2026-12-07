@@ -12756,6 +12756,64 @@ describe("message pages", () => {
     })).status).toBe(404);
   });
 
+  it("saves an edit to a Markdown file only through the bot message that links it, and only for the owner", async () => {
+    const threadId = "test-linked-file-room-thread";
+    const linkedFile = join(home, ".openpals", "workspaces", "test-bot-a", "phone report.md");
+    const original = readFileSync(linkedFile, "utf8");
+    const route = (messageId: string) => `${BASE}/api/threads/${threadId}/messages/${messageId}/file`;
+    const put = (messageId: string, body: Record<string, unknown>, headers: Record<string, string> = {}) => fetch(route(messageId), {
+      method: "PUT", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body),
+    });
+    try {
+      const opened = await fetch(route("linked-file-message"), {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ path: linkedFile }),
+      });
+      const version = opened.headers.get("x-openpals-file-version");
+      expect(version).toMatch(/^\d+-\d+$/);
+      await opened.text();
+
+      const saved = await put("linked-file-message", { path: linkedFile, content: "# Edited by hand\n", version });
+      expect(saved.status).toBe(200);
+      const savedBody = await saved.json() as { version: string; bytes: number };
+      expect(savedBody.bytes).toBe(17);
+      expect(readFileSync(linkedFile, "utf8")).toBe("# Edited by hand\n");
+
+      const stale = await put("linked-file-message", { path: linkedFile, content: "# Lost\n", version });
+      expect(stale.status).toBe(409);
+      expect(((await stale.json()) as { code: string }).code).toBe("file_changed");
+      expect(readFileSync(linkedFile, "utf8")).toBe("# Edited by hand\n");
+      expect((await put("linked-file-message", { path: linkedFile, content: "# Replaced\n", version: null })).status).toBe(200);
+      expect(readFileSync(linkedFile, "utf8")).toBe("# Replaced\n");
+
+      const other = join(home, ".openpals", "workspaces", "test-bot-a", "other.md");
+      writeFileSync(other, "untouched");
+      expect((await put("linked-file-message", { path: other, content: "x", version: null })).status).toBe(403);
+      expect(readFileSync(other, "utf8")).toBe("untouched");
+      expect((await put("generated-image-message", { path: join(home, ".openpals", "attachments", "generated.png"), content: "x", version: null })).status).toBe(403);
+      expect((await put("user-attached-file-message", { path: join(home, ".openpals", "attachments", "shared-notes.pdf"), content: "x", version: null })).status).toBe(403);
+      expect((await put("no-such-message", { path: linkedFile, content: "x", version: null })).status).toBe(404);
+      expect((await put("linked-file-message", { path: linkedFile, content: 7, version: null })).status).toBe(400);
+      expect((await put("linked-file-message", { path: linkedFile, content: "x" })).status).toBe(400);
+      expect((await fetch(route("linked-file-message"), { method: "PUT", body: "x" })).status).toBe(415);
+
+      const window = await api("POST", "/api/auth/pairing", { scopes: ["client"] });
+      const paired = await fetch(`${BASE}/api/auth/pair`, {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: window.body.code }),
+      });
+      const asChatOnly = { authorization: `Bearer ${((await paired.json()) as any).token as string}` };
+      const read = await fetch(route("linked-file-message"), {
+        method: "POST", headers: { "content-type": "application/json", ...asChatOnly }, body: JSON.stringify({ path: linkedFile }),
+      });
+      expect(read.status).toBe(200);
+      expect(read.headers.get("x-openpals-file-version")).toBeNull();
+      await read.text();
+      expect((await put("linked-file-message", { path: linkedFile, content: "# Phone edit\n", version: null }, asChatOnly)).status).toBe(403);
+      expect(readFileSync(linkedFile, "utf8")).toBe("# Replaced\n");
+    } finally {
+      writeFileSync(linkedFile, original);
+    }
+  });
+
   it("downloads a linked file over the 25 MB preview limit, but not an inline image that big or a file over 500 MB", async () => {
     const threadId = "test-linked-file-room-thread";
     const linkedFile = join(home, ".openpals", "workspaces", "test-bot-a", "phone report.md");

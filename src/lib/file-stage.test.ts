@@ -4,7 +4,7 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { closeFileStage, openFileStage, STAGE_BESIDE_CHAT, stageKeyAction, stageKind, useOpenStage, zoomStep, ZOOM_STEPS } from "./file-stage";
+import { closeFileStage, dropFileStage, guardFileStage, openFileStage, STAGE_BESIDE_CHAT, stageKeyAction, stageKind, useOpenStage, zoomStep, ZOOM_STEPS } from "./file-stage";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -15,6 +15,7 @@ const key = (name: string, modifiers: Partial<Pick<KeyboardEvent, "metaKey" | "c
 describe("stageKind", () => {
   it.each([
     ["report.pdf", "pdf"], ["notes.docx", "docx"], ["book.xlsx", "sheet"], ["data.csv", "table"], ["data.tsv", "table"], ["page.html", "html"], ["page.HTM", "html"],
+    ["brief.md", "markdown"], ["NOTES.MARKDOWN", "markdown"],
   ])("opens %s as %s", (name, kind) => {
     expect(stageKind({ name, path: `/files/${name}` })).toBe(kind);
   });
@@ -108,6 +109,42 @@ describe("the open file", () => {
     act(() => { openFileStage({ path: "/files/q3.pdf", name: "q3.pdf", message }, opener); });
     expect(seen?.overDialog).toBe(true);
     dialog.remove();
+  });
+
+  it("asks a guarding viewer before it closes or opens another file, and goes on only when that viewer lets it", async () => {
+    await act(async () => root.render(createElement(Watcher)));
+    const brief = { path: "/files/brief.md", name: "brief.md", message };
+    act(() => { openFileStage(brief); });
+    const asked: Array<() => void> = [];
+    const release = guardFileStage((leave) => asked.push(leave));
+
+    act(() => closeFileStage());
+    act(() => { openFileStage({ path: "/files/q3.pdf", name: "q3.pdf", message }); });
+    expect(seen?.name).toBe("brief.md");
+    expect(asked).toHaveLength(2);
+
+    act(() => { openFileStage(brief); });
+    expect(asked).toHaveLength(2);
+    act(() => asked[1]!());
+    expect(seen?.name).toBe("q3.pdf");
+
+    act(() => dropFileStage());
+    expect(seen).toBeNull();
+    expect(asked).toHaveLength(2);
+    release();
+  });
+
+  it("stops asking a guard once it is released, and a stale release leaves a newer guard in place", async () => {
+    await act(async () => root.render(createElement(Watcher)));
+    act(() => { openFileStage({ path: "/files/brief.md", name: "brief.md", message }); });
+    const first = guardFileStage(() => {});
+    const second = guardFileStage(() => {});
+    first();
+    act(() => closeFileStage());
+    expect(seen?.name).toBe("brief.md");
+    second();
+    act(() => closeFileStage());
+    expect(seen).toBeNull();
   });
 
   it("refuses a file the stage cannot show", () => {

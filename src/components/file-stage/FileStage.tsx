@@ -7,6 +7,7 @@ import { focusComposer } from "../CitationUI";
 import { useCaptionChrome, useDesktopCapabilities, windowFramed } from "../DesktopCapabilities";
 import { DocumentFileContent } from "../document-preview/DocumentFilePreview";
 import { HtmlFileContent, SaveIconButton } from "../HtmlFilePreview";
+import { MarkdownFileContent } from "../MarkdownFilePreview";
 import { TableFileContent } from "../TableFilePreview";
 import { Input } from "../ui/Input";
 import { StageContext, type StageControls, type StagePages, type StageSelection } from "./stage-context";
@@ -14,7 +15,7 @@ import { citationShortcutHint, citationTabShortcut, isCitationShortcut } from "@
 import { cn } from "@/lib/cn";
 import { appendDraftAttachments } from "@/lib/drafts";
 import { fileCitation, fileQuote } from "@/lib/file-quote";
-import { closeFileStage, STAGE_BESIDE_CHAT, stageKeyAction, stageKind, useOpenStage, zoomStep, ZOOM_STEPS, type StagedFile, type StageZoom } from "@/lib/file-stage";
+import { closeFileStage, dropFileStage, STAGE_BESIDE_CHAT, stageKeyAction, stageKind, useOpenStage, zoomStep, ZOOM_STEPS, type StagedFile, type StageZoom } from "@/lib/file-stage";
 import { stepMatch } from "@/lib/find-in-text";
 import { t } from "@/lib/i18n";
 import { isMacPlatform } from "@/lib/keyboard-shortcuts";
@@ -85,6 +86,7 @@ function FindControls({ input, query, match, matches, onQuery, onStep }: {
 function StageContent({ file }: { file: StagedFile }) {
   const kind = stageKind(file);
   if (kind === "html") return <HtmlFileContent path={file.path} name={file.name} message={file.message} />;
+  if (kind === "markdown") return <MarkdownFileContent path={file.path} name={file.name} message={file.message} />;
   if (kind === "table") return <TableFileContent path={file.path} name={file.name} message={file.message} delimiter={tableDelimiter(file.name) ?? tableDelimiter(file.path) ?? ","} />;
   return kind && <DocumentFileContent path={file.path} name={file.name} message={file.message} kind={kind} />;
 }
@@ -213,7 +215,7 @@ export function FileStage({ file, opener, conversation }: { file: StagedFile; op
 
   if (!conversation) {
     return createPortal(
-      <dialog ref={dialog} tabIndex={-1} aria-labelledby={titleId} onCancel={closeFileStage} onClose={closeFileStage} onKeyDown={onKeyDown}
+      <dialog ref={dialog} tabIndex={-1} aria-labelledby={titleId} onCancel={(event) => { event.preventDefault(); closeFileStage(); }} onClose={dropFileStage} onKeyDown={onKeyDown}
         className="m-0 flex size-full max-h-none max-w-none flex-col overflow-hidden bg-panel p-0 text-ink focus-visible:outline-none">
         {stage}
       </dialog>, document.body,

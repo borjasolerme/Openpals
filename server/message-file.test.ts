@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, truncateSync, writeFileSync } from "node:fs";
+import { chmodSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, truncateSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -17,7 +17,11 @@ import {
   messageFolderEntryName,
   openMessageFile,
   openMessageFolderEntry,
+  editableFileVersion,
+  messageFileVersion,
+  saveMessageFile,
 } from "./message-file.ts";
+import { MARKDOWN_EDIT_MAX_BYTES } from "../shared/upload-limits.ts";
 
 const referencesAttachment = (text: string, requested: string) => messageAttachmentName(text, requested) !== null;
 const suite = mkdtempSync(join(tmpdir(), "openpals-message-file-"));
@@ -452,5 +456,73 @@ describe("message-linked files", () => {
     expect(messageFileDownloadName("Quarterly report.pdf", "4e8d.pdf")).toBe("Quarterly report.pdf");
     expect(messageFileDownloadName("setup.exe", "4e8d.pdf")).toBe("setup.pdf");
     expect(messageFileDownloadName("preview.jpg", "4e8d.png")).toBe("preview.png");
+  });
+});
+
+describe("saving an edited Markdown file", () => {
+  const save = (href: string, content: string, version: string | null = null, refuse: string[] = []) =>
+    saveMessageFile(href, [workspace], content, { version, refuse });
+  const versionOf = (path: string) => messageFileVersion(statSync(path));
+
+  it("writes the new text over a linked file in the bot's folder and answers its new version", async () => {
+    const brief = join(workspace, "brief.md");
+    writeFileSync(brief, "# A much longer first draft\n");
+    const saved = await save(pathToFileURL(brief).href, "# Short\n", versionOf(brief));
+    expect(readFileSync(brief, "utf8")).toBe("# Short\n");
+    expect(saved).toEqual({ version: versionOf(brief), bytes: 8 });
+  });
+
+  it("refuses a save made against an older version, and overwrites when told to", async () => {
+    const brief = join(workspace, "brief.md");
+    writeFileSync(brief, "one");
+    const opened = versionOf(brief);
+    writeFileSync(brief, "the bot wrote this meanwhile");
+    await expect(save(brief, "mine", opened)).rejects.toMatchObject({ status: 409, code: "file_changed" });
+    expect(readFileSync(brief, "utf8")).toBe("the bot wrote this meanwhile");
+    await save(brief, "mine", null);
+    expect(readFileSync(brief, "utf8")).toBe("mine");
+  });
+
+  it("never writes outside the roots, through a symlink, or to a second name of a file elsewhere", async () => {
+    const secret = join(outside, "notes.md");
+    writeFileSync(secret, "outside");
+    await expect(save(secret, "x")).rejects.toMatchObject({ status: 403, code: "outside_workspace" });
+    symlinkSync(secret, join(workspace, "link.md"));
+    await expect(save(join(workspace, "link.md"), "x")).rejects.toMatchObject({ status: 403 });
+    linkSync(secret, join(workspace, "hard.md"));
+    await expect(save(join(workspace, "hard.md"), "x")).rejects.toMatchObject({ status: 403, code: "not_editable" });
+    await expect(save(join(workspace, "..", "outside", "notes.md"), "x")).rejects.toMatchObject({ status: 403 });
+    expect(readFileSync(secret, "utf8")).toBe("outside");
+  });
+
+  it("edits only Markdown, never a delivered copy, a read-only file, or more than the limit", async () => {
+    writeFileSync(join(workspace, "data.json"), "{}");
+    await expect(save(join(workspace, "data.json"), "x")).rejects.toMatchObject({ status: 415, code: "not_markdown" });
+    const copies = join(workspace, "attachments");
+    mkdirSync(copies);
+    writeFileSync(join(copies, "copy.md"), "copy");
+    await expect(save(join(copies, "copy.md"), "x", null, [copies])).rejects.toMatchObject({ status: 403, code: "not_editable" });
+    const locked = join(workspace, "locked.md");
+    writeFileSync(locked, "locked");
+    chmodSync(locked, 0o444);
+    await expect(save(locked, "x")).rejects.toMatchObject({ status: 403, code: "read_only" });
+    writeFileSync(join(workspace, "big.md"), "small");
+    await expect(save(join(workspace, "big.md"), "x".repeat(MARKDOWN_EDIT_MAX_BYTES + 1))).rejects.toMatchObject({ status: 413 });
+    expect(readFileSync(join(workspace, "big.md"), "utf8")).toBe("small");
+  });
+
+  it("offers a version to edit against only for a Markdown file the viewer could save", async () => {
+    writeFileSync(join(workspace, "brief.md"), "# Brief");
+    writeFileSync(join(workspace, "data.csv"), "a,b");
+    const brief = await openMessageFile(join(workspace, "brief.md"), [workspace]);
+    const csv = await openMessageFile(join(workspace, "data.csv"), [workspace]);
+    try {
+      expect(await editableFileVersion(brief, [])).toBe(versionOf(join(workspace, "brief.md")));
+      expect(await editableFileVersion(brief, [workspace])).toBeNull();
+      expect(await editableFileVersion(csv, [])).toBeNull();
+    } finally {
+      await brief.handle.close();
+      await csv.handle.close();
+    }
   });
 });

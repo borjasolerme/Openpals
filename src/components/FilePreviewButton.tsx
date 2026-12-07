@@ -4,7 +4,7 @@ import type { MessageAttachmentContext } from "./AttachmentPreview";
 import { openFileStage, stageKind } from "@/lib/file-stage";
 import { t } from "@/lib/i18n";
 
-const LABELS = { html: "html.preview", table: "table.preview", pdf: "document.preview", docx: "document.preview", sheet: "document.preview" } as const;
+const LABELS = { html: "html.preview", table: "table.preview", markdown: "document.preview", pdf: "document.preview", docx: "document.preview", sheet: "document.preview" } as const;
 
 export function FilePreviewButton({ path, name, message }: { path: string; name: string; message: MessageAttachmentContext }) {
   const kind = stageKind({ path, name });

@@ -51,6 +51,7 @@ describe("file chip preview button", () => {
     expect(chip("report.html")).not.toContain("Preview table:");
     expect(chip("data.csv")).toContain("Preview table: data.csv");
     expect(chip("notes.txt")).not.toMatch(/Preview (page|table):/);
+    expect(chip("platform-brief.md")).toContain("Preview document: platform-brief.md");
   });
 
   it("offers no preview for files outside a message or not shared privately", () => {

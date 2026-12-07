@@ -12,7 +12,7 @@ import { Sidebar } from "@/components/Sidebar";
 import { ChatView } from "@/components/ChatView";
 import { GroupView } from "@/components/GroupView";
 import { FileStage, FileStageOverlay, type StageConversation } from "@/components/file-stage/FileStage";
-import { closeFileStage, useOpenStage } from "@/lib/file-stage";
+import { dropFileStage, useOpenStage } from "@/lib/file-stage";
 import { SIDEBAR_AND_PANEL_FIT, TWO_SIDE_PANELS_FIT, useMediaQuery } from "@/lib/use-media-query";
 import { preloadConnectedApps } from "@/lib/connected-apps";
 import {
@@ -156,7 +156,7 @@ function Shell({ viewer }: { viewer: WelcomeViewer | null }) {
     setDrawerOpen(false);
   }, [state.selectedId, bot?.threadId, group?.threadId, state.activeView, state.pluginsOpen, state.settingsOpen]);
 
-  useEffect(() => closeFileStage, [state.selectedId, bot?.threadId, group?.threadId, state.activeView]);
+  useEffect(() => dropFileStage, [state.selectedId, bot?.threadId, group?.threadId, state.activeView]);
 
   useEffect(() => {
     if (state.activeView === "routines" && previousViewRef.current !== "routines") {

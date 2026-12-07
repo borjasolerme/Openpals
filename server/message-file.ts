@@ -9,7 +9,7 @@ import { fromMarkdown } from "mdast-util-from-markdown";
 
 import { windowsPathDestinations } from "../shared/markdown-windows-paths.ts";
 import { linkPlainPaths } from "../shared/markdown-plain-paths.ts";
-import { PREVIEW_MAX_BYTES } from "../shared/upload-limits.ts";
+import { MARKDOWN_EDIT_MAX_BYTES, PREVIEW_MAX_BYTES } from "../shared/upload-limits.ts";
 import { inSecretFolder, SECRET_FILE_REFUSAL } from "./secret-folder.ts";
 
 export const MESSAGE_FILE_MAX_BYTES = PREVIEW_MAX_BYTES;
@@ -371,6 +371,7 @@ export async function openMessageFile(
   href: string,
   roots: readonly string[],
   maxBytes = MESSAGE_FILE_MAX_BYTES,
+  access: "read" | "write" = "read",
 ): Promise<OpenedMessageFile> {
   const requested = referencedPath(href);
   const canonicalRoots = (await Promise.all(roots.map(async (root) => {
@@ -405,7 +406,7 @@ export async function openMessageFile(
     let handle: FileHandle | undefined;
     try {
       const noFollow = typeof constants.O_NOFOLLOW === "number" ? constants.O_NOFOLLOW : 0;
-      handle = await open(canonicalBefore, constants.O_RDONLY | noFollow);
+      handle = await open(canonicalBefore, (access === "write" ? constants.O_RDWR : constants.O_RDONLY) | noFollow);
       const opened = await handle.stat();
       if (opened.isDirectory()) throw statusError(400, "the link points to a folder, not a file", "directory");
       if (!opened.isFile()) throw statusError(400, "the link does not point to a regular file");
@@ -429,12 +430,71 @@ export async function openMessageFile(
     } catch (error) {
       await handle?.close().catch(() => undefined);
       if (error && typeof error === "object" && "status" in error) throw error;
+      const code = (error as { code?: unknown } | null)?.code;
+      if (access === "write" && (code === "EACCES" || code === "EPERM" || code === "EROFS")) throw readOnly();
       continue;
     }
   }
 
   if (sawOutsideRoot) throw outsideWorkspace();
   throw statusError(404, "the linked file is unavailable");
+}
+
+const readOnly = () => statusError(403, "this file is read-only", "read_only");
+
+export function isMarkdownFile(path: string): boolean {
+  return /\.(?:md|markdown)$/i.test(path);
+}
+
+/** Changes whenever the file's bytes may have, so a save can tell whether someone else wrote it in between. */
+export function messageFileVersion(file: { size: number; mtimeMs: number }): string {
+  return `${file.size}-${Math.round(file.mtimeMs * 1000)}`;
+}
+
+async function editRefusal(file: OpenedMessageFile, stats: { size: number; nlink: number }, refuse: readonly string[]): Promise<Error | null> {
+  if (!isMarkdownFile(file.path)) return statusError(415, "only Markdown files can be edited here", "not_markdown");
+  if (stats.size > MARKDOWN_EDIT_MAX_BYTES) return fileTooLarge(stats.size, MARKDOWN_EDIT_MAX_BYTES, file.path);
+  const refused = (await Promise.all(refuse.map((root) => realpath(root).catch(() => null))))
+    .filter((root): root is string => Boolean(root));
+  if (refused.some((root) => containedBy(root, file.path))) {
+    return statusError(403, "a copy delivered to the chat can't be edited; edit the file in the bot's folder", "not_editable");
+  }
+  // Security: a second name for the same file could sit outside every root; realpath cannot see it.
+  if (stats.nlink > 1) return statusError(403, "this file has other names on disk, so it can't be edited here", "not_editable");
+  return null;
+}
+
+/** The version to send back with a save, or null when the opened file is not one the viewer may edit. */
+export async function editableFileVersion(file: OpenedMessageFile, refuse: readonly string[]): Promise<string | null> {
+  const stats = await file.handle.stat();
+  return await editRefusal(file, stats, refuse) ? null : messageFileVersion(stats);
+}
+
+/** Writes `content` over a Markdown file a bot message links, through the same containment checks as reading it.
+ * `version` is what the editor loaded; null overwrites whatever is there. */
+export async function saveMessageFile(
+  href: string,
+  roots: readonly string[],
+  content: string,
+  options: { version: string | null; refuse: readonly string[] },
+): Promise<{ version: string; bytes: number }> {
+  const bytes = Buffer.from(content, "utf8");
+  if (bytes.byteLength > MARKDOWN_EDIT_MAX_BYTES) throw fileTooLarge(bytes.byteLength, MARKDOWN_EDIT_MAX_BYTES, referencedPath(href));
+  const file = await openMessageFile(href, roots, MARKDOWN_EDIT_MAX_BYTES, "write");
+  try {
+    const before = await file.handle.stat();
+    const refusal = await editRefusal(file, before, options.refuse);
+    if (refusal) throw refusal;
+    if (options.version !== null && messageFileVersion(before) !== options.version) {
+      throw statusError(409, "the file changed since it was opened", "file_changed");
+    }
+    await file.handle.write(bytes, 0, bytes.byteLength, 0);
+    await file.handle.truncate(bytes.byteLength);
+    await file.handle.datasync();
+    return { version: messageFileVersion(await file.handle.stat()), bytes: bytes.byteLength };
+  } finally {
+    await file.handle.close().catch(() => undefined);
+  }
 }
 
 /** HFS+ and FAT keep whole or even seconds, so a file written early in a turn can carry a slightly earlier time. */

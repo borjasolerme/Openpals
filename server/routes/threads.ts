@@ -2,6 +2,7 @@ import { join } from "node:path";
 
 import type { WireBot, WireGroup } from "../../shared/wire.ts";
 import { NO_SUCH_BOT } from "../../shared/bot-read.ts";
+import { FILE_VERSION_HEADER, MARKDOWN_EDIT_MAX_BYTES } from "../../shared/upload-limits.ts";
 import {
   ATTACHMENTS_DIR, attachmentStorageUsage, clearAttachments, deleteAttachment, extensionForMime, FILE_MAX_BYTES, IMAGE_MAX_BYTES,
   parseAudioRange, readAttachment, saveFile, saveImageUpload, validateAttachmentUploadId, type SavedAttachment,
@@ -15,10 +16,10 @@ import type { GroupUsageReader } from "../group-thread-usage.ts";
 import { readMessage, searchMessagesAsync } from "../message-db.ts";
 import { MessageMediaLinks } from "../message-media-links.ts";
 import {
-  listMessageFolder, MESSAGE_FILE_DOWNLOAD_MAX_BYTES, MESSAGE_FILE_MAX_BYTES, messageAttachmentName, messageFileDisposition, messageFileDownloadName, messageFolderEntryName,
-  messageImageTargetAt, messageReferencesFile, openMessageFile, openMessageFolderEntry, referencedFileName,
+  editableFileVersion, listMessageFolder, MESSAGE_FILE_DOWNLOAD_MAX_BYTES, MESSAGE_FILE_MAX_BYTES, messageAttachmentName, messageFileDisposition, messageFileDownloadName, messageFolderEntryName,
+  messageImageTargetAt, messageReferencesFile, openMessageFile, openMessageFolderEntry, referencedFileName, saveMessageFile,
 } from "../message-file.ts";
-import { resolveRequestAuth, type RequestAuth, type ResolveOptions } from "../request-auth.ts";
+import { ownerOrAdmin, resolveRequestAuth, type RequestAuth, type ResolveOptions } from "../request-auth.ts";
 import type { queuedSteerSnapshot } from "../steer-queue.ts";
 import type { BotRecord, GroupRecord, Message, Store } from "../store.ts";
 import { createJobRoutes } from "./jobs.ts";
@@ -78,6 +79,16 @@ export function createThreadRoutes(deps: ThreadRouteDeps): RouteHandler {
     // Narrowed first: the selected conversation may be one this session may not see, and its words never go out.
     const shown = memberBot({ ...wired, tasks: wired.tasks ?? [] }, visible);
     return { ...shown, ...(typeof shown.threadId === "string" ? messagePage(shown.threadId, limit) : { messages: [], hasMore: false, activeLeafId: null }) };
+  };
+  /** The folders a bot's own link to `href` in `message` may open it from. */
+  const botLinkRoots = (threadId: string, message: Message, href: string, directBot: BotRecord | null | undefined): { roots: string[] } | { refusal: string } => {
+    if (!messageReferencesFile(message.text ?? "", href)) return { refusal: "that bot message does not link to this file" };
+    const senderId = directBot?.id ?? message.from?.botId;
+    // Membership is not consulted: removing a bot must not break files it already shared.
+    if (!senderId) return { refusal: "the file's bot author could not be verified" };
+    const runThread = message.automation?.executionThreadId;
+    const fromRun = runThread && store.botByThread(runThread)?.id === senderId ? messageFileRootsForThread(senderId, runThread) : [];
+    return { roots: [...new Set([...messageFileRootsForThread(senderId, threadId), ...fromRun])] };
   };
   const jobs = createJobRoutes({ store, coordinator: deps.coordinator, groupThreadIsWorking: deps.groupThreadIsWorking, viewerFor, visibleTo, sessions });
   const handle = async ({ req, res, url, path, method, auth, json, readBody }: RouteContext): Promise<unknown> => {
@@ -168,6 +179,40 @@ export function createThreadRoutes(deps: ThreadRouteDeps): RouteHandler {
       return json(res, 200, { output: message.tool.output });
     }
 
+    /** Saves the viewer's edit of a Markdown file a bot reply links: only where reading it is allowed, only into the
+     * bot's folders, never a copy delivered to the chat. */
+    const saveLinkedFile = async (threadId: string, messageId: string) => {
+      // Security: closed to client sessions, service-trust loopback and paired phones; writing a bot's files is the owner's.
+      if (!ownerOrAdmin(auth)) return json(res, 403, { error: "only the owner or an admin can change a bot's files" });
+      if (!String(req.headers["content-type"] ?? "").toLowerCase().startsWith("application/json")) {
+        return json(res, 415, { error: "content-type must be application/json" });
+      }
+      const directBot = store.botByThread(threadId);
+      if (!directBot && !store.groupByThread(threadId)) return json(res, 404, { error: "no such conversation" });
+      const message = store.messagesFor(threadId).find((candidate) => candidate.id === messageId);
+      if (!message) return json(res, 404, { error: "no such message" });
+      if (!visible.thread(threadId)) return json(res, 404, { error: "no such conversation" });
+      if (message.kind !== "text" || message.role !== "bot" || !message.text) return json(res, 403, { error: "that message does not share this file" });
+      const body = await readBody(req, MARKDOWN_EDIT_MAX_BYTES * 2 + 64 * 1024);
+      if (!visibleTo(viewerFor(auth)).thread(threadId)) return json(res, 404, { error: "no such conversation" });
+      const href = typeof body?.path === "string" ? body.path : "";
+      if (!href) return json(res, 400, { error: "path is required" });
+      if (typeof body.content !== "string") return json(res, 400, { error: "content must be text" });
+      if (body.version !== null && typeof body.version !== "string") return json(res, 400, { error: "version must be the one the file was opened at, or null" });
+      if (message.attachments?.some((attachment) => attachment.path === href)) {
+        return json(res, 403, { error: "a copy delivered to the chat can't be edited; edit the file in the bot's folder", code: "not_editable" });
+      }
+      const linked = botLinkRoots(threadId, message, href, directBot);
+      if ("refusal" in linked) return json(res, 403, { error: linked.refusal });
+      try {
+        return json(res, 200, await saveMessageFile(href, linked.roots, body.content, { version: body.version, refuse: [ATTACHMENTS_DIR] }));
+      } catch (error) {
+        const { status, code } = error as { status?: unknown; code?: unknown };
+        if (typeof status !== "number") throw error;
+        return json(res, status, { error: (error as Error).message, ...(typeof code === "string" ? { code } : {}) });
+      }
+    };
+
     // Only a file this exact stored message grants; deliberately not a general path reader.
     m = path.match(/^\/api\/threads\/([\w-]+)\/messages\/([\w-]+)\/file$/);
     const streamsMessageImage = Boolean(
@@ -175,6 +220,7 @@ export function createThreadRoutes(deps: ThreadRouteDeps): RouteHandler {
     );
     // A <video> element can only GET, so a POST first trades its body for a link id (see message-media-links.ts).
     const mediaId = m && method === "GET" && !streamsMessageImage ? url.searchParams.get("media") : null;
+    if (m && method === "PUT") return saveLinkedFile(m[1]!, m[2]!);
     if (m && (method === "POST" || streamsMessageImage || mediaId)) {
       if (method === "POST" && !String(req.headers["content-type"] ?? "").toLowerCase().startsWith("application/json")) {
         return json(res, 415, { error: "content-type must be application/json" });
@@ -224,17 +270,9 @@ export function createThreadRoutes(deps: ThreadRouteDeps): RouteHandler {
         downloadName = botAttachment.kind === "file" ? botAttachment.name : undefined;
         roots = [ATTACHMENTS_DIR];
       } else {
-        if (!messageReferencesFile(messageText, href)) {
-          return json(res, 403, { error: "that bot message does not link to this file" });
-        }
-        const senderId = directBot?.id ?? message.from?.botId;
-        // Membership is not consulted: removing a bot must not break files it already shared.
-        if (!senderId) {
-          return json(res, 403, { error: "the file's bot author could not be verified" });
-        }
-        const runThread = message.automation?.executionThreadId;
-        const fromRun = runThread && store.botByThread(runThread)?.id === senderId ? messageFileRootsForThread(senderId, runThread) : [];
-        roots = [...new Set([...messageFileRootsForThread(senderId, threadId), ...fromRun])];
+        const linked = botLinkRoots(threadId, message, href, directBot);
+        if ("refusal" in linked) return json(res, 403, { error: linked.refusal });
+        roots = linked.roots;
       }
 
       const folderEntry = mediaGrant
@@ -246,6 +284,7 @@ export function createThreadRoutes(deps: ThreadRouteDeps): RouteHandler {
       // An inline image is read whole by the browser; a saved file is streamed below, so it may be larger.
       const maxBytes = streamsMessageImage ? MESSAGE_FILE_MAX_BYTES : MESSAGE_FILE_DOWNLOAD_MAX_BYTES;
       let file: Awaited<ReturnType<typeof openMessageFile>>;
+      let deliveredInstead = false;
       try {
         file = folderEntry
           ? await openMessageFolderEntry(href, folderEntry, roots, maxBytes)
@@ -260,6 +299,7 @@ export function createThreadRoutes(deps: ThreadRouteDeps): RouteHandler {
         if (copy) {
           file = await openMessageFile(copy.path, [ATTACHMENTS_DIR], maxBytes);
           downloadName = copy.name;
+          deliveredInstead = true;
         } else {
           // Only a client that asks for listings gets one; older clients keep the 400.
           if (body?.listFolder !== true || folderEntry || code !== "directory") throw error;
@@ -285,6 +325,9 @@ export function createThreadRoutes(deps: ThreadRouteDeps): RouteHandler {
         return json(res, 200, { url: `/api/threads/${encodeURIComponent(threadId)}/messages/${encodeURIComponent(message.id)}/file?media=${id}`, mime: file.mime, bytes: file.bytes });
       }
       const inline = streamsMessageImage || Boolean(mediaGrant);
+      const editVersion = method === "POST" && !inline && message.role === "bot" && !botAttachment && !folderEntry && !deliveredInstead && ownerOrAdmin(auth)
+        ? await editableFileVersion(file, [ATTACHMENTS_DIR])
+        : null;
       const rawRange = Array.isArray(req.headers.range) ? req.headers.range[0] : req.headers.range;
       const range = mediaGrant ? parseAudioRange(rawRange, file.bytes) : { kind: "none" as const };
       if (range.kind === "unsatisfiable") {
@@ -307,6 +350,7 @@ export function createThreadRoutes(deps: ThreadRouteDeps): RouteHandler {
         pragma: "no-cache",
         vary: "Authorization",
         "x-content-type-options": "nosniff",
+        ...(editVersion ? { [FILE_VERSION_HEADER]: editVersion } : {}),
         ...(inline
           ? {
               "cross-origin-resource-policy": "same-origin",
