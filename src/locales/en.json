@@ -104,6 +104,8 @@
   "table.invalid": "This CSV/TSV could not be read as a table. Check its quotes and column counts, or download the original.",
   "table.loadFailed": "Could not open this table. Check your connection and try again. UTF-8 CSV and TSV files are supported.",
   "document.preview": "Preview document: {name}",
+  "image.preview": "Preview picture: {name}",
+  "text.preview": "Preview file: {name}",
   "document.loading": "Opening document…",
   "document.download": "Download the original",
   "document.tooLarge": "This file is too big to preview here. Download it and open it in its own app instead.",

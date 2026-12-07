@@ -6,8 +6,8 @@ import { fileExtension, fileKind, fileSizeLabel, type FileKind } from "@/lib/fil
 import { t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
 import { OutsideWorkspaceFile, saveFailureText, useLocalFileSave, type MessageAttachmentContext } from "./AttachmentPreview";
-import { FilePreviewButton } from "./FilePreviewButton";
-import { chipNameAction, SaveIconButton, useHtmlPreview } from "./HtmlFilePreview";
+import { fileNameAction, filePreview } from "./file-preview";
+import { SaveIconButton } from "./HtmlFilePreview";
 
 const STRIPE: Record<FileKind, string> = {
   pdf: "text-danger",
@@ -92,7 +92,7 @@ export function FileCard({ file, message, linked = false, className }: {
   className?: string;
 }) {
   const save = useLocalFileSave(file.path, file.name, message);
-  const preview = useHtmlPreview(file.path, file.name, message);
+  const preview = filePreview(file.path, file.name, message);
   const kind = fileKind(file.name);
   const failed = save.state === "failed";
   if (!message || (!file.private && !linked)) {
@@ -115,7 +115,7 @@ export function FileCard({ file, message, linked = false, className }: {
       <div className="flex items-center gap-0.5 p-1 pe-2">
         <button
           type="button"
-          {...chipNameAction(preview, save, file.name, save.retryable)}
+          {...fileNameAction(preview, save, file.name)}
           className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-3xl px-2 py-1.5 text-start text-ink-secondary transition-colors hover:bg-fill-subtle hover:text-ink disabled:cursor-wait disabled:hover:bg-transparent"
         >
           <FileThumbnail kind={kind} />
@@ -123,7 +123,7 @@ export function FileCard({ file, message, linked = false, className }: {
             <span dir="auto" className={NAME}>{file.name}</span>
             <span className={DETAIL}>{fileCardDetail(file.name, save.bytes)}</span>
           </span>
-          {preview.html ? <Eye size={15} className="shrink-0" aria-hidden="true" /> : save.state === "saving" ? (
+          {preview.opens ? <Eye size={15} className="shrink-0" aria-hidden="true" /> : save.state === "saving" ? (
             <LoaderCircle size={15} className="shrink-0 animate-spin" aria-hidden="true" />
           ) : save.state === "saved" ? (
             <Check size={15} className="shrink-0 text-success" aria-hidden="true" />
@@ -133,8 +133,7 @@ export function FileCard({ file, message, linked = false, className }: {
             <Download size={15} className="shrink-0" aria-hidden="true" />
           )}
         </button>
-        {preview.html ? <SaveIconButton name={file.name} save={save} retryable={save.retryable} /> : <FilePreviewButton path={file.path} name={file.name} message={message} />}
-        {preview.dialog}
+        {preview.opens && <SaveIconButton name={file.name} save={save} retryable={save.retryable} />}
       </div>
       {save.state !== "idle" && (
         <div

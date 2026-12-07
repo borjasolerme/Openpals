@@ -1,24 +1,24 @@
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { FilePreviewButton } from "../FilePreviewButton";
+import { filePreview } from "../file-preview";
 import { nextTabIndex } from "./SheetPreview";
 
 const message = { threadId: "t", messageId: "m" };
-const button = (name: string) => renderToStaticMarkup(createElement(FilePreviewButton, { path: `/files/${name}`, name, message }));
+const preview = (name: string) => filePreview(`/files/${name}`, name, message);
 
-describe("FilePreviewButton", () => {
-  it.each(["report.pdf", "notes.docx", "book.xlsx", "old.xls", "calc.ods"])("offers a document preview for %s", (name) => {
-    const markup = button(name);
-    expect(markup).toContain(`aria-label="Preview document: ${name}"`);
-    expect(markup).toContain('type="button"');
+describe("which files open beside the chat", () => {
+  it.each(["report.pdf", "notes.docx", "book.xlsx", "old.xls", "calc.ods", "brief.md"])("opens %s as a document", (name) => {
+    expect(preview(name)).toMatchObject({ opens: true, label: `Preview document: ${name}` });
   });
 
-  it("keeps the table and page previews, and offers nothing for other files", () => {
-    expect(button("data.csv")).toContain("Preview table: data.csv");
-    expect(button("page.html")).toContain("Preview page: page.html");
-    expect(button("notes.txt")).toBe("");
+  it("names tables, pages, pictures and plain text for what they are, and leaves other files to download", () => {
+    expect(preview("data.csv").label).toBe("Preview table: data.csv");
+    expect(preview("page.html").label).toBe("Preview page: page.html");
+    expect(preview("photo.JPG").label).toBe("Preview picture: photo.JPG");
+    expect(preview("notes.txt").label).toBe("Preview file: notes.txt");
+    expect(preview("config.json").label).toBe("Preview file: config.json");
+    for (const name of ["archive.zip", "deck.pptx", "photo.heic", "song.mp3", "setup"]) expect(preview(name).opens).toBe(false);
+    expect(filePreview("/files/brief.md", "brief.md").opens).toBe(false);
   });
 });
 

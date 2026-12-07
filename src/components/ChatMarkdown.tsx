@@ -27,8 +27,8 @@ import { MarkdownImagePreview, MessageFolderFiles, OutsideWorkspaceFile, saveFai
 import { MarkdownTable } from "./MarkdownTable";
 import { CodeBlock, CodePlate, codeHash } from "./CodeBlock";
 export { CodeBlock, HIGHLIGHT_CACHE_MAX, HIGHLIGHT_CACHE_MAX_CHARS, HIGHLIGHT_MAX_CHARS } from "./CodeBlock";
-import { FilePreviewButton } from "./FilePreviewButton";
-import { SaveIconButton, useHtmlPreview } from "./HtmlFilePreview";
+import { filePreview, FilePreviewButton } from "./file-preview";
+import { SaveIconButton } from "./HtmlFilePreview";
 import { useRevealOriginalMenu } from "./RevealOriginalMenu";
 import { Button } from "./ui/Button";
 import { Chip } from "./ui/Chip";
@@ -345,12 +345,18 @@ function MermaidDiagram({ code }: MermaidDiagramProps) {
   );
 }
 
+/** A link in a reply opens an HTML page in the stage; any other file is saved, with its own button to open it. */
+function linkPreview(path: string, name: string, message?: MessageAttachmentContext) {
+  const preview = filePreview(path, name, message);
+  return { ...preview, html: preview.kind === "html" };
+}
+
 // Security: no href at all, since an <a href="file://…"> reaches setWindowOpenHandler on a middle or modifier click,
 // which calls shell.openExternal without main's containment check.
 // source: the original a delivered copy came from, offered on right-click (Show in Finder) like in the gallery.
 function LocalFileLink({ filePath, shownPath, name, source, children, message }: { filePath: string; shownPath: string; name?: string; source?: string; children?: ReactNode; message?: MessageAttachmentContext }) {
   const save = useLocalFileSave(filePath, name, message);
-  const preview = useHtmlPreview(filePath, name ?? fileName(filePath), message);
+  const preview = linkPreview(filePath, name ?? fileName(filePath), message);
   const revealMenu = useRevealOriginalMenu();
   if (!message) {
     return <span title="Unavailable legacy file reference" className="break-words text-ink-secondary">{children}</span>;
@@ -404,7 +410,6 @@ function LocalFileLink({ filePath, shownPath, name, source, children, message }:
         </span>
       )}
       {save.folder && <MessageFolderFiles folderPath={filePath} listing={save.folder} message={message} />}
-      {preview.dialog}
     </span>
   );
 }

@@ -37,8 +37,8 @@ import { cn } from "@/lib/cn";
 import { fileSizeLabel } from "@/lib/file-kind";
 import { t } from "@/lib/i18n";
 import { CopyImageButton } from "./CopyImageButton";
-import { FilePreviewButton } from "./FilePreviewButton";
-import { chipNameAction, SaveIconButton, useHtmlPreview } from "./HtmlFilePreview";
+import { fileNameAction, filePreview } from "./file-preview";
+import { SaveIconButton } from "./HtmlFilePreview";
 import { ImageLoading } from "./ImageLoading";
 import { Button, buttonClass } from "./ui/Button";
 
@@ -900,7 +900,7 @@ export function AttachedFileChip({ file, message, linked = false, className }: {
   className?: string;
 }) {
   const save = useLocalFileSave(file.path, file.name, message);
-  const preview = useHtmlPreview(file.path, file.name, message);
+  const preview = filePreview(file.path, file.name, message);
   const failed = save.state === "failed";
   if (!message || (!file.private && !linked)) {
     return (
@@ -919,12 +919,12 @@ export function AttachedFileChip({ file, message, linked = false, className }: {
       <div className="flex items-center pe-1">
         <button
           type="button"
-          {...chipNameAction(preview, save, file.name, save.retryable)}
+          {...fileNameAction(preview, save, file.name)}
           className="flex min-h-10 min-w-0 flex-1 items-center gap-2 px-2.5 py-2 text-left transition-colors hover:bg-fill focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/60 disabled:cursor-wait disabled:hover:bg-transparent"
         >
           <FileText size={14} className="shrink-0" aria-hidden="true" />
           <span className="min-w-0 flex-1 truncate text-ink">{file.name}</span>
-          {preview.html ? <Eye size={13} className="shrink-0" /> : save.state === "saving" ? (
+          {preview.opens ? <Eye size={13} className="shrink-0" /> : save.state === "saving" ? (
             <LoaderCircle size={13} className="shrink-0 animate-spin" />
           ) : save.state === "saved" ? (
             <Check size={13} className="shrink-0 text-success" />
@@ -934,8 +934,7 @@ export function AttachedFileChip({ file, message, linked = false, className }: {
             <Download size={13} className="shrink-0" />
           )}
         </button>
-        {preview.html ? <SaveIconButton name={file.name} save={save} retryable={save.retryable} /> : <FilePreviewButton path={file.path} name={file.name} message={message} />}
-        {preview.dialog}
+        {preview.opens && <SaveIconButton name={file.name} save={save} retryable={save.retryable} />}
       </div>
       {save.state !== "idle" && (
         <div

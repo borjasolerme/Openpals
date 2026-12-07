@@ -16,16 +16,22 @@ interface OpenStage extends StagedFile {
   overDialog: boolean;
 }
 
-export type StageKind = "html" | "table" | "markdown" | DocumentKind;
+export type StageKind = "html" | "table" | "markdown" | "image" | "text" | DocumentKind;
 
 const MARKDOWN = /\.(?:md|markdown)$/i;
+/** Formats Chromium draws in an <img>; HEIC and TIFF are left to download. */
+const IMAGE = /\.(?:png|jpe?g|gif|webp|svg|avif|bmp)$/i;
+const TEXT = /\.(?:txt|text|log|json|ya?ml|toml|xml|ini|cfg|conf|css|js|jsx|mjs|cjs|ts|tsx|py|rb|go|rs|java|kt|swift|c|h|cpp|cs|php|sh|sql)$/i;
 
 export function stageKind(file: Pick<StagedFile, "name" | "path">): StageKind | null {
-  if (/\.html?$/i.test(file.name) || /\.html?$/i.test(file.path)) return "html";
-  if (MARKDOWN.test(file.name) || MARKDOWN.test(file.path)) return "markdown";
+  const either = (pattern: RegExp) => pattern.test(file.name) || pattern.test(file.path);
+  if (either(/\.html?$/i)) return "html";
+  if (either(MARKDOWN)) return "markdown";
   const kind = documentKind(file.name) ?? documentKind(file.path);
   if (kind) return kind;
-  return tableDelimiter(file.name) ?? tableDelimiter(file.path) ? "table" : null;
+  if (tableDelimiter(file.name) ?? tableDelimiter(file.path)) return "table";
+  if (either(IMAGE)) return "image";
+  return either(TEXT) ? "text" : null;
 }
 
 let open: OpenStage | null = null;

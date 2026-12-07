@@ -24,8 +24,11 @@ describe("stageKind", () => {
     expect(stageKind({ name: "Quarterly report", path: "/files/q3.pdf" })).toBe("pdf");
   });
 
-  it("has nothing to show for other files", () => {
-    expect(stageKind({ name: "notes.txt", path: "/files/notes.txt" })).toBeNull();
+  it("shows pictures a browser draws and plain text, and nothing for other files", () => {
+    expect(stageKind({ name: "photo.webp", path: "/files/photo.webp" })).toBe("image");
+    expect(stageKind({ name: "notes.txt", path: "/files/notes.txt" })).toBe("text");
+    expect(stageKind({ name: "run.log", path: "/files/run.log" })).toBe("text");
+    for (const name of ["photo.heic", "deck.pptx", "bundle.zip", "song.mp3", "README"]) expect(stageKind({ name, path: `/files/${name}` })).toBeNull();
   });
 });
 
@@ -149,7 +152,7 @@ describe("the open file", () => {
 
   it("refuses a file the stage cannot show", () => {
     let opened = true;
-    act(() => { opened = openFileStage({ path: "/files/notes.txt", name: "notes.txt", message }); });
+    act(() => { opened = openFileStage({ path: "/files/bundle.zip", name: "bundle.zip", message }); });
     expect(opened).toBe(false);
     expect(seen).toBeNull();
   });

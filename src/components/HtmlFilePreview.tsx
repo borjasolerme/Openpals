@@ -7,7 +7,6 @@ import { StageLoading, StageMessage } from "./file-stage/StageParts";
 import { useShownZoom, useStage, useStageMatches } from "./file-stage/stage-context";
 import { readTableResponse } from "./TableFilePreview";
 import { Button } from "./ui/Button";
-import { openFileStage } from "@/lib/file-stage";
 import { findRanges, paintFind, revealRange } from "@/lib/find-in-dom";
 import { t } from "@/lib/i18n";
 import { desktopShowsOtherServer } from "@/lib/other-server";
@@ -31,21 +30,6 @@ export function htmlPreviewDocument(source: string): string {
 function htmlBrowserBridge(): ((source: string, name: string) => Promise<unknown>) | undefined {
   if (typeof window === "undefined" || desktopShowsOtherServer()) return undefined;
   return window.ogb?.openHtmlInBrowser;
-}
-
-export function useHtmlPreview(path: string, name: string, message?: MessageAttachmentContext) {
-  const html = message !== undefined && (isHtmlFile(name) || isHtmlFile(path));
-  return {
-    html,
-    show: (event: { currentTarget: HTMLElement }) => { if (html && message) openFileStage({ path, name, message }, event.currentTarget); },
-    dialog: null,
-  };
-}
-
-/** A file chip's name button: an HTML file's name opens its preview, any other file's name saves it. */
-export function chipNameAction(preview: ReturnType<typeof useHtmlPreview>, save: ReturnType<typeof useLocalFileSave>, name: string, retryable: boolean) {
-  if (preview.html) return { onClick: preview.show, disabled: false, "aria-label": t("html.preview", { name }) };
-  return { onClick: () => void save.save(), disabled: save.state === "saving", "aria-label": retryable ? t("attach.retrySaveAria", { name }) : t("attach.saveAria", { name }) };
 }
 
 /** Saves a file whose name opens its preview instead. */

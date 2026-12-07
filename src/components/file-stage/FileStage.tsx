@@ -8,6 +8,7 @@ import { useCaptionChrome, useDesktopCapabilities, windowFramed } from "../Deskt
 import { DocumentFileContent } from "../document-preview/DocumentFilePreview";
 import { HtmlFileContent, SaveIconButton } from "../HtmlFilePreview";
 import { MarkdownFileContent } from "../MarkdownFilePreview";
+import { ImageFileContent, TextFileContent } from "../PlainFilePreview";
 import { TableFileContent } from "../TableFilePreview";
 import { Input } from "../ui/Input";
 import { StageContext, type StageControls, type StagePages, type StageSelection } from "./stage-context";
@@ -87,6 +88,8 @@ function StageContent({ file }: { file: StagedFile }) {
   const kind = stageKind(file);
   if (kind === "html") return <HtmlFileContent path={file.path} name={file.name} message={file.message} />;
   if (kind === "markdown") return <MarkdownFileContent path={file.path} name={file.name} message={file.message} />;
+  if (kind === "image") return <ImageFileContent path={file.path} name={file.name} message={file.message} />;
+  if (kind === "text") return <TextFileContent path={file.path} name={file.name} message={file.message} />;
   if (kind === "table") return <TableFileContent path={file.path} name={file.name} message={file.message} delimiter={tableDelimiter(file.name) ?? tableDelimiter(file.path) ?? ","} />;
   return kind && <DocumentFileContent path={file.path} name={file.name} message={file.message} kind={kind} />;
 }

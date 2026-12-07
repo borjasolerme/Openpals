@@ -30,7 +30,6 @@ describe("FileCard", () => {
     expect(html).toContain('data-file-kind="pdf"');
     expect(html).toContain("text-danger");
     expect(html).toContain("Final report.pdf");
-    expect(html).toContain('aria-label="Save a copy of Final report.pdf"');
   });
 
   it.each([
@@ -44,10 +43,24 @@ describe("FileCard", () => {
     expect(html).toContain(stripe);
   });
 
-  it("keeps the preview eye beside the save action", () => {
-    expect(card("leads.csv")).toContain("Preview table: leads.csv");
-    expect(card("report.html")).toContain("Preview page: report.html");
-    expect(card("report.html")).toContain("Save a copy of report.html");
+  it("opens a file the viewer can show from the card itself, and saves only from its own download button", () => {
+    for (const [name, label] of [
+      ["brief.md", "Preview document: brief.md"], ["Final report.pdf", "Preview document: Final report.pdf"],
+      ["leads.csv", "Preview table: leads.csv"], ["report.html", "Preview page: report.html"],
+      ["photo.png", "Preview picture: photo.png"], ["notes.txt", "Preview file: notes.txt"],
+    ]) {
+      const html = card(name);
+      expect(html.match(/<button/g)).toHaveLength(2);
+      expect(html).toContain(`aria-label="${label}"`);
+      expect(html.match(new RegExp(`aria-label="Save a copy of ${name}"`, "g"))).toHaveLength(1);
+    }
+  });
+
+  it("saves a file the viewer can't show from the card, with no second button", () => {
+    const html = card("backup.zip");
+    expect(html.match(/<button/g)).toHaveLength(1);
+    expect(html).toContain('aria-label="Save a copy of backup.zip"');
+    expect(html).not.toContain("Preview");
   });
 
   it("stays inert without a message, and for a file that was neither attached nor linked", () => {
