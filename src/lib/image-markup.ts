@@ -88,6 +88,16 @@ export function setMarkNote(marks: readonly Mark[], id: string, note: string): M
   return marks.map((mark) => mark.id === id && isCommentMark(mark) ? { ...mark, note: text } : mark);
 }
 
+/** The comment moved by `by`, as fractions of the picture: a spot moves to its new point, a box keeps its size; either
+ * way it stays on the picture. */
+export function moveMark(mark: CommentMark, by: MarkupPoint): CommentMark {
+  if (mark.kind === "spot") return { ...mark, at: clampPoint({ x: mark.at.x + by.x, y: mark.at.y + by.y }) };
+  const { box } = mark;
+  const x = Math.min(Math.max(box.x + by.x, 0), 1 - box.width);
+  const y = Math.min(Math.max(box.y + by.y, 0), 1 - box.height);
+  return { ...mark, box: { ...box, x, y } };
+}
+
 /** Where a comment's pin sits, as fractions of the picture: on a spot its tail points at the spot, on a box it sits
  * on the top right corner; either way it stays inside the picture. */
 export function pinPlace(mark: CommentMark, pin: PictureSize): MarkupPoint {

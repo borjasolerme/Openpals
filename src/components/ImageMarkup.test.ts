@@ -35,6 +35,21 @@ function pressAt(x: number, y: number) {
   }
 }
 
+function dragPin(number: number, from: { x: number; y: number }, to: { x: number; y: number }) {
+  const pin = find(`[data-markup-badge='${number}']`)!;
+  act(() => { pin.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerId: 2, clientX: from.x, clientY: from.y })); });
+  act(() => { pin.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerId: 2, clientX: to.x, clientY: to.y })); });
+  act(() => { pin.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 2, clientX: to.x, clientY: to.y })); });
+  click(pin);
+}
+
+const keyOn = (element: Element | null, key: string, init: KeyboardEventInit = {}) =>
+  act(() => { element!.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, ...init })); });
+const pinAt = (number: number) => {
+  const pin = find(`[data-markup-badge='${number}']`)!;
+  return { left: Number.parseFloat(pin.style.left), top: Number.parseFloat(pin.style.top) };
+};
+
 function type(text: string) {
   const field = find<HTMLTextAreaElement>("[data-markup-note] textarea")!;
   act(() => {
@@ -122,5 +137,32 @@ describe("the comment box on a marked-up picture", () => {
     click(fan.querySelector("[data-markup-badge='2']"));
     expect(byLabel("Edit comment")).not.toBeNull();
     expect(find("[data-markup-fan]")).toBeNull();
+  });
+
+  it("removes an empty comment with Backspace in its box, and a saved one with Delete on its pin", () => {
+    pressAt(200, 200);
+    keyOn(find("[data-markup-note] textarea"), "Backspace");
+    expect(find("[data-markup-note]")).toBeNull();
+    expect(find("[data-markup-badge]")).toBeNull();
+
+    comment(200, 200, "Make the sky pink");
+    pressAt(60, 300);
+    type("x");
+    keyOn(find("[data-markup-note] textarea"), "Backspace");
+    expect(find("[data-markup-badge='2']")).not.toBeNull();
+    keyOn(find("[data-markup-badge='1']"), "Delete");
+    expect([...host.querySelectorAll("[data-markup-badge]")].map((pin) => pin.getAttribute("aria-label"))).toEqual(["Comment 1: x"]);
+  });
+
+  it("moves a pin by dragging it, without opening its comment, and with the arrow keys", () => {
+    comment(200, 200, "Make the sky pink");
+    const before = pinAt(1);
+    dragPin(1, { x: 205, y: 190 }, { x: 255, y: 150 });
+    expect(pinAt(1)).toEqual({ left: before.left + 50, top: before.top - 40 });
+    expect(find("[data-markup-note]")).toBeNull();
+    keyOn(find("[data-markup-badge='1']"), "ArrowRight", { shiftKey: true });
+    expect(pinAt(1).left).toBeCloseTo(before.left + 60);
+    click(find("[data-markup-badge='1']"));
+    expect(byLabel("Edit comment")).not.toBeNull();
   });
 });

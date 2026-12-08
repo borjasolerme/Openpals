@@ -201,6 +201,7 @@
   "markup.layer": "Mark up {name}: click a spot or drag a box to comment",
   "markup.hint": "Click a spot or drag a box, then say what to change. Draw to show where.",
   "markup.count": "Marks: {count}",
+  "markup.pinHint": "Drag a pin to move it, Delete removes it",
   "markup.notePlaceholder": "Add a comment",
   "markup.noteEdit": "Edit comment",
   "markup.sendsTo": "Sends to {name}",

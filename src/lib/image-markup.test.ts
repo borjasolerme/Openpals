@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  addMark, pinPlace, pinStacks, extendTrail, markedUpName, markedUpSize, markForGesture, markupRequest, MARKS_MAX, MARK_NOTE_MAX, setMarkNote,
+  addMark, moveMark, pinPlace, pinStacks, extendTrail, markedUpName, markedUpSize, markForGesture, markupRequest, MARKS_MAX, MARK_NOTE_MAX, setMarkNote,
   type Gesture, type Mark,
 } from "./image-markup";
 
@@ -82,6 +82,24 @@ describe("pinPlace", () => {
     const corner = pinPlace({ kind: "box", id: "a", color: 0, box: { x: 0.8, y: 0, width: 0.2, height: 0.2 }, note: "" }, pin);
     expect(corner.x).toBeCloseTo(0.9);
     expect(corner.y).toBe(0);
+  });
+});
+
+describe("moveMark", () => {
+  it("moves a spot and keeps it on the picture", () => {
+    const spot = { kind: "spot" as const, id: "a", color: 0, at: { x: 0.5, y: 0.5 }, note: "sky" };
+    expect(moveMark(spot, { x: 0.1, y: -0.2 })).toMatchObject({ at: { x: 0.6, y: 0.3 } });
+    expect(moveMark(spot, { x: 0.9, y: -0.9 })).toMatchObject({ at: { x: 1, y: 0 } });
+    expect(moveMark(spot, { x: 0.1, y: 0 }).note).toBe("sky");
+  });
+
+  it("moves a box whole, stopping at the picture's edges", () => {
+    const box = { kind: "box" as const, id: "a", color: 0, box: { x: 0.2, y: 0.2, width: 0.3, height: 0.4 }, note: "" };
+    const { box: moved } = moveMark(box, { x: 0.1, y: 0.1 }) as typeof box;
+    expect(moved.x).toBeCloseTo(0.3);
+    expect(moved.y).toBeCloseTo(0.3);
+    expect(moved.width).toBe(0.3);
+    expect(moveMark(box, { x: 0.9, y: -0.9 })).toMatchObject({ box: { x: 0.7, y: 0, width: 0.3, height: 0.4 } });
   });
 });
 

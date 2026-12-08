@@ -16,7 +16,7 @@ import { useComposerDictation } from "@/lib/use-composer-dictation";
 import { useStore } from "@/state/store";
 import {
   addMark, boxBetween, commentMarks, extendTrail, isCommentMark, LINE_WIDTH, linePath, MARK_NOTE_MAX, markColor, markedUpName,
-  markedUpPicture, markForGesture, markupRequest, movedEnough, PIN_LABEL_AT, PIN_PATH, PIN_SIZE, pinPlace, pinStacks, setMarkNote,
+  markedUpPicture, markForGesture, markupRequest, moveMark, movedEnough, PIN_LABEL_AT, PIN_PATH, PIN_SIZE, pinPlace, pinStacks, setMarkNote,
   type CommentMark, type Gesture, type Mark, type MarkupPoint, type PictureSize,
 } from "@/lib/image-markup";
 
@@ -93,6 +93,12 @@ function NoteEditor({ mark, number, size, editing, recipient, onChange, onDone, 
   const dictates = empty && capabilities.dictation.available;
   const shown = dictation.recording || dictates ? "mic" : "check";
   const onKeyDown = (event: ReactKeyboardEvent) => {
+    if ((event.key === "Backspace" || event.key === "Delete") && !mark.note && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      dictation.stop();
+      onRemove();
+      return;
+    }
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
@@ -154,20 +160,65 @@ function PinLabel({ children }: { children: ReactNode }) {
     className="absolute w-full text-center text-xs/3 font-semibold tabular-nums text-white">{children}</span>;
 }
 
-function Pin({ mark, number, at, fanFrom, opensUp, opensLeft, open, sending, onOpen }: {
-  mark: CommentMark; number: number; at?: { x: number; y: number }; fanFrom?: number; opensUp: boolean; opensLeft: boolean; open: boolean;
-  sending: boolean; onOpen: (id: string) => void;
+interface PinDrag { pointerId: number; origin: { x: number; y: number }; start: CommentMark; moved: boolean }
+
+const ARROWS: Record<string, MarkupPoint> = { ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 }, ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 } };
+
+/** A comment's pin: a click opens its comment, a drag or the arrow keys move it (Shift for bigger steps), Delete removes it. */
+function Pin({ mark, number, at, fanFrom, size, opensUp, opensLeft, open, sending, onOpen, onMove, onRemove }: {
+  mark: CommentMark; number: number; at?: { x: number; y: number }; fanFrom?: number; size: PictureSize; opensUp: boolean; opensLeft: boolean;
+  open: boolean; sending: boolean; onOpen: (id: string) => void; onMove: (start: CommentMark, by: MarkupPoint) => void; onRemove: (id: string) => void;
 }) {
+  const drag = useRef<PinDrag | null>(null);
+  const dragged = useRef(false);
+  const [dragging, setDragging] = useState(false);
   const note = mark.note.trim();
+  const movable = Boolean(at) && !sending;
+  const onPointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    event.stopPropagation();
+    if (!movable || event.button !== 0) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = { pointerId: event.pointerId, origin: { x: event.clientX, y: event.clientY }, start: mark, moved: false };
+    dragged.current = false;
+  };
+  const onPointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const press = drag.current;
+    if (!press || press.pointerId !== event.pointerId) return;
+    const now = { x: event.clientX, y: event.clientY };
+    if (!press.moved && !movedEnough(press.origin, now)) return;
+    if (!press.moved) setDragging(true);
+    press.moved = true;
+    onMove(press.start, { x: (now.x - press.origin.x) / size.width, y: (now.y - press.origin.y) / size.height });
+  };
+  const onPointerEnd = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (drag.current?.pointerId !== event.pointerId) return;
+    dragged.current = drag.current.moved;
+    drag.current = null;
+    setDragging(false);
+  };
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    const arrow = ARROWS[event.key];
+    if (event.key === "Delete" || event.key === "Backspace") {
+      event.preventDefault();
+      onRemove(mark.id);
+    } else if (arrow && movable) {
+      event.preventDefault();
+      const step = event.shiftKey ? 10 : 1;
+      onMove(mark, { x: (arrow.x * step) / size.width, y: (arrow.y * step) / size.height });
+    }
+  };
   return <button type="button" data-markup-badge={number}
     aria-label={note ? t("markup.badgeNoteAria", { number, note }) : t("markup.badgeAria", { number })}
-    onPointerDown={(event) => event.stopPropagation()} onClick={() => onOpen(mark.id)}
+    aria-keyshortcuts="Delete ArrowLeft ArrowRight ArrowUp ArrowDown"
+    onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd} onKeyDown={onKeyDown}
+    onClick={() => { if (dragged.current) dragged.current = false; else onOpen(mark.id); }}
     style={{ ...(at ? { left: at.x, top: at.y } : { "--pin-fan-from": `${fanFrom ?? 0}px` }), width: PIN_SIZE, height: PIN_SIZE } as CSSProperties}
     className={cn("group/pin shrink-0 rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-      at ? "absolute" : "relative", sending ? "animate-pin-pulse" : at ? "origin-[1px_23px] animate-pin-in" : "animate-pin-fan")}>
+      at ? "absolute touch-none" : "relative", movable && (dragging ? "z-10 cursor-grabbing" : "cursor-grab"),
+      sending ? "animate-pin-pulse" : at ? "origin-[1px_23px] animate-pin-in" : "animate-pin-fan")}>
     <PinGlyph color={markColor(mark.color)} className="transition-[filter] duration-120 group-hover/pin:brightness-110" />
     <PinLabel>{number}</PinLabel>
-    {note && !open && <span aria-hidden="true"
+    {note && !open && !dragging && <span aria-hidden="true"
       className={cn("pointer-events-none absolute z-20 hidden w-max max-w-60 overflow-hidden rounded-[18px] px-3 py-[7px] text-start text-sm/5 font-normal break-words whitespace-pre-wrap text-white",
         "max-h-75 shadow-[0_0_0_2px_var(--color-raised),var(--shadow-popup)] animate-pin-note-in group-hover/pin:block group-focus-visible/pin:block",
         opensUp ? "bottom-full mb-1.5" : "top-full mt-1.5", opensLeft ? "end-0" : "start-0",
@@ -176,8 +227,9 @@ function Pin({ mark, number, at, fanFrom, opensUp, opensLeft, open, sending, onO
   </button>;
 }
 
-function MarksLayer({ marks, press, size, openNote, sending, onOpen }: {
+function MarksLayer({ marks, press, size, openNote, sending, onOpen, onMove, onRemove }: {
   marks: readonly Mark[]; press: Press | null; size: PictureSize; openNote: string | null; sending: boolean; onOpen: (id: string) => void;
+  onMove: (start: CommentMark, by: MarkupPoint) => void; onRemove: (id: string) => void;
 }) {
   const [fanned, setFanned] = useState<string | null>(null);
   const fan = useRef<HTMLDivElement>(null);
@@ -198,7 +250,8 @@ function MarksLayer({ marks, press, size, openNote, sending, onOpen }: {
     const mark = comments[index]!;
     const where = places[index]!;
     return <Pin key={mark.id} mark={mark} number={index + 1} at={at} opensUp={where.y > size.height / 2} opensLeft={where.x > size.width / 2}
-      fanFrom={fanFrom} open={mark.id === openNote} sending={sending} onOpen={(id) => { setFanned(null); onOpen(id); }} />;
+      fanFrom={fanFrom} size={size} open={mark.id === openNote} sending={sending} onOpen={(id) => { setFanned(null); onOpen(id); }}
+      onMove={onMove} onRemove={onRemove} />;
   };
 
   return <>
@@ -259,6 +312,13 @@ export function MarkablePicture({ source, picture, name, zoom, actions, target, 
   const layer = useRef<HTMLDivElement>(null);
   const recipient = useRecipient(target?.conversation);
   const onNoteText = useCallback((id: string, text: string) => setMarks((current) => setMarkNote(current, id, text)), []);
+  const onMovePin = useCallback((start: CommentMark, by: MarkupPoint) =>
+    setMarks((current) => current.map((mark) => mark.id === start.id ? moveMark(start, by) : mark)), []);
+  const removeMark = (id: string) => {
+    setMarks((current) => current.filter((mark) => mark.id !== id));
+    if (note?.id === id) setNote(null);
+    layer.current?.focus({ preventScroll: true });
+  };
 
   useEffect(() => { setMarks([]); setNote(null); setArmed(false); }, [source]);
   useEffect(() => { if (armed && !note) layer.current?.focus({ preventScroll: true }); }, [armed, note]);
@@ -356,21 +416,22 @@ export function MarkablePicture({ source, picture, name, zoom, actions, target, 
         onPointerCancel={() => setPress(null)} onKeyDown={armed ? onLayerKey : undefined}
         style={{ left: shown.left, top: shown.top, width: shown.width, height: shown.height, touchAction: armed ? "none" : undefined }}
         className={cn("absolute focus-visible:outline-none", armed ? (drawing ? "cursor-crosshair" : "cursor-cell") : "pointer-events-none [&_button]:pointer-events-auto")}>
-        <MarksLayer marks={marks} press={press} size={size} openNote={note?.id ?? null} sending={sending} onOpen={(id) => {
+        <MarksLayer marks={marks} press={press} size={size} openNote={note?.id ?? null} sending={sending} onMove={onMovePin} onRemove={removeMark} onOpen={(id) => {
           const mark = marks.find((each) => each.id === id);
           if (mark && isCommentMark(mark)) { setArmed(true); setNote({ id, original: mark.note }); }
         }} />
         {openMark && isCommentMark(openMark) && <NoteEditor key={openMark.id} mark={openMark} number={comments.indexOf(openMark) + 1} size={size}
           editing={Boolean(note?.original)} recipient={recipient}
           onChange={onNoteText} onDone={() => closeNote(true)} onCancel={() => closeNote(false)}
-          onRemove={() => { setMarks(marks.filter((mark) => mark.id !== openMark.id)); setNote(null); }} />}
+          onRemove={() => removeMark(openMark.id)} />}
       </div>}
     </div>
     {target && (armed || marks.length > 0) && <div role="toolbar" aria-label={t("markup.tools")} data-markup-bar
       className="flex shrink-0 flex-wrap items-center gap-2 border-t border-hairline/40 bg-panel px-3 py-2">
       <p className="min-w-0 flex-1 text-sm text-ink-secondary" aria-live="polite">
         {problem ? <span role="alert" className="text-danger">{t("markup.failed")}</span>
-          : marks.length ? t("markup.count", { count: marks.length }) : t("markup.hint")}
+          : marks.length ? <>{t("markup.count", { count: marks.length })}{comments.length > 0 && <span className="text-ink-tertiary"> · {t("markup.pinHint")}</span>}</>
+          : t("markup.hint")}
       </p>
       {marks.length > 0 && <>
         <button type="button" className="table-action" aria-label={t("markup.undo")} title={t("markup.undo")} disabled={sending}
