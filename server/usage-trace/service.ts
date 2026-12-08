@@ -25,6 +25,15 @@ const clip = (text: string) => {
   return flat.length > TITLE_MAX ? `${flat.slice(0, TITLE_MAX - 1)}…` : flat;
 };
 
+/** The raw `thread:turn` key a trace id was minted from with encodeURIComponent; null for a malformed escape. */
+function treeKey(id: string): string | null {
+  try {
+    return id.startsWith("row~") ? `row:${decodeURIComponent(id.slice(4))}` : id.split("~").map(decodeURIComponent).join(":");
+  } catch {
+    return null;
+  }
+}
+
 export function createTraceService(deps: TraceServiceDeps) {
   const now = deps.now ?? Date.now;
 
@@ -67,7 +76,8 @@ export function createTraceService(deps: TraceServiceDeps) {
     const at = now();
     const center = around ?? at;
     const found = await roots(center - LINK_SLACK_MS, Math.min(at, center + DAY_MS), visible);
-    const key = id.startsWith("row~") ? `row:${decodeURIComponent(id.slice(4))}` : id.split("~").map(decodeURIComponent).join(":");
+    const key = treeKey(id);
+    if (key === null) return null;
     const root = found.find((candidate) => subtree(candidate).some((node) => node.key === key));
     if (!root) return null;
     const nodes = subtree(root);

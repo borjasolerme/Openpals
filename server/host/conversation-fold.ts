@@ -353,6 +353,8 @@ export function createConversationFold(deps: ConversationFoldDeps) {
         }
         break;
       case "request.opened": {
+        // A provider can repeat an ask it already showed (a broker reconnect, a re-delivered event); the live card answers it.
+        if (event.requestId && askMessageByRequest.has(`${event.threadId}:${event.requestId}`)) break;
         // A structured ask is a question whatever channel carried it, and no approval mode answers a question for the person (at Full access one nobody is there for is not asked).
         const permission = event.requestType === "permission" && !event.questions?.length;
         // The provider's own mode already ran; only Full access, an exact saved command or an exact remembered MCP read tool answers here.

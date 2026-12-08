@@ -158,5 +158,6 @@ describe("trace service", () => {
     expect(await service.detail("worker~w1", T0, (threadId) => threadId !== "chief")).toBeNull();
     const hidden = await service.detail("chief~c1", T0, (threadId) => threadId === "chief");
     expect(hidden!.turns[0]!.children.some((node) => node.kind === "turn")).toBe(false);
+    expect(await service.detail("worker~100%", T0, () => true)).toBeNull();
   });
 });

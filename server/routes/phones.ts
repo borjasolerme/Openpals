@@ -95,7 +95,8 @@ export function createPhoneRoutes(deps: PhoneRouteDeps): RouteHandler {
     if (one && method === "DELETE") {
       if (!deps.isAdmin(auth)) return json(res, 403, { error: "Only the owner or an admin can remove phones." });
       // Removed on the computer: its waiting jobs fail and the key stays refused, so the phone must pair again.
-      const key = decodeURIComponent(one[1]!);
+      let key: string;
+      try { key = decodeURIComponent(one[1]!); } catch { return json(res, 404, { error: "not found" }); }
       const removed = removePhone(key, true);
       return json(res, 200, { removed });
     }
