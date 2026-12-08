@@ -212,7 +212,7 @@ import { extractReplayImages, extractTurnImages } from "./turn-images.ts";
 import { videoFrameImages } from "./turn-video.ts";
 import { callTitleExcerpt } from "./thread-title.ts";
 import { generateThreadTitle, llmThreadTitlesEnabled } from "./thread-title-generate.ts";
-import { engineCommandCpuMs, engineProcessExited, engineProcessGone, ENGINE_EXIT_STALL_MS, stallLimitMs, stallNotice, TurnWatchdog } from "./turn-watchdog.ts";
+import { engineCommandCpuMs, engineProcessExited, engineProcessGone, ENGINE_EXIT_STALL_MS, stallLimitMs, stallNotice, TurnWatchdog } from "./turn-watchdog.ts"; import { busyThreads } from "./thread-lookup.ts";
 import { TurnResources, type TurnOwner } from "./turn-resources.ts";
 import { ensureWorkspace, workspaceLocationsPrompt, supportsWorkspaceFiles, appendMemoryLog, memoryLogPath, memorySystemPrompt, memorySourceLabel, SESSION_SEARCH_SYSTEM_PROMPT, TASK_WORKSPACES_DIR, workspaceDir, botSettingsFile } from "./workspace.ts";
 import { listMemoryTopics, memoryDate, readMemoryFile, readMemoryTopic, writeMemoryFile, writeMemoryTopic } from "./workspace.ts";
@@ -1620,8 +1620,8 @@ function parksBehindCoordination(botId: string, threadId: string): boolean {
 }
 
 function botAtThreadCapacity(botId: string, personThreadId?: string): boolean {
-  // The person's main chat is never at capacity. threadBusy, not the stored flag: a reservation holds its slot after an early completion clears the flag.
-  return (!personThreadId || personThreadId !== botMainThread(botId)) && store.tasks(botId).filter((task) => threadBusy(botId, task.threadId)).length >= maxConcurrentBotThreads(cfg);
+  // The person's main chat is never at capacity. Busy as threadBusy reads it, not the stored flag alone: a reservation holds its slot after an early completion clears the flag.
+  return (!personThreadId || personThreadId !== botMainThread(botId)) && busyThreads(store.tasks(botId), directTurnDispatchClaims, () => true) >= maxConcurrentBotThreads(cfg);
 }
 
 function hasDirectDispatch(botId: string): boolean {

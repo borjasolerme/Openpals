@@ -59,6 +59,7 @@ const {
   deleteAttachment,
   extensionForFileMime,
   extensionForMime,
+  openAttachment,
   parseAudioRange,
   readAttachment,
   sanitizeSharedFileName,
@@ -501,6 +502,24 @@ describe("readAttachment name lock", () => {
     expect(readAttachment("no-extension")).toBeNull();
     expect(readAttachment("uuid.jpeg")).toBeNull(); // saved as .jpg
     expect(readAttachment("note.wav")).toBeNull(); // only .mp3 audio is written
+  });
+
+  it("openAttachment streams the whole file, and only the slice a ranged read asks for", async () => {
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 10, 11, 12, 13]);
+    const saved = saveImage(png, "image/png");
+    const name = saved.path.split(/[\\/]/).pop()!;
+    const download = openAttachment(name)!;
+    expect(download.mime).toBe("image/png");
+    expect(download.size).toBe(png.length);
+    const whole: Buffer[] = [];
+    for await (const chunk of download.stream()) whole.push(chunk as Buffer);
+    expect(Buffer.concat(whole)).toEqual(png);
+    const slice: Buffer[] = [];
+    for await (const chunk of download.stream(2, 4)) slice.push(chunk as Buffer);
+    expect(Buffer.concat(slice)).toEqual(png.subarray(2, 5));
+    expect(openAttachment("../config.json")).toBeNull();
+    expect(openAttachment("no-extension")).toBeNull();
+    expect(openAttachment("uuid.jpeg")).toBeNull();
   });
 });
 

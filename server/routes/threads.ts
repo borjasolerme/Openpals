@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { pipeline } from "node:stream/promises";
 
 import type { WireBot, WireGroup } from "../../shared/wire.ts";
 import { NO_SUCH_BOT } from "../../shared/bot-read.ts";
@@ -6,7 +7,7 @@ import { FILE_VERSION_HEADER, MARKDOWN_EDIT_MAX_BYTES } from "../../shared/uploa
 import { closeUnfinishedCodeFence } from "../../shared/markdown-code-fence.ts";
 import {
   ATTACHMENTS_DIR, attachmentStorageUsage, clearAttachments, deleteAttachment, extensionForMime, FILE_MAX_BYTES, IMAGE_MAX_BYTES,
-  parseAudioRange, readAttachment, saveFile, saveImageUpload, validateAttachmentUploadId, type SavedAttachment,
+  openAttachment, parseAudioRange, saveFile, saveImageUpload, validateAttachmentUploadId, type SavedAttachment,
 } from "../attachments.ts";
 import { deliveredCopy, sourceFileLink } from "../bot-attachment.ts";
 import { memberBot, memberGroup, type Viewer, type VisibleSet } from "../bot-visibility.ts";
@@ -320,6 +321,8 @@ export function createThreadRoutes(deps: ThreadRouteDeps): RouteHandler {
           return json(res, 200, listing);
         }
       }
+      // A FileHandle left for garbage collection ends the process (Node 26), so one whose client is gone closes now.
+      if (res.destroyed) { await file.handle.close(); return; }
       if ((streamsMessageImage || botAttachment?.kind === "image") && !file.mime.startsWith("image/")) {
         await file.handle.close();
         return json(res, 415, { error: "only images can be previewed here" });
@@ -373,10 +376,13 @@ export function createThreadRoutes(deps: ThreadRouteDeps): RouteHandler {
         await file.handle.close();
         return res.end();
       }
-      const stream = file.handle.createReadStream({ start, end, autoClose: true });
-      stream.on("error", () => res.destroy());
-      res.on("close", () => stream.destroy());
-      stream.pipe(res);
+      try {
+        await pipeline(file.handle.createReadStream({ start, end, autoClose: true }), res);
+      } catch {
+        res.destroy();
+      } finally {
+        await file.handle.close();
+      }
       return;
     }
 
@@ -486,7 +492,7 @@ export function createThreadRoutes(deps: ThreadRouteDeps): RouteHandler {
       }
     }
 
-    // Name-locked to the attachments dir: readAttachment refuses anything but a bare generated filename.
+    // Name-locked to the attachments dir: openAttachment refuses anything but a bare generated filename.
     m = path.match(/^\/api\/attachments\/([\w.-]+)$/);
     if (m && method === "DELETE") {
       const name = m[1]!;
@@ -496,9 +502,9 @@ export function createThreadRoutes(deps: ThreadRouteDeps): RouteHandler {
       return json(res, 200, { ok: true });
     }
     if (m && method === "GET") {
-      const attachment = readAttachment(m[1]!);
+      const attachment = openAttachment(m[1]!);
       if (!attachment) return json(res, 404, { error: "no such attachment" });
-      const size = attachment.bytes.byteLength;
+      const size = attachment.size;
       // Visibility is decided per request, so the browser must never reuse one member's copy for another identity.
       const headers = {
         "content-type": attachment.mime,
@@ -518,11 +524,11 @@ export function createThreadRoutes(deps: ThreadRouteDeps): RouteHandler {
             "content-length": String(range.end - range.start + 1),
             "content-range": `bytes ${range.start}-${range.end}/${size}`,
           });
-          return res.end(attachment.bytes.subarray(range.start, range.end + 1));
+          return await pipeline(attachment.stream(range.start, range.end), res).catch(() => {});
         }
       }
       res.writeHead(200, { ...headers, "content-length": String(size) });
-      return res.end(attachment.bytes);
+      return await pipeline(attachment.stream(), res).catch(() => {});
     }
 
     if (method === "GET" && path === "/api/search") {

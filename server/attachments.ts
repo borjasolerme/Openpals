@@ -9,6 +9,7 @@ import {
   unlinkSync,
   writeFileSync,
 } from "node:fs";
+import type { ReadStream } from "node:fs";
 import { link, open, unlink } from "node:fs/promises";
 import { join, extname } from "node:path";
 import { FILE_MAX_BYTES, PREVIEW_MAX_BYTES } from "../shared/upload-limits.ts";
@@ -595,7 +596,7 @@ export function saveAudio(bytes: Buffer, mime: string): SavedAttachment {
     throw Object.assign(new Error("unsupported audio type"), { status: 400 });
   }
   if (bytes.byteLength === 0) throw Object.assign(new Error("empty audio"), { status: 400 });
-  // Saved from memory and served whole by readAttachment, so held to the preview size, not the streamed store limit.
+  // Saved from memory, so held to the preview size, not the streamed store limit.
   if (bytes.byteLength > PREVIEW_MAX_BYTES) {
     throw Object.assign(new Error(`audio exceeds ${PREVIEW_MAX_BYTES} bytes`), { status: 413 });
   }
@@ -659,12 +660,30 @@ export function attachmentExists(name: string): boolean {
 }
 
 /** Only a bare filename inside ATTACHMENTS_DIR resolves: the route must never become a file server for the data dir. */
+function servedAttachmentPath(name: string): string | null {
+  if (!/^[A-Za-z0-9-]+\.(png|jpg|gif|webp|mp3|wav)$/.test(name)) return null;
+  return join(ATTACHMENTS_DIR, name);
+}
+
 export function readAttachment(name: string): { bytes: Buffer; mime: string } | null {
-  if (!/^[A-Za-z0-9-]+\.(png|jpg|jpeg|gif|webp|mp3|wav)$/.test(name)) return null;
-  const path = join(ATTACHMENTS_DIR, name);
-  if (extname(path) === ".jpeg") return null;
+  const path = servedAttachmentPath(name);
+  if (!path) return null;
   try {
     return { bytes: readFileSync(path), mime: mimeForExt(extname(path)) };
+  } catch {
+    return null;
+  }
+}
+
+/** A stored file as a stream, for downloads: the whole file's bytes never sit in memory at once. */
+export function openAttachment(name: string): { size: number; mime: string; stream(start?: number, end?: number): ReadStream } | null {
+  const path = servedAttachmentPath(name);
+  if (!path) return null;
+  try {
+    const info = statSync(path);
+    if (!info.isFile()) return null;
+    const stream = (start?: number, end?: number) => start === undefined ? createReadStream(path) : createReadStream(path, { start, end });
+    return { size: info.size, mime: mimeForExt(extname(path)), stream };
   } catch {
     return null;
   }
