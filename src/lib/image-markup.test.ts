@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  addMark, badgePlace, extendTrail, markedUpName, markedUpSize, markForGesture, markupRequest, MARKS_MAX, MARK_NOTE_MAX, setMarkNote,
+  addMark, pinPlace, pinStacks, extendTrail, markedUpName, markedUpSize, markForGesture, markupRequest, MARKS_MAX, MARK_NOTE_MAX, setMarkNote,
   type Gesture, type Mark,
 } from "./image-markup";
 
@@ -69,19 +69,30 @@ describe("marks", () => {
   });
 });
 
-describe("badgePlace", () => {
-  const badge = { width: 0.1, height: 0.1 };
-  it("points at a spot from above right", () => {
-    expect(badgePlace({ kind: "spot", id: "a", color: 0, at: { x: 0.4, y: 0.5 }, note: "" }, badge)).toEqual({ x: 0.4, y: 0.4 });
+describe("pinPlace", () => {
+  const pin = { width: 0.1, height: 0.1 };
+  it("points its tail at a spot", () => {
+    expect(pinPlace({ kind: "spot", id: "a", color: 0, at: { x: 0.4, y: 0.5 }, note: "" }, pin)).toEqual({ x: 0.4, y: 0.4 });
   });
 
   it("sits on a box's top right corner and stays on the picture", () => {
-    const inside = badgePlace({ kind: "box", id: "a", color: 0, box: { x: 0.5, y: 0.5, width: 0.2, height: 0.2 }, note: "" }, badge);
+    const inside = pinPlace({ kind: "box", id: "a", color: 0, box: { x: 0.5, y: 0.5, width: 0.2, height: 0.2 }, note: "" }, pin);
     expect(inside.x).toBeCloseTo(0.65);
     expect(inside.y).toBeCloseTo(0.4);
-    const corner = badgePlace({ kind: "box", id: "a", color: 0, box: { x: 0.8, y: 0, width: 0.2, height: 0.2 }, note: "" }, badge);
+    const corner = pinPlace({ kind: "box", id: "a", color: 0, box: { x: 0.8, y: 0, width: 0.2, height: 0.2 }, note: "" }, pin);
     expect(corner.x).toBeCloseTo(0.9);
     expect(corner.y).toBe(0);
+  });
+});
+
+describe("pinStacks", () => {
+  it("stacks pins that sit close together and keeps the rest apart, in order", () => {
+    const places = [{ x: 10, y: 10 }, { x: 100, y: 10 }, { x: 16, y: 4 }, { x: 10, y: 40 }];
+    expect(pinStacks(places, 12)).toEqual([[0, 2], [1], [3]]);
+  });
+
+  it("measures from a stack's first pin, so a chain of near pins does not merge into one", () => {
+    expect(pinStacks([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 20, y: 0 }], 12)).toEqual([[0, 1], [2]]);
   });
 });
 

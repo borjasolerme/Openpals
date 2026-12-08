@@ -88,13 +88,27 @@ export function setMarkNote(marks: readonly Mark[], id: string, note: string): M
   return marks.map((mark) => mark.id === id && isCommentMark(mark) ? { ...mark, note: text } : mark);
 }
 
-/** Where a comment's number sits, as fractions of the picture: on a spot it points at the spot from above right,
- * on a box it sits on the top right corner; either way it stays inside the picture. */
-export function badgePlace(mark: CommentMark, badge: PictureSize): MarkupPoint {
+/** Where a comment's pin sits, as fractions of the picture: on a spot its tail points at the spot, on a box it sits
+ * on the top right corner; either way it stays inside the picture. */
+export function pinPlace(mark: CommentMark, pin: PictureSize): MarkupPoint {
   const corner = mark.kind === "spot" ? mark.at : { x: mark.box.x + mark.box.width, y: mark.box.y };
-  const left = mark.kind === "spot" ? corner.x : corner.x - badge.width / 2;
-  const top = corner.y - badge.height;
-  return { x: Math.min(Math.max(left, 0), 1 - badge.width), y: Math.min(Math.max(top, 0), 1 - badge.height) };
+  const left = mark.kind === "spot" ? corner.x : corner.x - pin.width / 2;
+  const top = corner.y - pin.height;
+  return { x: Math.min(Math.max(left, 0), 1 - pin.width), y: Math.min(Math.max(top, 0), 1 - pin.height) };
+}
+
+/** Groups pins that sit within `reach` of each other, in pixels, into stacks of their indices, in order. */
+export function pinStacks(places: readonly MarkupPoint[], reach: number): number[][] {
+  const stacks: number[][] = [];
+  places.forEach((place, index) => {
+    const near = stacks.find((stack) => {
+      const first = places[stack[0]!]!;
+      return Math.abs(first.x - place.x) < reach && Math.abs(first.y - place.y) < reach;
+    });
+    if (near) near.push(index);
+    else stacks.push([index]);
+  });
+  return stacks;
 }
 
 /** The request that goes with the marked-up picture, or null when there is nothing marked. */
@@ -127,7 +141,10 @@ export function markupScale(size: PictureSize): number {
 }
 
 export const LINE_WIDTH = 3;
-export const BADGE_SIZE = 22;
+export const PIN_SIZE = 24;
+/** A speech bubble in a PIN_SIZE square, its tail at the bottom left; its round body is centred on PIN_LABEL_AT. */
+export const PIN_PATH = "M1 23 L2.63 14.59 A10.5 10.5 0 1 1 8.91 20.87 Z";
+export const PIN_LABEL_AT = { x: 12.5, y: 11 } as const;
 
 export function linePath(points: readonly MarkupPoint[], size: PictureSize): string {
   return points.map((point, index) => `${index ? "L" : "M"}${(point.x * size.width).toFixed(1)} ${(point.y * size.height).toFixed(1)}`).join(" ");
@@ -155,28 +172,28 @@ function paintMark(context: CanvasRenderingContext2D, mark: Mark, size: PictureS
   context.restore();
 }
 
-function paintBadge(context: CanvasRenderingContext2D, mark: CommentMark, label: string, size: PictureSize, scale: number): void {
-  const side = BADGE_SIZE * scale;
-  const place = badgePlace(mark, { width: side / size.width, height: side / size.height });
-  const left = place.x * size.width;
-  const top = place.y * size.height;
+function paintPin(context: CanvasRenderingContext2D, mark: CommentMark, label: string, size: PictureSize, scale: number): void {
+  const side = PIN_SIZE * scale;
+  const place = pinPlace(mark, { width: side / size.width, height: side / size.height });
   context.save();
-  context.beginPath();
-  context.roundRect(left, top, side, side, [side / 2, side / 2, side / 2, 2 * scale]);
-  context.shadowColor = "rgba(0, 0, 0, 0.22)";
-  context.shadowBlur = 2 * scale;
-  context.shadowOffsetY = scale;
-  context.lineWidth = 3 * scale;
+  context.translate(place.x * size.width, place.y * size.height);
+  context.scale(scale, scale);
+  const pin = new Path2D(PIN_PATH);
+  context.shadowColor = "rgba(0, 0, 0, 0.2)";
+  context.shadowBlur = 3;
+  context.shadowOffsetY = 2;
+  context.lineJoin = "round";
+  context.lineWidth = 3;
   context.strokeStyle = "#ffffff";
-  context.stroke();
+  context.stroke(pin);
   context.shadowColor = "transparent";
   context.fillStyle = markColor(mark.color);
-  context.fill();
+  context.fill(pin);
   context.fillStyle = "#ffffff";
-  context.font = `600 ${12 * scale}px system-ui, sans-serif`;
+  context.font = "600 12px system-ui, sans-serif";
   context.textAlign = "center";
   context.textBaseline = "middle";
-  context.fillText(label, left + side / 2, top + side / 2);
+  context.fillText(label, PIN_LABEL_AT.x, PIN_LABEL_AT.y);
   context.restore();
 }
 
@@ -193,7 +210,7 @@ export async function markedUpPicture(picture: Blob, marks: readonly Mark[]): Pr
     if (!context) throw new Error("This window cannot draw pictures");
     context.drawImage(bitmap, 0, 0, size.width, size.height);
     for (const mark of marks) paintMark(context, mark, size, scale);
-    commentMarks(marks).forEach((mark, index) => paintBadge(context, mark, String(index + 1), size, scale));
+    commentMarks(marks).forEach((mark, index) => paintPin(context, mark, String(index + 1), size, scale));
     const encode = (type: string, quality?: number) => new Promise<Blob>((resolve, reject) =>
       canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("The picture could not be saved")), type, quality));
     const png = await encode("image/png");

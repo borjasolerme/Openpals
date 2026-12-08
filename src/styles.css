@@ -235,6 +235,12 @@
   --animate-step-glow: ripple 1.8s var(--ease-standard) infinite;
   /* a connection being made: dashes flowing from a computer to the server */
   --animate-link-flow: link-flow 1.2s linear infinite;
+  /* a comment pin on a picture: growing from its tail, its note bubbling up, a
+     stack fanning out, and a pulse while the marked-up copy is made */
+  --animate-pin-in: pin-in var(--transition-duration-base) var(--ease-standard) both;
+  --animate-pin-note-in: pin-note-in var(--transition-duration-base) var(--ease-standard) both;
+  --animate-pin-fan: pin-fan var(--transition-duration-base) var(--ease-standard) both;
+  --animate-pin-pulse: pin-pulse 1.2s ease-in-out infinite;
 
   /* Defaults = Midnight. Kept here so the app is never unstyled. */
   --color-app: #111111;
@@ -1854,6 +1860,18 @@ body {
   from { opacity: 0; }
   to { opacity: 1; }
 }
+@keyframes pin-in {
+  from { opacity: 0; transform: scale(0.5); }
+}
+@keyframes pin-note-in {
+  from { opacity: 0; transform: scale(0.94); }
+}
+@keyframes pin-fan {
+  from { opacity: 0.4; transform: translateX(var(--pin-fan-from, 0)); }
+}
+@keyframes pin-pulse {
+  50% { opacity: 0.45; }
+}
 @keyframes fade-out {
   from { opacity: 1; }
   to { opacity: 0; }
@@ -2005,6 +2023,8 @@ body {
   .turn-now-card { animation: none; }
   .turn-now-chevron { transition: none; }
   .animate-caret, .animate-msg-in, .animate-pop-in, .animate-pop-out { animation: none; }
+  .animate-pin-in, .animate-pin-note-in, .animate-pin-fan { animation: none; }
+  .animate-pin-pulse { animation: none; opacity: 0.6; }
   .animate-status-pulse { animation: none; opacity: 0.6; }
   .thinking-sheen { display: none; }
   .turn-phrase-in { animation: none; }
@@ -2083,6 +2103,9 @@ body {
 :root[data-reduced-motion="true"] .animate-spot-in,
 :root[data-reduced-motion="true"] .animate-pop-in,
 :root[data-reduced-motion="true"] .animate-pop-out,
+:root[data-reduced-motion="true"] .animate-pin-in,
+:root[data-reduced-motion="true"] .animate-pin-note-in,
+:root[data-reduced-motion="true"] .animate-pin-fan,
 :root[data-reduced-motion="true"] .step-open,
 :root[data-reduced-motion="true"] .check-in,
 :root[data-reduced-motion="true"] .progress-fill,
