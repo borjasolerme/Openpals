@@ -2,15 +2,14 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Keyb
 
 import { t } from "@/lib/i18n";
 
+import { ResizeEdge, holdPageCursor } from "./ResizeEdge";
+
 /** The panels that dock beside a conversation; each remembers its own width. */
 export type SidePanelKind = "file" | "computer" | "settings" | "room" | "inspector" | "activity" | "notifications";
 
 export const CHAT_MIN_WIDTH = 360;
 export const SIDE_PANEL_MIN_WIDTH = 320;
 const STEP = 40;
-/** Electron gives a later no-drag region precedence over a window-drag header it overlaps; -webkit-app-region is not in
- * React's CSSProperties type. */
-const NO_WINDOW_DRAG = { WebkitAppRegion: "no-drag" } as CSSProperties;
 const LEGACY_KEYS: Partial<Record<SidePanelKind, string>> = { computer: "openpals-computer-panel-width" };
 
 const storageKey = (kind: SidePanelKind) => `openpals-side-panel-width:${kind}`;
@@ -62,6 +61,7 @@ export function SidePanelHandle({ handle }: { handle: ReturnType<typeof useSideP
   const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; width: number; max: number } | null>(null);
   const [shown, setShown] = useState<{ now: number; max: number } | null>(null);
+  const [dragging, setDragging] = useState(false);
   const panel = () => ref.current?.parentElement ?? null;
   const clamp = (value: number, max: number) => Math.round(Math.min(max, Math.max(SIDE_PANEL_MIN_WIDTH, value)));
 
@@ -74,6 +74,7 @@ export function SidePanelHandle({ handle }: { handle: ReturnType<typeof useSideP
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
+  useEffect(() => () => holdPageCursor(false), []);
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     const element = panel();
@@ -81,6 +82,8 @@ export function SidePanelHandle({ handle }: { handle: ReturnType<typeof useSideP
     event.preventDefault();
     drag.current = { x: event.clientX, width: element.offsetWidth, max: sidePanelMaxWidth(element) };
     event.currentTarget.setPointerCapture(event.pointerId);
+    setDragging(true);
+    holdPageCursor(true);
   };
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const from = drag.current;
@@ -89,6 +92,8 @@ export function SidePanelHandle({ handle }: { handle: ReturnType<typeof useSideP
   const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
     if (!drag.current) return;
     drag.current = null;
+    setDragging(false);
+    holdPageCursor(false);
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -106,25 +111,23 @@ export function SidePanelHandle({ handle }: { handle: ReturnType<typeof useSideP
   };
 
   const hint = t("sidePanel.resizeHint");
-  return <div
+  return <ResizeEdge
     ref={ref}
-    role="separator"
-    aria-orientation="vertical"
+    side="start"
+    dragging={dragging}
     aria-label={t("computer.resizeAria")}
     aria-description={hint}
     title={hint}
     aria-valuemin={SIDE_PANEL_MIN_WIDTH}
     aria-valuemax={shown?.max}
     aria-valuenow={shown?.now}
-    tabIndex={0}
     data-side-panel-handle=""
-    style={NO_WINDOW_DRAG}
     onPointerDown={onPointerDown}
     onPointerMove={onPointerMove}
     onPointerUp={onPointerUp}
     onPointerCancel={onPointerUp}
     onDoubleClick={() => handle.set(null)}
     onKeyDown={onKeyDown}
-    className="absolute inset-y-0 start-0 z-10 w-1.5 cursor-col-resize touch-none hover:bg-accent/40 focus-visible:bg-accent/60 focus-visible:outline-none"
+    className="z-10"
   />;
 }

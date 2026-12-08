@@ -69,7 +69,7 @@ describe("a drag of the sidebar's edge", () => {
     localStorage.setItem(SIDEBAR_WIDTH_KEY, "320");
     await mount();
     await pointer("pointerdown", 320);
-    expect(edge().getAttribute("data-sidebar-resize"), "the edge is marked while it is dragged").toBe("dragging");
+    expect(edge().hasAttribute("data-dragging"), "the edge is marked while it is dragged").toBe(true);
     expect(document.body.style.cursor, "the whole page shows the resize cursor").toBe("col-resize");
     expect(document.body.style.userSelect).toBe("none");
     await pointer("pointermove", 260);
@@ -79,7 +79,7 @@ describe("a drag of the sidebar's edge", () => {
     expect(width(), "back to the width it had").toBe("320px");
     await pointer("pointerup", 100);
     expect(localStorage.getItem(SIDEBAR_WIDTH_KEY)).toBe("320");
-    expect(edge().getAttribute("data-sidebar-resize")).toBe("");
+    expect(edge().hasAttribute("data-dragging")).toBe(false);
     expect(document.body.style.cursor, "and lets it go when the drag ends").toBe("");
     expect(document.body.style.userSelect).toBe("");
   });

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 
-import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import {
   SIDEBAR_MIN_WIDTH,
@@ -10,6 +9,8 @@ import {
   loadSidebarWidth,
   saveSidebarWidth,
 } from "@/lib/sidebar-preferences";
+
+import { ResizeEdge, holdPageCursor } from "./ResizeEdge";
 
 function sidebarDefaultWidth(simple: boolean): number {
   return simple ? 280 : 320;
@@ -97,13 +98,7 @@ export function useSidebarWidth({ simple, sidePanelOpen, sidebarRef }: {
   };
 }
 
-/** While the edge is dragged the whole page shows the resize cursor and selects no text, wherever the pointer is. */
-function holdPageCursor(held: boolean) {
-  document.body.style.cursor = held ? "col-resize" : "";
-  document.body.style.userSelect = held ? "none" : "";
-}
-
-/** The sidebar's edge: a 12px strip centred on the sidebar's hairline that draws nothing of its own. Dragged, it resizes the sidebar, and past AVATARS_BELOW it leaves the column of avatars or opens
+/** The sidebar's edge. Dragged, it resizes the sidebar, and past AVATARS_BELOW it leaves the column of avatars or opens
  * the sidebar again at its last width. The arrow keys do the same, a step at a time. */
 export function SidebarResizeHandle({ sizing, sidebarRef, avatars, avatarsWidth, onAvatars, style }: {
   sizing: SidebarSizing;
@@ -124,17 +119,15 @@ export function SidebarResizeHandle({ sizing, sidebarRef, avatars, avatarsWidth,
     if (ended) sizing.finishResize();
   };
   return (
-    <div
-      role="separator"
+    <ResizeEdge
+      side="end"
+      dragging={dragging}
       aria-label={t("sidebar.resize")}
-      aria-orientation="vertical"
       aria-valuemin={avatarsWidth}
       aria-valuemax={sizing.maxWidth}
       aria-valuenow={avatars ? avatarsWidth : sizing.valueNow}
-      tabIndex={0}
-      data-sidebar-resize={dragging ? "dragging" : ""}
-      className={cn("absolute inset-y-0 -right-1.5 z-20 hidden w-3 cursor-col-resize touch-none outline-none md:block",
-        "after:absolute after:inset-y-0 after:left-[5px] after:w-0.5 focus-visible:after:bg-focus")}
+      data-sidebar-resize=""
+      className="z-20 hidden md:block"
       style={style}
       onPointerDown={(event) => {
         if (event.button !== 0) return;

@@ -74,9 +74,15 @@ describe("a docked panel's resize handle", () => {
     render();
     const pointer = (type: string, clientX: number) => act(() => { handle().dispatchEvent(new PointerEvent(type, { clientX, button: 0, pointerId: 1, bubbles: true })); });
     await pointer("pointerdown", 500);
+    expect(handle().hasAttribute("data-dragging"), "the edge is marked while it is dragged").toBe(true);
+    expect(document.body.style.cursor, "the whole page shows the resize cursor").toBe("col-resize");
+    expect(document.body.style.userSelect).toBe("none");
     await pointer("pointermove", 380);
     await pointer("pointerup", 380);
     expect(width()).toBe("520px");
+    expect(handle().hasAttribute("data-dragging")).toBe(false);
+    expect(document.body.style.cursor, "and lets it go when the drag ends").toBe("");
+    expect(document.body.style.userSelect).toBe("");
     await pointer("pointermove", 100);
     expect(width()).toBe("520px");
   });
