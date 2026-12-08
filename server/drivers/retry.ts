@@ -13,7 +13,8 @@ type TransientReason =
   | "overloaded"
   | "server_error"
   | "connection_reset"
-  | "timeout";
+  | "timeout"
+  | "stream_cut";
 
 type TerminalReason =
   | "auth"
@@ -43,12 +44,15 @@ const TRANSIENT_PATTERNS: Array<{ pattern: RegExp; reason: TransientReason }> = 
     reason: "connection_reset",
   },
   { pattern: /\btimeout(ed)?\b|\btimed? out\b/i, reason: "timeout" },
+  // undici ends a cut stream read with the bare word "terminated"; a provider's SSE error chunk wraps the same word.
+  { pattern: /\bstreaming completion error: terminated\b|^terminated\b|\bstream ended before completion\b/i, reason: "stream_cut" },
 ];
 
 /** A subscription's usage running out: terminal even when phrased as a rate limit. Claude Code 2.1.295
  * says "You've hit your weekly limit · resets …", "…your session limit", "…your Opus limit", "…your
- * team's shared budget", "You're out of usage credits", "You're out of extra usage". */
-export const USAGE_LIMIT = /\busage limit\b|\bhit your (?:(?!rate\b)[\w'’-]+ ){0,3}(?:limit|budget)\b|\b(?:weekly|daily|monthly|subscription|usage|session|5-hour) limit reached\b|\bout of (?:usage(?: credits)?|extra usage|credits)\b/i;
+ * team's shared budget", "You're out of usage credits", "You're out of extra usage". An Anthropic API key at the
+ * spend limit its owner set answers HTTP 400 "You have reached your specified API usage limits". */
+export const USAGE_LIMIT = /\busage limit\b|\breached your (?:specified )?(?:API )?usage limits\b|\bhit your (?:(?!rate\b)[\w'’-]+ ){0,3}(?:limit|budget)\b|\b(?:weekly|daily|monthly|subscription|usage|session|5-hour) limit reached\b|\bout of (?:usage(?: credits)?|extra usage|credits)\b/i;
 
 const TERMINAL_PATTERNS: Array<{ pattern: RegExp; reason: TerminalReason }> = [
   {
@@ -84,17 +88,27 @@ const messageOf = (err: FailureInput): string => {
   return [err.stderr ?? "", ""].join(" ").trim();
 };
 
+function bodyNumbersMasked(text: string): string {
+  const statusOffsets = new Set<number>();
+  for (const match of text.matchAll(/\(status (\d{3})\b|\bHTTP (\d{3})\b|\bAPI Error:? (\d{3})\b/gi)) {
+    statusOffsets.add(match.index + match[0].search(/\d{3}/));
+  }
+  if (!statusOffsets.size) return text;
+  return text.replace(/\b(?:40[0-4]|422)\b/g, (status, offset: number) => statusOffsets.has(offset) ? status : "?");
+}
+
 /** A nonzero exit with no error text is terminal (`terminal_exit`): the CLI already reported its own
  * failure. A signal kill (negative code) is never retried. */
 export function classifyError(err: FailureInput): ErrorClassification {
   const text = messageOf(err);
+  const terminalText = bodyNumbersMasked(text);
   // A surrounding HTTP 5xx/429 must not replay a provider safety block.
   if (isProviderSafetyBlock(text)) return { transient: false, reason: "provider_safety" };
   if (err && "exitCode" in err) {
     const { exitCode: code } = err;
     if (code !== null && code < 0) return { transient: false, reason: "interrupted" };
     for (const { pattern, reason } of TERMINAL_PATTERNS) {
-      if (pattern.test(text)) return { transient: false, reason };
+      if (pattern.test(terminalText)) return { transient: false, reason };
     }
     for (const { pattern, reason } of TRANSIENT_PATTERNS) {
       if (pattern.test(text)) return { transient: true, reason };
@@ -102,7 +116,7 @@ export function classifyError(err: FailureInput): ErrorClassification {
     return { transient: false, reason: "terminal_exit" };
   }
   for (const { pattern, reason } of TERMINAL_PATTERNS) {
-    if (pattern.test(text)) return { transient: false, reason };
+    if (pattern.test(terminalText)) return { transient: false, reason };
   }
   for (const { pattern, reason } of TRANSIENT_PATTERNS) {
     if (pattern.test(text)) return { transient: true, reason };

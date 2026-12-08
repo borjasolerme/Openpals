@@ -284,6 +284,9 @@ describe("OpenAICompatDriver", () => {
   it.each([
     ["a network failure", () => { throw new TypeError("fetch failed"); }],
     ["a provider 503", () => new Response("overloaded", { status: 503 })],
+    ["a 429 whose body names a terminal-looking number", () => new Response(JSON.stringify({ error: { message: "retry after 400 seconds" } }), { status: 429 })],
+    ["a stream cut after answer text streamed", () => new Response('data: {"choices":[{"index":0,"delta":{"content":"Hel"}}]}\n\ndata: {"error":"terminated"}\n\n',
+      { status: 200, headers: { "content-type": "text/event-stream" } })],
   ])("retries %s instead of failing the turn", async (_label, firstAnswer) => {
     const reply = 'data: {"choices":[{"index":0,"delta":{"content":"done"}}]}\n\ndata: {"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}\n\n';
     let completions = 0;

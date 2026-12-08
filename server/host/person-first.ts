@@ -18,6 +18,9 @@ export interface PersonWait {
   requeue?(note?: string): void;
 }
 
+/** The engine reads a steered message with the result of the tool call it rode in on, so it is never queued again. */
+const readByEngine = (wait: PersonWait): PersonWait => (wait.requeue ? {} : wait);
+
 export interface PersonFirstDeps {
   waiting(threadId: string): boolean;
   /** Stops the thread's running turn; `line` is the plain sentence the person sees for it. */
@@ -157,6 +160,7 @@ export function createPersonFirst(deps: PersonFirstDeps) {
           if (event.itemType !== "tool" || !watch) return;
           if (event.itemId) watch.tools.delete(event.itemId);
           watch.read = true;
+          watch.waits = watch.waits.map(readByEngine);
           check(threadId);
           return;
         }

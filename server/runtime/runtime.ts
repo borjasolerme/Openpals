@@ -37,6 +37,8 @@ const BRIEF_MAX = 12_000;
 const RESULT_MAX = 12_000;
 const STOPPED_WITH_REQUEST = "Stopped with the request it was for";
 const DETAIL_MAX = 400;
+/** Ticks a settlement the store refused is retried on; past them it is dropped, so the tree's own expiry ends it. */
+const SETTLE_RETRIES = 5;
 /** progress() runs once per runtime event; lastActivityAt catches up at this cadence, not per event. */
 export const PROGRESS_WRITE_MS = 10_000;
 
@@ -62,6 +64,8 @@ export class Runtime {
   private readonly rootActivity = new Map<string, number>();
   private readonly admissionNoted = new Set<string>();
   private readonly reportDue = new Set<string>();
+  /** Results whose settlement the store refused: retried each tick, dropped once the transition commits. */
+  private readonly pendingSettlements = new Map<string, { live: LiveTurn | undefined; result: RunResult; executions: number; attempts: number }>();
   private batch: Map<string, Assignment> | null = null;
   private lastThrew = false;
 
@@ -161,7 +165,8 @@ export class Runtime {
     try {
       this.withBatch(() => this.finishTurn(n, outcome, live));
     } catch (error) {
-      this.log(`end(${rootId}) failed: ${String(error)}`);
+      this.pendingSettlements.set(rootId, { live, result: outcome, executions: n.executions, attempts: 0 });
+      this.log(`end(${rootId}) failed, will retry: ${String(error)}`);
     }
   }
 
@@ -251,6 +256,7 @@ export class Runtime {
   }
 
   private tickBody(): void {
+    this.retrySettlements();
     const now = this.clock.now();
     const mono = this.clock.monotonic();
     const live = this.store.all({ nonTerminal: true });
@@ -284,7 +290,7 @@ export class Runtime {
       const anchor = Math.max(this.since(root.lastActivityAt), this.rootActivity.get(rootId) ?? 0);
       if (now - anchor <= this.limits.stallMs) continue;
       const tree = this.store.all({ rootId });
-      if (tree.some(n => n.status === "needs_input" || (n.status === "queued" && n.continuation !== undefined))) continue;
+      if (tree.some(n => n.status === "needs_input" || (n.status === "queued" && n.continuation !== undefined) || this.pendingSettlements.has(n.id))) continue;
       this.store.update(root, { kind: "stalled", at: now, detail: `no progress for ${duration(now - anchor)}` });
       this.cancelTree(root, `no progress for ${duration(this.limits.stallMs)}`, "failed", "stalled");
     }
@@ -433,14 +439,38 @@ export class Runtime {
 
   /** Only the live handle's result settles the node: an ended, cancelled or stalled turn has no handle. */
   private turnEnded(id: string, live: LiveTurn, result: RunResult): void {
+    let executions: number | undefined;
     try {
       if (this.turns.get(id) !== live) return;
       const n = this.store.get(id);
       if (!n || n.status !== "running") return;
       if (this.closing && result.kind === "failed") return;
+      executions = n.executions;
       this.withBatch(() => this.finishTurn(n, result, live));
     } catch (error) {
-      this.log(`settling ${id} failed: ${String(error)}`);
+      if (executions !== undefined) this.pendingSettlements.set(id, { live, result, executions, attempts: 0 });
+      this.log(`settling ${id} failed${executions !== undefined ? ", will retry" : ""}: ${String(error)}`);
+    }
+  }
+
+  /** A stored result settles only the turn it came from: the node must still be running that same execution. While
+   * one is pending, its tree is exempt from the inactivity expiry. */
+  private retrySettlements(): void {
+    for (const [id, pending] of this.pendingSettlements) {
+      try {
+        const n = this.store.get(id);
+        if (!n || n.status !== "running" || n.executions !== pending.executions) {
+          this.pendingSettlements.delete(id);
+          continue;
+        }
+        this.withBatch(() => this.finishTurn(n, pending.result, pending.live));
+        this.pendingSettlements.delete(id);
+      } catch (error) {
+        pending.attempts += 1;
+        const giveUp = pending.attempts >= SETTLE_RETRIES;
+        if (giveUp) this.pendingSettlements.delete(id);
+        this.log(`settling ${id} failed again, ${giveUp ? `giving up after ${SETTLE_RETRIES} retries` : "still pending"}: ${String(error)}`);
+      }
     }
   }
 
