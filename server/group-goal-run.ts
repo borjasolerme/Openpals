@@ -371,7 +371,9 @@ export async function runGoalRun<Bot extends GoalRunMember>(deps: GoalRunDeps<Bo
 
     const worker = resolveGroupGoalMember(decision.next, goalMembers);
     if (!worker) {
-      deps.finish("blocked", `${coordinator.name} selected a teammate who is not an active member of this channel.`);
+      deps.finish("blocked", deps.solo
+        ? `${coordinator.name} handed the next step to someone else, but works alone here.`
+        : `${coordinator.name} selected a teammate who is not an active member of this channel.`);
       return;
     }
     const workerBot = deps.current(worker.id);
@@ -383,7 +385,9 @@ export async function runGoalRun<Bot extends GoalRunMember>(deps: GoalRunDeps<Bo
     const repeated = (assignmentCounts.get(assignmentKey) ?? 0) + 1;
     assignmentCounts.set(assignmentKey, repeated);
     if (repeated >= 3) {
-      deps.finish("blocked", `The team repeated the same assignment three times without resolving the goal.`);
+      deps.finish("blocked", deps.solo
+        ? `${coordinator.name} repeated the same step three times without finishing the goal.`
+        : `The team repeated the same assignment three times without resolving the goal.`);
       return;
     }
     if (deps.solo && workerBot.id === coordinator.id) {

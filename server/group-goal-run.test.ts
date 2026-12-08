@@ -175,6 +175,15 @@ describe("one goal-run loop for a room and a one-on-one chat", () => {
     expect(goal.steps).toEqual([{ text: "Half done", next: "Fix the failing parser test" }]);
   });
 
+  it("words a stuck room of one as the bot's own, not a team's", async () => {
+    const goal = goalRun({
+      solo: true,
+      steps: [settled(envelope({ status: "continue", next: "solo-id", instruction: "Search again", detail: "Nothing yet" }))],
+    });
+    await goal.done;
+    expect(goal.finished).toEqual([{ status: "blocked", detail: "Solo repeated the same step three times without finishing the goal." }]);
+  });
+
   it("stops a room of one at the same turn cap as a room", async () => {
     const goal = goalRun({
       solo: true,
