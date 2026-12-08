@@ -3,11 +3,13 @@ import { Loader2, Mail, Pencil, Send, Trash2 } from "lucide-react";
 import { EMAIL_DRAFT_BUSY, EMAIL_DRAFT_BUSY_STATE, EMAIL_DRAFT_STALE_MS, type EmailDraftAction, type EmailDraftCardData } from "../../shared/email-draft";
 import { cn } from "@/lib/cn";
 import { bodyText, draftAudience, typedAddresses } from "@/lib/email-draft-view";
+import { cleanEmailHtml, editableEmailHtml } from "@/lib/email-html";
 import { t } from "@/lib/i18n";
 import type { BotColor } from "@/lib/mascot";
 import { api, ApiError } from "@/state/store";
 import type { Message } from "@/state/store-types";
 import { fieldClass } from "./ui/Input";
+import { EMAIL_BODY_STYLE, EmailHtmlEditor, EmailHtmlView, EmailTextView } from "./EmailBody";
 import { ASK_QUIET_ANSWER, ASK_SECONDARY_BUTTON, AskCard, AskError, AskSettledLine, askPrimary } from "./AskCard";
 
 const LONG_BODY_LINES = 8;
@@ -76,7 +78,7 @@ export function EmailDraftCard({ threadId, message, color }: { threadId: string;
     setPending(action);
     setFailure(null);
     const edits = editing && action !== "discard"
-      ? { to: typedAddresses(editing.to), cc: typedAddresses(editing.cc), subject: editing.subject, body: card.html ? card.body : editing.body }
+      ? { to: typedAddresses(editing.to), cc: typedAddresses(editing.cc), subject: editing.subject, body: editing.body === card.body || !card.html ? editing.body : cleanEmailHtml(editing.body) }
       : undefined;
     try {
       await api(`/api/threads/${encodeURIComponent(threadId)}/messages/${encodeURIComponent(message.id)}/draft`, {
@@ -142,8 +144,14 @@ export function EmailDraftCard({ threadId, message, color }: { threadId: string;
             {(id) => <input id={id} type="text" dir="auto" value={editing.subject} disabled={working}
               onChange={(event) => setEditing({ ...editing, subject: event.target.value })} className={fieldClass("md", "w-full")} />}
           </Field>
-          {card.html ? (
+          {card.html && !editableEmailHtml(card.body) ? (
             <p className="text-sm text-ink-tertiary">{t("emailDraft.formatted")}</p>
+          ) : card.html ? (
+            <Field label={t("emailDraft.bodyLabel")}>
+              {(id) => <EmailHtmlEditor id={id} label={t("emailDraft.bodyLabel")} html={card.body} disabled={working}
+                onChange={(body) => setEditing((current) => current && { ...current, body })}
+                className={fieldClass("md", "block h-auto min-h-32 w-full overflow-y-auto py-1.5 [max-height:24rem] focus-visible:outline-none")} />}
+            </Field>
           ) : (
             <Field label={t("emailDraft.bodyLabel")}>
               {(id) => <textarea id={id} dir="auto" rows={8} value={editing.body} disabled={working}
@@ -159,11 +167,10 @@ export function EmailDraftCard({ threadId, message, color }: { threadId: string;
             {card.bcc.length > 0 && <Line label={t("emailDraft.bccLabel")}>{card.bcc.join(", ")}</Line>}
             <Line label={t("emailDraft.subjectLabel")}>{subject}</Line>
           </dl>
-          <div
-            dir="auto"
-            className={cn("mt-2.5 whitespace-pre-wrap break-words rounded-lg bg-fill/60 px-3 py-2 text-lg leading-6 text-ink", long && !expanded && "line-clamp-8")}
-          >
-            {shown || <span className="text-ink-tertiary">{t("emailDraft.emptyBody")}</span>}
+          <div className="mt-2.5 rounded-lg bg-fill/60 px-3 py-2">
+            <div dir="auto" className={cn("break-words text-lg leading-6 text-ink", card.html ? EMAIL_BODY_STYLE : "whitespace-pre-wrap", long && !expanded && "line-clamp-8")}>
+              {!shown ? <span className="text-ink-tertiary">{t("emailDraft.emptyBody")}</span> : card.html ? <EmailHtmlView html={card.body} /> : <EmailTextView text={card.body} />}
+            </div>
           </div>
           {long && (
             <button type="button" onClick={() => setExpanded(!expanded)} className="mt-1 text-sm text-accent-text hover:underline">

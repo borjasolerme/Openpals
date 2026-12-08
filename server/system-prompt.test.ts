@@ -10,6 +10,7 @@ import {
   computerPrompt,
   mentionPrompt,
   COMPOSIO_PROMPT,
+  DRAFT_CARD_PROMPT,
   composioSystemPrompt,
   customMcpPrompt,
   CREDENTIAL_PROMPT,
@@ -268,6 +269,16 @@ describe("shared sentences", () => {
     expect(customMcpPrompt(["notes", "linear"])).toContain('MCP servers for you: "notes", "linear".');
   });
 
+  it("customMcpPrompt asks for Gmail drafts, not pasted emails, only when a mounted server can save them", () => {
+    expect(customMcpPrompt(["notes"])).not.toContain(DRAFT_CARD_PROMPT);
+    expect(customMcpPrompt(["notes"], [], ["composio-personal"])).not.toContain("GMAIL_CREATE_EMAIL_DRAFT");
+    const drafting = customMcpPrompt(["notes", "composio-personal"], [], ["composio-personal"]);
+    expect(drafting).toContain('"composio-personal" can save Gmail drafts with GMAIL_CREATE_EMAIL_DRAFT');
+    expect(drafting).toContain(DRAFT_CARD_PROMPT);
+    expect(DRAFT_CARD_PROMPT.startsWith(" When the person asks you to write or draft an email, save it as a Gmail draft")).toBe(true);
+    expect(DRAFT_CARD_PROMPT).toContain("still save the draft with your best guess");
+  });
+
   it("mentionPrompt names every tagged bot with its id, and is empty for none", () => {
     expect(mentionPrompt([])).toBe("");
     expect(mentionPrompt([{ id: "a1", name: "Ana" }, { id: "b2", name: "Bo" }])).toBe(
@@ -304,12 +315,14 @@ describe("shared sentences", () => {
 
 describe("composioSystemPrompt", () => {
   it("keeps the generic all-tools sentence for legacy bots, with the app tools every engine offers by name", () => {
-    expect(composioSystemPrompt(undefined)).toBe(`${COMPOSIO_PROMPT} Gmail and Google Calendar, when connected, have tools of their own: call gmail.search_emails, gmail.read_email, gmail.read_email_thread, gmail.create_draft, gmail.list_drafts, gmail.read_draft and gmail.update_draft, and googlecalendar.list_events and googlecalendar.list_calendars directly (your engine may show them behind its own prefix, with _ for the dot), and use the composio tools for everything else. Draft requests never authorize sending. Revisions update the existing draft ID; creation always makes another draft. If an action fails or accidentally sends, report that fact accurately; a later draft does not undo a send`);
+    expect(composioSystemPrompt(undefined)).toBe(`${COMPOSIO_PROMPT} Gmail and Google Calendar, when connected, have tools of their own: call gmail.search_emails, gmail.read_email, gmail.read_email_thread, gmail.create_draft, gmail.list_drafts, gmail.read_draft and gmail.update_draft, and googlecalendar.list_events and googlecalendar.list_calendars directly (your engine may show them behind its own prefix, with _ for the dot), and use the composio tools for everything else. Draft requests never authorize sending. Revisions update the existing draft ID; creation always makes another draft. If an action fails or accidentally sends, report that fact accurately; a later draft does not undo a send.${DRAFT_CARD_PROMPT}`);
   });
 
   it("names the app tools of only the apps a bot was granted", () => {
     expect(composioSystemPrompt({ gmail: { tools: "*" } })).toContain("Gmail, when connected, has tools of its own: call gmail.search_emails, gmail.read_email, gmail.read_email_thread, gmail.create_draft");
+    expect(composioSystemPrompt({ gmail: { tools: "*" } })).toContain(DRAFT_CARD_PROMPT);
     expect(composioSystemPrompt({ github: { tools: "*" } })).not.toContain("gmail.");
+    expect(composioSystemPrompt({ github: { tools: "*" } })).not.toContain(DRAFT_CARD_PROMPT);
     expect(composioSystemPrompt({})).not.toContain("gmail.");
   });
 

@@ -30,7 +30,7 @@ export interface EmailDraftCardData {
   bcc: string[];
   subject: string;
   body: string;
-  /** The body is HTML. Its text is changed in Gmail, not on the card. */
+  /** The body is HTML. */
   html?: true;
   state: EmailDraftState;
   /** When the current press started (sending, saving, discarding) or ended (sent, discarded). */

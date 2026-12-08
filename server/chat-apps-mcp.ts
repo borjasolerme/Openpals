@@ -69,6 +69,8 @@ export interface ChatAppsMcp {
   rpc(request: McpRpcRequest): Promise<McpRpcAnswer>;
   turnMounts(custom: Record<string, McpServerSpec>, toolScope?: unknown): { mcpApps?: Record<string, { apps: boolean; extension: boolean }> };
   hasApps(name: string): boolean | undefined;
+  /** The servers among `custom` whose tools save Gmail drafts the chat shows as cards. */
+  draftServers(custom: Record<string, McpServerSpec>): string[];
   /** The server is mounted for this bot and inside its tool selection. */
   ownsServer(botId: string, name: string): boolean;
   /** One of the bot's own servers, signed in, for a card the bot's call there made; null once the bot no longer has it. */
@@ -464,6 +466,7 @@ export function createChatAppsMcp(deps: ChatAppsMcpDeps): ChatAppsMcp {
   const service: ChatAppsMcp = {
     catalog, connections, recordMcpAppCall, access, rpc, turnMounts, probeOptions, serverChanged,
     ownsServer: (botId, name) => mountedFor(botId, name) !== null, connectorServer,
+    draftServers: (custom) => Object.entries(custom).filter(([name, server]) => catalog.get(name, server)?.cards === true).map(([name]) => name),
     hasApps(name) {
       const raw = deps.storedServers()[name];
       return raw && typeof raw === "object" ? catalog.get(name, raw as Record<string, unknown>)?.apps : undefined;

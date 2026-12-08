@@ -292,6 +292,7 @@ describe("mounts and probes", () => {
     mcp.catalog.recordList("composio-personal", composio, [{ name: "COMPOSIO_SEARCH_TOOLS" }, { name: "COMPOSIO_MULTI_EXECUTE_TOOL" }], "unknown");
     expect(mcp.turnMounts({ "composio-personal": composio })).toEqual({ mcpApps: { "composio-personal": { apps: false, extension: false } } });
     expect(mcp.catalog.stale("composio-personal", composio)).toBe(false);
+    expect(mcp.draftServers({ "composio-personal": composio, plain: { command: "x", args: [], env: {} } })).toEqual(["composio-personal"]);
   });
 
   it("mounts a server through an observer only once its catalog says it has apps and its switch is on", async () => {

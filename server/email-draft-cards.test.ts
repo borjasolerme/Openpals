@@ -196,6 +196,14 @@ describe("createDraftActions", () => {
     expect(store.rows[0]!.emailDraft).toMatchObject({ state: "sent", body: "Hello again", cc: ["dee@example.com"] });
   });
 
+  it("saves a changed formatted body as HTML", async () => {
+    const { store, calls, actions } = setup(card({ html: true, body: "<p>Hi</p>" }));
+    const edits = { to: ["ada@example.com"], cc: [], subject: "Hi", body: "<p>Hi</p><ul><li>one</li></ul>" };
+    expect((await actions.press({ threadId: "th", messageId: "d1", action: "save", edits, by })).status).toBe(200);
+    expect(calls[0]![1]).toMatchObject({ body: "<p>Hi</p><ul><li>one</li></ul>", is_html: true });
+    expect(store.rows[0]!.emailDraft).toMatchObject({ state: "open", html: true, body: "<p>Hi</p><ul><li>one</li></ul>" });
+  });
+
   it("skips the update when nothing changed, and save leaves the card open", async () => {
     const { store, calls, actions } = setup();
     await actions.press({ threadId: "th", messageId: "d1", action: "save", edits: { to: ["ada@example.com"], cc: [], subject: "Hi", body: "Hello" }, by });
@@ -218,12 +226,9 @@ describe("createDraftActions", () => {
     expect(store.rows[0]!.emailDraft).toMatchObject({ state: "open", error: "Requested entity was not found." });
   });
 
-  it("refuses when the bot lost Gmail, while busy, and a formatted body change", async () => {
+  it("refuses when the bot lost Gmail or while busy", async () => {
     expect((await setup(card(), { refusal: "off" }).actions.press({ threadId: "th", messageId: "d1", action: "send", by })).status).toBe(403);
     expect((await setup(card({ state: "sending", stateAt: 900 })).actions.press({ threadId: "th", messageId: "d1", action: "send", by })).status).toBe(409);
-    const html = setup(card({ html: true, body: "<p>Hi</p>" }));
-    const edits = { to: ["ada@example.com"], cc: [], subject: "Hi", body: "plain" };
-    expect((await html.actions.press({ threadId: "th", messageId: "d1", action: "save", edits, by })).status).toBe(400);
     expect((await setup().actions.press({ threadId: "th", messageId: "nope", action: "send", by })).status).toBe(404);
   });
 

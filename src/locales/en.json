@@ -181,7 +181,7 @@
   "emailDraft.bccLabel": "Bcc",
   "emailDraft.subjectLabel": "Subject",
   "emailDraft.bodyLabel": "Message",
-  "emailDraft.formatted": "This email is formatted, so change its text in Gmail.",
+  "emailDraft.formatted": "This email has pictures or tables, so change its text in Gmail.",
   "emailDraft.showAll": "Show all",
   "emailDraft.showLess": "Show less",
   "emailDraft.send": "Send",

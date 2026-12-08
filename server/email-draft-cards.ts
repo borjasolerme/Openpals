@@ -202,7 +202,6 @@ export function createDraftActions(deps: DraftActionDeps) {
         return fail(409, "Openpals stopped while sending this. Check Gmail's Sent folder before sending it again.", "uncertain");
       }
     }
-    if (press.edits && card.html && press.edits.body !== card.body) return fail(400, "This email is formatted: change its text in Gmail.");
     const refusal = deps.refusal(press.threadId, message);
     if (refusal) return fail(403, refusal);
 

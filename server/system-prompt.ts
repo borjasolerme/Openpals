@@ -112,9 +112,14 @@ export function computerPrompt(kind: ComputerPromptKind | null): string {
 export const COMPOSIO_PROMPT =
   " The user's connected apps (Gmail, Calendar, Slack, Notion, and the rest) are reachable through the composio tools — find the right one with COMPOSIO_SEARCH_TOOLS, read its arguments with COMPOSIO_GET_TOOL_SCHEMAS, then run it with COMPOSIO_MULTI_EXECUTE_TOOL. Reach for them before telling the user you have no access to a service.";
 
+/** A Gmail draft a bot saves shows in the chat as a card with Send, Edit and Discard, so an email written only as reply
+ * text loses them. */
+export const DRAFT_CARD_PROMPT =
+  " When the person asks you to write or draft an email, save it as a Gmail draft instead of only writing it in your reply: the chat shows a saved draft as a card the person can send, edit or discard. If you are not sure of an address, still save the draft with your best guess and say so; the person can change it on the card. Do not paste the whole email into your reply as well.";
+
 /** The app tools a bot with these apps can call by name, on every engine. */
 const APP_TOOLS_PROMPT: Record<string, { label: string; tools: string; note?: string }> = {
-  gmail: { label: "Gmail", tools: "gmail.search_emails, gmail.read_email, gmail.read_email_thread, gmail.create_draft, gmail.list_drafts, gmail.read_draft and gmail.update_draft", note: "Draft requests never authorize sending. Revisions update the existing draft ID; creation always makes another draft. If an action fails or accidentally sends, report that fact accurately; a later draft does not undo a send" },
+  gmail: { label: "Gmail", tools: "gmail.search_emails, gmail.read_email, gmail.read_email_thread, gmail.create_draft, gmail.list_drafts, gmail.read_draft and gmail.update_draft", note: "Draft requests never authorize sending. Revisions update the existing draft ID; creation always makes another draft. If an action fails or accidentally sends, report that fact accurately; a later draft does not undo a send." + DRAFT_CARD_PROMPT },
   googlecalendar: { label: "Google Calendar", tools: "googlecalendar.list_events and googlecalendar.list_calendars" },
 };
 
@@ -142,11 +147,14 @@ function connectorServiceLabel(slug: string): string {
     .join(" ");
 }
 
-export function customMcpPrompt(names: string[], off: ReadonlyArray<{ name: string; error: string }> = []): string {
-  const list = names.map((name) => `"${name}"`).join(", ");
-  const mounted = names.length === 0 ? "" : ` The user also added ${names.length === 1 ? "an MCP server" : "MCP servers"} for you: ${list}. Use their available tools under the engine's normal approval rules.`;
+/** `draftServers`: the mounted servers whose tools save Gmail drafts the chat shows as cards. */
+export function customMcpPrompt(names: string[], off: ReadonlyArray<{ name: string; error: string }> = [], draftServers: readonly string[] = []): string {
+  const quoted = (list: readonly string[]) => list.map((name) => `"${name}"`).join(", ");
+  const mounted = names.length === 0 ? "" : ` The user also added ${names.length === 1 ? "an MCP server" : "MCP servers"} for you: ${quoted(names)}. Use their available tools under the engine's normal approval rules.`;
+  const drafts = draftServers.filter((name) => names.includes(name));
+  const drafting = drafts.length === 0 ? "" : ` ${quoted(drafts)} can save Gmail drafts with GMAIL_CREATE_EMAIL_DRAFT and change them with GMAIL_UPDATE_DRAFT.${DRAFT_CARD_PROMPT}`;
   const left = off.map(({ name, error }) => ` The MCP server "${name}" is off for you because it doesn't start for you (${error}); it is tried again on its own.`).join("");
-  return mounted + left;
+  return mounted + drafting + left;
 }
 /** At Full access ("Just do it") nothing a bot can settle waits on the person; the cheapest way to find something out
  * comes first, and the person last. */
