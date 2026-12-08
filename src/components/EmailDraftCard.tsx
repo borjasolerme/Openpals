@@ -62,10 +62,10 @@ export function EmailDraftCard({ threadId, message, color }: { threadId: string;
       </AskSettledLine>
     );
   }
-  if (card.state === "discarded") {
+  if (card.state === "discarded" || card.state === "gone") {
     return (
       <AskSettledLine tone="closed" ariaLabel={titleOf(card)}>
-        <span className="text-ink-secondary">{t("emailDraft.discarded")}</span>
+        <span className="text-ink-secondary">{t(card.state === "gone" ? "emailDraft.gone" : "emailDraft.discarded")}</span>
         <span> · {subject}</span>
       </AskSettledLine>
     );

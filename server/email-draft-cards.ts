@@ -172,6 +172,19 @@ export interface DraftActionDeps {
 }
 
 const DONE_STATE: Record<EmailDraftAction, EmailDraftState> = { send: "sent", save: "open", discard: "discarded" };
+const FAILED: Record<EmailDraftAction, string> = { send: "Couldn't send this draft.", save: "Couldn't save this draft.", discard: "Couldn't discard this draft." };
+/** Gmail's answers for a draft id it no longer has as a draft: sent, or deleted, outside the card. */
+const DRAFT_GONE = /Message not a draft|Requested entity was not found/i;
+
+/** Gmail's own words from a tool failure, which may arrive wrapped in Composio's JSON and cut short. */
+export function gmailReason(raw: string): string {
+  const quoted = [...raw.matchAll(/"(?:message|error)"\s*:\s*"((?:[^"\\]|\\.)*)/g)].map((match) => match[1]!.replace(/\\(.)/g, "$1"));
+  const words = (quoted.find((one) => !one.startsWith("{")) ?? raw)
+    .replace(/^An error occurred:\s*/i, "")
+    .replace(/^Status \d+\s*Reason\s*/i, "")
+    .trim();
+  return words.slice(0, 200);
+}
 
 function changed(card: EmailDraftCardData, edits: EmailDraftEdits | undefined): edits is EmailDraftEdits {
   if (!edits) return false;
@@ -195,6 +208,7 @@ export function createDraftActions(deps: DraftActionDeps) {
     let { card } = found;
     if (card.state === "sent") return fail(409, "This email was already sent.");
     if (card.state === "discarded") return fail(409, "This draft was discarded.");
+    if (card.state === "gone") return fail(409, "This draft was sent or deleted in Gmail.");
     if (EMAIL_DRAFT_BUSY.has(card.state)) {
       const stale = now() - (card.stateAt ?? 0) > EMAIL_DRAFT_STALE_MS;
       if (!stale) return fail(409, "Still working on this draft.");
@@ -227,8 +241,15 @@ export function createDraftActions(deps: DraftActionDeps) {
         deps.decided(press, message, card, DELETE_DRAFT);
       }
     } catch (error) {
-      const reason = (error instanceof Error ? error.message : String(error)).slice(0, 300) || "Gmail did not answer.";
+      const raw = error instanceof Error ? error.message : String(error);
       const { error: _old, stateAt: _at, ...rest } = card;
+      if (DRAFT_GONE.test(raw)) {
+        const gone: EmailDraftCardData = { ...rest, state: "gone", stateAt: now(), by: press.by };
+        patch(press, gone);
+        return { status: 200, body: { emailDraft: gone } };
+      }
+      const said = gmailReason(raw) || "Gmail did not answer";
+      const reason = `${FAILED[press.action]} ${said.charAt(0).toUpperCase()}${said.slice(1)}${/[.!?]$/.test(said) ? "" : "."}`;
       patch(press, { ...rest, state: "open", error: reason });
       return fail(502, reason);
     }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { EmailDraftCardData } from "../shared/email-draft.ts";
 import {
-  createDraftActions, createServerGmailRunner, draftWritesFrom, draftWritesIn, recordDraftWrites, type DraftCardStore, type DraftServer,
+  createDraftActions, createServerGmailRunner, draftWritesFrom, gmailReason, draftWritesIn, recordDraftWrites, type DraftCardStore, type DraftServer,
 } from "./email-draft-cards.ts";
 import type { Message } from "./store.ts";
 
@@ -219,11 +219,28 @@ describe("createDraftActions", () => {
     expect(store.rows[0]!.emailDraft!.state).toBe("discarded");
   });
 
-  it("reopens the card with Gmail's reason when a send fails", async () => {
-    const { store, actions } = setup(card(), { fail: "Requested entity was not found." });
+  it("reopens the card with Gmail's own words when a send fails", async () => {
+    const { store, actions } = setup(card(), { fail: "Invalid To header" });
     const result = await actions.press({ threadId: "th", messageId: "d1", action: "send", by });
-    expect(result).toEqual({ status: 502, body: { error: "Requested entity was not found." } });
-    expect(store.rows[0]!.emailDraft).toMatchObject({ state: "open", error: "Requested entity was not found." });
+    expect(result).toEqual({ status: 502, body: { error: "Couldn't send this draft. Invalid To header." } });
+    expect(store.rows[0]!.emailDraft).toMatchObject({ state: "open", error: "Couldn't send this draft. Invalid To header." });
+  });
+
+  it("closes the card when Gmail no longer has the draft, sent or deleted outside the card", async () => {
+    const composio = `{"successful":false,"data":{"results":[{"response":{"successful":false,"data":{"message":"An error occurred: Status 400 Reason Message not a draft","status_code":400},"error":"An error occurred: Status 400 Reason Message not a draft"},"error":"An error occurred: Status 400 Reason Message not a draft`;
+    const { store, actions } = setup(card(), { fail: composio, now: 5_000 });
+    expect(await actions.press({ threadId: "th", messageId: "d1", action: "discard", by })).toMatchObject({ status: 200, body: { emailDraft: { state: "gone" } } });
+    expect(store.rows[0]!.emailDraft).toMatchObject({ state: "gone", stateAt: 5_000, by });
+    expect(store.rows[0]!.text).toBe("Draft sent or deleted in Gmail to ada@example.com: Hi");
+    expect((await actions.press({ threadId: "th", messageId: "d1", action: "send", by })).status).toBe(409);
+    const missing = setup(card(), { fail: "Requested entity was not found." });
+    await missing.actions.press({ threadId: "th", messageId: "d1", action: "send", by });
+    expect(missing.store.rows[0]!.emailDraft!.state).toBe("gone");
+  });
+
+  it("reads Gmail's words out of Composio's wrapped failures", () => {
+    expect(gmailReason(`{"successful":false,"data":{"results":[{"response":{"successful":false,"data":{"message":"An error occurred: Status 400 Reason Invalid To header","status_code":400}`)).toBe("Invalid To header");
+    expect(gmailReason("Gmail answered HTTP 502.")).toBe("Gmail answered HTTP 502.");
   });
 
   it("refuses when the bot lost Gmail or while busy", async () => {

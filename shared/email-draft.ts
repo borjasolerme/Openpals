@@ -12,8 +12,8 @@ export const EMAIL_DRAFT_LIMITS = {
 } as const;
 
 /** open: waiting for the person. sending, saving, discarding: their press is running.
- * sent and discarded are final. */
-export type EmailDraftState = "open" | "saving" | "sending" | "sent" | "discarding" | "discarded";
+ * sent, discarded and gone are final; gone: Gmail no longer has the draft, because it was sent or deleted there. */
+export type EmailDraftState = "open" | "saving" | "sending" | "sent" | "discarding" | "discarded" | "gone";
 
 /** The `emailDraft` of a "draft" row. */
 export interface EmailDraftCardData {
@@ -89,7 +89,7 @@ export function parseDraftEdits(value: unknown): ParsedDraftEdits {
 export function emailDraftText(card: Pick<EmailDraftCardData, "to" | "subject" | "state">): string {
   const to = card.to.length ? card.to.join(", ") : "no recipient yet";
   const subject = card.subject.trim() || "(no subject)";
-  const prefix = card.state === "sent" ? "Sent email" : card.state === "discarded" ? "Discarded draft" : "Draft email";
+  const prefix = card.state === "sent" ? "Sent email" : card.state === "discarded" ? "Discarded draft" : card.state === "gone" ? "Draft sent or deleted in Gmail" : "Draft email";
   return `${prefix} to ${to}: ${subject}`;
 }
 

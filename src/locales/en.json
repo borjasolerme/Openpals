@@ -193,6 +193,7 @@
   "emailDraft.discard": "Discard",
   "emailDraft.sent": "Sent to {name}",
   "emailDraft.discarded": "Discarded the draft",
+  "emailDraft.gone": "Sent or deleted in Gmail",
   "emailDraft.uncertain": "This may already have been sent. Check Gmail's Sent folder before sending it again.",
   "markup.start": "Mark up",
   "markup.startHint": "Mark up this picture and ask the bot to change it",
