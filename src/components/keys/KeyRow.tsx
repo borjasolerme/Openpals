@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Check, CircleAlert, ExternalLink, Eye, EyeOff, Loader2, TriangleAlert } from "lucide-react";
 import { useStore } from "@/state/store";
 import { installCommandFor } from "@/state/engine-install";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
+import { imeComposing } from "@/lib/send-key";
 import { InstanceProviderMark } from "../ProviderIcons";
 import { fieldClass } from "../ui/Input";
 import { keyEntry, keyForInstance, looksLikeOtherKey, savedState, setOutsideApp, type KeyEntry, type KeyId, type SavedState } from "./key-catalog";
@@ -262,6 +263,21 @@ export function KeyRow({
     focusAfter.current = "replace";
   };
 
+  const onKeyField = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (imeComposing(event.nativeEvent)) {
+      event.stopPropagation();
+      return;
+    }
+    if (event.key === "Enter") {
+      event.preventDefault();
+      void save(draft);
+    } else if (event.key === "Escape" && replacing) {
+      event.preventDefault();
+      event.stopPropagation();
+      cancelReplace();
+    }
+  };
+
   const field = (
     <div className="flex flex-wrap items-center gap-2">
       <div className="relative min-w-[min(100%,12rem)] flex-1">
@@ -280,16 +296,7 @@ export function KeyRow({
             setProblem(null);
             if (looksLikeKey(pasted) && !looksLikeOtherKey(row, pasted)) void save(pasted);
           }}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              event.preventDefault();
-              void save(draft);
-            } else if (event.key === "Escape" && replacing) {
-              event.preventDefault();
-              event.stopPropagation();
-              cancelReplace();
-            }
-          }}
+          onKeyDown={onKeyField}
           disabled={busy === "saving"}
           placeholder={replacing ? t("keys.row.newKey") : target.placeholderKey ? t(target.placeholderKey) : target.placeholder}
           aria-label={label}

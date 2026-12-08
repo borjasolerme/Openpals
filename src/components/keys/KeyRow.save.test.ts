@@ -31,7 +31,7 @@ vi.mock("@/state/store", async (original) => {
 const { ApiError } = await import("@/state/store");
 const { KeyRow } = await import("./KeyRow");
 
-type Props = { children?: ReactNode; type?: string; onChange?: (event: { target: { value: string } }) => void; onKeyDown?: (event: { key: string; preventDefault: () => void }) => void; onClick?: () => void; "data-key-remove"?: boolean };
+type Props = { children?: ReactNode; type?: string; onChange?: (event: { target: { value: string } }) => void; onKeyDown?: (event: { key: string; preventDefault: () => void; nativeEvent: { isComposing: boolean; keyCode: number } }) => void; onClick?: () => void; "data-key-remove"?: boolean };
 function nodes(tree: ReactNode): Array<ReactElement<Props>> {
   return Children.toArray(tree).flatMap((child) => isValidElement<Props>(child) ? [child, ...nodes(child.props.children)] : []);
 }
@@ -45,7 +45,7 @@ const input = (tree: Array<ReactElement<Props>>) => tree.find((node) => node.typ
 
 async function enterKey(props: Parameters<typeof KeyRow>[0]) {
   input(render(props)).props.onChange!({ target: { value: KEY } });
-  input(render(props)).props.onKeyDown!({ key: "Enter", preventDefault: () => {} });
+  input(render(props)).props.onKeyDown!({ key: "Enter", preventDefault: () => {}, nativeEvent: { isComposing: false, keyCode: 13 } });
   await flush();
 }
 
