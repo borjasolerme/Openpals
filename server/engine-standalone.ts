@@ -461,7 +461,7 @@ async function download(release: StandaloneRelease, asset: StandaloneAsset, dest
 async function extractTarGz(archivePath: string, staging: string): Promise<boolean> {
   let unsafe = false;
   const tar = await import("tar");
-  await tar.x({
+  await tar.extract({
     file: archivePath,
     cwd: staging,
     strict: true,

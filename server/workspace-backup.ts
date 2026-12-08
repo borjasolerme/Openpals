@@ -429,7 +429,7 @@ export async function createWorkspaceBackupSnapshot(dataDir: string, options: Cr
     cipher.setAAD(header);
     writeFileSync(path, header, { mode: 0o600, flag: "wx" });
     const tar = await import("tar");
-    await pipeline(tar.c({ cwd: snapshot, portable: true, strict: true }, ["manifest.json", "data"]), cipher, createWriteStream(path, { flags: "a", mode: 0o600 }));
+    await pipeline(tar.create({ cwd: snapshot, portable: true, strict: true }, ["manifest.json", "data"]), cipher, createWriteStream(path, { flags: "a", mode: 0o600 }));
     const fd = openSync(path, "a");
     try { writeSync(fd, cipher.getAuthTag()); fsyncSync(fd); } finally { closeSync(fd); }
     rmSync(snapshot, { recursive: true, force: true });
@@ -533,7 +533,7 @@ async function inspectTar(path: string): Promise<Map<string, { type: string; siz
   let bytes = 0;
   let problem = "";
   const tar = await import("tar");
-  await tar.t({ file: path, strict: true, brotli: false, zstd: false, onReadEntry(entry) {
+  await tar.list({ file: path, strict: true, onEntry(entry) {
     const name = entry.type === "Directory" ? entry.path.replace(/\/$/, "") : entry.path;
     const expectedRoot = name === "manifest.json" || name === "data" || name.startsWith("data/");
     // ReadEntry normalizes backslashes on Windows; the raw header is checked too.
@@ -611,7 +611,7 @@ export async function stageWorkspaceBackup(dataDir: string, archivePath: string,
     const staged = join(job.directory, "staged");
     folder(staged);
     const tar = await import("tar");
-    await tar.x({ file: plaintext, cwd: staged, strict: true, preservePaths: false, umask: 0o077, noChmod: true, brotli: false, zstd: false });
+    await tar.extract({ file: plaintext, cwd: staged, strict: true, preservePaths: false, umask: 0o077 });
     const manifest = validateStaged(staged, expected);
     const versions = [manifest.summary.appVersion, options.currentAppVersion ?? ""].map((version) => /^(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/.exec(version)?.slice(1).map(Number));
     if (versions[0] && versions[1]) {

@@ -19,8 +19,11 @@ onlyBuiltDependencies:
   - electron
   - esbuild
 # Transitive packages whose parents still allow a release with a published advisory: mermaid allows an older dompurify,
-# ajv an older fast-uri and mammoth an older @xmldom/xmldom. Force the patched releases.
+# mermaid, remark-math and rehype-katex an older katex, ajv an older fast-uri, mammoth an older @xmldom/xmldom, and
+# PostCSS and Tailwind an older source-map-js. Force the patched releases.
 overrides:
   "@xmldom/xmldom": 0.8.15
-  dompurify: 3.4.17
+  dompurify: 3.5.1
   fast-uri: 3.1.9
+  katex: 0.18.10
+  source-map-js: 1.2.2
