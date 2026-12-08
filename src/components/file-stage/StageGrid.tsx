@@ -2,11 +2,14 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type Clipboar
 import { useVirtualizer } from "@tanstack/react-virtual";
 
 import { useShownZoom, useStage, useStageMatches } from "./stage-context";
+import { LinkedText } from "../LinkedText";
+import { openExternalLink } from "@/lib/app-links";
 import { cn } from "@/lib/cn";
 import { cellBox, cellRangeLabel, cellRangeText, type CellPoint } from "@/lib/file-quote";
 import { FIND_MAX_MATCHES, foldForFind } from "@/lib/find-in-text";
 import { t } from "@/lib/i18n";
 import { isTableNumber } from "@/lib/table-data";
+import { firstLink } from "@/lib/text-links";
 
 export interface StageGridProps {
   label: string;
@@ -145,6 +148,11 @@ export function StageGrid({ label, headers, letters, rows, rowNumbers, sheet }: 
       setSelection(null);
       return;
     }
+    if (event.key === "Enter" && selection) {
+      const link = firstLink(rows[selection.focus.row]?.[selection.focus.column] ?? "");
+      if (link) { event.preventDefault(); void openExternalLink(link); }
+      return;
+    }
     if (command && event.key.toLowerCase() === "a") {
       event.preventDefault();
       setSelection({ anchor: { row: 0, column: 0 }, focus: { row: rows.length - 1, column: columnCount - 1 } });
@@ -178,6 +186,7 @@ export function StageGrid({ label, headers, letters, rows, rowNumbers, sheet }: 
   return <div ref={scroller} role="grid" tabIndex={0} aria-label={label} aria-rowcount={rows.length + 1} aria-colcount={columnCount + 1} aria-multiselectable="true"
     aria-activedescendant={selection ? cellId(selection.focus) : undefined}
     onKeyDown={onKeyDown} onCopy={onCopy} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={() => { dragging.current = false; }} onScroll={onScroll}
+    onClick={(event) => { if (event.shiftKey) event.preventDefault(); }}
     className="min-h-0 flex-1 cursor-cell overflow-auto bg-panel text-ink tabular-nums select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/60"
     style={{ fontSize: FONT_SIZE * factor }}>
     <div className="relative" style={{ width: layout.width, height: rowHeight + virtualizer.getTotalSize() }}>
@@ -204,7 +213,7 @@ export function StageGrid({ label, headers, letters, rows, rowNumbers, sheet }: 
                 isActive ? "bg-warning/60" : isFound ? "bg-warning/25" : inBox && "bg-accent/15",
                 focused && "outline-2 -outline-offset-2 outline-accent")}
               style={{ width: layout.widths[column] }}>
-              <span dir="auto" className="truncate">{cells[column] ?? ""}</span>
+              <span dir="auto" className="truncate"><LinkedText text={cells[column] ?? ""} focusable={false} /></span>
             </div>;
           })}
         </div>;

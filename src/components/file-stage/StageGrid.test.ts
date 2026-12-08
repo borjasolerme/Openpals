@@ -22,9 +22,9 @@ function controls(overrides: Partial<StageControls>): StageControls {
   };
 }
 
-async function mount(overrides: Partial<StageControls> = {}, sheet?: string) {
+async function mount(overrides: Partial<StageControls> = {}, sheet?: string, cells: string[][] = rows) {
   await act(async () => root.render(createElement(StageContext.Provider, { value: controls(overrides) },
-    createElement(StageGrid, { label: "figures.csv", headers, letters: ["A", "B", "C"], rows, rowNumbers: [2, 3, 4, 5], sheet }))));
+    createElement(StageGrid, { label: "figures.csv", headers, letters: ["A", "B", "C"], rows: cells, rowNumbers: [2, 3, 4, 5], sheet }))));
 }
 
 const grid = () => host.querySelector<HTMLElement>('[role="grid"]')!;
@@ -115,5 +115,36 @@ describe("finding in the grid", () => {
     await mount();
     expect(showMatches).toHaveBeenLastCalledWith(0);
     expect(host.querySelector("[data-found]")).toBeNull();
+  });
+});
+
+describe("links in cells", () => {
+  const linked = [["Jan", "source: https://news.test/a.", "3100"], ...rows.slice(1)];
+
+  it("shows web addresses as links that open apart and stay out of the tab order", async () => {
+    await mount({}, undefined, linked);
+    const link = cell("source: https://news.test/a.").querySelector("a")!;
+    expect(link.textContent).toBe("https://news.test/a");
+    expect(link.getAttribute("href")).toBe("https://news.test/a");
+    expect(link.target).toBe("_blank");
+    expect(link.tabIndex).toBe(-1);
+  });
+
+  it("opens the selected cell's link on Enter", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    await mount({}, undefined, linked);
+    await pointerDown(cell("Jan"));
+    await press("Enter");
+    expect(open).not.toHaveBeenCalled();
+    await press("ArrowRight");
+    await press("Enter");
+    expect(open).toHaveBeenCalledWith("https://news.test/a", "_blank", "noopener,noreferrer");
+  });
+
+  it("extends the selection instead of opening a Shift-clicked link", async () => {
+    await mount({}, undefined, linked);
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true, shiftKey: true });
+    await act(async () => { cell("source: https://news.test/a.").querySelector("a")!.dispatchEvent(click); });
+    expect(click.defaultPrevented).toBe(true);
   });
 });

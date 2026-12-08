@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
 
-import { cleanEmailHtml, editableEmailHtml, parseEmailHtml, safeHref, textParts } from "./email-html";
+import { cleanEmailHtml, editableEmailHtml, parseEmailHtml, safeHref } from "./email-html";
 
 describe("email HTML", () => {
   it("keeps lists, links and emphasis, and nothing that runs or styles", () => {
@@ -23,12 +23,5 @@ describe("email HTML", () => {
     expect(editableEmailHtml("<p>Hi</p><ul><li>x</li></ul>")).toBe(true);
     expect(editableEmailHtml(`<p>Hi</p><img src="https://x.test/a.png">`)).toBe(false);
     expect(editableEmailHtml("<table><tr><td>x</td></tr></table>")).toBe(false);
-  });
-
-  it("finds web addresses in plain text without the punctuation after them", () => {
-    expect(textParts("deck: https://drive.google.com/file/d/1. Thanks")).toEqual([
-      { text: "deck: " }, { text: "https://drive.google.com/file/d/1", href: "https://drive.google.com/file/d/1" }, { text: ". Thanks" },
-    ]);
-    expect(textParts("no links")).toEqual([{ text: "no links" }]);
   });
 });

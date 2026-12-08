@@ -1,8 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, type ClipboardEvent, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import { cleanEmailHtml, parseEmailHtml, textParts, type EmailNode, type EmailTag } from "@/lib/email-html";
-
-const LINK = "text-accent-text underline underline-offset-2 hover:opacity-80";
+import { cleanEmailHtml, parseEmailHtml, type EmailNode, type EmailTag } from "@/lib/email-html";
+import { LinkedText, WebLink } from "./LinkedText";
 
 /** The look of each kept tag, shared by the shown body and the editor. */
 export const EMAIL_BODY_STYLE = cn(
@@ -13,15 +12,11 @@ export const EMAIL_BODY_STYLE = cn(
   "[&_a]:text-accent-text [&_a]:underline [&_a]:underline-offset-2",
 );
 
-function Link({ href, children }: { href: string; children: ReactNode }) {
-  return <a href={href} target="_blank" rel="noopener noreferrer" className={LINK}>{children}</a>;
-}
-
 function nodesView(nodes: readonly EmailNode[]): ReactNode[] {
   return nodes.map((node, index) => {
     if (node.kind === "text") return node.text;
     if (node.kind === "break") return <br key={index} />;
-    if (node.tag === "a" && node.href) return <Link key={index} href={node.href}>{nodesView(node.children)}</Link>;
+    if (node.tag === "a" && node.href) return <WebLink key={index} href={node.href}>{nodesView(node.children)}</WebLink>;
     const Tag: EmailTag = node.tag;
     return <Tag key={index}>{nodesView(node.children)}</Tag>;
   });
@@ -33,7 +28,7 @@ export function EmailHtmlView({ html }: { html: string }) {
 }
 
 export function EmailTextView({ text }: { text: string }) {
-  return <>{textParts(text).map((part, index) => part.href ? <Link key={index} href={part.href}>{part.text}</Link> : part.text)}</>;
+  return <LinkedText text={text} />;
 }
 
 function pastePlain(event: ClipboardEvent<HTMLDivElement>) {
