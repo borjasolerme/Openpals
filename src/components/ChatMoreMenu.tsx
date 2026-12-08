@@ -9,9 +9,9 @@ import { usageSummary } from "@/lib/chat-usage-summary";
 import {
   copyTranscriptToClipboard,
   downloadMarkdownTranscript,
-  formatTranscriptMarkdown,
   slugifyTranscriptFilename,
 } from "@/lib/export-transcript";
+import { conversationTranscript } from "@/lib/conversation-transcript";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { ELEVATED_CONTROL, ELEVATED_HOVER, ELEVATED_OPEN } from "./elevated";
@@ -30,7 +30,7 @@ export function useChatMoreItems(profile: Bot, phoneHeader = false): { items: Si
   const [copyStatus, setCopyStatus] = useState<"copied" | "failed" | null>(null);
   const usage = usageSummary(bot, state.instances);
   const hasMessages = messages.length > 0;
-  const transcript = () => formatTranscriptMarkdown({ title: bot.name, messages, botName: bot.name, isGroup: false });
+  const transcript = () => conversationTranscript({ threadId: bot.threadId, hasMore: bot.hasMore, activeLeafId: bot.activeLeafId, title: bot.name, messages, botName: bot.name, isGroup: false });
   const selection = profile.modelSelection;
   const modelName = phoneHeader && selection
     ? state.instances.find((candidate) => candidate.instanceId === selection.instanceId)?.models.options.find((option) => option.id === selection.model)?.label ?? selection.model
@@ -87,7 +87,12 @@ export function useChatMoreItems(profile: Bot, phoneHeader = false): { items: Si
       label: t("chat.export.download"),
       icon: <Download size={16} />,
       disabled: !hasMessages,
-      onSelect: () => downloadMarkdownTranscript(slugifyTranscriptFilename(bot.name), transcript()),
+      onSelect: () => {
+        const content = transcript();
+        const save = (markdown: string) => downloadMarkdownTranscript(slugifyTranscriptFilename(bot.name), markdown);
+        if (typeof content === "string") save(content);
+        else void content.then(save).catch((cause) => dispatch({ type: "error", message: cause instanceof Error ? cause.message : String(cause) }));
+      },
     },
     ...(usage ? [{
       key: "usage",
