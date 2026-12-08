@@ -48,7 +48,8 @@ export function sidebarSectionLabel(id: SidebarSectionId): string {
 export function sidebarGoalRunPreview(run: GroupGoalRunCardData): string {
   const detail = run.detail?.replace(/\s+/g, " ").trim();
   const goal = run.goal.replace(/\s+/g, " ").trim();
-  const summary = detail || goal;
+  const doing = run.status === "working" ? run.doing?.replace(/\s+/g, " ").trim() : undefined;
+  const summary = detail || doing || goal;
   const label = GOAL_RUN_PREVIEW_LABEL[run.status];
   return summary ? `${label}: ${summary}` : label;
 }

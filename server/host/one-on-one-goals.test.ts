@@ -32,6 +32,7 @@ function goalChat(startTurn: (call: number, lead: GoalLeadTurn, settle: (outcome
     maxTurns: GROUP_GOAL_MAX_TURNS,
     startedAt: 0,
     finished: false,
+    steps: [],
   };
   const finished: Array<{ status: GoalRunEnd; detail: string }> = [];
   const ends: Array<string | undefined> = [];
@@ -50,6 +51,7 @@ function goalChat(startTurn: (call: number, lead: GoalLeadTurn, settle: (outcome
     cards: {
       start: () => run,
       progress: () => {},
+      stepped: () => {},
       // As the real cards do, keep the first end; the run's own cleanup reports a second one.
       finish: (_threadId, _run, status, detail) => {
         if (run.finished) return;

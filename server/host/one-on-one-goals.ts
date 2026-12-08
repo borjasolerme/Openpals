@@ -139,7 +139,7 @@ export function createOneOnOneGoals(deps: OneOnOneGoalDeps) {
           return { ran: false, replyText: "", outcome, stopReason: message };
         }
         run.turnCount += 1;
-        deps.cards.progress(threadId, run, `${bot.name} is working on turn ${run.turnCount} of ${run.maxTurns}.`);
+        deps.cards.progress(threadId, run, "");
         const result = await settled;
         if (goal.cancelled) {
           outcome = "cancelled";
@@ -191,6 +191,7 @@ export function createOneOnOneGoals(deps: OneOnOneGoalDeps) {
       step: (member, _coordinator, instructions) => step(goal, threadId, request, member, instructions),
       finish: (status, detail) => finish(threadId, goal, status, detail),
       progress: (detail) => deps.cards.progress(threadId, goal.run, detail),
+      stepped: (text, next) => deps.cards.stepped(threadId, goal.run, text, next),
       note: (line) => store.appendMessage(threadId, { role: "bot", kind: "activity", tool: { name: line, ok: false } }),
     })
       .catch((error: unknown) => finish(threadId, goal, "failed", error instanceof Error ? error.message : String(error)))

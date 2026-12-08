@@ -27,23 +27,34 @@ function message(status: GroupGoalRunCardData["status"], detail?: string): Messa
 }
 
 describe("GoalRunCard", () => {
-  it("shows live goal progress without expanding into a run log", () => {
-    const markup = renderToStaticMarkup(createElement(GoalRunCard, {
-      message: message("working", "Luna is reviewing the second draft."),
-    }));
+  it("shows a working run as its goal, its latest steps and what the bot does now, counting the turn once", () => {
+    const working = message("working", "Luna is reviewing the second draft.");
+    working.goalRun = {
+      ...working.goalRun!,
+      steps: [1, 2, 3, 4].map((turn) => ({ turn, text: `Step ${turn} done` })),
+      doing: "Check the links",
+      turnCount: 5,
+    };
+    const markup = renderToStaticMarkup(createElement(GoalRunCard, { message: working }));
 
+    expect(markup).toContain("Team goal");
     expect(markup).toContain("Write and polish the launch announcement");
     expect(markup).toContain("Working");
+    expect(markup).not.toContain("Step 1 done");
+    expect(markup).toContain("Step 2 done");
+    expect(markup).toContain("Step 4 done");
+    expect(markup).toContain("Check the links");
+    expect(markup).toContain("Show all 4 steps");
     expect(markup).toContain("Luna is reviewing the second draft.");
-    expect(markup).toContain("Sprout coordinating · Turn 3 of 12");
-    expect(markup).toContain('aria-label="Goal run: Working"');
+    expect(markup).toContain("Sprout coordinating · Turn 5 of 12");
+    expect(markup).toContain('data-status="working"');
   });
 
   it.each([
-    ["completed", "Completed"],
+    ["completed", "Done"],
     ["needs-input", "Needs your input"],
     ["blocked", "Blocked"],
-    ["limit-reached", "Turn limit reached"],
+    ["limit-reached", "Ran out of turns"],
     ["stopped", "Stopped"],
     ["failed", "Failed"],
   ] as const)("renders the %s terminal status", (status, label) => {
@@ -52,9 +63,11 @@ describe("GoalRunCard", () => {
     expect(markup).toContain("Sprout coordinating · 5 turns");
   });
 
-  it("shows a one-on-one run as the bot's own work, with Stop only while it works", () => {
+  it("shows a one-on-one run as the bot's own goal, with Stop only while it works", () => {
     const working = renderToStaticMarkup(createElement(GoalRunCard, { message: message("working"), solo: true, onStop: () => {} }));
-    expect(working).toContain("Sprout · Turn 3 of 12");
+    expect(working).toContain(">Goal</h3>");
+    expect(working).toContain("Sprout · Turn 2 of 12");
+    expect(working).toContain("Getting started");
     expect(working).not.toContain("coordinating");
     expect(working).toContain(">Stop</button>");
     const done = renderToStaticMarkup(createElement(GoalRunCard, { message: message("completed"), solo: true, onStop: () => {} }));

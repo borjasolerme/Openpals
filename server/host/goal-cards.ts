@@ -1,5 +1,5 @@
 // The goal run card: one receipt per run in the conversation it runs in, a room's or a one-on-one chat's.
-import type { GroupGoalRunCardData, GroupGoalRunStatus } from "../../shared/group-goal-run.ts";
+import { GOAL_RUN_STEPS_KEPT, type GoalRunStep, type GroupGoalRunCardData, type GroupGoalRunStatus } from "../../shared/group-goal-run.ts";
 import { redactSecretsInText } from "../../shared/redact.ts";
 import { GROUP_GOAL_MAX_TURNS } from "../group-goal-run.ts";
 import { buildNotification, type Notification } from "../notify.ts";
@@ -17,6 +17,8 @@ export interface LiveGoalRun {
   maxTurns: number;
   startedAt: number;
   finished: boolean;
+  steps: GoalRunStep[];
+  doing?: string;
 }
 
 export interface GoalCardDeps {
@@ -38,6 +40,25 @@ const GOAL_STATE: Record<GroupGoalRunStatus, ServerLineKey> = {
   stopped: "server.teammates.goal.stopped",
   failed: "server.teammates.goal.failed",
 };
+
+const safe = (text: string, limit: number) => redactSecretsInText(text.replace(/\s+/g, " ").trim()).slice(0, limit);
+
+function cardOf(run: LiveGoalRun, status: GroupGoalRunStatus, detail: string, finishedAt?: number): GroupGoalRunCardData {
+  return {
+    runId: run.runId,
+    goal: redactSecretsInText(run.goal),
+    status,
+    coordinatorBotId: run.coordinatorBotId,
+    coordinatorName: redactSecretsInText(run.coordinatorName),
+    turnCount: run.turnCount,
+    maxTurns: run.maxTurns,
+    ...(detail ? { detail } : {}),
+    ...(run.steps.length ? { steps: run.steps } : {}),
+    ...(status === "working" && run.doing ? { doing: run.doing } : {}),
+    startedAt: run.startedAt,
+    ...(finishedAt === undefined ? {} : { finishedAt }),
+  };
+}
 
 export function createGoalCards(deps: GoalCardDeps) {
   const { store } = deps;
@@ -72,6 +93,7 @@ export function createGoalCards(deps: GoalCardDeps) {
       maxTurns: GROUP_GOAL_MAX_TURNS,
       startedAt,
       finished: false,
+      steps: [],
     };
   }
 
@@ -87,18 +109,7 @@ export function createGoalCards(deps: GoalCardDeps) {
     run.finished = true;
     const finishedAt = Date.now();
     const safeDetail = redactSecretsInText(detail.trim()).slice(0, 500);
-    const card: GroupGoalRunCardData = {
-      runId: run.runId,
-      goal: redactSecretsInText(run.goal),
-      status,
-      coordinatorBotId: run.coordinatorBotId,
-      coordinatorName: redactSecretsInText(run.coordinatorName),
-      turnCount: run.turnCount,
-      maxTurns: run.maxTurns,
-      detail: safeDetail,
-      startedAt: run.startedAt,
-      finishedAt,
-    };
+    const card = cardOf(run, status, safeDetail, finishedAt);
     const routineRun = deps.routines()?.finishGoalRun(run.runId, status, safeDetail);
     // A scheduled team goal that stops to ask must never be filed as a quiet completion.
     if (routineRun?.status === "waiting") {
@@ -134,28 +145,31 @@ export function createGoalCards(deps: GoalCardDeps) {
     });
   }
 
-  function progress(threadId: string, run: LiveGoalRun | undefined, detail: string): void {
-    if (!run || run.finished) return;
-    const safeDetail = redactSecretsInText(detail.trim()).slice(0, 500);
-    const current = store.messagesFor(threadId).find((message: Message) => message.id === run.cardMessageId);
-    if (current?.goalRun?.status === "working" && current.goalRun.detail === safeDetail) return;
+  function working(threadId: string, run: LiveGoalRun, detail: string): void {
     store.patchMessage(threadId, run.cardMessageId, {
-      text: serverLine(conversationLanguage(threadId), "server.teammates.goal.working", { detail: safeDetail || redactSecretsInText(run.goal) }),
-      goalRun: {
-        runId: run.runId,
-        goal: redactSecretsInText(run.goal),
-        status: "working",
-        coordinatorBotId: run.coordinatorBotId,
-        coordinatorName: redactSecretsInText(run.coordinatorName),
-        turnCount: run.turnCount,
-        maxTurns: run.maxTurns,
-        ...(safeDetail ? { detail: safeDetail } : {}),
-        startedAt: run.startedAt,
-      },
+      text: serverLine(conversationLanguage(threadId), "server.teammates.goal.working", { detail: detail || run.doing || redactSecretsInText(run.goal) }),
+      goalRun: cardOf(run, "working", detail),
     });
   }
 
-  return { start, finish, progress };
+  /** `detail` is a passing note, such as a wait; an empty one clears it. */
+  function progress(threadId: string, run: LiveGoalRun | undefined, detail: string): void {
+    if (!run || run.finished) return;
+    const safeDetail = redactSecretsInText(detail.trim()).slice(0, 500);
+    const current = store.messagesFor(threadId).find((message: Message) => message.id === run.cardMessageId)?.goalRun;
+    if (current?.status === "working" && (current.detail ?? "") === safeDetail && current.turnCount === run.turnCount) return;
+    working(threadId, run, safeDetail);
+  }
+
+  /** A finished turn's note joins the card's steps, and the next step becomes what the bot is doing. */
+  function stepped(threadId: string, run: LiveGoalRun | undefined, text: string, next: string): void {
+    if (!run || run.finished) return;
+    run.steps = [...run.steps, { turn: run.turnCount, text: safe(text, 200) }].slice(-GOAL_RUN_STEPS_KEPT);
+    run.doing = safe(next, 200) || undefined;
+    working(threadId, run, "");
+  }
+
+  return { start, finish, progress, stepped };
 }
 
 export type GoalCards = ReturnType<typeof createGoalCards>;

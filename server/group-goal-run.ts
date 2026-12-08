@@ -290,6 +290,8 @@ export interface GoalRunDeps<Bot extends GoalRunMember> {
   step(bot: Bot, coordinator: boolean, instructions: string): Promise<GoalStepResult>;
   finish(status: GoalRunEnd, detail: string): void;
   progress(detail: string): void;
+  /** A coordinator turn ended with its note on what was done and the next step it chose. */
+  stepped(text: string, next: string): void;
   /** An activity row in the conversation, from the coordinator. */
   note(text: string): void;
 }
@@ -364,6 +366,7 @@ export async function runGoalRun<Bot extends GoalRunMember>(deps: GoalRunDeps<Bo
       deps.finish(decision.status, decision.detail);
       return;
     }
+    deps.stepped(decision.detail?.trim() ?? "", decision.instruction);
     if (run.turnCount >= run.maxTurns) break;
 
     const worker = resolveGroupGoalMember(decision.next, goalMembers);

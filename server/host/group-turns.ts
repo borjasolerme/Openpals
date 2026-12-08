@@ -132,10 +132,7 @@ export function createGroupTurns(deps: GroupTurnsDeps) {
               claimed = true;
               run.turnCount += 1;
               args.operation.botIds.add(args.bot.id);
-              updateGroupGoalRunProgress(
-                args.operation,
-                `${args.bot.name} is working on team turn ${run.turnCount} of ${run.maxTurns}.`,
-              );
+              updateGroupGoalRunProgress(args.operation, "");
             },
             onTurnStarted: (turnId) => {
               if (coordinatorTurn && !coordinatorTurn.turnId) coordinatorTurn.turnId = turnId;
@@ -177,6 +174,7 @@ export function createGroupTurns(deps: GroupTurnsDeps) {
       step: (bot, coordinator, instructions) => runGroupGoalStep({ ...args, bot, skillAuthoringClaim, coordinator, instructions }),
       finish: (status, detail) => finishGroupGoalRun(args.groupId, args.operation, status, detail),
       progress: (detail) => updateGroupGoalRunProgress(args.operation, detail),
+      stepped: (text, next) => goalCards.stepped(args.operation.threadId, run, text, next),
       note: (text) => store.appendMessage(args.threadId, {
         role: "bot",
         kind: "activity",

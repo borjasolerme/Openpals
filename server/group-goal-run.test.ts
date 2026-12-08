@@ -127,6 +127,7 @@ function goalRun(options: { solo?: boolean; members?: Array<{ id: string; name: 
   const calls: Array<{ bot: string; coordinator: boolean; instructions: string }> = [];
   const finished: Array<{ status: GoalRunEnd; detail: string }> = [];
   const progress: string[] = [];
+  const steps: Array<{ text: string; next: string }> = [];
   let cancelled = false;
   const done = runGoalRun({
     run,
@@ -148,9 +149,10 @@ function goalRun(options: { solo?: boolean; members?: Array<{ id: string; name: 
       finished.push({ status, detail });
     },
     progress: (detail) => progress.push(detail),
+    stepped: (text, next) => steps.push({ text, next }),
     note: () => {},
   });
-  return { done, run, calls, finished, progress };
+  return { done, run, calls, finished, progress, steps };
 }
 
 describe("one goal-run loop for a room and a one-on-one chat", () => {
@@ -170,6 +172,7 @@ describe("one goal-run loop for a room and a one-on-one chat", () => {
     expect(goal.calls[1]!.instructions).toContain("Harness note: Your next step: Fix the failing parser test");
     expect(goal.finished).toEqual([{ status: "completed", detail: "Every test passes." }]);
     expect(goal.run.turnCount).toBe(2);
+    expect(goal.steps).toEqual([{ text: "Half done", next: "Fix the failing parser test" }]);
   });
 
   it("stops a room of one at the same turn cap as a room", async () => {
