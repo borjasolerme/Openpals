@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { HELD_SECRET_MASK } from "./redact.ts";
 import { NOT_A_REF_TEXT, SECRET_FILE_TTL_MS, SECRET_FOLDER, SECRET_REF_TTL_MS, SecretVault } from "./secret-vault.ts";
 
 const ATLAS = { botId: "atlas", threadId: "thread-1" };
@@ -145,5 +146,18 @@ posix("secret files", () => {
     expect(lstatSync(base).isDirectory()).toBe(true);
     expect(existsSync(join(base, "thread-1"))).toBe(false);
     expect(readFileSync(join(keep, "important"), "utf8")).toBe("x");
+  });
+});
+
+describe("held-secret redaction when one live value starts like another", () => {
+  it("masks the longer value whole, whichever of the two was held first", () => {
+    const vault = new SecretVault(clock);
+    vault.saveRef(ATLAS, "card-short", "short", "secret123");
+    vault.saveRef(ATLAS, "card-long", "long", "secret123456");
+
+    // The short value must not eat the front of the longer one and leave its tail readable.
+    expect(vault.scrub("code secret123456")).toBe(`code ${HELD_SECRET_MASK}`);
+    expect(vault.scrub("code secret123456")).not.toContain("456");
+    expect(vault.scrub("code secret123")).toBe(`code ${HELD_SECRET_MASK}`);
   });
 });
