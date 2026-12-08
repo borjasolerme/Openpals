@@ -492,6 +492,14 @@ function escapeLiteralDollars(text: string): string {
   return escaped;
 }
 
+// remark-math 6 runs an unpaired $$ fence to the end of the message as one math block.
+function escapeUnpairedDisplayFence(text: string): string {
+  const fences = [...text.matchAll(/\$\$/g)];
+  const last = fences.length % 2 === 1 ? fences.at(-1) : undefined;
+  if (last?.index === undefined) return text;
+  return text.slice(0, last.index) + "\\$\\$" + text.slice(last.index + 2);
+}
+
 export function normalizeMathDelimiters(text: string, imageOffsets?: Map<number, number>): string {
   const protectedCode: Array<{ value: string; sourceOffset: number }> = [];
   const protect = (value: string, sourceOffset: number): string => {
@@ -523,7 +531,7 @@ export function normalizeMathDelimiters(text: string, imageOffsets?: Map<number,
     .replace(/\\\(([\s\S]*?)\\\)/g, (_match, math: string) => `$${math.trim()}$`)
     // remark-math treats flow math as a block only when the fences occupy their own lines.
     .replace(/\$\$[ \t]*([^\n][\s\S]*?)[ \t]*\$\$/g, (_match, math: string) => `$$\n${math}\n$$`);
-  normalized = escapeLiteralDollars(normalized);
+  normalized = escapeLiteralDollars(escapeUnpairedDisplayFence(normalized));
   let shift = 0;
   // oxlint-disable-next-line no-control-regex -- restore opaque code and image sentinels
   normalized = normalized.replace(/\u0000OPENPALS_CODE_(\d+)\u0000/g, (token, index: string, at: number) => {
@@ -724,8 +732,8 @@ const MARKDOWN_COMPONENTS: Components = {
   ul({ node, children }: BlockProps) {
     return <ul dir={blockDirection(node)} className="list-disc space-y-1 ps-5">{children}</ul>;
   },
-  ol({ node, children }: BlockProps) {
-    return <ol dir={blockDirection(node)} className="list-decimal space-y-1 ps-5">{children}</ol>;
+  ol({ node, children, start }: BlockProps & { start?: number }) {
+    return <ol dir={blockDirection(node)} className="list-decimal space-y-1 ps-5" start={start}>{children}</ol>;
   },
   h1({ node, children }: BlockProps) {
     return <div dir={blockDirection(node)} className="mt-3 text-2xl font-semibold">{children}</div>;

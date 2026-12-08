@@ -128,6 +128,7 @@ let keyListeners: Set<(event: Partial<KeyboardEvent>) => void>;
 let observers: number;
 let resized: (() => void)[];
 let dispatched: unknown[];
+let intersections: ((entries: { isIntersecting: boolean }[]) => void)[];
 
 function mount(initial: Partial<Props> = {}) {
   let props: Props = { ownerId: "bot", threadId: "thread", messages: rows(10), pinOn: [false], ...initial };
@@ -139,6 +140,7 @@ function mount(initial: Partial<Props> = {}) {
   const commit = () => {
     result.scrollRef.current = scroller as unknown as HTMLDivElement;
     result.transcriptRef.current = transcriptOf(result.windowedMessages) as unknown as HTMLDivElement;
+    result.topSentinelRef.current = {} as HTMLDivElement;
     scroller.rows = result.windowedMessages.length;
     scroller.scrollTop = Math.min(scroller.scrollTop, scroller.bottom);
   };
@@ -172,6 +174,7 @@ beforeEach(() => {
   observers = 0;
   resized = [];
   dispatched = [];
+  intersections = [];
   forgetTranscriptPositions();
   resetLiveReplies();
   store.state.focusMessage = null;
@@ -191,7 +194,9 @@ beforeEach(() => {
     disconnect() {}
   });
   vi.stubGlobal("IntersectionObserver", class {
-    constructor() {}
+    constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+      intersections.push(callback);
+    }
     observe() {}
     disconnect() {}
   });
@@ -588,6 +593,25 @@ describe("transcript viewport", () => {
     });
 
     expect(view.current.hiddenCount).toBe(60);
+  });
+
+  it("keeps expanding when the top sentinel reports between an expansion's commit and the observer's next subscription", () => {
+    const view = mount({ messages: rows(600) });
+    view.act(() => view.current.scrollHandlers.onWheel({ deltaY: -40 } as never));
+    const observedBeforeStep = intersections.at(-1)!;
+    view.act(() => {
+      scroller.scrollTop = 0;
+      view.current.scrollHandlers.onScroll();
+    });
+    expect(view.current.hiddenCount).toBe(360);
+
+    view.act(() => observedBeforeStep([{ isIntersecting: true }]));
+    const afterReport = view.current.hiddenCount;
+    view.act(() => {
+      scroller.scrollTop = 0;
+      view.current.scrollHandlers.onScroll();
+    });
+    expect(view.current.hiddenCount).toBeLessThan(afterReport);
   });
 
   it("automatically loads older messages from server when at top of window and hasMore is true", () => {

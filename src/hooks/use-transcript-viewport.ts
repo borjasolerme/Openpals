@@ -276,6 +276,8 @@ export function useTranscriptViewport<T extends { id: string; role?: string }>({
       dispatch({ type: "loadOlderMessages", threadId });
     }
   }, [hiddenCount, startIndex, hasMore, olderPending, threadId, dispatch, transcriptKey]);
+  const latestAutoEarlier = useRef(triggerAutoEarlier);
+  latestAutoEarlier.current = triggerAutoEarlier;
 
   useEffect(() => {
     const sentinel = topSentinelRef.current;
@@ -284,8 +286,10 @@ export function useTranscriptViewport<T extends { id: string; role?: string }>({
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
+        // An observer can report between a step's commit and this effect re-running: the step it made would start
+        // from the window before, ask for the window already drawn, and hold every later step forever.
         if (entry?.isIntersecting && !followRef.current) {
-          triggerAutoEarlier();
+          latestAutoEarlier.current();
         }
       },
       { root, rootMargin: "250px 0px 0px 0px" },
