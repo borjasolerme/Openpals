@@ -122,7 +122,7 @@ function NoteEditor({ mark, number, size, editing, recipient, onChange, onDone, 
     onPointerDown={(event) => event.stopPropagation()}
     style={{ left: Math.max(0, Math.min(place.x * size.width, size.width - 360)), ...(fitsBelow ? { top: below } : { bottom: size.height - place.y * size.height + 6 }) }}
     className={cn("absolute z-10 w-90 max-w-[calc(100%-16px)] cursor-default animate-pop-in", fitsBelow ? "origin-top-left" : "origin-bottom-left")}>
-    <div className={cn(SIMPLE_COMPOSER, "flex min-h-11 items-end gap-2", tall ? "rounded-[18px]" : "rounded-[22px]")}>
+    <div className={cn(SIMPLE_COMPOSER, "flex min-h-11 items-end gap-2", tall ? "rounded-4xl" : "rounded-full")}>
       {recipient && <span role="img" aria-label={t("markup.sendsTo", { name: recipient.name })} className="flex size-7 shrink-0">{recipient.face}</span>}
       <textarea ref={field} rows={1} value={mark.note} maxLength={MARK_NOTE_MAX} placeholder={t("markup.notePlaceholder")} aria-label={t("markup.noteAria", { number })}
         onChange={(event) => onChange(mark.id, event.target.value)} onKeyDown={onKeyDown} readOnly={dictation.recording}
@@ -150,7 +150,7 @@ const PIN_FAN_STEP_PX = 30;
 
 function PinGlyph({ color, className, style }: { color: string; className?: string; style?: CSSProperties }) {
   return <svg aria-hidden="true" viewBox={`0 0 ${PIN_SIZE} ${PIN_SIZE}`} width={PIN_SIZE} height={PIN_SIZE} style={style}
-    className={cn("absolute inset-0 overflow-visible drop-shadow-[0_2px_3px_rgb(0_0_0/0.2)]", className)}>
+    className={cn("absolute inset-0 overflow-visible drop-shadow-sm", className)}>
     <path d={PIN_PATH} fill={color} stroke="var(--color-raised)" strokeWidth={3} strokeLinejoin="round" paintOrder="stroke" />
   </svg>;
 }
@@ -219,8 +219,8 @@ function Pin({ mark, number, at, fanFrom, size, opensUp, opensLeft, open, sendin
     <PinGlyph color={markColor(mark.color)} className="transition-[filter] duration-120 group-hover/pin:brightness-110" />
     <PinLabel>{number}</PinLabel>
     {note && !open && !dragging && <span aria-hidden="true"
-      className={cn("pointer-events-none absolute z-20 hidden w-max max-w-60 overflow-hidden rounded-[18px] px-3 py-[7px] text-start text-sm/5 font-normal break-words whitespace-pre-wrap text-white",
-        "max-h-75 shadow-[0_0_0_2px_var(--color-raised),var(--shadow-popup)] animate-pin-note-in group-hover/pin:block group-focus-visible/pin:block",
+      className={cn("pointer-events-none absolute z-20 hidden w-max max-w-60 overflow-hidden rounded-4xl px-3 py-[7px] text-start text-sm/5 font-normal break-words whitespace-pre-wrap text-white",
+        "max-h-75 shadow-popup ring-2 ring-raised animate-pin-note-in group-hover/pin:block group-focus-visible/pin:block",
         opensUp ? "bottom-full mb-1.5" : "top-full mt-1.5", opensLeft ? "end-0" : "start-0",
         opensUp ? (opensLeft ? "origin-bottom-right" : "origin-bottom-left") : (opensLeft ? "origin-top-right" : "origin-top-left"))}
       style={{ backgroundColor: markColor(mark.color) }}>{note}</span>}
@@ -276,7 +276,7 @@ function MarksLayer({ marks, press, size, openNote, sending, onOpen, onMove, onR
           onPointerDown={(event) => event.stopPropagation()}
           onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); setFanned(null); } }}
           style={{ left: Math.max(0, Math.min(at.x - 7, size.width - width)), top: Math.max(0, at.y - 6) }}
-          className="absolute z-1 flex gap-1.5 rounded-[18px] bg-raised py-1.5 ps-[7px] pe-2 shadow-[var(--shadow-popup),0_0_0_1px_var(--color-hairline)] animate-fade-in">
+          className="absolute z-1 flex gap-1.5 rounded-4xl bg-raised py-1.5 ps-[7px] pe-2 shadow-popup ring-1 ring-hairline animate-fade-in">
           {stack.map((index, order) => pin(index, undefined, order * -PIN_FAN_STEP_PX))}
         </div>;
       }
