@@ -26,6 +26,20 @@ export async function openExternalLink(url: string): Promise<void> {
     await window.ogb.openExternal(url);
     return;
   }
-  window.open(url, "_blank", "noopener,noreferrer");
+  // Security: in a browser nothing else checks the link, so it opens only as the desktop app would open it.
+  const safe = browserLink(url);
+  if (safe) window.open(safe, "_blank", "noopener,noreferrer");
+}
+
+/** A link this page may open: a web address (a path resolves against the page, as `window.open` would) or an email
+ * draft, never `javascript:` or `data:`. */
+function browserLink(url: string): string | null {
+  if (/^\s*mailto:/i.test(url)) return url.trim();
+  try {
+    const resolved = new URL(url, window.location?.href);
+    return resolved.protocol === "http:" || resolved.protocol === "https:" ? resolved.href : null;
+  } catch {
+    return null;
+  }
 }
 

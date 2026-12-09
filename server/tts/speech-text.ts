@@ -208,7 +208,7 @@ function unspacedCut(text: string, maxChars: number): number {
 }
 
 export function narrateTool(toolName: string): string | null {
-  const name = toolName.replace(/^mcp__[^_]+__/, "").trim();
+  const name = toolName.replace(/^mcp__.+?__/, "").trim();
   if (!name) return null;
   if (/^(auto-approved|error):/i.test(name)) return null;
 

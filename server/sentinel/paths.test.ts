@@ -25,5 +25,11 @@ describe("sentinel paths", () => {
     expect(isInside("/d/openpals-sentinel", "/d/openpals", "linux")).toBe(false);
     expect(isInside("/d", "/d/openpals", "linux")).toBe(false);
     expect(isInside("C:\\d\\openpals\\x", "C:\\d\\openpals", "win32")).toBe(true);
+    // A name that merely begins with two dots is a child; only ".." itself, or a step through it, leaves the folder.
+    expect(isInside("/d/openpals/..notes", "/d/openpals", "linux")).toBe(true);
+    expect(isInside("C:\\d\\openpals\\..notes", "C:\\d\\openpals", "win32")).toBe(true);
+    expect(isInside("/d/openpals/..", "/d/openpals", "linux")).toBe(false);
+    expect(isInside("/d/openpals/../openpals-other/x", "/d/openpals", "linux")).toBe(false);
+    expect(isInside("C:\\d\\openpals\\..\\x", "C:\\d\\openpals", "win32")).toBe(false);
   });
 });

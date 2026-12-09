@@ -91,7 +91,9 @@ export function createSecretCardRoutes(deps: SecretCardRouteDeps): RouteHandler 
       const body = await readBody(req);
       const threadId = String(body.threadId ?? "");
       const message = secretMessage(m[1], threadId, m[2]);
-      if (!message?.secret) return json(res, 404, { error: "no such credential request" });
+      if (!deps.threadVisible(auth, threadId) || !message?.secret) return json(res, 404, { error: "no such credential request" });
+      const refusal = secretAnswerRefusal(auth, deps.answerContext(auth, m[1], threadId));
+      if (refusal) return json(res, 403, { error: refusal });
       if (phoneSecretSubmissions.has(
         phoneSecretSubmissionKey(threadId, message.id, message.secret.requestKey),
       )) {

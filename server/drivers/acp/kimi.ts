@@ -587,6 +587,19 @@ const support: AcpSupport = {
   pickAuthMethod: () => null,
   authFailure: "continue",
   isAuthenticated: kimiSignedIn,
+  // kimi-code 2.4.1 runs a session in the `default_permission_mode` of ~/.kimi-code/config.toml ("yolo" or "auto" run
+  // shell commands without a permission request) while session/new and session/load still report currentModeId
+  // "default", so "default" is sent on every session. Openpals answers the permission requests itself at every level.
+  async configureSession({ request, sessionId }) {
+    try {
+      await request("session/set_mode", { sessionId, modeId: "default" });
+    } catch (error) {
+      const code = (error as { code?: unknown }).code;
+      // A Kimi without session/set_mode (-32601) or without this mode (-32602) keeps its own mode.
+      if (code === -32601 || code === -32602) return;
+      throw new Error(`Kimi rejected mode "default" via session/set_mode: ${(error as Error).message}`);
+    }
+  },
 
   buildPromptText: (turn) => (turn.system ? `${turn.system}\n\n${turn.text}` : turn.text),
 };
