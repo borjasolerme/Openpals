@@ -20,7 +20,7 @@ export function RichMessageRow({ botId, botName, threadId, message }: { botId: s
       {message.setupSuggestion
         ? <HelperKeySuggestion message={message} />
         : message.kind === "goal.run"
-          ? <GoalRunRow botId={botId} threadId={threadId} message={message} />
+          ? <GoalRunRow message={message} />
           : message.kind === "app"
             ? <AppMessage botId={botId} botName={botName} threadId={threadId} message={message} />
             : <WidgetMessage botId={botId} threadId={threadId} message={message} />}
