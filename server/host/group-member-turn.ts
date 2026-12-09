@@ -155,8 +155,7 @@ export interface GroupMemberTurnDeps {
   isUnattended(botId?: string | null | undefined, threadId?: string | undefined): boolean;
   latestRoomTextId(threadId: string): string | undefined;
   markCancelledProviderHandshake(threadId: string, ownerId: string): void;
-  mcpServersHost: Pick<ReturnType<typeof createMcpServersHost>, "prepare" | "off">;
-  draftMcpServers(custom: Record<string, McpServerSpec>): string[];
+  mcpServersHost: Pick<ReturnType<typeof createMcpServersHost>, "prepare" | "off"> & { drafts(custom: Record<string, McpServerSpec>): string[] };
   messageFileRootsForThread(senderId: string, threadId: string): string[];
   mountBotBoat(bot: BotRecord, owner: TurnOwner, opts: { source?: PlaceSource | undefined; onClaimed: (capture: () => Promise<{ png: string; format: string; }>) => void; onRejected?: ((failure: string, error?: unknown) => void) | undefined; existingOnly?: boolean | undefined; }): { command: string; args: string[]; env: Record<string, string>; platform?: "darwin" | "linux" | "win32" | undefined; generation?: string | undefined; scope?: "local-computer" | "lent-computer" | undefined; } | undefined;
   mountBotVps(bot: BotRecord, owner: TurnOwner, opts: { start: boolean; onClaimed: (capture: () => Promise<{ png: string; format: string; }>) => void; onRejected?: ((failure: string) => void) | undefined; }): Promise<{ problem: string | null; reachable: boolean; outdated: boolean; integration?: undefined; } | { integration: { env: { OPENPALS_CONTROL_URL: string; OPENPALS_CONTROL_TOKEN: string; }; command: string; args: string[]; }; problem?: undefined; reachable?: undefined; outdated?: undefined; }>;
@@ -224,7 +223,7 @@ export function createGroupMemberTurn(deps: GroupMemberTurnDeps) {
     boatLifecycleBusyBots, boatNotConfigured, broadcast, browserIntegration, browserPromptFor, bus, cfg, clearCancelledProviderHandshake,
     clearHeldReplay, cloudEngine, connectedApps, coordinator, dataIntegration, directCoordinationSettlers, drainQueuedSends, gmailDrafts,
     goalTurns, groupSpeakers, handoffOpener, heldInterrupts, heldReplayFor, highlevelHost, highlevelIntegration, hooksEnabled,
-    hooksIntegration, isUnattended, latestRoomTextId, markCancelledProviderHandshake, mcpServersHost, draftMcpServers, messageFileRootsForThread, mountBotBoat,
+    hooksIntegration, isUnattended, latestRoomTextId, markCancelledProviderHandshake, mcpServersHost, messageFileRootsForThread, mountBotBoat,
     mountBotVps, mountHostComputer, mountLentComputer, nativeCompactTokens, noteHeldSkip, ownerName, pendingCancelledProviderHandshakes,
     phoneIntegration, phones, providerConfigs, providerInstancesChanging, providerTransitionForTurn, publicGroupState, recentWorkSources,
     recordTurnPlace, registry, releaseTurnResources, retireProviderTurn, revokeEarlierTurnCapabilities, revokeInternalCapabilityGeneration,
@@ -732,7 +731,7 @@ export function createGroupMemberTurn(deps: GroupMemberTurnDeps) {
       { id: "user-profile", label: "About the user", text: userProfileSystemPrompt(cfg.profile) },
       { id: "files", label: "File locations", text: workspace ? workspaceLocationsPrompt(bot.id, cwd, readyBot.cwd, { attachFile: Boolean(integrations.agents) && !HOSTED_WORKSPACE }) : "" },
       { id: "shell", label: "Long-running commands", text: workspace ? LONG_COMMANDS_TEXT : "" },
-      { id: "mcp", label: "MCP servers", text: customMcpPrompt(Object.keys(integrations.custom ?? {}), mcpServersHost.off(bot), draftMcpServers(integrations.custom ?? {})) },
+      { id: "mcp", label: "MCP servers", text: customMcpPrompt(Object.keys(integrations.custom ?? {}), mcpServersHost.off(bot), mcpServersHost.drafts(integrations.custom ?? {})) },
       { id: "computer", label: "Computer", text: roomLent ? workComputers.prompt(roomLent) + SIGN_IN_PROMPT : computerPrompt(roomComputerKind) },
       { id: "plan", label: "Surface", text: surfacePrompt({ computer: roomLent ? "cloud" : surfaceOfComputerKind(roomComputerKind), browser: Boolean(integrations.browser) }, { note: roomPlan.note }) },
       { id: "browser", label: "Browser", text: integrations.browser ? browserPromptFor(bot, Boolean(integrations.agents)) : "" },
