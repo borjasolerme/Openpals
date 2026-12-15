@@ -49,8 +49,7 @@ import {
   BrowserCleanupCoordinator,
   type BrowserCleanupWireRequest,
 } from "./browser-lifecycle-cleanup.ts";
-import * as checkpoints from "./checkpoints.ts";
-import { driveAccess } from "./drive-access.ts";
+import * as checkpoints from "./checkpoints.ts"; import { driveAccess } from "./drive-access.ts";
 import { digestPromptLine } from "./digest.ts";
 import { appendDecision, bindDecisionRetention, decisionRetentionDays, flushDecisionLog, pruneDecisions, withDecisionActor, type DecisionActor, type DecisionVia } from "./decision-log.ts";
 import { folderToFollow } from "./bot-cwd.ts";

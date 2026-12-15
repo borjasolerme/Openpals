@@ -153,7 +153,7 @@ function Deck({ ideas, onDecide, onClose, panel }: {
       {error && <p role="alert" className="-mt-6 mb-3 max-w-full text-center text-base text-white">{error}</p>}
       <div className={cn("flex items-center gap-6", !top && "invisible")}>
         <button type="button" aria-label={t("ideas.no")} onClick={() => decide("no")}
-          className="flex size-15 items-center justify-center rounded-full bg-card text-ink shadow-lg ring-[0.5px] ring-line transition hover:scale-105 active:scale-95">
+          className="flex size-15 items-center justify-center rounded-full bg-composer text-ink shadow-lg ring-[0.5px] ring-line transition hover:scale-105 active:scale-95">
           <X aria-hidden="true" className="size-6" strokeWidth={2.25} />
         </button>
         <button type="button" aria-label={t("ideas.yes")} onClick={() => decide("yes")}
