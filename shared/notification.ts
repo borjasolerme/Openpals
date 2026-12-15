@@ -29,7 +29,11 @@ export type NotifyKind =
   | "wait"
   /** Something Openpals changed on its own that the person hears about
    * once: a tool turned off for the bots it doesn't start for. */
-  | "notice";
+  | "notice"
+  /** The weekly review left automation ideas waiting for a yes or a no. */
+  | "ideas"
+  /** A bot's own reminder for today, from its memory and recent conversations. */
+  | "nudge";
 
 export interface Notification {
   kind: NotifyKind;

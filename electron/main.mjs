@@ -38,6 +38,7 @@ import { windowBackground, windowChromeOptions } from "./window-chrome.mjs";
 import { createAllWindowsClosedQuit } from "./window-all-closed.mjs";
 import { createStartupScreen } from "./startup-screen.mjs";
 import { createSystemTray } from "./system-tray.mjs";
+import { createTodayPopover } from "./today-popover.mjs";
 import { installLending } from "./lending-main.mjs";
 import { parseLendLink } from "./computer-sharing.mjs";
 import { createHostScreenLease } from "./host-screen-lease.mjs";
@@ -150,6 +151,8 @@ function deliverChatLink(win = mainWindow) {
 }
 
 let openWindowForLink = null;
+let todayPopover = null;
+const todayUrl = () => { const server = activeServer(placeState); return server ? `${server.origin}/today` : app.isPackaged ? (serverReady ? `http://127.0.0.1:${SERVER_PORT}/today` : null) : `${new URL(DEV_URL).origin}/today`; };
 
 /** macOS open-url does not fire activate, so a link that finds no window opens one. */
 function revealForLink() {
@@ -210,6 +213,7 @@ const serverSupervisor = createServerSupervisor({
   onReady(proc) {
     serverProc = proc;
     serverReady = true;
+    todayPopover?.reload();
     serverStartConflictOnly = false;
     slog(`server ready pid=${proc.pid} port=${SERVER_PORT}`);
     reportOwnListeners(proc);
@@ -883,6 +887,7 @@ function showMessage(options) {
 function savePlace(next) {
   placeFile.write(next);
   placeState = next;
+  todayPopover?.reload();
   refreshApplicationMenu();
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.setTitle(workspaceWindowTitle(placeState));
@@ -1796,6 +1801,12 @@ app.whenReady().then(async () => {
     send: (channel, payload) => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(channel, payload); },
     loginItem, log: slog,
   });
+  if (process.platform === "darwin") {
+    try {
+      todayPopover = createTodayPopover({ Tray, Menu, nativeImage, BrowserWindow, screen, ipcMain, menuBarIconPath: MENU_BAR_ICON, preload: path.join(__dirname, "today-preload.cjs"), url: todayUrl,
+        onOpenThread: (botId, threadId) => queueChatLink(`openpals://thread/${encodeURIComponent(threadId)}?bot=${encodeURIComponent(botId)}`), onOpenApp: () => { showHome(); revealForLink(); }, onQuit: () => app.quit() });
+    } catch (error) { slog(`menu bar item unavailable: ${error?.message ?? error}`); }
+  }
   androidDevice.registerIpc(ipcMain);
   desktopPrefs = createDesktopPrefs(jsonFile(path.join(app.getPath("userData"), "desktop-prefs.json")));
   registerDesktopPrefs({ ipcMain, prefs: desktopPrefs,
@@ -1902,6 +1913,6 @@ function releaseDesktopDataDirLease() {
 
 // before-quit is too early (this app defers it); will-quit is Electron's last boundary, and the process hook covers app.exit().
 app.on("will-quit", releaseDesktopDataDirLease);
-app.on("will-quit", () => desktopTray?.destroy());
+app.on("will-quit", () => { desktopTray?.destroy(); todayPopover?.destroy(); });
 app.on("will-quit", () => lending?.close());
 process.once("exit", releaseDesktopDataDirLease);

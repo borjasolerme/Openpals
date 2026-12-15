@@ -54,6 +54,8 @@ import { NotificationRows } from "./NotificationSettingsRows";
 import { useAdvancedMode } from "@/lib/interface-mode";
 import { Select } from "./Select";
 import { SavedStepsRow } from "./SavedStepsRow";
+import { AutomationIdeasRow } from "./AutomationIdeasRow";
+import { NudgesRow } from "./NudgesRow";
 import { BrowserProfilesRow, ColorUserBubblesRow, AdvancedModeRow, ExperimentalFeaturesRow, LanguageRow, NewBotEffortRow, PinnedCirclesRow, ReplayTourRow, RunCardRow, FollowUpRow, SendKeyRow, ToolCallsRow, UniversalPinsRow } from "./AppSettingsRows";
 import { SIMPLE_ADVANCED_ONLY, SimpleAiPage, SimpleBillingPage, SimpleComputerPage, SimpleGeneralPage, SimpleLooksPage, SimpleAboutPage, VersionRow, type Disclose, type SimpleDisclosureId } from "./SettingsSimplePages";
 import { IconButton } from "./ui/IconButton";
@@ -322,6 +324,8 @@ export function SettingsModal() {
             <NotificationRows />
             <NewBotEffortRow />
             <SavedStepsRow />
+            <AutomationIdeasRow />
+            <NudgesRow />
             <DefaultBotSettings />
             <AttachmentStorageSettings />
             <PinnedPanelsSettings />

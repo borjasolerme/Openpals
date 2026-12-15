@@ -31,7 +31,7 @@ import { answerResponse, dismissResponse } from "@/lib/card-answer";
 import { forgetLiveTurns, noteRuntimeTurn, sendStop } from "@/lib/stop-turn";
 import { readLastConversation, rememberConversation } from "@/lib/last-conversation";
 import { readLastBotSection, rememberBotSection } from "@/lib/last-bot-section";
-import { showNotification } from "@/lib/notify";
+import { showNotification } from "@/lib/notify"; import { automationIdeasArrived, openAutomationIdeas } from "@/lib/automation-ideas";
 import { randomUuid } from "@/lib/random-uuid";
 import { speechOwner, spokenReplyStream } from "@/lib/spoken-reply-stream";
 import { t } from "@/lib/i18n";
@@ -1600,7 +1600,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           // The wrapped dispatch: only it PATCHes unread:false back to the server.
           showNotification(
             frame.notification,
-            (target) => openNotificationTarget(dispatch, target, stateRef.current),
+            (target) => frame.notification.kind === "ideas" ? openAutomationIdeas() : openNotificationTarget(dispatch, target, stateRef.current),
             stateRef.current.bots.find((bot) => bot.id === frame.notification.botId)?.avatarUrl,
             visibleNotificationThread(stateRef.current),
           );
@@ -1610,9 +1610,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           bumpPeripheralVersion("notifications");
           rawDispatch({ type: "notificationsRead", ids: frame.ids });
           break;
-        case "group.deleted":
-          rawDispatch({ type: "groupDeleted", groupId: frame.groupId });
-          break;
+        case "group.deleted": rawDispatch({ type: "groupDeleted", groupId: frame.groupId }); break;
+        case "automation-ideas": automationIdeasArrived(frame.state); break;
         case "routine":
           rawDispatch({ type: "routinePatched", routine: frame.routine });
           break;

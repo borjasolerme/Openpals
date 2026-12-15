@@ -407,7 +407,7 @@ function noFutureResumeMessage(schedule: RoutineSchedule): string {
   return "That routine has no future runs. Update its schedule before resuming.";
 }
 
-function normalizedOperation(
+export function normalizedOperation(
   manager: RoutineManager,
   botId: string,
   validated: ParsedRoutineProposal,

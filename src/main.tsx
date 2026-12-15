@@ -23,7 +23,7 @@ watchThemeColor();
 
 // The app is its own chunk, so these pages don't parse it. Everywhere else its fetch starts now, alongside the session
 // read, instead of after it. A failed fetch renders as a throw, so PageBoundary offers a reload.
-const PAGES_WITHOUT_THE_APP = new Set(["/pair", "/desktop-viewer"]);
+const PAGES_WITHOUT_THE_APP = new Set(["/pair", "/desktop-viewer", "/today"]);
 const loadApp = () => import("./App").catch((error: unknown) => ({ default: (): never => { throw error; } }));
 const appPage = PAGES_WITHOUT_THE_APP.has(location.pathname) ? null : loadApp();
 
@@ -37,6 +37,10 @@ async function chooseRoot(): Promise<React.ReactNode> {
   }
   forgetEndedSession();
   if (session.kind === "loopback" && session.trust === "service") return <PairPage initialCode={null} reason={SERVICE_TRUST_REASON} />;
+  if (location.pathname === "/today") {
+    const { TodayPage } = await import("./components/TodayPage");
+    return <TodayPage />;
+  }
   if (location.pathname === "/desktop-viewer") {
     const { DesktopViewer } = await import("./components/DesktopViewer");
     return <DesktopViewer />;

@@ -25,6 +25,7 @@ import { WorkspaceBackupRecovery } from "@/components/WorkspaceBackupSettings";
 import { NotificationRail, NotificationsPanel } from "@/components/NotificationsPanel";
 import { useNotificationFeed } from "@/lib/notification-preferences";
 import { AppNotices } from "@/components/AppNotices";
+import { AutomationIdeasDeck } from "@/components/AutomationIdeasDeck";
 import { LiveConnectionStrip } from "@/components/LiveConnectionStrip";
 import { DesktopCapabilitiesProvider, useCaptionChrome, useDesktopCapabilities, WindowDragStrip, windowFramed } from "@/components/DesktopCapabilities";
 import { WindowCaptionButtons } from "@/components/WindowCaptionButtons";
@@ -292,6 +293,7 @@ function Shell({ viewer }: { viewer: WelcomeViewer | null }) {
       {state.appSettingsOpen && <SettingsModal />}
       {state.newBotStep && <NewBotWorkStep />}
       {state.pluginsOpen && <PluginsPanel />}
+      <AutomationIdeasDeck />
       {state.shortcutsOpen && (
         <KeyboardShortcutsModal
           open={state.shortcutsOpen}

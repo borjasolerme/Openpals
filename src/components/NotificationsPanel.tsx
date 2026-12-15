@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, AtSign, Bell, CheckCircle2, CircleHelp, HandHelping, Info, KeyRound, LogIn, Pin, RotateCcw, Wallet, X, type LucideIcon } from "lucide-react";
+import { AlertTriangle, AtSign, Bell, CheckCircle2, CircleHelp, HandHelping, Info, KeyRound, LogIn, Pin, RotateCcw, Sparkles, Wallet, X, type LucideIcon } from "lucide-react";
 import { api, useStore, openNotificationTarget } from "@/state/store";
 import type { Action } from "@/state/store-types";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { setNotificationTrayPinned } from "@/lib/notification-preferences";
+import { openAutomationIdeas } from "@/lib/automation-ideas";
 import type { LocaleKey } from "@/locales";
 import { BotAvatar, type BotAvatarProps } from "./Avatar";
 import { threadUpdatedLabel } from "./SidebarThreadRow";
@@ -29,6 +30,8 @@ const KIND_LOOK: Record<NotifyKind, { Icon: LucideIcon; className: string; statu
   spend: { Icon: Wallet, className: "text-accent", status: "notifications.status.spend" },
   wait: { Icon: CheckCircle2, className: "text-success", status: "notifications.status.done" },
   notice: { Icon: Info, className: "text-accent", status: "notifications.status.notice" },
+  ideas: { Icon: Sparkles, className: "text-accent", status: "notifications.status.ideas" },
+  nudge: { Icon: Bell, className: "text-accent", status: "notifications.status.nudge" },
 };
 
 interface TitledThread { threadId: string; title: string }
@@ -137,7 +140,8 @@ export function NotificationsPanel() {
       dispatch({ type: "notificationRead", id: entry.id });
       void postNotificationRead(`/api/notifications/${entry.id}/read`, dispatch);
     }
-    openNotificationTarget(dispatch, { botId: entry.botId, threadId: entry.threadId }, state);
+    if (entry.kind === "ideas") openAutomationIdeas();
+    else openNotificationTarget(dispatch, { botId: entry.botId, threadId: entry.threadId }, state);
     if (!state.notificationsPinned) dispatch({ type: "toggleNotifications", open: false });
   };
 

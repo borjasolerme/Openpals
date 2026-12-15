@@ -413,7 +413,7 @@ import { createTodayRoutes } from "./routes/today.ts";
 import { createUsageRoutes } from "./routes/usage.ts";
 import { createBotMessageRoutes } from "./routes/bot-messages.ts";
 import { clearInternalTurn, isInternalTurn, markInternalTurn } from "./internal-turns.ts"; import { createFirstReplyRescue } from "./first-reply-rescue.ts";
-import { createReactionRoutes } from "./routes/reactions.ts"; import { createEmailDraftHost } from "./host/email-drafts.ts";
+import { createReactionRoutes } from "./routes/reactions.ts"; import { createEmailDraftHost } from "./host/email-drafts.ts"; import { createAutomationIdeasHost } from "./host/automation-ideas.ts"; import { createNudgesHost } from "./host/nudges.ts";
 import { createReactions, withReactionNotes, type Reactor } from "./reactions.ts";
 import { createPersonReplies } from "./person-replies.ts";
 import { personKey, relayedPersonKey } from "./person-key.ts";
@@ -7163,6 +7163,7 @@ const { react } = createReactions({
   answerCard: (input) => respondToCard({ ...input, via: "reaction" }), withdraw: personReplies.withdraw,
 });
 ROUTES.push(createReactionRoutes({ react, reactorFor }), savedSteps.routes, createEmailDraftHost({ store, cfg, dataDir: DATA_DIR, threadVisible: (auth, threadId) => visibleTo(viewerFor(auth)).thread(threadId), refusal: (auth, threadId) => cardAnswerRefusal(auth, threadId, ""), answerer: cardAnswererFor, actor: decisionActorFor, apps: chatApps, mcp: chatAppsMcp }));
+const automationIdeas = createAutomationIdeasHost({ store, dataDir: DATA_DIR, enabled: () => cfg.features?.automationIdeas !== false, routines: () => routines, routineRequests: () => routineRequests, sideJobs, busy: (botId) => workspaceMaintenance.active || botHasActiveTurn(botId), language: threadLanguage, broadcast, notify }); const nudges = createNudgesHost({ store, dataDir: DATA_DIR, enabled: () => cfg.features?.nudges !== false, sideJobs, busy: (botId) => workspaceMaintenance.active || botHasActiveTurn(botId), broadcast, notify }); ROUTES.push(automationIdeas.routes, nudges.routes); automationIdeas.ideas.start(); nudges.nudges.start();
 // `let` slots are read per request.
 ROUTES.push(createThreadRoutes({
   store, userName: ownerName, sessions, groupUsageReader,
