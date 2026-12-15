@@ -29,6 +29,8 @@ export interface StageControls {
   offerComment: (selection: StageSelection | null) => void;
   /** A frame's key presses, which never reach the window around it. */
   onFrameKey: (event: KeyboardEvent) => void;
+  /** A frame's wheel events, so a trackpad pinch over it zooms the stage. */
+  onFrameWheel: (event: WheelEvent) => void;
 }
 
 export const StageContext = createContext<StageControls | null>(null);

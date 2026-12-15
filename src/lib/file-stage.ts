@@ -101,6 +101,12 @@ export function zoomStep(factor: number, direction: 1 | -1): number {
   return steps.find((step) => direction > 0 ? step > factor + 0.01 : step < factor - 0.01) ?? steps.at(-1)!;
 }
 
+/** Trackpad pinches reach the page as wheel events with ctrlKey set (Chromium); a pinch out has a negative deltaY. */
+export function pinchZoom(factor: number, deltaY: number): number {
+  const next = factor * 2 ** (-deltaY / 100);
+  return Math.round(Math.min(Math.max(next, ZOOM_STEPS[0]!), ZOOM_STEPS.at(-1)!) * 100) / 100;
+}
+
 type StageKey = Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "altKey">;
 
 /** What a key pressed in the stage, outside a text field, asks for. */

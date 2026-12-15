@@ -18,7 +18,7 @@ let host: HTMLDivElement, root: Root;
 function controls(overrides: Partial<StageControls>): StageControls {
   return {
     zoom: "fit", query: "", match: 0, save: {} as StageControls["save"], actions: null,
-    showZoom: () => {}, showMatches, showPages: () => {}, offerComment, onFrameKey: () => {}, ...overrides,
+    showZoom: () => {}, showMatches, showPages: () => {}, offerComment, onFrameKey: () => {}, onFrameWheel: () => {}, ...overrides,
   };
 }
 

@@ -28,7 +28,7 @@ function themePalette(): DocxPalette {
 }
 
 export default function DocxPreview({ bytes, name, onProblem }: DocumentViewerProps) {
-  const { zoom, query, match, offerComment, onFrameKey } = useStage();
+  const { zoom, query, match, offerComment, onFrameKey, onFrameWheel } = useStage();
   const [html, setHtml] = useState<string | null>(null);
   const [frame, setFrame] = useState<HTMLIFrameElement | null>(null);
   const [page, setPage] = useState<Document | null>(null);
@@ -51,12 +51,13 @@ export default function DocxPreview({ bytes, name, onProblem }: DocumentViewerPr
   useEffect(() => {
     if (!page || !frame) return;
     page.addEventListener("keydown", onFrameKey);
+    page.addEventListener("wheel", onFrameWheel, { passive: false });
     const stop = watchSelection({
       document: page, root: page.body, offer: offerComment,
       origin: () => { const rect = frame.getBoundingClientRect(); return { left: rect.left, top: rect.top }; },
     });
-    return () => { page.removeEventListener("keydown", onFrameKey); stop(); };
-  }, [page, frame, onFrameKey, offerComment]);
+    return () => { page.removeEventListener("keydown", onFrameKey); page.removeEventListener("wheel", onFrameWheel); stop(); };
+  }, [page, frame, onFrameKey, onFrameWheel, offerComment]);
 
   const ranges = useMemo(() => (page?.body && query.trim() ? findRanges(page.body, query) : []), [page, query]);
   useStageMatches(ranges.length);

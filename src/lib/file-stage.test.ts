@@ -4,7 +4,7 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { closeFileStage, dropFileStage, guardFileStage, openFileStage, STAGE_BESIDE_CHAT, stageKeyAction, stageKind, useOpenStage, zoomStep, ZOOM_STEPS } from "./file-stage";
+import { closeFileStage, dropFileStage, guardFileStage, openFileStage, STAGE_BESIDE_CHAT, stageKeyAction, stageKind, pinchZoom, useOpenStage, zoomStep, ZOOM_STEPS } from "./file-stage";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -155,5 +155,18 @@ describe("the open file", () => {
     act(() => { opened = openFileStage({ path: "/files/bundle.zip", name: "bundle.zip", message }); });
     expect(opened).toBe(false);
     expect(seen).toBeNull();
+  });
+});
+
+describe("pinchZoom", () => {
+  it("grows on a pinch out and shrinks on a pinch in", () => {
+    expect(pinchZoom(1, -100)).toBe(2);
+    expect(pinchZoom(1, 100)).toBe(0.5);
+    expect(pinchZoom(1, -10)).toBeGreaterThan(1);
+  });
+
+  it("stays between the smallest and largest steps", () => {
+    expect(pinchZoom(ZOOM_STEPS[0]!, 50)).toBe(ZOOM_STEPS[0]);
+    expect(pinchZoom(ZOOM_STEPS.at(-1)!, -50)).toBe(ZOOM_STEPS.at(-1));
   });
 });

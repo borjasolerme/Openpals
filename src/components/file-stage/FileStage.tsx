@@ -17,7 +17,7 @@ import { citationShortcutHint, citationTabShortcut, isCitationShortcut } from "@
 import { cn } from "@/lib/cn";
 import { appendDraftAttachments } from "@/lib/drafts";
 import { fileCitation, fileQuote } from "@/lib/file-quote";
-import { closeFileStage, dropFileStage, STAGE_BESIDE_CHAT, stageKeyAction, stageKind, useOpenStage, zoomStep, ZOOM_STEPS, type StagedFile, type StageZoom } from "@/lib/file-stage";
+import { closeFileStage, dropFileStage, STAGE_BESIDE_CHAT, stageKeyAction, stageKind, pinchZoom, useOpenStage, zoomStep, ZOOM_STEPS, type StagedFile, type StageZoom } from "@/lib/file-stage";
 import { stepMatch } from "@/lib/find-in-text";
 import { t } from "@/lib/i18n";
 import { isMacPlatform } from "@/lib/keyboard-shortcuts";
@@ -120,7 +120,7 @@ export function FileStage({ file, opener, conversation }: { file: StagedFile; op
   const { capabilities } = useDesktopCapabilities();
   const { dragProps } = useCaptionChrome();
   const resize = useSidePanelResize("file");
-  const clearsTrafficLights = capabilities.windowChrome === "mac-inset" && !windowFramed(capabilities);
+  const underTrafficLights = capabilities.windowChrome === "mac-inset" && !windowFramed(capabilities);
   const shownMatch = matches ? Math.min(match, matches - 1) : 0;
 
   useEffect(() => {
@@ -174,6 +174,20 @@ export function FileStage({ file, opener, conversation }: { file: StagedFile; op
   const latestKey = useRef(onKey);
   latestKey.current = onKey;
   const onFrameKey = useCallback((event: KeyboardEvent) => latestKey.current(event), []);
+  const pinchFactor = useRef<number | null>(null);
+  pinchFactor.current = percent === null ? null : percent / 100;
+  const onFrameWheel = useCallback((event: WheelEvent) => {
+    if (!event.ctrlKey || pinchFactor.current === null) return;
+    event.preventDefault();
+    pinchFactor.current = pinchZoom(pinchFactor.current, event.deltaY);
+    setZoom(pinchFactor.current);
+  }, []);
+  const content = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = content.current;
+    element?.addEventListener("wheel", onFrameWheel, { passive: false });
+    return () => element?.removeEventListener("wheel", onFrameWheel);
+  }, [onFrameWheel]);
   const docked = conversation !== null;
   useEffect(() => {
     if (!docked) return;
@@ -183,8 +197,8 @@ export function FileStage({ file, opener, conversation }: { file: StagedFile; op
   }, [docked]);
 
   const controls = useMemo<StageControls>(() => ({
-    zoom, query: shownQuery, match: shownMatch, save, actions, showZoom, showMatches, showPages, offerComment, onFrameKey,
-  }), [zoom, shownQuery, shownMatch, save, actions, onFrameKey]);
+    zoom, query: shownQuery, match: shownMatch, save, actions, showZoom, showMatches, showPages, offerComment, onFrameKey, onFrameWheel,
+  }), [zoom, shownQuery, shownMatch, save, actions, onFrameKey, onFrameWheel]);
 
   const [commentPlace, setCommentPlace] = useState<{ left: number; top: number } | null>(null);
   useLayoutEffect(() => setCommentPlace(offer ? commentButtonPlace(offer.anchor) : null), [offer]);
@@ -192,7 +206,7 @@ export function FileStage({ file, opener, conversation }: { file: StagedFile; op
   const shortcut = citationShortcutHint(isMac);
   const stage: ReactNode = <>
     <header role="toolbar" aria-label={t("stage.tools")} {...dragProps}
-      className={cn("@container flex min-h-12 shrink-0 flex-wrap items-center gap-x-1 gap-y-1 border-b border-hairline/40 px-2 py-1.5", clearsTrafficLights && "ps-22")}>
+      className={cn("@container flex min-h-12 shrink-0 flex-wrap items-center gap-x-1 gap-y-1 border-b border-hairline/40 px-2 py-1.5", underTrafficLights && (conversation ? "max-[900px]:ps-22" : "ps-22"))}>
       {conversation && <button type="button" className="table-action file-stage-back gap-1 px-2 text-sm whitespace-nowrap" onClick={closeFileStage}>
         <ChevronLeft size={16} aria-hidden="true" />{t("stage.backToChat")}
       </button>}
@@ -206,7 +220,7 @@ export function FileStage({ file, opener, conversation }: { file: StagedFile; op
       <button type="button" className={cn("table-action", conversation && "file-stage-close")} aria-label={t("stage.close")} title={t("stage.close")} aria-keyshortcuts="Escape" onClick={closeFileStage}><X size={16} /></button>
     </header>
     {save.state === "failed" && <p role="alert" className="shrink-0 border-b border-hairline/40 px-4 py-1.5 text-end text-sm text-danger">{save.reason}</p>}
-    <div className="flex min-h-0 flex-1 flex-col bg-inset">
+    <div ref={content} className="flex min-h-0 flex-1 flex-col bg-inset">
       <StageContext.Provider value={controls}><StageContent file={file} markup={markup} /></StageContext.Provider>
     </div>
     {offer && conversation && commentPlace && createPortal(
