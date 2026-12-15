@@ -34,6 +34,7 @@ import { classifyContinuable, writeTurnHandoff } from "../turn-continuation.ts";
 import { KEY_REJECTED_REASON, keyRejected, noteKeyAccepted, noteKeyRejected, rejectsKey } from "../key-rejections.ts";
 import type { Agent } from "undici";
 import { announcesAction } from "./chat-announcement.ts";
+import { ERROR_BODY_LIMIT_BYTES, JSON_BODY_LIMIT_BYTES, readBoundedJson, readBoundedText } from "./openai-chat-fetch.ts";
 
 export interface OpenAIChatMessage {
   role: "system" | "user" | "assistant" | "tool";
@@ -247,7 +248,7 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
   const watchServer = (everyMs: number, stop: (reason: Error) => void) => {
     let misses = 0;
     const timer = setInterval(() => {
-      fetch(`${options.apiUrl}/models`, { headers: { authorization: `Bearer ${options.apiKey}` }, signal: AbortSignal.timeout(everyMs) })
+      fetch(`${options.apiUrl}/models`, { redirect: "error", headers: { authorization: `Bearer ${options.apiKey}` }, signal: AbortSignal.timeout(everyMs) })
         .then((response) => { misses = 0; void response.body?.cancel(); })
         .catch(() => {
           if (++misses === LIVENESS_MISSES) stop(new Error(`The model server at ${new URL(options.apiUrl).host} stopped answering, so the reply was stopped.`));
@@ -295,7 +296,7 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
       const send = options.timeoutMs > FETCH_LIMIT_MS ? fetchPastLimit : fetch;
       const response = await send(`${options.apiUrl}/${route === "responses" ? "responses" : "chat/completions"}`, {
         method: "POST",
-        ...(messages.some(message => Array.isArray(message.content) && message.content.some(part => part.type === "image_url")) ? { redirect: "error" as const } : {}),
+        redirect: "error" as const,
         headers: { authorization: `Bearer ${options.apiKey}`, "content-type": "application/json" },
         body: payload,
         signal: activeSignal,
@@ -314,7 +315,7 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
         }
         return new Error(message);
       };
-      if (!response.ok) throw failure(response.status, await response.text().catch(() => ""));
+      if (!response.ok) throw failure(response.status, await readBoundedText(response, ERROR_BODY_LIMIT_BYTES));
       noteKeyAccepted(options.apiUrl, options.apiKey);
       if (route === "responses") {
         const reply = await readResponsesStream(response.body, { reasoning: Boolean(options.reasoning), onBytes: resetIdleTimer, onDelta: (text, kind) => onDelta?.(text, kind), fail: failure });
@@ -323,7 +324,7 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
       }
 
       if (!stream || response.headers.get("content-type")?.includes("application/json")) {
-        const json = await response.json() as CompletionJson;
+        const json = await readBoundedJson(response, JSON_BODY_LIMIT_BYTES) as CompletionJson;
         const tokenUsage = completionUsage(json);
         if (onUsage) {
           activeSignal.throwIfAborted();

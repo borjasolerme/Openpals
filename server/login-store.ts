@@ -404,6 +404,12 @@ export class HeldSecrets {
     return this.forms;
   }
 
+  /** The values held, before encoding: a caller keeping only a prefix of a text asks with these, so a value that
+   * looks one way in the store and another in the text is still recognised at its start. */
+  values(): string[] {
+    return [...new Set([...this.stored.secretValues(), ...this.filled])].filter((value) => value.length >= MIN_SECRET);
+  }
+
   scrub(text: string): string {
     if (!text) return text;
     let out = text;

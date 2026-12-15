@@ -6,6 +6,7 @@ import { isLoopback } from "../provider-key-check.ts";
 import { lmStudioV1Catalog } from "./local-inject.ts";
 import { isContextName, isOllama, serveWithWindow } from "./ollama-context.ts";
 import { createOpenAIChatRuntime } from "./openai-chat.ts";
+import { JSON_BODY_LIMIT_BYTES, readBoundedJson } from "./openai-chat-fetch.ts";
 import {
   freeDefault, freeFallbackCatalog, freeLabel, freeToolModels, freeToolsFirst, isOpenRouterOrigin, openRouterFreeTier,
   withOpenRouterTurns, type OpenRouterModelRow,
@@ -207,13 +208,14 @@ export const OpenAICompatDriver: ProviderDriver<OpenAICompatConfig> = {
         if (nativeUrl) {
           try {
             const native = await fetch(nativeUrl, {
+              redirect: "error",
               headers: { authorization: `Bearer ${apiKey}` },
               signal: AbortSignal.timeout(8_000),
             });
             if (native.ok) {
               let parsed: ReturnType<typeof lmStudioV1Catalog> = null;
               try {
-                parsed = lmStudioV1Catalog(await native.json());
+                parsed = lmStudioV1Catalog(await readBoundedJson(native, JSON_BODY_LIMIT_BYTES));
               } catch {
                 parsed = null;
               }
@@ -234,12 +236,13 @@ export const OpenAICompatDriver: ProviderDriver<OpenAICompatConfig> = {
           }
         }
         const response = await fetch(`${config.url}/models`, {
+          redirect: "error",
           headers: { authorization: `Bearer ${apiKey}` },
           signal: AbortSignal.timeout(8_000),
         });
         if (!response.ok) return;
         type Row = OpenRouterModelRow & Record<string, unknown> & { name?: unknown; created?: unknown; owned_by?: unknown };
-        const json = await response.json() as { data?: Row[] } | Row[];
+        const json = await readBoundedJson(response, JSON_BODY_LIMIT_BYTES) as { data?: Row[] } | Row[];
         let rows = Array.isArray(json) ? json : Array.isArray(json.data) ? json.data : [];
         // OpenAI lists its catalog unordered and mixed with non-chat models.
         if (config.catalog === "openai") {
@@ -273,7 +276,7 @@ export const OpenAICompatDriver: ProviderDriver<OpenAICompatConfig> = {
             url.searchParams.set("autoload", "false");
             const props = await fetch(url, { redirect: "error", headers: { authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(3_000) });
             if (!props.ok) continue;
-            const json = await props.json() as { default_generation_settings?: { n_ctx?: unknown } };
+            const json = await readBoundedJson(props, JSON_BODY_LIMIT_BYTES) as { default_generation_settings?: { n_ctx?: unknown } };
             const window = positiveTokens(json.default_generation_settings?.n_ctx);
             const option = options.find((option) => option.id === selected.id);
             if (window && option) option.contextWindow = window;
