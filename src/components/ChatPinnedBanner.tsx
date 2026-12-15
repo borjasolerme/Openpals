@@ -28,14 +28,14 @@ export function PinnedBanner({
   if (!text) return null;
   return (
     <div className="w-full px-5">
-      <div className="mb-2 flex items-center gap-2 rounded-lg border border-accent/25 bg-accent/7 px-3 py-1.5">
-        <Pin size={12} className="shrink-0 text-accent" />
+      <div className="mb-2 flex items-center gap-2 rounded-xl bg-composer py-2 ps-3 pe-2 shadow-(--shadow-float) ring-[0.5px] ring-line">
+        <Pin size={14} aria-hidden="true" className="shrink-0 text-ink-tertiary" />
         <button
           onClick={() => onJump(pinned.id)}
-          className="flex min-w-0 flex-1 items-baseline gap-2 text-left"
+          className="flex min-w-0 flex-1 items-baseline gap-2 text-start"
           title={t("chat.pinnedJump")}
         >
-          <span className="shrink-0 text-sm font-medium text-accent">{sender}</span>
+          <span className="shrink-0 text-base font-medium text-ink">{sender}</span>
           <span dir="auto" className="truncate text-base text-ink-secondary">{text}</span>
         </button>
         {onUnpin && <IconButton
@@ -43,8 +43,8 @@ export function PinnedBanner({
           onClick={onUnpin}
           label={t("chat.unpinMessage")}
           title={t("chat.unpin")}
-          icon={<X size={13} />}
-          className="-my-1 -me-1.5 shrink-0"
+          icon={<X size={12} />}
+          className="-my-1 shrink-0 text-ink-tertiary"
         />}
       </div>
     </div>
