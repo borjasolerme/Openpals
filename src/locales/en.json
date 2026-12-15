@@ -518,6 +518,7 @@
   "toolStep.checkAutomations": "Check automations",
   "toolStep.useTool": "Use a tool",
   "toolStep.usingWhose": "using {person}'s {app}",
+  "attach.dropUnavailable": "Couldn't read the dropped file. Use the file picker or drag it directly from your file manager.",
   "attach.gallery": "Attachments",
   "attach.gallerySingle": "1 attachment",
   "attach.galleryCount": "{count} attachments",

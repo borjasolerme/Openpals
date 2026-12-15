@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { ClipboardPaste, File as FileIcon, Image as ImageIcon, LoaderCircle, MessageSquareText, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { t } from "@/lib/i18n";
 import {
   attachmentImageUrl,
+  dataTransferFiles,
+  dataTransferHasFiles,
   intakeFiles,
   formatSize,
   imageBytesLeft,
@@ -57,7 +60,7 @@ export function ComposerAttachments({
   const pendingDrops = useRef(new Set<symbol>());
 
   useEffect(() => {
-    const carriesFiles = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes("Files");
+    const carriesFiles = (e: DragEvent) => dataTransferHasFiles(e.dataTransfer);
 
     const onEnter = (e: DragEvent) => {
       if (!carriesFiles(e)) return;
@@ -74,11 +77,17 @@ export function ComposerAttachments({
       if (carriesFiles(e)) e.preventDefault();
     };
     const onDrop = async (e: DragEvent) => {
-      if (!carriesFiles(e)) return;
-      e.preventDefault();
+      const hasFiles = carriesFiles(e);
+      const wasDragging = depth.current > 0;
       depth.current = 0;
       setDragging(false);
-      const files = Array.from(e.dataTransfer?.files ?? []);
+      if (!hasFiles && !wasDragging) return;
+      e.preventDefault();
+      const files = dataTransferFiles(e.dataTransfer);
+      if (files.length === 0) {
+        callbacks.current.onNotice(t("attach.dropUnavailable"));
+        return;
+      }
       const operation = Symbol("attachment-drop");
       pendingDrops.current.add(operation);
       callbacks.current.onPendingChange?.(true);
