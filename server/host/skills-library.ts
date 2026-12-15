@@ -61,6 +61,8 @@ export interface SkillsLibraryHostDeps {
   engineConfig?(instanceId: string): { config?: unknown; environment?: Record<string, string> } | undefined;
   /** The engine instance a bot's new turns run on, for listings made outside a turn. */
   instanceOf?(instanceId: string): TurnInstance | undefined;
+  /** False for a folder on a drive macOS would ask about first: a listing never reads it until a turn has asked. */
+  driveReady?(folder: string): boolean;
 }
 
 /** The engine instance a turn runs on. */
@@ -162,7 +164,8 @@ export function createSkillsLibraryHost(deps: SkillsLibraryHostDeps) {
   /** The folder a thread's turns run in, as the store pins it on its first turn; null for a thread pinned to none. */
   const threadFolder = (bot: BotRecord, threadId: string): string | null => {
     const task = store.taskByThread(bot.id, threadId);
-    return task?.cwd !== undefined ? task.cwd : bot.cwd ?? join(TASK_WORKSPACES_DIR, bot.id, threadId);
+    const folder = task?.cwd !== undefined ? task.cwd : bot.cwd ?? join(TASK_WORKSPACES_DIR, bot.id, threadId);
+    return folder && deps.driveReady?.(folder) === false ? null : folder;
   };
   /** Outside a turn, what the bot's main conversation would load. */
   const nativesFor = (bot: BotRecord, threadId = bot.threadId, instance = deps.instanceOf?.(bot.modelSelection.instanceId)) => {

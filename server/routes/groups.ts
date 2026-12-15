@@ -6,7 +6,7 @@ import type { GroupDefaultResponder, GroupRecord, Store } from "../store.ts";
 import { PASS, type RouteHandler } from "./table.ts";
 
 export interface GroupRouteDeps {
-  store: Pick<Store, "bot" | "group" | "messagesFor" | "patchGroup">;
+  store: Pick<Store, "bot" | "group" | "messagesTail" | "patchGroup">;
   /** A member may only put bots they can see in a room. */
   visibleFor(auth: RequestAuth): VisibleSet;
   createChannel(value: unknown): GroupRecord;
@@ -59,7 +59,7 @@ export function createGroupRoutes(deps: GroupRouteDeps): RouteHandler {
       if (group.setupCompletedAt != null || group.setupSkippedAt != null) {
         return json(res, 200, { group: publicGroupState(group) });
       }
-      if (store.messagesFor(group.threadId).length > 0) {
+      if (store.messagesTail(group.threadId, 1).messages.length > 0) {
         return json(res, 409, { error: "room setup must be finished before the first message" });
       }
 

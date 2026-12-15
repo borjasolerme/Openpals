@@ -79,7 +79,7 @@ export function createRoomAccess({ store }: RoomAccessDeps) {
       hasMarker &&
       group.setupCompletedAt == null &&
       group.setupSkippedAt == null &&
-      store.messagesFor(group.threadId).length === 0
+      store.messagesTail(group.threadId, 1).messages.length === 0
     );
   }
 
