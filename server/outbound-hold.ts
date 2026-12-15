@@ -5,6 +5,7 @@ import { HELD_NOTE } from "./auto-approve.ts";
 import { appendDecision } from "./decision-log.ts";
 import { buildNotification } from "./notify.ts";
 import type { OutboundRequestService } from "./outbound-requests.ts";
+import { isScriptThread, SCRIPT_CANNOT_ASK } from "./routine-script-thread.ts";
 import { outboundCard } from "./outbound-requests.ts";
 import type { BotRecord, GroupRecord, Store } from "./store.ts";
 import { turnWaitedOnPerson } from "./waiting-on-person.ts";
@@ -52,6 +53,8 @@ export function createOutboundHold(deps: OutboundHoldDeps): OutboundHold {
     async hold({ bot: currentSender, threadId, tool: outboundTool, calls: outboundCalls, opaque, fullAccess, active }) {
       const refuseOutbound = (text: string): OutboundHoldAnswer => ({ ok: false, text });
       if (!sendsWithoutAsking(currentSender.outbound, fullAccess, opaque)) {
+        // No one reads a script run's thread: a card there would wait on nobody.
+        if (isScriptThread(threadId)) return refuseOutbound(SCRIPT_CANNOT_ASK);
         const { app, calls, summary } = outboundCard(outboundCalls);
         const owner = connectorThread(currentSender.id, threadId);
         const held = outboundRequests.open({ botId: currentSender.id, threadId, tool: outboundTool, timeoutMs: holdMs });

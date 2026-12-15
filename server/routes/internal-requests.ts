@@ -207,6 +207,9 @@ export function createInternalRequestRoutes(deps: InternalRequestRouteDeps): Int
       const body = parsed.data;
       const from = store.bot(body.fromBotId);
       if (!from) return json(res, 403, { error: "unknown sender" });
+      if (from.memoryEnabled === false) {
+        return json(res, 403, { error: "memory is off for this bot, so team memory cannot be read or written" });
+      }
       const owner = connectorThread(from.id, body.fromThreadId);
       if (!owner) return json(res, 403, { error: "source conversation does not belong to sender" });
       if (!sameAudience(from.visibility, undefined) || (owner.group && !roomFeedsBot(owner.group, from))) {

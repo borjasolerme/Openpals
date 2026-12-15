@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { pickSessionModel, SessionModelControls } from "./session-model-controls.ts";
+import { pickSessionModel, receiveConfigOptionUpdate, SessionModelControls } from "./session-model-controls.ts";
 
 const thought = (value = "low") => ({ id: "thought_level", type: "select", category: "thought_level", currentValue: value,
   options: [{ value: "low", name: "Low" }, { value: "max", name: "Max" }] });
@@ -20,6 +20,18 @@ function fixture(model = "two") {
 }
 
 describe("ACP session model controls", () => {
+  it("ignores idle updates without the live session ID", () => {
+    const session = { sessionId: "s", current: null, sessionConfigResult: modern("one") };
+    for (const id of ["other", undefined]) receiveConfigOptionUpdate(session, id, modern("two"));
+    expect(session.sessionConfigResult).toEqual(modern("one"));
+  });
+
+  it("replaces the entire idle option list while keeping legacy session state", () => {
+    const session = { sessionId: "s", current: null, sessionConfigResult: legacy("one") };
+    receiveConfigOptionUpdate(session, "s", { configOptions: [] });
+    expect(session.sessionConfigResult).toEqual({ models: legacy("one").models, configOptions: [] });
+  });
+
   it("keeps a confirmed notification when the modern setter replies with an empty acknowledgement", async () => {
     const { controls } = fixture();
     controls.receive(modern("one"), true);

@@ -406,6 +406,7 @@ const finishTurn = () => {
     total: { inputTokens: carried.inputTokens + 7, cachedInputTokens: carried.cachedInputTokens + 4, outputTokens: carried.outputTokens + 3 },
     last: { inputTokens: 7, cachedInputTokens: 4, outputTokens: 3 },
     modelContextWindow: 272000,
+    ...(process.env.FAKE_CODEX_TURN_USAGE ? JSON.parse(process.env.FAKE_CODEX_TURN_USAGE) : {}),
   } });
   if (process.env.FAKE_CODEX_ROLLOUT) {
     const line = (payload: unknown) => `${JSON.stringify({ timestamp: new Date().toISOString(), type: "response_item", payload })}\n`;

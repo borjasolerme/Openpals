@@ -60,15 +60,15 @@ const FULL = "skills+voice+escalations+x";
 
 /** Bytes when the budget was last set; a profile may move at most 2% either way (lower it to lock in a win). */
 const BUDGET_BASELINE: Record<string, number> = {
-  "default": 53528,
-  "voice": 54309,
-  "skills": 56341,
-  "skills+voice": 57122,
-  "skills+voice+escalations": 57919,
-  "skills+voice+escalations+x": 61747,
-  "default+legacy-switches": 53528,
-  "default+no-computer-pick": 52351,
-  "default+room": 45137,
+  "default": 54590,
+  "voice": 55371,
+  "skills": 57830,
+  "skills+voice": 58611,
+  "skills+voice+escalations": 59408,
+  "skills+voice+escalations+x": 63236,
+  "default+legacy-switches": 54590,
+  "default+no-computer-pick": 53413,
+  "default+room": 45625,
 };
 
 const RPC_PREFIX = '{"jsonrpc":"2.0","id":1,"result":';

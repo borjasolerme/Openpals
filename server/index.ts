@@ -50,6 +50,7 @@ import {
   type BrowserCleanupWireRequest,
 } from "./browser-lifecycle-cleanup.ts";
 import * as checkpoints from "./checkpoints.ts";
+import { driveAccess } from "./drive-access.ts";
 import { digestPromptLine } from "./digest.ts";
 import { appendDecision, bindDecisionRetention, decisionRetentionDays, flushDecisionLog, pruneDecisions, withDecisionActor, type DecisionActor, type DecisionVia } from "./decision-log.ts";
 import { folderToFollow } from "./bot-cwd.ts";
@@ -67,7 +68,7 @@ import { BUILT_IN_DATA_SYSTEM_PROMPT } from "./data/instructions.ts";
 import { createHighLevelHost } from "./highlevel/host.ts";
 import { createHighLevelService } from "./highlevel/service.ts";
 import { createHighLevelRoutes } from "./routes/highlevel.ts"; import { createPostizRoutes } from "./routes/postiz.ts"; import { createPostiz } from "./postiz/service.ts";
-import { createPhones } from "./host/phones.ts";
+import { createPhones } from "./host/phones.ts"; import { routineScriptChecks } from "./host/routine-script-host.ts";
 import { NOT_THE_OWNER } from "./phones/owner.ts";
 import { isLongPollPath } from "./routes/phones.ts";
 import { createDataRoutes } from "./data/routes.ts";
@@ -168,7 +169,6 @@ import { createSetupRecovery, EXTERNAL_CONTEXT, isExternalContext } from "./host
 import { createOutsideLineage } from "./host/outside-lineage.ts";
 
 import { researchCredential } from "./service-credentials.ts";
-
 
 
 import type { ProviderInstance } from "./contracts.ts";
@@ -2208,7 +2208,7 @@ const { stopThreadForPerson, stopOnTypedCommand, restartForPerson } = createPers
 });
 const botNameClash = createBotNameClash({ store, profileName: () => cfg.profile?.name });
 const refusedHandoffs = createRefusedHandoffs({ bots: () => store.bots, runOf: (threadId) => (routines?.isActiveThread(threadId) ? routines.runForThread(threadId) ?? undefined : undefined), language: conversationLanguage });
-const skillsHost = createSkillsLibraryHost({ store, cfg, appendSkillRequestCard: (args) => appendSkillRequestCard(args), engineConfig: (instanceId) => providerConfigs()[instanceId], instanceOf: (instanceId) => { const instance = registry.get(instanceId); return instance ? { instanceId, driverKind: instance.driverKind } : undefined; } });
+const skillsHost = createSkillsLibraryHost({ store, cfg, appendSkillRequestCard: (args) => appendSkillRequestCard(args), driveReady: (folder) => driveAccess.ready(folder), engineConfig: (instanceId) => providerConfigs()[instanceId], instanceOf: (instanceId) => { const instance = registry.get(instanceId); return instance ? { instanceId, driverKind: instance.driverKind } : undefined; } });
 const { listBotSkills, readBotSkillFile, readBotSkillFolder } = skillsHost;
 const { configStatus, configForAccess } = createConfigStatus({ appLanguage, browserEngineSummary, cfg, skillsHost });
 const highlevelHost = createHighLevelHost({ service: highlevel, dataDir: DATA_DIR, bot: (id) => store.bot(id),
@@ -2353,7 +2353,7 @@ function previewSystemPrompt(bot: BotRecord) {
     { id: "credential", label: "Credentials", text: agentsMounted ? CREDENTIAL_PROMPT : "" },
     { id: "routine", label: "Triggers", text: agentsMounted ? TRIGGER_PROMPT : "" },
     { id: "profile", label: "Profile changes", text: agentsMounted ? PROFILE_PROMPT : "" },
-    { id: "team-memory", label: "Team memory", text: teamMemory.systemPrompt() + (agentsMounted ? TEAM_MEMORY_PROMPT : "") },
+    { id: "team-memory", label: "Team memory", text: bot.memoryEnabled === false ? "" : teamMemory.systemPrompt() + (agentsMounted ? TEAM_MEMORY_PROMPT : "") },
     teamAvailabilityPart(agentsMounted && coordination ? peers : []),
     { id: "memory", label: "Memory", text: memorySystemPrompt(bot.id, { managedWrites: agentsMounted, fileTools: Boolean(privateWorkspace), enabled: bot.memoryEnabled !== false }) },
     { id: "skills", label: "Skills index", text: privateWorkspace ? skillsHost.skillsIndex(bot, undefined, instance) : "" },
@@ -5193,11 +5193,12 @@ async function beginTurn(
       }
       if (opts?.runOn === "cloud") {
         const readiness = await cloudRoutineReadiness(botId, threadId);
-        if (!directTurnClaimIsCurrent(bot.id, dispatchClaimId, threadId)) {
-          throw new DirectTurnSetupCancelled("turn stopped during cloud readiness");
-        }
+        if (!directTurnClaimIsCurrent(bot.id, dispatchClaimId, threadId)) throw new DirectTurnSetupCancelled("turn stopped during cloud readiness");
         if (!readiness.ready) throw new Error(readiness.reason ?? "The cloud computer is not ready");
       }
+      const driveRefusal = await driveAccess.reach([task.cwd, bot.cwd]);
+      if (!directTurnClaimIsCurrent(bot.id, dispatchClaimId, threadId)) throw new DirectTurnSetupCancelled("turn stopped while macOS asked about a drive");
+      if (driveRefusal) throw new Error(driveRefusal);
       await warmSummaries.beforeTurn(threadId, () => directTurnClaimIsCurrent(bot.id, dispatchClaimId, threadId));
       await compactConversation({ bot, threadId, generation: dispatchClaimId, instance, model,
         excludedIds: new Set([userMessage.id, ...(opts?.excludeMessageIds ?? [])]), manual: opts?.compactOnly === true });
@@ -5660,7 +5661,7 @@ async function beginTurn(
         { id: "routine-execution", label: "Routine execution", text: opts?.automationSource === "schedule" || opts?.automationSource === "manual" || opts?.automationSource === "startup" ? (confined ? READ_ONLY_ROUTINE_EXECUTION_PROMPT : ROUTINE_EXECUTION_PROMPT) : "" },
         { id: "profile", label: "Profile changes", text: profilePrompt },
         { id: "learn", label: "Skill authoring", text: learnPrompt },
-        { id: "team-memory", label: "Team memory", text: teamMemory.systemPrompt() + (integrations.agents ? TEAM_MEMORY_PROMPT : "") },
+        { id: "team-memory", label: "Team memory", text: bot.memoryEnabled === false ? "" : teamMemory.systemPrompt() + (integrations.agents ? TEAM_MEMORY_PROMPT : "") },
         // Volatile, so a teammate starting or finishing never changes the stable half.
         teamAvailabilityPart(coordinationPrompt ? peerBots : []),
         { id: "recent", label: "Recent work", text: recentWorkPrompt(recentWork(recentWorkSources(bot), bot, { userName: cfg.profile?.name?.trim() || "User", currentThreadId: threadId })) },
@@ -6041,13 +6042,14 @@ const automationDestinations = createAutomationDestinations({ store, mainThread:
 const routineModelChecks: RoutineModelChecks = { check: (raw) => checkedModelSelection(raw), bot: (botId) => store.bot(botId), engineSwitchNeedsAsk };
 const appEvents = createAppEventRoutines({ api: () => composioTriggerApi(cfg), routines: () => routines?.listRoutines() ?? [], noteTrouble: (id, trouble) => routines?.noteEventTrouble(id, trouble), enqueue: (input) => routines!.enqueueWebhook(input), pendingRuns: (id) => routines?.activeWebhookRunCount(id) ?? 0, pause: (id) => { routines?.update(id, { enabled: false }); }, resultsThread: (routine) => automationDestinations.routine(routine, false)?.threadId });
 routines = new RoutineManager({
-  emit: (payload) => { broadcast(payload); if (payload.kind === "routine" || payload.kind === "routine.deleted") appEvents.routinesChanged(); }, limitResetAt: (engine) => limitClock.resetAt(engine), checks: routineReads.checks,
+  emit: (payload) => { broadcast(payload); if (payload.kind === "routine" || payload.kind === "routine.deleted") appEvents.routinesChanged(); }, limitResetAt: (engine) => limitClock.resetAt(engine),
+  checks: routineScriptChecks(routineReads.checks, { port: PORT, begin: beginInternalCapabilityGeneration, revoke: revokeInternalCapabilityGeneration, release: releaseTurnResources, mint: mintInternalCapability, bot: (id) => store.bot(id), workspaceDir, toolkits: async () => Object.keys(await composio.connectedServices(cfg)) }),
   limitBackup: (botId, scope) => { const bot = store.bot(botId); return quotaSwitchEnabled() ? Boolean(bot && limitTakeover.backups(botId, bot.modelSelection, scope, approvalModeFor(bot)).length) : Boolean(bot && startupBackups(bot, cfg.automaticRecovery).length); },
   launchId: DESKTOP_MANAGED && /^[\w-]{1,100}$/.test(process.env.OPENPALS_DESKTOP_LAUNCH_ID ?? "")
     ? process.env.OPENPALS_DESKTOP_LAUNCH_ID : undefined,
   hasPendingDelegations: runtimeWorkPending, refusedHandoff: refusedHandoffs.take, handedOffWorkLive: (threadId) => coordinator.outstandingFor(threadId).length > 0,
   routineTurn: (threadId) => directRequestOwners.get(threadId)?.automation !== undefined, personTurn: (threadId) => directRequestOwners.get(threadId)?.origin?.kind === "user",
-  botState: unattendedDispatchState,
+  botState: unattendedDispatchState, botPresent: (botId) => Boolean(store.bot(botId)),
   goalState: (groupId, coordinatorBotId) => {
     if (!groupId) return unattendedDispatchState(coordinatorBotId);
     const group = store.group(groupId);
@@ -6309,7 +6311,7 @@ const { mcpRequests, mcpSignInCards, mcpServerDeps, resolveAndSendMcp, mcpServer
 const routineTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 const { resolveAndSendTrust, resolveAndSendTeamSetup, resolveAndSendRoutine, resolveAndSendProfile, resolveAndSendModel } = createProposalAnswers({
   answerCardNode, broadcast, modelRequests, outboundRequests, profileRequests, store, teamMemoryRequests, teamSetupDecisionText, teamSetupRequests,
-  wireBot,
+  routineRequests, wireBot,
 });
 
 type UndoResult =
@@ -7332,7 +7334,7 @@ ROUTES.push(createUsageRoutes({
   dataDir: DATA_DIR, prices: operatorPrices,
   budget: () => spendState(cfg, DATA_DIR),
   currency: () => cfg.billing?.currency ?? "USD",
-  recorder: usageTrace, messages: (threadId) => store.messagesFor(threadId), liveBot: (threadId) => {
+  recorder: usageTrace, messages: (threadId) => store.messagesFor(threadId), heldValues: () => heldSecrets.values(), liveBot: (threadId) => {
     const bot = store.botByThread(threadId) ?? store.bot(groupSpeakers.get(threadId)?.botId ?? "");
     return bot ? { botId: bot.id, botName: bot.name, model: bot.modelSelection.model, driverKind: registry.get(bot.modelSelection.instanceId)?.driverKind ?? "" } : null;
   },
@@ -7735,7 +7737,7 @@ const handleRequest = async (req: IncomingMessage, res: ServerResponse) => {
     const candidateCode = (e as { code?: unknown })?.code;
     const code = typeof candidateCode === "string" && ["guarded_busy", "guarded_branch", "guarded_permissions", "guarded_request_changed", "guarded_request_untracked", "outside_workspace"].includes(candidateCode)
       ? candidateCode : undefined;
-    return json(res, status, { error: e instanceof Error ? e.message : String(e), ...(code ? { code } : {}) });
+    return json(res, status, { error: redactSecretsInText(e instanceof Error ? e.message : String(e)), ...(code ? { code } : {}) });
   } finally {
     releaseWorkspaceRequest?.();
   }

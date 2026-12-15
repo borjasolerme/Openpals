@@ -4,6 +4,7 @@ import type { WireBot } from "../../shared/wire.ts";
 import { DATA_DIR } from "../config.ts";
 import type { BotRecord, Store } from "../store.ts";
 import type { RoutineRequestService } from "../routine-requests.ts";
+import { awaitsScriptApproval } from "../../shared/routine-request.ts";
 import type { createTeamMemoryRequests } from "../team-memory-requests.ts";
 import type { ProfileRequestService } from "../profile-requests.ts";
 import type { ModelRequestService } from "../model-requests.ts";
@@ -18,6 +19,7 @@ export interface ProposalAnswersDeps {
   modelRequests: ModelRequestService;
   outboundRequests: OutboundRequestService;
   profileRequests: ProfileRequestService;
+  routineRequests: RoutineRequestService;
   store: Store;
   teamMemoryRequests: ReturnType<typeof createTeamMemoryRequests>;
   teamSetupDecisionText(request: TeamSetupRequest): string;
@@ -27,8 +29,8 @@ export interface ProposalAnswersDeps {
 
 export function createProposalAnswers(deps: ProposalAnswersDeps) {
   const {
-    answerCardNode, broadcast, modelRequests, outboundRequests, profileRequests, store, teamMemoryRequests, teamSetupDecisionText, teamSetupRequests,
-    wireBot,
+    answerCardNode, broadcast, modelRequests, outboundRequests, profileRequests, routineRequests, store, teamMemoryRequests, teamSetupDecisionText,
+    teamSetupRequests, wireBot,
   } = deps;
 
   function resolveAndSendTrust(res: ServerResponse, threadId: string, requestId: string, behavior: "allow" | "deny" | "answer"): boolean {
@@ -117,11 +119,13 @@ export function createProposalAnswers(deps: ProposalAnswersDeps) {
     });
     return true;
   }
-  /** Routine changes apply on their own since Triggers v2; a card left open from before is expired, never confirmed. */
+  /** Routine changes apply on their own since Triggers v2; a card left open from before is expired, never confirmed. A bot's
+   * routine script waits on its card until the person confirms it. */
   function resolveAndSendRoutine(res: ServerResponse, args: { botId: string; botName?: string; threadId: string; requestId: string; behavior: string }): boolean {
     const message = store.messagesFor(args.threadId).find((candidate) => candidate.card?.requestId === args.requestId && candidate.card.routineRequest);
     if (!message?.card) return false;
     if (message.card.answered) return sendRoutineResolution(res, { claimed: true, state: "already_settled", behavior: message.card.answered });
+    if (awaitsScriptApproval(message.card.routineRequest)) return sendRoutineResolution(res, routineRequests.resolve(args));
     store.patchMessage(args.threadId, message.id, { card: { ...message.card, expired: true, options: [] } });
     json(res, 410, { error: "This routine request is from before triggers applied on their own. Ask the bot again and it will set it up directly." });
     return true;

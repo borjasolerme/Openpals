@@ -31,6 +31,7 @@ import {
 } from "./connector-advertisement.ts";
 import { serviceSlugFor, serviceSlugForCandidates } from "./connector-verdict.ts";
 import { parseMcpResponse, withToolsListFallback } from "./connector-tools-list.ts";
+import { readRelayBody } from "./composio-relay-body.ts";
 export { prepareProjectSession, trustedSessionMcpUrl } from "./composio-session.ts";
 
 function toolkitBase() {
@@ -238,12 +239,9 @@ export async function relayMcp(
     method: "POST",
     headers,
     body: JSON.stringify(payload),
-    signal: signal ?? AbortSignal.timeout(10 * 60_000),
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(10 * 60_000)]) : AbortSignal.timeout(10 * 60_000),
   }));
-  const declared = Number(response.headers.get("content-length") ?? "0");
-  if (declared > 20 * 1024 * 1024) throw new Error("Connected-app response exceeded 20 MB");
-  const raw = new Uint8Array(await response.arrayBuffer());
-  if (raw.byteLength > 20 * 1024 * 1024) throw new Error("Connected-app response exceeded 20 MB");
+  const raw = await readRelayBody(response);
   if (forwardedTransportSessionId) rememberTransportSession(forwardedTransportSessionId, identity);
   const nextTransportSessionId = response.headers.get("mcp-session-id") ?? undefined;
   if (nextTransportSessionId) rememberTransportSession(nextTransportSessionId, identity);

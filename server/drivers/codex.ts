@@ -1,3 +1,4 @@
+import { codexContextReading } from "./codex-usage.ts";
 import { codexToolSurfaceArgs } from "./codex-tool-surface.ts";
 import { TEAM_TOOLS_FAILED, teamToolsFailed } from "./team-tools.ts";
 import { enabledMcpMounts, mcpStartupTracker, supportsMcpStartup } from "./codex-mcp-startup.ts";
@@ -1143,8 +1144,7 @@ export const CodexDriver: ProviderDriver<CodexConfig> = {
             break;
           }
           case "thread/tokenUsage/updated": {
-            // `total` covers this app-server process, `last` the latest model call; codex's inputTokens
-            // already includes cachedInputTokens.
+            // `total` covers this app-server process.
             const t = p.tokenUsage?.total;
             const last = p.tokenUsage?.last;
             const shape = (u: { inputTokens?: number; outputTokens?: number; cachedInputTokens?: number }) => ({
@@ -1169,7 +1169,7 @@ export const CodexDriver: ProviderDriver<CodexConfig> = {
                 input: t.inputTokens ?? 0,
                 output: t.outputTokens ?? 0, ...(typeof t.reasoningOutputTokens === "number" ? { reasoning: t.reasoningOutputTokens } : {}),
                 ...(typeof t.cachedInputTokens === "number" ? { cachedInput: t.cachedInputTokens } : {}),
-                ...(last && typeof last.inputTokens === "number" ? { contextTokens: last.inputTokens } : {}),
+                ...codexContextReading(last),
                 ...(typeof window === "number" && window > 0 ? { contextWindow: window } : {}),
               });
             }

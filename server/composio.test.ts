@@ -485,6 +485,30 @@ describe.sequential("Composio Sessions", () => {
     expect(calls.slice(before).filter((call) => call.path === "/api/v3/toolkits")).toHaveLength(2);
   });
 
+  it("refuses a relayed response while it streams past the cap, even with no content-length", async () => {
+    const chunk = new Uint8Array(1024 * 1024);
+    const realFetch = globalThis.fetch;
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = typeof input === "string" || input instanceof URL ? String(input) : input.url;
+      if (!url.startsWith("https://app.composio.dev/tool_router/")) return realFetch(input, init);
+      return new Response(
+        new ReadableStream<Uint8Array>({
+          start(controller) {
+            for (let i = 0; i < 21; i += 1) controller.enqueue(chunk);
+            controller.close();
+          },
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    });
+    try {
+      await expect(relayMcp(projectCfg("ak_test"), { jsonrpc: "2.0", id: 111, method: "tools/call", params: { name: "x", arguments: {} } }))
+        .rejects.toThrow(/exceeded 20 MB/u);
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
   it("uses the person's project for every connector operation", async () => {
     const cfg: AppConfig = {
       composio: { apiKey: "ak_test", userId: "openpals_existing", sessionId: "trs_test" },
@@ -587,7 +611,7 @@ describe.sequential("Composio Sessions", () => {
       manage_connections: {
         enable: true,
         enable_wait_for_connections: true,
-        enable_connection_removal: true,
+        enable_connection_removal: false,
       },
       multi_account: {
         enable: true,

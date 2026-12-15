@@ -262,3 +262,33 @@ saved destination snapshots, captioned report lines, copied approval cards,
 deleted-thread fallback, and continued user conversations staying visible. Native decoding and
 thread-list tests retain hidden execution records for direct navigation and
 approvals while omitting them from ordinary iOS/Android thread pickers.
+
+## Routine scripts
+
+```sh
+pnpm exec vitest run server/routine-script.test.ts server/routine-request-script.test.ts server/host/routine-script*.test.ts server/host/routine-scripts.test.ts server/drivers/agents-call-triggers.test.ts server/trigger-tools.test.ts
+node --experimental-strip-types scripts/verify-routine-scripts.ts
+```
+
+The launcher sets Pepper to Ask, since at the default Full access a bot's
+script applies at once and runs its test with no card. It then gives Pepper a
+**Watch CI** schedule through the real `trigger` tool with a script that reads a file in the fixture's data directory with
+`tools.shell`, then prints a `ready` line with the `previewUrl`. Open it, find
+the card in Pepper's chat and check that it shows the script's code and
+"Uses: commands, run as the bot", then confirm it. The launcher then prints:
+
+- `confirm test run`: the routine's `scriptTest` with what the script returned
+  and its console output, no run and no added bot turn;
+- `quiet tick`: a scheduled tick with the file green, `outcome: "quiet"`, no
+  run and `botTurnsAdded: 0`;
+- `send tick`: the file red, `outcome: "sent"`, one run whose prompt ends with
+  the script's text as records, and `botTurnsAdded: 1`;
+- `new code test run` and `throwing tick`: code that throws fails its test run
+  and its tick, sets `checkTrouble`, starts no run and adds no bot turn.
+
+`helperCallsAdded` counts the app's one-shot background calls (thread titles
+and the like), which are not bot turns.
+
+The ticks wait out the two-minute check hold after boot. In **Automations**,
+Watch CI then reads **Needs you** with the error, and its Script section shows
+the test run and the last output.

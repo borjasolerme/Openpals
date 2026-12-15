@@ -27,7 +27,12 @@ export function onParsedBody(req: IncomingMessage, check: (body: unknown) => { s
 
 export function json(res: ServerResponse, status: number, body: unknown) {
   const hook = jsonHooks.get(res);
-  sendBody(res, status, { "content-type": "application/json" }, JSON.stringify(hook ? hook(body) : body));
+  // API JSON is per-session data: keep it out of caches and stop a browser guessing its type. A handler that set its
+  // own value first (`private, no-store` with a Vary) keeps it: writeHead's headers would otherwise replace it.
+  const headers: Record<string, string> = { "content-type": "application/json" };
+  if (!res.hasHeader?.("cache-control")) headers["cache-control"] = "no-store";
+  if (!res.hasHeader?.("x-content-type-options")) headers["x-content-type-options"] = "nosniff";
+  sendBody(res, status, headers, JSON.stringify(hook ? hook(body) : body));
 }
 
 export function readBody(req: IncomingMessage, limit = 1_000_000): Promise<any> {

@@ -11,9 +11,10 @@ import { backup, DatabaseSync } from "node:sqlite";
 import { pipeline } from "node:stream/promises";
 import { Worker } from "node:worker_threads";
 import { currentStorageKey, FORMER_WORKSPACE_BACKUP_MAGIC, withCurrentFormat } from "../electron/former-names.mjs";
+import { readBackupBytes } from "./workspace-backup-io.ts";
 import { writeFileAtomic } from "./atomic.ts";
 import { WORKSPACE_BACKUP_CLIENT_KEYS } from "../shared/workspace-backup-client.ts";
-import { INSTRUCTION_FILE, restorePaths, validRelative } from "./workspace-backup-paths.ts";
+import { INSTRUCTION_FILE, restoreWorkspacePaths, validRelative } from "./workspace-backup-paths.ts";
 import { cjkSearchText } from "./cjk-search.ts";
 import { browserProfileFolder, bytecodeCache, examplePaths, ephemeralWorkspaceTokenPath, excludedWorkspaceAuthPath, installedDependencyFolder, liveDataEnginePath, managedTaskSkillLink, portableWorkspaceConfig, restoredWorkspaceConfig } from "./workspace-backup-policy.ts";
 import type { WorkspaceBackupClientState, WorkspaceBackupPrivateMetadata, WorkspaceBackupSummary, WorkspaceLeftBehind } from "../shared/workspace-backup.ts";
@@ -431,7 +432,7 @@ export async function createWorkspaceBackupSnapshot(dataDir: string, options: Cr
     const tar = await import("tar");
     await pipeline(tar.create({ cwd: snapshot, portable: true, strict: true }, ["manifest.json", "data"]), cipher, createWriteStream(path, { flags: "a", mode: 0o600 }));
     const fd = openSync(path, "a");
-    try { writeSync(fd, cipher.getAuthTag()); fsyncSync(fd); } finally { closeSync(fd); }
+    try { writeFileSync(fd, cipher.getAuthTag()); fsyncSync(fd); } finally { closeSync(fd); }
     rmSync(snapshot, { recursive: true, force: true });
     return { id: job.id, path, summary };
   } catch (error) {
@@ -503,9 +504,9 @@ async function decryptArchive(inputPath: string, plaintext: string, password: st
     if (!stat.isFile() || stat.size < FORMER_MAGIC.length + SALT_AND_IV_BYTES + TAG_BYTES || stat.size > MAX_WORKSPACE_BACKUP_UPLOAD_BYTES) throw new Error("Invalid or oversized workspace backup file.");
     const start = Buffer.alloc(Math.min(HEADER_BYTES, stat.size - TAG_BYTES));
     const tag = Buffer.alloc(TAG_BYTES);
-    const magic = readSync(fd, start, 0, start.length, 0) === start.length ? [MAGIC, FORMER_MAGIC].find((known) => start.subarray(0, known.length).equals(known)) : undefined;
+    const magic = readBackupBytes(fd, start, 0) ? [MAGIC, FORMER_MAGIC].find((known) => start.subarray(0, known.length).equals(known)) : undefined;
     if (!magic || start.length < magic.length + SALT_AND_IV_BYTES ||
-      readSync(fd, tag, 0, tag.length, stat.size - TAG_BYTES) !== tag.length) throw new Error("This is not a supported encrypted workspace backup.");
+      !readBackupBytes(fd, tag, stat.size - TAG_BYTES)) throw new Error("This is not a supported encrypted workspace backup.");
     const header = start.subarray(0, magic.length + SALT_AND_IV_BYTES);
     key = await passwordKey(password, header.subarray(magic.length, magic.length + 16));
     const decipher = createDecipheriv("aes-256-gcm", key, header.subarray(magic.length + 16));
@@ -712,7 +713,7 @@ function prepareRestore(dataDir: string, id: string, manifest: Manifest): string
     change(value);
     writeJson(path, value);
   };
-  const paths = restorePaths(manifest.sourceDataDir, resolve(dataDir));
+  const paths = restoreWorkspacePaths(manifest.sourceDataDir, resolve(dataDir));
   changeJson("bots.json", (value) => {
     if (!Array.isArray(value)) throw new Error("Invalid bot definitions in workspace backup.");
     for (const bot of value) if (record(bot)) {
@@ -857,7 +858,7 @@ function finishRestore(dataDir: string, id: string, consumePending = true): Last
     try {
       const value: unknown = JSON.parse(draftAttachments);
       const manifest = validateManifest(privateJson(join(jobPath(dataDir, id), "staged", "manifest.json")));
-      restorePaths(manifest.sourceDataDir, resolve(dataDir)).fields(value);
+      restoreWorkspacePaths(manifest.sourceDataDir, resolve(dataDir)).fields(value);
       clientState["openpals-draft-attachments"] = JSON.stringify(value);
     } catch {}
   }

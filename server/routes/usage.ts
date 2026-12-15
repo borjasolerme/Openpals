@@ -24,6 +24,8 @@ export interface UsageRouteDeps {
   recorder: TraceServiceDeps["recorder"];
   messages: TraceServiceDeps["messages"];
   liveBot: TraceServiceDeps["liveBot"];
+  /** The values a viewer holds, so a title masks one the sample shows only part of. */
+  heldValues(): readonly string[];
   /** Which threads this viewer may read today; a trace shows only those. */
   canSee(auth: RequestAuth): (threadId: string) => boolean;
 }
@@ -36,7 +38,7 @@ const whole = (raw: string | null, fallback: number, max: number): number | null
 };
 
 export function createUsageRoutes(deps: UsageRouteDeps): RouteHandler {
-  const traces = createTraceService({ dataDir: deps.dataDir, recorder: deps.recorder, messages: deps.messages, liveBot: deps.liveBot });
+  const traces = createTraceService({ dataDir: deps.dataDir, recorder: deps.recorder, messages: deps.messages, liveBot: deps.liveBot, heldValues: () => deps.heldValues() });
   return async ({ res, url, path, method, auth, json }) => {
     if (method === "GET" && path === "/api/usage/traces") {
       const range = parseUsageRange(url.searchParams.get("from"), url.searchParams.get("to"));

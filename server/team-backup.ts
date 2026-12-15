@@ -122,6 +122,8 @@ export function createTeamBackup(store: Store, routines: Routine[], name: string
       groupId: routine.groupId, runOn: routine.runOn, schedule: routine.schedule,
       durationMinutes: routine.durationMinutes, timeoutMinutes: routine.timeoutMinutes,
       ...(routine.checks ? { checks: routine.checks } : {}), ...(routine.access ? { access: routine.access } : {}),
+      // Without its script a script routine would start the AI on every tick.
+      ...(routine.script ? { script: { code: routine.script.code, ...(routine.script.args === undefined ? {} : { args: routine.script.args }) } } : {}),
     })),
   });
   if (Buffer.byteLength(JSON.stringify(document)) > MAX_TEAM_BACKUP_BYTES) {

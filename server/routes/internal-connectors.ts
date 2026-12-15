@@ -98,6 +98,8 @@ export function createInternalConnectorRoutes(deps: InternalConnectorRouteDeps):
       }
     }
     if (method === "POST" && path === "/api/internal/connectors/mcp") {
+      const disconnect = new AbortController();
+      res.once("close", () => { if (!res.writableEnded) disconnect.abort(); });
       const body = await readInternalBody();
       // Re-read the live bot right before relay, so turning Connected Apps off wins over a request authenticated under the old value.
       let currentSender = store.bot(internalCapability.botId);
@@ -225,6 +227,7 @@ export function createInternalConnectorRoutes(deps: InternalConnectorRouteDeps):
           ? req.headers["mcp-session-id"][0]
           : req.headers["mcp-session-id"],
         () => {
+          if (disconnect.signal.aborted) refuseDispatch("The caller went away before the call could be sent.");
           requireActiveInternalCapability();
           const fresh = store.bot(internalCapability.botId);
           if (!fresh || fresh.composio === false || !composio.configured(cfg)) refuseDispatch("Connected apps were disabled while this call waited.");
@@ -250,6 +253,7 @@ export function createInternalConnectorRoutes(deps: InternalConnectorRouteDeps):
           }
           for (const key of nextDrafts) reservedDrafts.add(key);
         },
+        disconnect.signal,
       ); } catch (error) {
         if (dispatchRefusal) return refuseOutbound(dispatchRefusal);
         throw error;

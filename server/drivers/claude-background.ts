@@ -11,6 +11,10 @@ export const BACKGROUND_CALL_TIMEOUT_MS = 60_000;
  * MAX_THINKING_TOKENS=0 still left it thinking on about half the calls, and any --effort turns thinking back on. */
 export const BACKGROUND_SETTINGS = JSON.stringify({ alwaysThinkingEnabled: false, disableAllHooks: true });
 
+/** The whole system prompt of a background call. Each caller's prompt carries its own instructions, so Claude Code's
+ * default prompt (an agent with tools, about 2,500 tokens) would only be paid for and never used. */
+export const BACKGROUND_SYSTEM_PROMPT = "You complete one text task for an app. Follow the request exactly and reply with only what it asks for.";
+
 /** Isolated like a turn (no MCP servers, user or local settings) and with no built-in tools, each flag only where the CLI accepts it. */
 export function backgroundCallArgs(input: {
   model: string;
@@ -19,7 +23,7 @@ export function backgroundCallArgs(input: {
   /** False while OPENPALS_CLAUDE_INHERIT_USER_CONFIG asks for the person's own setup. */
   isolated: boolean;
 }): string[] {
-  const args = ["-p", "--model", input.model, "--output-format", input.outputFormat, "--settings", BACKGROUND_SETTINGS];
+  const args = ["-p", "--model", input.model, "--output-format", input.outputFormat, "--settings", BACKGROUND_SETTINGS, "--system-prompt", BACKGROUND_SYSTEM_PROMPT];
   if (input.supports("--tools")) args.push("--tools", "");
   if (input.supports("--no-session-persistence")) args.push("--no-session-persistence");
   if (input.isolated) {

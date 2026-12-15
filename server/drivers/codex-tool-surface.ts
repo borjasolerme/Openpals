@@ -6,6 +6,9 @@ export function codexToolSurfaceArgs(): string[] {
     "-c", "features.browser_use=false",
     "-c", "features.browser_use_external=false",
     "-c", "features.computer_use=false",
+    // The account's Apps catalog (codex-cli 0.160.1 `features.apps`) is loaded into every turn. On a local model
+    // that catalog is most of the request, and past it the model writes tool calls as plain text instead of calling them.
+    "-c", "features.apps=false",
     // An inline table: some CLIs read quoted dotted keys literally.
     "-c", 'plugins={ "browser@openai-bundled" = { enabled = false }, "computer-use@openai-bundled" = { enabled = false }, "unified-computer-use@openai-bundled" = { enabled = false } }',
     // Native web search needs no desktop browser connection; keep the user's/provider's mode.

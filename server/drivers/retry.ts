@@ -54,7 +54,7 @@ const TRANSIENT_PATTERNS: Array<{ pattern: RegExp; reason: TransientReason }> = 
  * spend limit its owner set answers HTTP 400 "You have reached your specified API usage limits". */
 export const USAGE_LIMIT = /\busage limit\b|\breached your (?:specified )?(?:API )?usage limits\b|\bhit your (?:(?!rate\b)[\w'’-]+ ){0,3}(?:limit|budget)\b|\b(?:weekly|daily|monthly|subscription|usage|session|5-hour) limit reached\b|\bout of (?:usage(?: credits)?|extra usage|credits)\b/i;
 
-const TERMINAL_PATTERNS: Array<{ pattern: RegExp; reason: TerminalReason }> = [
+const TERMINAL_PATTERNS: Array<{ pattern: RegExp; followedBy?: RegExp; reason: TerminalReason }> = [
   {
     pattern: /\b(?:40[13]|unauthorized|forbidden|invalid api key|missing bearer|authentication required|not logged in|logged out)\b/i,
     reason: "auth",
@@ -63,6 +63,7 @@ const TERMINAL_PATTERNS: Array<{ pattern: RegExp; reason: TerminalReason }> = [
   { pattern: USAGE_LIMIT, reason: "quota" },
   { pattern: /\b402\b|\bquota\b|\bbilling\b|\bsubscription\b/i, reason: "quota" },
   { pattern: /\bmodel not found\b|\bunknown model\b|\bdoes not exist for model\b|\bunsupported model\b/i, reason: "unknown_model" },
+  { pattern: /\bHTTP 400\b/i, followedBy: /\bno models? loaded\b/i, reason: "unknown_model" },
   { pattern: /\b400\b|\b422\b|\binvalid request\b|\bmalformed\b/i, reason: "invalid_request" },
   { pattern: /\b404\b|\bno such thread\b|\bthread gone\b/i, reason: "not_found" },
   // A turn the user stopped must never come back as an auto-retry.
@@ -97,6 +98,14 @@ function bodyNumbersMasked(text: string): string {
   return text.replace(/\b(?:40[0-4]|422)\b/g, (status, offset: number) => statusOffsets.has(offset) ? status : "?");
 }
 
+function terminalPatternReason(text: string): TerminalReason | undefined {
+  for (const { pattern, followedBy, reason } of TERMINAL_PATTERNS) {
+    const match = pattern.exec(text);
+    if (match && (!followedBy || followedBy.test(text.slice(match.index + match[0].length)))) return reason;
+  }
+  return undefined;
+}
+
 /** A nonzero exit with no error text is terminal (`terminal_exit`): the CLI already reported its own
  * failure. A signal kill (negative code) is never retried. */
 export function classifyError(err: FailureInput): ErrorClassification {
@@ -107,17 +116,15 @@ export function classifyError(err: FailureInput): ErrorClassification {
   if (err && "exitCode" in err) {
     const { exitCode: code } = err;
     if (code !== null && code < 0) return { transient: false, reason: "interrupted" };
-    for (const { pattern, reason } of TERMINAL_PATTERNS) {
-      if (pattern.test(terminalText)) return { transient: false, reason };
-    }
+    const terminalReason = terminalPatternReason(terminalText);
+    if (terminalReason) return { transient: false, reason: terminalReason };
     for (const { pattern, reason } of TRANSIENT_PATTERNS) {
       if (pattern.test(text)) return { transient: true, reason };
     }
     return { transient: false, reason: "terminal_exit" };
   }
-  for (const { pattern, reason } of TERMINAL_PATTERNS) {
-    if (pattern.test(terminalText)) return { transient: false, reason };
-  }
+  const terminalReason = terminalPatternReason(terminalText);
+  if (terminalReason) return { transient: false, reason: terminalReason };
   for (const { pattern, reason } of TRANSIENT_PATTERNS) {
     if (pattern.test(text)) return { transient: true, reason };
   }

@@ -70,6 +70,47 @@ export type RoutineRunTrigger = "schedule" | "manual" | "webhook" | "startup";
 export type RoutineCheck = "calendar" | "mail" | "runs";
 export const ROUTINE_CHECKS: readonly RoutineCheck[] = ["calendar", "mail", "runs"];
 
+/** A JSON value a routine's script keeps or is given. */
+export type RoutineScriptJson = null | boolean | number | string | RoutineScriptJson[] | { [key: string]: RoutineScriptJson };
+
+/** A program a routine runs on each tick before any AI turn, with no AI: it returns nothing to stay quiet, or
+ * `{ state?, done?, send? }` (server/routine-script.ts). `uses` lists the tools it calls, read from its code when it was
+ * saved, which is what the person approved; `sha256` is the hash of `code`. */
+export interface RoutineScript {
+  code: string;
+  args?: RoutineScriptJson;
+  sha256: string;
+  uses: string[];
+}
+
+/** What a routine's script did last, and what it keeps for its next run. */
+export interface RoutineScriptRun {
+  state?: RoutineScriptJson;
+  /** Runs that ended without an error. */
+  runs: number;
+  /** Errors in a row; a run that ends well sets it back to 0. */
+  failures: number;
+  outcome: "quiet" | "sent" | "held" | "failed" | "done";
+  /** Its console lines, and the error of a run that failed. */
+  output?: string;
+  at: number;
+  /** When its current streak of quiet runs began; after a week of them the bot runs once anyway. */
+  quietSince?: number;
+}
+
+/** The one run a script gets right after its code is approved: what it returned and printed. Nothing it returned is
+ * acted on: no send wakes the bot, and its state and done are not kept. */
+export interface RoutineScriptTest {
+  /** The approved code it ran. */
+  sha256: string;
+  ok: boolean;
+  /** What the program returned, as JSON, or nothing when it returned nothing; the error when it failed. */
+  returned?: string;
+  error?: string;
+  output?: string;
+  at: number;
+}
+
 /** What a routine's runs may do. `read-and-draft`: read Gmail and Google Calendar and write reply drafts; every other
  * tool is refused outright, never turned into a card. Missing means the bot's own level. */
 export type RoutineAccess = "read-and-draft";
@@ -139,6 +180,10 @@ export interface Routine {
   /** Also run once each time Openpals starts. */
   runOnStartup?: boolean;
   checks?: RoutineCheck[];
+  /** Runs on each tick in place of checks; its `send` starts the AI run. */
+  script?: RoutineScript;
+  scriptRun?: RoutineScriptRun;
+  scriptTest?: RoutineScriptTest;
   access?: RoutineAccess;
   /** When its checks last read everything and found nothing for the AI. */
   checkedAt?: number;
