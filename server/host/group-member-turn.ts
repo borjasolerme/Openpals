@@ -744,7 +744,7 @@ export function createGroupMemberTurn(deps: GroupMemberTurnDeps) {
       { id: "recall", label: "Recall", text: integrations.agents && bot.memoryEnabled !== false ? SESSION_SEARCH_SYSTEM_PROMPT : "" }, { id: "just-do-it", label: "Just do it", text: preparedApprovalMode === "full" && !isUnattended(bot.id, threadId) ? JUST_DO_IT_PROMPT : "" },
       teamAvailabilityPart(outsideRoom),
       { id: "recent", label: "Recent work", text: recentWorkPrompt(recentLines) },
-      { id: "team-memory", label: "Team memory", text: teamMemory.systemPrompt() + (integrations.agents ? TEAM_MEMORY_PROMPT : "") },
+      { id: "team-memory", label: "Team memory", text: bot.memoryEnabled === false ? "" : teamMemory.systemPrompt() + (integrations.agents ? TEAM_MEMORY_PROMPT : "") },
       { id: "memory", label: "Memory", text: roomMemory ? `\n${roomMemory.trim()}` : "" },
       { id: "skills", label: "Skills index", text: workspace ? skillsHost.skillsIndex(bot, threadId, instance) : "" },
       { id: "skill-instructions", label: "Skill instructions", text: renderSkillInstructions(selectedSkills, { includeRoot: Boolean(workspace) }) },

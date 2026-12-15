@@ -1,5 +1,5 @@
 import { FileText, FolderOpen, RotateCcw, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/cn";
 import {
@@ -56,6 +56,9 @@ interface Conflict {
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+const fromDoc = ({ path, text, hash }: { path: string; text: string; hash: string }): Editing =>
+  ({ path, text, hash, dirty: false, readOnly: path.startsWith("memory/log/") });
+
 function localizedTidySummary(report: Parameters<typeof tidySummary>[0]): string {
   const parts: string[] = [];
   const add = (count: number | undefined, one: "memory.upkeep.summary.archived.one" | "memory.upkeep.summary.merged.one" | "memory.upkeep.summary.crossed.one" | "memory.upkeep.summary.filed.one", many: "memory.upkeep.summary.archived.many" | "memory.upkeep.summary.merged.many" | "memory.upkeep.summary.crossed.many" | "memory.upkeep.summary.filed.many") => {
@@ -92,6 +95,7 @@ export function MemorySection({ bot, active = true, onToggle }: { bot: Bot; acti
   const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [reverting, setReverting] = useState<string | null>(null);
+  const [undoRefused, setUndoRefused] = useState<{ id: string; message: string } | null>(null);
   const [newTopic, setNewTopic] = useState("");
   const [upkeep, setUpkeep] = useState<UpkeepStatus | null>(null);
   const [tidying, setTidying] = useState(false);
@@ -100,7 +104,19 @@ export function MemorySection({ bot, active = true, onToggle }: { bot: Bot; acti
   const [roomsSaving, setRoomsSaving] = useState(false);
   const [roomsError, setRoomsError] = useState("");
 
+  const reads = useRef(0);
+  const opening = useRef(0);
+  const dropPendingReads = () => {
+    reads.current += 1;
+  };
+  const startRead = () => {
+    dropPendingReads();
+    const mine = reads.current;
+    return () => mine === reads.current;
+  };
+
   const refresh = async (openPath?: string) => {
+    const latest = openPath && !opening.current ? startRead() : () => false;
     const [nextOverview, nextJournal, nextUpkeep] = await Promise.all([
       fetchMemoryOverview(bot.id),
       fetchMemoryJournal(bot.id),
@@ -111,7 +127,8 @@ export function MemorySection({ bot, active = true, onToggle }: { bot: Bot; acti
     setUpkeep(nextUpkeep);
     if (openPath) {
       const doc = await fetchMemoryDoc(bot.id, openPath);
-      setEditing({ path: doc.path, text: doc.text, hash: doc.hash, dirty: false, readOnly: openPath.startsWith("memory/log/") });
+      if (!latest()) return;
+      setEditing((shown) => (shown !== editing ? shown : fromDoc(doc)));
     }
   };
 
@@ -131,16 +148,22 @@ export function MemorySection({ bot, active = true, onToggle }: { bot: Bot; acti
   const open = async (path: string) => {
     setError(null);
     setConflict(null);
+    const latest = startRead();
+    opening.current += 1;
     try {
       const doc = await fetchMemoryDoc(bot.id, path);
-      setEditing({ path: doc.path, text: doc.text, hash: doc.hash, dirty: false, readOnly: path.startsWith("memory/log/") });
+      if (!latest()) return;
+      setEditing((shown) => (shown !== editing && shown?.dirty ? shown : fromDoc(doc)));
     } catch (e) {
       setError(errorText(e));
+    } finally {
+      opening.current -= 1;
     }
   };
 
   const save = async (expectedHash: string | undefined) => {
     if (!editing) return;
+    dropPendingReads();
     setSaving(true);
     setError(null);
     try {
@@ -175,7 +198,7 @@ export function MemorySection({ bot, active = true, onToggle }: { bot: Bot; acti
       const { overview: next } = await deleteMemoryDoc(bot.id, file.path);
       setOverview(next);
       setJournal(await fetchMemoryJournal(bot.id));
-      if (editing?.path === file.path) setEditing(null);
+      setEditing((shown) => (shown?.path === file.path ? null : shown));
     } catch (e) {
       setError(errorText(e));
     }
@@ -189,12 +212,14 @@ export function MemorySection({ bot, active = true, onToggle }: { bot: Bot; acti
     }
     setNewTopic("");
     await open(`memory/${name}`);
-    setEditing((current) => (current ? { ...current, dirty: true, text: current.text || topicTemplate(name) } : current));
+    setEditing((current) => (current?.path === `memory/${name}` ? { ...current, dirty: true, text: current.text || topicTemplate(name) } : current));
   };
 
   const revert = async (row: MemoryJournalRow) => {
     setReverting(row.id);
     setError(null);
+    setNotice(null);
+    setUndoRefused(null);
     try {
       const result = await revertMemoryChange(bot.id, row.id);
       setOverview(result.overview);
@@ -202,9 +227,9 @@ export function MemorySection({ bot, active = true, onToggle }: { bot: Bot; acti
       if (editing?.path === row.path && !editing.dirty) {
         setEditing({ ...editing, text: result.text, hash: result.hash });
       }
-      setNotice(t("memory.restored", { path: row.path }));
+      setNotice(t("memory.undone", { path: row.path }));
     } catch (e) {
-      setError(errorText(e));
+      setUndoRefused({ id: row.id, message: errorText(e) });
     } finally {
       setReverting(null);
     }
@@ -406,10 +431,10 @@ export function MemorySection({ bot, active = true, onToggle }: { bot: Bot; acti
       <div className="rounded-xl bg-card p-4">
         <div className="text-lg font-medium text-ink">{t("memory.changes")}</div>
         <p className="mt-1 text-base leading-relaxed text-ink-secondary">
-          {t("memory.changesHelp")}
+          {t("memory.changesHelpOneChange")}
         </p>
         <div className="mt-3">
-          <MemoryJournalList rows={journal} botName={bot.name} reverting={reverting} onRevert={(row) => void revert(row)} />
+          <MemoryJournalList rows={journal} botName={bot.name} reverting={reverting} refused={undoRefused} onRevert={(row) => void revert(row)} />
         </div>
       </div>
 
@@ -613,12 +638,14 @@ export function MemoryJournalList({
   rows,
   botName,
   reverting,
+  refused,
   onRevert,
   now = Date.now(),
 }: {
   rows: MemoryJournalRow[] | null;
   botName: string;
   reverting: string | null;
+  refused?: { id: string; message: string } | null;
   onRevert: (row: MemoryJournalRow) => void;
   now?: number;
 }) {
@@ -659,6 +686,7 @@ export function MemoryJournalList({
                 </span>
               )}
             </div>
+            {refused?.id === row.id && <p role="alert" className="mt-1 text-base text-danger">{refused.message}</p>}
             {row.diff && (
               <details className="mt-1">
                 <summary className="cursor-pointer text-sm text-ink-secondary">

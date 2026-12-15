@@ -82,7 +82,15 @@ export function createInternalRecallRoutes(deps: InternalRecallRouteDeps): Inter
         return json(res, 400, { error: "scope must be all, conversations, memory, or team" });
       }
       const memoryHits = scope === "conversations" || scope === "team" || !q || from.memoryEnabled === false ? [] : searchMemoryFiles(from.id, q, limit).slice(0, limit);
-      if (scope === "memory" || scope === "team") return json(res, 200, { hits: [], memoryHits, teamHits: scope === "team" ? teamMemory.search(q, limit, range) : [] });
+      if (scope === "memory" || scope === "team") {
+        const teamMemoryDisabled = scope === "team" && from.memoryEnabled === false;
+        return json(res, 200, {
+          hits: [],
+          memoryHits,
+          teamHits: scope === "team" && from.memoryEnabled !== false ? teamMemory.search(q, limit, range) : [],
+          ...(teamMemoryDisabled ? { teamMemoryDisabled: true } : {}),
+        });
+      }
       const { roomByThread, ownThreads } = recallThreads(from);
       const inRoom = Boolean(store.groupByThread(fromThreadId));
       const found = q ? recallMessages(q, ownThreads, limit, range) : recentMessages(ownThreads, range ?? {}, limit);
@@ -101,7 +109,7 @@ export function createInternalRecallRoutes(deps: InternalRecallRouteDeps): Inter
       if (inRoom) {
         discloseRecall(from, fromThreadId, hits.filter((hit) => hit.crossed).map((hit) => hit.threadId));
       }
-      return json(res, 200, { hits, memoryHits, teamHits: scope === "conversations" ? [] : teamMemory.search(q, limit, range) });
+      return json(res, 200, { hits, memoryHits, teamHits: scope === "conversations" || from.memoryEnabled === false ? [] : teamMemory.search(q, limit, range) });
     }
     // Reading one message: an id from another bot's thread reads as missing, not forbidden, so the id space leaks nothing.
     if (method === "GET" && path === "/api/internal/session-read") {
