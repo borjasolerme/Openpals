@@ -101,9 +101,9 @@ describe("MinimaxDriver", () => {
     vi.stubGlobal("fetch", vi.fn(async (_input: string | URL | Request, init?: RequestInit) => {
       request = init;
       return new Response(
-        'data: {"choices":[{"delta":{"content":"hello"}}]}\n' +
-          'data: {"choices":[],"usage":{"prompt_tokens":12,"completion_tokens":3}}\n' +
-          "data: [DONE]\n",
+        'data: {"choices":[{"delta":{"content":"hello"}}]}\n\n' +
+          'data: {"choices":[],"usage":{"prompt_tokens":12,"completion_tokens":3}}\n\n' +
+          "data: [DONE]\n\n",
         { status: 200, headers: { "content-type": "text/event-stream" } },
       );
     }));
@@ -136,12 +136,12 @@ describe("MinimaxDriver", () => {
   it("smoke: offers ask_user and returns the person's reply verbatim", async () => {
     const askBody = 'data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"ask1","type":"function","function":{"name":"ask_user","arguments":'
       + JSON.stringify(JSON.stringify({ questions: [{ question: "Ship the fixture?", options: [{ label: "Yes" }, { label: "No" }] }] }))
-      + '}}]}}]}\n'
-      + 'data: {"choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}]}\n'
-      + 'data: [DONE]\n';
-    const doneBody = 'data: {"choices":[{"delta":{"content":"done"}}]}\n'
-      + 'data: {"choices":[],"usage":{"prompt_tokens":5,"completion_tokens":2}}\n'
-      + 'data: [DONE]\n';
+      + '}}]}}]}\n\n'
+      + 'data: {"choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}]}\n\n'
+      + 'data: [DONE]\n\n';
+    const doneBody = 'data: {"choices":[{"delta":{"content":"done"}}]}\n\n'
+      + 'data: {"choices":[],"usage":{"prompt_tokens":5,"completion_tokens":2}}\n\n'
+      + 'data: [DONE]\n\n';
     const bodies: string[] = [];
     vi.stubGlobal("fetch", vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
       if (String(input).endsWith("/models")) return new Response(JSON.stringify({ data: [] }), { status: 200 });

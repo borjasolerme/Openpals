@@ -100,6 +100,11 @@ export function advertisedContextWindow(row: Record<string, unknown>): number | 
   const limits = ["context_length", "context_window", "max_model_len", "max_context_length", "contextWindow"].map((key) => positiveTokens(row[key]));
   const provider = row.top_provider;
   if (provider && typeof provider === "object") limits.push(positiveTokens((provider as Record<string, unknown>).context_length));
+  const metadata = row.metadata;
+  if (metadata && typeof metadata === "object" && !Array.isArray(metadata)) {
+    const nested = metadata as Record<string, unknown>;
+    limits.push(positiveTokens(nested.context_window), positiveTokens(nested.context_length));
+  }
   const valid = limits.filter((value): value is number => value !== undefined);
   return valid.length ? Math.min(...valid) : undefined;
 }
@@ -220,7 +225,10 @@ export const OpenAICompatDriver: ProviderDriver<OpenAICompatConfig> = {
                 parsed = null;
               }
               if (parsed?.ids.length) {
-                const options = parsed.ids.map((id) => ({ id, label: id, custom: true as const }));
+                const options: ModelCatalog["options"] = parsed.ids.map((id) => {
+                  const contextWindow = positiveTokens(parsed.windows.get(id));
+                  return { id, label: id, custom: true, ...(contextWindow ? { contextWindow } : {}) };
+                });
                 if (config.model && !options.some((model) => model.id === config.model)) {
                   options.unshift({ id: config.model, label: config.model, custom: true });
                 }

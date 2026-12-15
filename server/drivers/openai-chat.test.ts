@@ -74,6 +74,29 @@ it("bounds how much of an endless error body it reads", async () => {
   expect(events.find(event => event.type === "turn.completed")).toMatchObject({ ok: false });
   expect(pulls).toBeLessThan(50);
 }, 30_000);
+
+it.each(["\n", "\r\n", "\r"])("reads a multiline chat-completion SSE event with %j line endings", async (newline) => {
+  const frame = { choices: [{ index: 0, delta: { content: "Hello 世界🐭." }, finish_reason: "stop" }] };
+  const body = "\ufeff: keepalive" + newline + "event: message" + newline
+    + JSON.stringify(frame, null, 2).split("\n").map(line => `data:${line}`).join(newline)
+    + newline.repeat(2) + "data: [DONE]" + newline.repeat(2);
+  const events = await runTurn(() => sse(body));
+  expect(events.find(event => event.type === "turn.completed")).toMatchObject({ ok: true });
+  expect(events.flatMap(event => event.type === "content.delta" && event.streamKind === "assistant_text" ? [event.delta] : []).join("")).toBe("Hello 世界🐭.");
+});
+
+it("reads single-newline chat-completion data lines as they arrive, on a stream the provider leaves open", async () => {
+  const line = (delta: Record<string, unknown>, finish?: string) =>
+    `data: ${JSON.stringify({ choices: [{ index: 0, delta, ...(finish ? { finish_reason: finish } : {}) }] })}\n`;
+  const body = line({ content: "Hello" }) + line({ content: " there." }) + line({}, "stop") + "data: [DONE]\n";
+  const events = await runTurn(() => new Response(new ReadableStream<Uint8Array>({
+    start(controller) { controller.enqueue(new TextEncoder().encode(body)); },
+  }), { status: 200, headers: { "content-type": "text/event-stream" } }));
+  expect(events.find(event => event.type === "turn.completed")).toMatchObject({ ok: true });
+  expect(events.flatMap(event => event.type === "content.delta" && event.streamKind === "assistant_text" ? [event.delta] : []).join(""))
+    .toBe("Hello there.");
+});
+
 describe("createOpenAIChatRuntime one-shot usage", () => {
   const fixture = async (body: unknown) => {
     vi.stubGlobal("fetch", vi.fn(async (_url: unknown, init?: RequestInit) => {

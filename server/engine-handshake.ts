@@ -3,7 +3,7 @@ import { stripVTControlCharacters } from "node:util";
 
 import { killCliTree, spawnCli } from "./procs.ts";
 
-const HANDSHAKE_TIMEOUT_MS = 30_000;
+export const HANDSHAKE_TIMEOUT_MS = 30_000;
 const MAX_LINE_BYTES = 1024 * 1024;
 
 /** Null when `command args` answers an ACP `initialize` with a protocol version; otherwise what went wrong. Nothing is
@@ -29,7 +29,9 @@ export function acpHandshake(command: string, args: readonly string[], env: Node
     const timer = setTimeout(() => finish("it did not answer the ACP handshake in time"), timeoutMs);
     timer.unref?.();
     child.once("error", (error) => finish(error.message));
-    child.once("exit", (code) => {
+    child.stdin.on("error", (error) => finish(error.message));
+    // Node's exit event can precede the final stdout and stderr data.
+    child.once("close", (code) => {
       const said = stripVTControlCharacters(stderr).split(/\r?\n/u).map((line) => line.trim()).find(Boolean);
       finish(said ? said.slice(0, 400) : `it stopped with exit code ${code} before the ACP handshake`);
     });

@@ -1355,7 +1355,9 @@ describe("OpenCode session variants", () => {
 
   it.each(["FAKE_ACP_VARIANT_STICKS", "FAKE_ACP_EMPTY_VARIANT_ACK"])("requires confirmation when %s", async (flag) => {
     const f = await fixture({ [model]: variantConfig(["low", "high"]) }, { [flag]: "1" });
-    expect((await f.run({ variant: "high" })).done).toMatchObject({ ok: false });
+    const { done, events } = await f.run({ variant: "high" });
+    expect(done).toMatchObject({ ok: false });
+    expect(events.some((event) => event.type === "session.model-variants" && event.variants.currentValue === "high")).toBe(false);
     expect(f.prompted()).toBe(false);
   });
 
