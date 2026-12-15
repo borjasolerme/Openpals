@@ -136,6 +136,8 @@ const backupSchema = z.object({
     timeoutMinutes: z.number().int().min(5).max(240).optional(),
     checks: z.array(z.enum(["calendar", "mail", "runs"])).max(3).optional(),
     access: z.literal("read-and-draft").optional(),
+    // Code and args only: the import reads the code again and approves it.
+    script: z.object({ code: z.string().min(1).max(32 * 1024), args: z.unknown().optional() }).strict().optional(),
   })).max(2_000),
 });
 

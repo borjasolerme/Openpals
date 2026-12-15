@@ -1,7 +1,8 @@
 import type { Routine, RoutineRun } from "./routines.ts";
+import { codeFirst } from "./routine-check-pacing.ts";
 import { activeMs } from "./routine-waits.ts";
 
-type Due = Pick<Routine, "enabled" | "nextRunAt" | "checks" | "wakeAt">;
+type Due = Pick<Routine, "enabled" | "nextRunAt" | "checks" | "wakeAt"> & Partial<Pick<Routine, "script">>;
 type Run = Pick<RoutineRun, "status" | "retryAt">;
 const startsLater = (run: Run, now: number) => run.status === "queued" && (run.retryAt ?? 0) > now;
 /** Every time a run is due: enabled routines' next runs and queued runs' retries. A routine with checks counts only the
@@ -30,7 +31,7 @@ export function schedulerDueOf<R extends Due>(routines: readonly R[], runs: read
   for (const routine of routines) {
     if (!routine.enabled || skip(routine)) continue;
     const next = Math.min(routine.nextRunAt ?? Infinity, routine.checks ? routine.wakeAt ?? Infinity : Infinity);
-    if (next !== Infinity) at = Math.min(at, routine.checks ? Math.max(next, checksFrom) : next);
+    if (next !== Infinity) at = Math.min(at, codeFirst(routine) ? Math.max(next, checksFrom) : next);
   }
   for (const run of runs) {
     if (run.status === "queued") at = Math.min(at, run.retryAt ?? now);

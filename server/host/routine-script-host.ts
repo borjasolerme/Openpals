@@ -1,0 +1,45 @@
+import { mkdirSync } from "node:fs";
+
+import type { RoutineChecks } from "../routine-check-types.ts";
+import { scriptedChecks } from "./routine-scripts.ts";
+import type { RoutineScriptToolsDeps, ScriptRunTurn } from "./routine-script-tools.ts";
+
+export interface RoutineScriptHost {
+  port: number;
+  begin(threadId: string): string;
+  revoke(threadId: string, generation: string): void;
+  release(turn: ScriptRunTurn): void;
+  /** A connectors capability for the run's turn, as a turn of the bot's own would hold one. */
+  mint(capability: ScriptRunTurn & { kind: "connectors"; depth: 0; skillAuthoring: false; createdBots: 0; openedThreads: 0 }, options: { perTurn: true }): string;
+  bot(botId: string): { id: string; cwd?: string } | null | undefined;
+  workspaceDir(botId: string): string;
+  /** The connected apps' toolkits, to tell which app a tool's slug belongs to. */
+  toolkits(): Promise<readonly string[]>;
+}
+
+/** The tools a script run reaches, on this server. */
+export function routineScriptTools(host: RoutineScriptHost): RoutineScriptToolsDeps {
+  return {
+    port: host.port,
+    toolkits: () => host.toolkits(),
+    open: (_botId, threadId) => host.begin(threadId),
+    close: (turn) => {
+      host.revoke(turn.threadId, turn.generation);
+      host.release(turn);
+    },
+    mint: (turn) => host.mint({ botId: turn.botId, threadId: turn.threadId, generation: turn.generation, kind: "connectors", depth: 0, skillAuthoring: false, createdBots: 0, openedThreads: 0 }, { perTurn: true }),
+    folder: (botId) => {
+      const own = host.bot(botId)?.cwd;
+      if (own) return own;
+      // A new bot's own folder is made when it first works; a script may be first.
+      const dir = host.workspaceDir(botId);
+      mkdirSync(dir, { recursive: true });
+      return dir;
+    },
+  };
+}
+
+/** The scheduler's checks with routine scripts on this server's tools. */
+export function routineScriptChecks(base: RoutineChecks | undefined, host: RoutineScriptHost): RoutineChecks {
+  return scriptedChecks(base, routineScriptTools(host));
+}

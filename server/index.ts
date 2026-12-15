@@ -68,7 +68,7 @@ import { BUILT_IN_DATA_SYSTEM_PROMPT } from "./data/instructions.ts";
 import { createHighLevelHost } from "./highlevel/host.ts";
 import { createHighLevelService } from "./highlevel/service.ts";
 import { createHighLevelRoutes } from "./routes/highlevel.ts"; import { createPostizRoutes } from "./routes/postiz.ts"; import { createPostiz } from "./postiz/service.ts";
-import { createPhones } from "./host/phones.ts";
+import { createPhones } from "./host/phones.ts"; import { routineScriptChecks } from "./host/routine-script-host.ts";
 import { NOT_THE_OWNER } from "./phones/owner.ts";
 import { isLongPollPath } from "./routes/phones.ts";
 import { createDataRoutes } from "./data/routes.ts";
@@ -169,7 +169,6 @@ import { createSetupRecovery, EXTERNAL_CONTEXT, isExternalContext } from "./host
 import { createOutsideLineage } from "./host/outside-lineage.ts";
 
 import { researchCredential } from "./service-credentials.ts";
-
 
 
 import type { ProviderInstance } from "./contracts.ts";
@@ -6043,7 +6042,8 @@ const automationDestinations = createAutomationDestinations({ store, mainThread:
 const routineModelChecks: RoutineModelChecks = { check: (raw) => checkedModelSelection(raw), bot: (botId) => store.bot(botId), engineSwitchNeedsAsk };
 const appEvents = createAppEventRoutines({ api: () => composioTriggerApi(cfg), routines: () => routines?.listRoutines() ?? [], noteTrouble: (id, trouble) => routines?.noteEventTrouble(id, trouble), enqueue: (input) => routines!.enqueueWebhook(input), pendingRuns: (id) => routines?.activeWebhookRunCount(id) ?? 0, pause: (id) => { routines?.update(id, { enabled: false }); }, resultsThread: (routine) => automationDestinations.routine(routine, false)?.threadId });
 routines = new RoutineManager({
-  emit: (payload) => { broadcast(payload); if (payload.kind === "routine" || payload.kind === "routine.deleted") appEvents.routinesChanged(); }, limitResetAt: (engine) => limitClock.resetAt(engine), checks: routineReads.checks,
+  emit: (payload) => { broadcast(payload); if (payload.kind === "routine" || payload.kind === "routine.deleted") appEvents.routinesChanged(); }, limitResetAt: (engine) => limitClock.resetAt(engine),
+  checks: routineScriptChecks(routineReads.checks, { port: PORT, begin: beginInternalCapabilityGeneration, revoke: revokeInternalCapabilityGeneration, release: releaseTurnResources, mint: mintInternalCapability, bot: (id) => store.bot(id), workspaceDir, toolkits: async () => Object.keys(await composio.connectedServices(cfg)) }),
   limitBackup: (botId, scope) => { const bot = store.bot(botId); return quotaSwitchEnabled() ? Boolean(bot && limitTakeover.backups(botId, bot.modelSelection, scope, approvalModeFor(bot)).length) : Boolean(bot && startupBackups(bot, cfg.automaticRecovery).length); },
   launchId: DESKTOP_MANAGED && /^[\w-]{1,100}$/.test(process.env.OPENPALS_DESKTOP_LAUNCH_ID ?? "")
     ? process.env.OPENPALS_DESKTOP_LAUNCH_ID : undefined,
@@ -6311,7 +6311,7 @@ const { mcpRequests, mcpSignInCards, mcpServerDeps, resolveAndSendMcp, mcpServer
 const routineTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 const { resolveAndSendTrust, resolveAndSendTeamSetup, resolveAndSendRoutine, resolveAndSendProfile, resolveAndSendModel } = createProposalAnswers({
   answerCardNode, broadcast, modelRequests, outboundRequests, profileRequests, store, teamMemoryRequests, teamSetupDecisionText, teamSetupRequests,
-  wireBot,
+  routineRequests, wireBot,
 });
 
 type UndoResult =

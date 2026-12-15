@@ -35,6 +35,8 @@ const ENTRY_POINTS = [
   "openpals.ts",
   "pair-cli.ts",
   "workspace-backup.worker.ts",
+  // one run of a routine's script, in a thread of its own
+  "routine-script.worker.ts",
   // the container image's entry point
   "server-launcher.ts",
   // Imported directly by the packaged smoke probes. An explicit root sibling,

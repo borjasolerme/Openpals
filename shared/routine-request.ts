@@ -7,6 +7,7 @@
 import type { AppEventSchedule } from "./app-events.ts";
 import type { LimitResetRepeat } from "./limit-reset.ts";
 import type { RoutineCronSchedule } from "./routine-schedule.ts";
+import type { RoutineScript } from "./routines.ts";
 
 export type RoutineRequestRunOn = "maus" | "cloud";
 
@@ -64,14 +65,18 @@ export interface RoutineRequestDefinition {
   overlap?: "skip" | "queue";
   /** Also run once each time Openpals starts. Repeating routines only. */
   runOnStartup?: boolean;
+  /** Runs on each tick with no AI; only its `send` starts a run. Shown whole on the card the person approves. */
+  script?: RoutineScript;
 }
 
 export type RoutineRequestChanges =
-  & Omit<Partial<RoutineRequestDefinition>, "schedule" | "timeoutMinutes">
+  & Omit<Partial<RoutineRequestDefinition>, "schedule" | "timeoutMinutes" | "script">
   & {
     schedule?: RoutineRequestScheduleChanges;
     /** `null` removes an existing safety cap. */
     timeoutMinutes?: number | null;
+    /** `null` removes the script. */
+    script?: RoutineScript | null;
   };
 
 /** Another bot in the proposer's section that this proposal targets: a
@@ -128,4 +133,13 @@ export interface RoutineRequestCardData {
   appliedAt?: number;
   resultId?: string;
   undo?: RoutineRequestUndo;
+}
+
+/** A routine card that waits on the person: a bot's new routine script, or new code for one, runs its tools with
+ * nobody watching, so it applies only once they confirm it. Every other routine change applies on its own, and a
+ * routine card nobody answered is from before that and has expired. */
+export function awaitsScriptApproval(request: Pick<RoutineRequestCardData, "operation"> | undefined): boolean {
+  const operation = request?.operation;
+  if (operation?.action === "create") return Boolean(operation.routine?.script);
+  return operation?.action === "update" && Boolean(operation.changes?.script);
 }

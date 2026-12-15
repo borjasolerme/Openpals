@@ -3,7 +3,7 @@
 import { cronScheduleLabel } from "../../shared/cron-label";
 import { activeLocale, t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
-import { ROUTINE_HANDOFF_WAIT, isRoutineProblemRun, type Routine, type RoutineRun, type RoutineSchedule } from "@/lib/routines";
+import { ROUTINE_HANDOFF_WAIT, isRoutineProblemRun, type Routine, type RoutineRun, type RoutineSchedule, type RoutineScript, type RoutineScriptRun, type RoutineScriptTest } from "@/lib/routines";
 import type { WebhookAttempt, WebhookTrigger } from "@/lib/webhooks";
 import { limitResetWhen } from "@/lib/limit-resets";
 import { appEventWhen } from "@/lib/app-events";
@@ -32,6 +32,11 @@ export interface Automation {
   eventTrouble?: string;
   /** Its runs read and draft only. */
   readsAndDrafts?: boolean;
+  /** Runs this program on each check before any AI run, and what it did last. */
+  script?: RoutineScript;
+  scriptRun?: RoutineScriptRun;
+  /** Its run right after its code was approved. */
+  scriptTest?: RoutineScriptTest;
 }
 
 const runTime = (run: RoutineRun) => run.startedAt ?? run.scheduledFor ?? run.createdAt;
@@ -48,6 +53,7 @@ export function automationsFrom(sources: { routines: readonly Routine[]; webhook
       ...(routine.checkedAt !== undefined ? { checkedAt: routine.checkedAt } : {}), ...(routine.checkTrouble ? { checkTrouble: routine.checkTrouble } : {}),
       ...(routine.eventTrouble ? { eventTrouble: routine.eventTrouble } : {}),
       ...(routine.access === "read-and-draft" ? { readsAndDrafts: true } : {}),
+      ...(routine.script ? { script: routine.script, ...(routine.scriptRun ? { scriptRun: routine.scriptRun } : {}), ...(routine.scriptTest ? { scriptTest: routine.scriptTest } : {}) } : {}),
     })),
     ...sources.webhooks.map((webhook): Automation => ({
       kind: "webhook", id: webhook.id, name: webhook.name, botId: webhook.botId, instructions: webhook.prompt, enabled: webhook.enabled,
@@ -253,7 +259,7 @@ export function runAwaitingAnswer(runs: readonly RoutineRun[]): RoutineRun | und
 /** Done when a one-time automation's time has passed, Paused when switched off. Needs you when its last run waits on the
  * person, its checks cannot read an app, failed for a reason only the person can fix, or failed twice running. A run that
  * failed and then recovered is Working. */
-export function automationStatus(automation: Pick<Automation, "enabled" | "runs"> & Partial<Pick<Automation, "schedule" | "checkTrouble" | "eventTrouble">>, now = Date.now()): AutomationStatus {
+export function automationStatus(automation: Pick<Automation, "enabled" | "runs"> & Partial<Pick<Automation, "schedule" | "checkTrouble" | "eventTrouble" | "scriptRun">>, now = Date.now()): AutomationStatus {
   if (!automation.enabled) return isDone(automation, now) ? { state: "done" } : automation.eventTrouble ? { state: "paused", reason: automation.eventTrouble } : { state: "paused" };
   if (automation.eventTrouble) return { state: "needs-you", reason: automation.eventTrouble, fix: SIGNED_OUT.test(automation.eventTrouble) ? "reconnect" : "edit" };
   if (automation.checkTrouble) return { state: "needs-you", reason: automation.checkTrouble, fix: SIGNED_OUT.test(automation.checkTrouble) ? "reconnect" : "run" };
@@ -270,8 +276,9 @@ export function automationStatus(automation: Pick<Automation, "enabled" | "runs"
   return { state: "working" };
 }
 
-/** A one-time automation whose time has passed: turning it back on would have nothing to do. */
-export const isDone = (automation: Partial<Pick<Automation, "schedule">>, now = Date.now()) =>
+/** A one-time automation whose time has passed, or one whose script ended it: turning it back on would have nothing to do. */
+export const isDone = (automation: Partial<Pick<Automation, "schedule" | "scriptRun">>, now = Date.now()) =>
+  automation.scriptRun?.outcome === "done" ||
   (automation.schedule?.type === "once" && automation.schedule.at <= now) ||
   (automation.schedule?.type === "limit_reset" && automation.schedule.repeat === "once" && automation.schedule.at !== null && automation.schedule.at <= now);
 
@@ -310,6 +317,7 @@ export function statusLine(automation: Automation, now = Date.now()): string {
   else if (latest) parts.push(`${t("automations.lastRan", { when: lastWhen(runTime(latest), now) })}${partlyDone(latest) ? " !" : isProblem(latest) ? " ✗" : ""}`);
   else parts.push(t("automations.notRunYet"));
   if (automation.nextRunAt != null) parts.push(t("automations.next", { when: nextWhen(automation.nextRunAt, now) }));
+  if (automation.script) parts.push(t("automations.script.tag"));
   if (automation.readsAndDrafts) parts.push(t("automations.readsAndDrafts"));
   else if (automation.enabled && automation.schedule?.type === "limit_reset") parts.push(t("automations.limit.timeUnknown"));
   return parts.join(" · ");
@@ -390,4 +398,28 @@ export function automationSubtitle(automation: Automation, botName: string): str
   return automation.kind !== "webhook" && automation.schedule
     ? `${plainWhen(automation.schedule)} · ${botName}`
     : automationSentence(automation, botName);
+}
+
+/** The tools a script uses, in plain words. */
+export function scriptUsesText(uses: readonly string[]): string {
+  if (!uses.length) return t("automations.script.usesNone");
+  const words = uses.map((use) => use === "app:*" ? t("automations.script.use.anyApp") : use.startsWith("app:") ? use.slice(4)
+    : use === "shell" ? t("automations.script.use.shell") : use === "fetch" ? t("automations.script.use.fetch") : use);
+  return t("automations.script.uses", { uses: words.join(", ") });
+}
+
+/** What a script did at its last check, in one line. */
+export function scriptRunText(run: RoutineScriptRun | undefined, now = Date.now()): string {
+  if (!run) return t("automations.script.never");
+  const when = lastWhen(run.at, now);
+  if (run.outcome === "failed") return t("automations.script.last.failed", { when, count: run.failures });
+  if (run.outcome === "done") return t("automations.script.last.done", { when });
+  return t(run.outcome === "sent" ? "automations.script.last.sent" : run.outcome === "held" ? "automations.script.last.held" : "automations.script.last.quiet", { when });
+}
+
+/** What a script's test run, right after its code was approved, came to. */
+export function scriptTestText(test: RoutineScriptTest, now = Date.now()): string {
+  const when = lastWhen(test.at, now);
+  if (!test.ok) return t("automations.script.test.failed", { when });
+  return t(test.returned ? "automations.script.test.returned" : "automations.script.test.nothing", { when });
 }

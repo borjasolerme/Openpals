@@ -159,6 +159,16 @@ describe("additive portable team backups", () => {
     expect(readMemoryFile(noMemory.id).text).toBe("");
   });
 
+  it("carries a routine's script, read again and approved on import", () => {
+    const { store, routines, mira } = fixture();
+    routines.create({ name: "Watch CI", prompt: "Tell me what broke.", botId: mira.id, enabled: false, script: { code: "return { state: args };", args: { repo: "web" } },
+      schedule: { type: "interval", everyMinutes: 5, anchorAt: 0 } });
+    const backup = createTeamBackup(store, routines.listRoutines(), "Script routine");
+    expect(backup.routines.find((routine) => routine.name === "Watch CI")!.script).toEqual({ code: "return { state: args };", args: { repo: "web" } });
+    const restored = importTeamBackup(store, routines, JSON.parse(JSON.stringify(backup)), selection());
+    expect(restored.routines.find((routine) => routine.name === "Watch CI")).toMatchObject({ enabled: false, script: { code: "return { state: args };", args: { repo: "web" }, uses: [] } });
+  });
+
   it("round-trips all bots, rooms, tasks and branches without changing originals", () => {
     const { store, routines, mira, scout, archived, group } = fixture();
     const backup = createTeamBackup(store, routines.listRoutines(), "My team");
