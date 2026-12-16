@@ -208,11 +208,15 @@ export function createAskCards(deps: AskCardsDeps) {
    * closed. A parked teammate's own question closes with its work. */
   function askedAgain(threadId: string, requestId: string, botId: string): void {
     const group = store.groupByThread(threadId);
+    closeLeftQuestions(threadId, (message) => message.card!.requestId === requestId || Boolean(group && message.from?.botId !== botId));
+  }
+
+  /** A bot's own open questions in this conversation that no turn waits on any more, except the ones kept, are closed. */
+  function closeLeftQuestions(threadId: string, keep: (message: Message) => boolean): void {
     for (const message of store.messagesFor(threadId)) {
       const card = message.card;
-      if (!card?.requestId || card.requestId === requestId || card.requestId.startsWith(OPEN_QUESTION) || !ownQuestionCard(message)
-        || liveCardKind(card) === null) continue;
-      if ((group && message.from?.botId !== botId) || deps.live(threadId, card.requestId)) continue;
+      if (!card?.requestId || card.requestId.startsWith(OPEN_QUESTION) || !ownQuestionCard(message) || liveCardKind(card) === null) continue;
+      if (keep(message) || deps.live(threadId, card.requestId)) continue;
       store.patchMessage(threadId, message.id, { card: { ...card, answered: "unavailable", dismissed: true } });
     }
   }
@@ -247,7 +251,9 @@ export function createAskCards(deps: AskCardsDeps) {
    * turn waits on, as a tap would; null leaves the line to be sent (steered or queued) as usual. */
   async function typed(auth: RequestAuth, threadId: string, text: string, target: Message | undefined,
     line: { sendId?: string; sender?: Message["sender"] }): Promise<{ status: number; message?: Message; error?: string } | null> {
-    if (store.groupByThread(threadId) || isStopCommand(text)) return null;
+    if (store.groupByThread(threadId)) return null;
+    closeLeftQuestions(threadId, (message) => message.id === target?.id);
+    if (isStopCommand(text)) return null;
     const delegator = delegatorOf(threadId);
     const handedOn = Boolean(delegator && delegator.threadId !== threadId);
     const asked = target

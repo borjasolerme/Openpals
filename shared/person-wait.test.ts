@@ -62,6 +62,15 @@ describe("a conversation's visible branch", () => {
     expect(restingOnPerson([password, approval])?.messageId).toBe("password");
     expect(restingOnPerson([approval])).toBeUndefined();
   });
+
+  it("does not rest on a question the person wrote after, but still on a password they wrote after", () => {
+    const question = { ...options({ subtitle: "Confirm the bags?" }), id: "question" };
+    const password = { ...secret(), id: "password" };
+    const wrote = row({ id: "wrote", role: "user", kind: "text", text: "todo sí" });
+    expect(restingOnPerson([question])?.messageId).toBe("question");
+    expect(restingOnPerson([question, wrote])).toBeUndefined();
+    expect(restingOnPerson([password, question, wrote])?.messageId).toBe("password");
+  });
 });
 
 describe("cards that stay in view", () => {

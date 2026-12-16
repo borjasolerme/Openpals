@@ -334,6 +334,23 @@ describe("a typed line answers a question card", () => {
     expect(w.answers).toEqual([]);
   });
 
+  it("closes a question no turn waits on any more once the person writes there, but not one a turn still waits on or the one they reply to", async () => {
+    const left = world();
+    const asked = question(left, "chat");
+    await left.cards.typed(AUTH, "chat", "todo sí", undefined, {});
+    expect(left.rows("chat").find((row) => row.id === asked.id)?.card).toMatchObject({ answered: "unavailable", dismissed: true });
+
+    const replied = world();
+    const target = question(replied, "chat");
+    await replied.cards.typed(AUTH, "chat", "Yes", target, {});
+    expect(replied.rows("chat").find((row) => row.id === target.id)?.card?.answered).toBeUndefined();
+
+    const waiting = world({ live: ["req-1"] });
+    const live = question(waiting, "chat");
+    await waiting.cards.typed(AUTH, "chat", "Take the second one", undefined, {});
+    expect(waiting.rows("chat").find((row) => row.id === live.id)?.card?.answered).toBeUndefined();
+  });
+
   it("passes on why an answer was refused, and writes no line", async () => {
     const w = world({ live: ["req-1"] });
     question(w, "work");

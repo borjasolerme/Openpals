@@ -19,7 +19,7 @@ export interface PersonWait {
 /** A first-hour offer to connect an app is the product suggesting something; no work waits on it. */
 export const FIRST_HOUR_OFFER_KEY = "first-hour-";
 
-type WaitRow = Pick<WireMessage, "id" | "at" | "kind" | "card" | "secret" | "signIn" | "connector" | "from">;
+type WaitRow = Pick<WireMessage, "id" | "at" | "role" | "kind" | "card" | "secret" | "signIn" | "connector" | "from">;
 
 /** What this row waits on the person for, or null: anything superseded, cancelled, declined, stopped, answered or expired
  * waits on nobody. */
@@ -56,11 +56,15 @@ export function openPersonWait(path: readonly WaitRow[]): PersonWait | undefined
 /** An approval lives and ends with the running turn it paused; every other card still waits once its turn has ended. */
 const outlivesTurn = (wait: Pick<PersonWait, "kind">): boolean => wait.kind !== "approval";
 
-/** The newest wait still open once no turn is running, so the conversation rests on the person. */
+/** The newest wait still open once no turn is running, so the conversation rests on the person. A question the person
+ * wrote after has had its answer in their words, and rests on nobody. */
 export function restingOnPerson(path: readonly WaitRow[]): PersonWait | undefined {
+  let wroteSince = false;
   for (let index = path.length - 1; index >= 0; index -= 1) {
-    const wait = personWait(path[index]!);
-    if (wait && outlivesTurn(wait)) return wait;
+    const row = path[index]!;
+    const wait = personWait(row);
+    if (wait && outlivesTurn(wait) && !(wait.kind === "question" && wroteSince)) return wait;
+    if (row.role === "user" && row.kind === "text") wroteSince = true;
   }
   return undefined;
 }
