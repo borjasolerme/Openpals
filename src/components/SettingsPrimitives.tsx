@@ -8,7 +8,8 @@ import { IconButton } from "./ui/IconButton";
 export const SIMPLE_CARD = "rounded-xl border-[0.5px] border-(--settings-edge) bg-menu py-2";
 export const SIMPLE_BUTTONS = cn(
   "[&_.ui-button]:h-8 [&_.ui-button]:rounded-full [&_.ui-button]:border-0 [&_.ui-button]:px-3 [&_.ui-button]:text-lg [&_.ui-button]:font-normal",
-  "[&_.ui-button:not(.ui-button-primary)]:bg-fill-subtle [&_.ui-button:not(.ui-button-primary)]:text-ink [&_.ui-button:not(.ui-button-primary):enabled:hover]:bg-fill",
+  "[&_.ui-button:not(.ui-button-primary,.ui-button-danger)]:bg-fill-subtle [&_.ui-button:not(.ui-button-primary,.ui-button-danger)]:text-ink [&_.ui-button:not(.ui-button-primary,.ui-button-danger):enabled:hover]:bg-fill",
+  "[&_.ui-button-danger]:bg-fill-subtle [&_.ui-button-danger]:text-danger [&_.ui-button-danger:enabled:hover]:bg-danger/10",
   "[&_.ui-button-primary]:bg-ink [&_.ui-button-primary]:text-app [&_.ui-button-primary:enabled:hover]:bg-ink/85",
 );
 
@@ -60,7 +61,7 @@ export function SettingRow({
       <div className="grid min-w-0 grid-cols-1 items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-6 in-data-[settings-look=simple]:flex in-data-[settings-look=simple]:min-h-6 in-data-[settings-look=simple]:flex-wrap in-data-[settings-look=simple]:gap-x-5 in-data-[settings-look=simple]:gap-y-2">
         <div className="min-w-0 in-data-[settings-look=simple]:flex in-data-[settings-look=simple]:min-w-[min(100%,15rem)] in-data-[settings-look=simple]:flex-1 in-data-[settings-look=simple]:flex-col in-data-[settings-look=simple]:gap-0.5">
           <div id={titleId} className="text-base font-medium text-ink in-data-[settings-look=simple]:font-normal">{title}</div>
-          {subtitle && <div className="mt-0.5 text-sm text-pretty text-ink-secondary in-data-[settings-look=simple]:mt-0">{subtitle}</div>}
+          {subtitle && <div className="mt-0.5 text-base text-pretty text-ink-secondary in-data-[settings-look=simple]:mt-0">{subtitle}</div>}
         </div>
         <div className="min-w-0 sm:max-w-60 in-data-[settings-look=simple]:ml-auto in-data-[settings-look=simple]:shrink-0 in-data-[settings-look=simple]:sm:max-w-none">{children}</div>
       </div>
