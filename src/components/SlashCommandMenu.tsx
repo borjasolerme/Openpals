@@ -3,6 +3,8 @@ import { BookOpen, Sparkles, Target } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import type { ComposerSlashCommand } from "@/lib/composer-commands";
+import { COMPOSER_MENU_SHEET, ComposerMenuRow } from "./ComposerMenuRow";
+import { MENU_ICON, MENU_LABEL } from "./menu-recipe";
 import type { MenuMotion } from "./MenuMotion";
 
 /** The composer's / list: room commands like /goal, then the bot's skills. */
@@ -20,47 +22,32 @@ export function SlashCommandMenu({ listRef, motion, commands, highlight, onPick,
       ref={listRef}
       role="listbox"
       aria-label={t("composer.commands.aria")}
-      className={cn("absolute bottom-full left-2 z-20 mb-2 max-h-80 w-80 max-w-[calc(100%-1rem)] overflow-x-hidden overflow-y-auto overscroll-contain rounded-xl border border-hairline/40 bg-raised shadow-base", motion.className)} {...motion.exitProps}
+      className={cn(COMPOSER_MENU_SHEET, motion.className)} {...motion.exitProps}
     >
-      <div className="border-b border-hairline/20 px-3 py-2 text-xs font-semibold uppercase tracking-caps text-ink-secondary">
-        {t("composer.commands.title")}
-      </div>
+      <div className={MENU_LABEL}>{t("composer.commands.title")}</div>
       {commands.map((command, index) => (
-        <button
+        <ComposerMenuRow
           key={`${command.kind}:${command.id}`}
           data-command-index={index}
-          type="button"
           role="option"
           aria-selected={index === highlight}
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => onPick(command)}
           onMouseEnter={() => onHighlight(index)}
-          className={cn(
-            "flex w-full items-center gap-3 px-3 py-2.5 text-left",
-            index === highlight ? "bg-fill-strong" : "",
+          selected={index === highlight}
+          icon={command.kind === "skill" ? (
+            <Sparkles size={16} aria-hidden="true" className={MENU_ICON} />
+          ) : command.id === "goal" ? (
+            <Target size={16} aria-hidden="true" className={MENU_ICON} />
+          ) : (
+            <BookOpen size={16} aria-hidden="true" className={MENU_ICON} />
           )}
-        >
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent">
-            {command.kind === "skill" ? (
-              <Sparkles size={15} aria-hidden="true" />
-            ) : command.id === "goal" ? (
-              <Target size={15} aria-hidden="true" />
-            ) : (
-              <BookOpen size={15} aria-hidden="true" />
-            )}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="flex min-w-0 items-center gap-2">
-              <span className="truncate text-lg font-medium text-accent">{command.label}</span>
-              {command.kind === "skill" && (
-                <span className="shrink-0 rounded-full bg-accent/10 px-1.5 text-xs font-medium leading-4 text-accent">{t("composer.command.skillTag")}</span>
-              )}
-            </span>
-            <span className="block truncate text-sm text-ink-secondary">
-              {command.description}
-            </span>
-          </span>
-        </button>
+          name={command.label}
+          nameTag={command.kind === "skill" ? (
+            <span className="shrink-0 rounded-sm bg-fill-subtle px-1 text-xs text-ink-secondary">{t("composer.command.skillTag")}</span>
+          ) : undefined}
+          description={command.description}
+        />
       ))}
     </div>
   );

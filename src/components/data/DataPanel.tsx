@@ -3,6 +3,7 @@ import { ChevronDown, Database, History, Loader2, Maximize2, Minimize2, Pin } fr
 import { DATA_ROUTES, type DataRunRequest } from "../../../shared/data-surface";
 import { api, useStore } from "@/state/store";
 import type { Bot } from "@/state/store-types";
+import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { useColorScheme } from "@/lib/color-scheme";
 import { SourcesStrip } from "./SourcesStrip";
@@ -11,6 +12,7 @@ import { DataResultFooter } from "./DataGrid";
 import { SqlEditor } from "./SqlEditor";
 import { cardsLatestFirst } from "./data-format";
 import { IconButton } from "../ui/IconButton";
+import { MENU_SHEET } from "../menu-recipe";
 
 const QUERY_MIN_HEIGHT = 128;
 const RESULT_MIN_HEIGHT = 180;
@@ -232,7 +234,7 @@ function BotDataPanel({ bot, requestedCard }: { bot: Bot; requestedCard?: { id: 
           <summary role="button" className={`${control} cursor-pointer list-none [&::-webkit-details-marker]:hidden`} aria-label={t("data.history")} title={t("data.history")}>
             <History size={14} aria-hidden="true" /><span className="hidden @min-[460px]/data:inline">{t("data.history")}</span><ChevronDown size={12} aria-hidden="true" />
           </summary>
-          <div className="absolute right-0 bottom-full z-30 mb-1 flex max-h-[min(20rem,calc(100cqh-3rem))] w-72 max-w-[70vw] flex-col overflow-y-auto rounded-xl border border-hairline/50 bg-menu p-1.5 shadow-popup" role="menu" aria-label={t("data.history")}>
+          <div className={cn("absolute right-0 bottom-full z-30 mb-1 max-h-[min(20rem,calc(100cqh-3rem))] w-72 max-w-[70vw] overflow-y-auto", MENU_SHEET)} role="menu" aria-label={t("data.history")}>
             <button type="button" role="menuitemradio" aria-checked={selection === null} className={`${control} text-left`} onClick={(event) => { select(null); event.currentTarget.closest("details")?.removeAttribute("open"); }}>{t("data.latest")}</button>
             {cards.map((candidate) => (
               <button key={candidate.id} type="button" role="menuitemradio" aria-checked={selection !== null && card?.id === candidate.id} className={`${control} text-left`}

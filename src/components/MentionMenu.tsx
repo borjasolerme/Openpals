@@ -6,7 +6,7 @@ import { t } from "@/lib/i18n";
 import { normalizeState } from "@/lib/mascot";
 import { mentionRowDescription } from "@/lib/mentions";
 import { BotAvatar } from "./Avatar";
-import { ComposerMenuRow } from "./ComposerMenuRow";
+import { COMPOSER_MENU_SHEET, ComposerMenuRow } from "./ComposerMenuRow";
 import type { MenuMotion } from "./MenuMotion";
 
 /** One row of the @ list: a bot or everyone. */
@@ -29,7 +29,7 @@ export function MentionMenu({ listRef, motion, choices, highlight, everyoneCount
       ref={listRef}
       role="listbox"
       aria-label={t("composer.mention.aria")}
-      className={cn("absolute bottom-full start-2 z-20 mb-2 max-h-72 w-72 overflow-x-hidden overflow-y-auto overscroll-contain rounded-xl border border-hairline/40 bg-raised shadow-base", motion.className, className)} {...motion.exitProps}
+      className={cn(COMPOSER_MENU_SHEET, motion.className, className)} {...motion.exitProps}
     >
       {choices.map((choice, i) => {
         const description = mentionRowDescription(choice.bot ? { kind: "bot", title: choice.bot.title.trim() }
@@ -48,12 +48,12 @@ export function MentionMenu({ listRef, motion, choices, highlight, everyoneCount
               <BotAvatar
                 bot={choice.bot}
                 state={normalizeState(choice.bot.mascotExpression) ?? "happy"}
-                size={24}
+                size={20}
                 animated={i === highlight}
               />
             ) : (
-              <span className="flex size-6 items-center justify-center rounded-full bg-raised text-ink-secondary">
-                <Users size={14} aria-hidden="true" />
+              <span className="flex size-5 items-center justify-center rounded-full bg-fill text-ink-secondary">
+                <Users size={12} aria-hidden="true" />
               </span>
             )}
             name={choice.name}

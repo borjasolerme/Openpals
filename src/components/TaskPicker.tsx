@@ -3,7 +3,7 @@ import { Check, ChevronDown, Pin, PinOff, Search, SquarePen, Trash2 } from "luci
 import { useStore } from "@/state/store";
 import type { Group, Task } from "@/state/store-types";
 import { cn } from "@/lib/cn";
-import { MENU_ITEM_SEPARATOR, MENU_SHEET } from "./menu-recipe";
+import { MENU_SEPARATOR, MENU_SHEET } from "./menu-recipe";
 import { roomThreadsWorkingElsewhere } from "@/lib/room-threads";
 import { useMenuMotion } from "./MenuMotion";
 import { Button } from "./ui/Button";
@@ -362,7 +362,7 @@ function ConversationTaskPicker({
               );
             })}
           </div>
-          <div role="separator" className={MENU_ITEM_SEPARATOR} />
+          <div role="separator" className={MENU_SEPARATOR} />
           <button
             type="button"
             onClick={() => {

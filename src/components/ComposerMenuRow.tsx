@@ -1,10 +1,14 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
+import { MENU_SHEET } from "./menu-recipe";
+
+export const COMPOSER_MENU_SHEET = cn(MENU_SHEET, "absolute bottom-full start-2 z-20 mb-2 max-h-80 w-80 max-w-[calc(100%-1rem)] overflow-x-hidden overflow-y-auto overscroll-contain");
 
 export function ComposerMenuRow({
   icon,
   name,
+  nameTag,
   description,
   kind,
   selected = false,
@@ -14,8 +18,9 @@ export function ComposerMenuRow({
 }: {
   icon: ReactNode;
   name: string;
+  nameTag?: ReactNode;
   description?: string;
-  kind: string;
+  kind?: string;
   selected?: boolean;
 } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
@@ -23,21 +28,16 @@ export function ComposerMenuRow({
       type={type}
       {...rest}
       className={cn(
-        "flex w-full items-center gap-2.5 px-3 py-2 text-start",
-        selected && "bg-fill-strong",
+        "flex h-8 w-full min-w-0 shrink-0 items-center gap-2 rounded-menu-row px-2 text-start text-lg leading-5 text-ink touch:h-10",
+        selected && "bg-menu-active",
         className,
       )}
     >
-      <span className="shrink-0">{icon}</span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-lg font-medium text-ink">{name}</span>
-        {description ? (
-          <span dir="auto" className="block truncate text-sm text-ink-secondary">
-            {description}
-          </span>
-        ) : null}
-      </span>
-      <span className="shrink-0 text-end text-sm text-ink-secondary">{kind}</span>
+      <span className="flex size-5 shrink-0 items-center justify-center">{icon}</span>
+      <span className="shrink-0 truncate max-w-[60%]">{name}</span>
+      {nameTag}
+      {description && <span dir="auto" className="min-w-0 truncate text-base text-ink-tertiary">{description}</span>}
+      {kind && <span className="ms-auto shrink-0 ps-2 text-end text-base text-ink-tertiary">{kind}</span>}
     </button>
   );
 }

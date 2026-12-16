@@ -116,7 +116,7 @@ describe("bot actions menu viewport placement", () => {
     }
     expect(html).not.toContain(t("sidebar.bot.more"));
     for (const gone of ["New thread", "New folder", "Delete all threads"]) expect(html, gone).not.toContain(gone);
-    expect(html).toContain("rounded-[var(--radius-menu)]");
+    expect(html).toContain("menu-surface");
     expect(html).not.toContain("shadow-lg");
   });
 

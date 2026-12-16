@@ -4,7 +4,7 @@ import { Check, ChevronDown, ListChecks } from "lucide-react";
 import { approvalModeFor, type ApprovalMode } from "../../shared/approval-mode";
 import { cn } from "@/lib/cn";
 import { useMenuMotion } from "./MenuMotion";
-import { MENU_ITEM_SEPARATOR, MENU_SHEET } from "./menu-recipe";
+import { MENU_SEPARATOR, MENU_SHEET } from "./menu-recipe";
 import { APPROVAL_LEVELS_URL, openExternalLink } from "@/lib/app-links";
 import { t } from "@/lib/i18n";
 import { fieldClass } from "./ui/Input";
@@ -150,7 +150,7 @@ export function ApprovalModeSelector({
               {t("approvalMode.learnMore")}
             </button>
           </div>
-          <div role="separator" className={MENU_ITEM_SEPARATOR} />
+          <div role="separator" className={MENU_SEPARATOR} />
           <div className="flex flex-col gap-1">
             {visibleOptions.map((option) => {
               const selected = option.mode === mode;

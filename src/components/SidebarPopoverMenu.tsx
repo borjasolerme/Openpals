@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn";
 import { useMenuMotion } from "./MenuMotion";
 import { popoverClosesOnKey, usePopoverDismiss } from "@/hooks/use-popover-dismiss";
 import { submenuIntent, type Point, type SubmenuIntent } from "@/lib/submenu-intent";
-import { MENU_HEADING, MENU_ITEM_SEPARATOR, MENU_SHEET } from "./menu-recipe";
+import { MENU_HEADING, MENU_SEPARATOR, MENU_SHEET } from "./menu-recipe";
 import { MenuItem } from "./ui/MenuItem";
 
 export interface SidebarMenuItem {
@@ -105,8 +105,8 @@ function MenuRows({
   return (
     <>
       {items.map((item) => (
-        <div key={item.key} className="flex flex-col gap-1">
-          {item.separatorBefore && <div role="separator" className={MENU_ITEM_SEPARATOR} />}
+        <div key={item.key} className="flex flex-col gap-0.5">
+          {item.separatorBefore && <div role="separator" className={MENU_SEPARATOR} />}
           {item.heading && <div className={MENU_HEADING}>{item.heading}</div>}
           <MenuItem
             role={item.checked === undefined ? "menuitem" : "menuitemradio"}

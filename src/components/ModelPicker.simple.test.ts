@@ -766,8 +766,8 @@ describe("the model picker in Simple mode", () => {
     expect(lines).toMatch(/data-simple-model-text="true" class="[^"]*\bflex-col\b/);
     expect(lines).toMatch(/<span class="truncate">Claude Sonnet 4\.5<\/span>/);
     expect(lines).toMatch(/data-simple-route="true" class="[^"]*\btruncate\b[^"]*">anthropic</);
-    expect(row).toContain("min-h-7.5");
-    expect(row).not.toMatch(/\sh-7.5/);
+    expect(row).toContain("min-h-8");
+    expect(row).not.toMatch(/\sh-8/);
     expect(row).not.toContain("max-w-[45%]");
   });
 

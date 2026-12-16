@@ -264,7 +264,7 @@ describe("Simple-mode sidebar layout", () => {
     (plus().props.onClick as () => void)();
     const menu = nodes(top().props.children).find((node) => /\bmin-w-50/.test(node.props.className ?? ""))!;
     expect(menu.props.className).toEqual(expect.stringContaining("left-full top-0"));
-    expect(menu.props.className).toEqual(expect.stringContaining("rounded-[var(--radius-menu)]"));
+    expect(menu.props.className).toEqual(expect.stringContaining("menu-surface"));
     const item = (label: string) => nodes(top().props.children).find((node) => node.type === MenuItem ? node.props.label === label : node.type === "button" && nodes(node.props.children).concat(node).some((part) => Children.toArray(part.props.children).includes(label)));
     expect(item("New chat"), "a new conversation starts from the bot panel").toBeUndefined();
     expect(item("New bot")).toBeDefined();

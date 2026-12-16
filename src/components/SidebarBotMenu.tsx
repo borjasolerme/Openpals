@@ -10,7 +10,7 @@ import { copyText } from "@/lib/copy-text";
 import { BotDeleteMenuItem } from "./BotMenuDelete";
 import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
 import { botUnreadThreadIds, markBotRead } from "@/lib/mark-read";
-import { MENU_ITEM_SEPARATOR, MENU_SHEET, navigateMenu } from "./menu-recipe";
+import { MENU_SEPARATOR, MENU_SHEET, navigateMenu } from "./menu-recipe";
 import { MenuItem } from "./ui/MenuItem";
 import { submenuPosition } from "./SidebarPopoverMenu";
 import { submenuIntent, type SubmenuIntent } from "@/lib/submenu-intent";
@@ -153,7 +153,7 @@ export function BotContextMenu({
       label={label}
     />
   );
-  const divider = (key: string) => <div key={key} role="separator" className={MENU_ITEM_SEPARATOR} />;
+  const divider = (key: string) => <div key={key} role="separator" className={MENU_SEPARATOR} />;
 
   if (simpleMenu) {
     const showFlyout = (key: Flyout, focus: boolean) => {
