@@ -13,6 +13,9 @@ contextBridge.exposeInMainWorld("openpalsToday", {
   openApp() {
     ipcRenderer.send("today:open-app");
   },
+  openIdeas() {
+    ipcRenderer.send("today:open-ideas");
+  },
   resize(height) {
     if (Number.isFinite(height) && height > 0) ipcRenderer.send("today:resize", Math.round(height));
   },

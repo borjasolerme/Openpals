@@ -191,6 +191,8 @@ const __APP_VERSION__: string;
        * app Settings. Every server's page in the window receives it, and the
        * bridge is absent in the browser. */
       onOpenAppSettings?(cb: () => void): () => void;
+      /** The menu bar's Today panel asked to show the waiting automation ideas. */
+      onOpenAutomationIdeas?(cb: () => void): () => void;
       /** Updates the native Dock/taskbar unread indicator. */
       setUnreadCount?(count: number): void;
       /** Opens a live desktop as a sandboxed window owned by Openpals. */

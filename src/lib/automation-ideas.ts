@@ -45,8 +45,10 @@ export function useAutomationIdeas() {
     const onOpen = () => setOpen(true);
     window.addEventListener(STATE_EVENT, onState);
     window.addEventListener(OPEN_EVENT, onOpen);
+    const fromMenuBar = window.ogb?.onOpenAutomationIdeas?.(onOpen);
     return () => {
       alive = false;
+      fromMenuBar?.();
       window.removeEventListener(STATE_EVENT, onState);
       window.removeEventListener(OPEN_EVENT, onOpen);
     };

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { ChevronRight, Sparkles } from "lucide-react";
 import type { Nudge } from "../../shared/nudges";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
@@ -43,14 +44,18 @@ function NudgeRow({ nudge, bot, onAct, onDone }: { nudge: Nudge; bot: NudgeBotLo
 }
 
 export function TodayPage() {
-  const { state, bots, error, act, done, mute } = useNudges();
+  const { state, bots, ideas, error, act, done, mute, askNow } = useNudges();
+  const [asking, setAsking] = useState(false);
+  const [asked, setAsked] = useState(false);
   const card = useRef<HTMLDivElement>(null);
   const bridge = todayBridge();
 
   useLayoutEffect(() => {
     if (!bridge) return;
-    document.documentElement.style.background = "transparent";
-    document.body.style.background = "transparent";
+    for (const element of [document.documentElement, document.body]) {
+      element.style.background = "var(--color-menu)";
+      element.style.overflow = "hidden";
+    }
   }, [bridge]);
 
   useLayoutEffect(() => {
@@ -62,39 +67,66 @@ export function TodayPage() {
 
   const botFor = (botId: string) => bots.find((bot) => bot.id === botId);
   const openApp = () => (bridge ? bridge.openApp() : location.assign("/"));
+  const openIdeas = () => (bridge ? bridge.openIdeas() : location.assign("/"));
   const nudges = state?.enabled ? state.nudges : [];
   const muted = Boolean(state?.mutedUntil);
+  const ask = async () => {
+    setAsking(true);
+    try {
+      await askNow();
+      setAsked(true);
+    } finally {
+      setAsking(false);
+    }
+  };
+  const emptyText = error ? t("today.error")
+    : state && !state.enabled ? t("today.off")
+    : asking ? t("today.asking")
+    : asked ? t("today.nothingFound")
+    : t("today.empty");
 
   return (
-    <div className={cn("p-2", bridge && "min-h-dvh bg-transparent")}>
-      <div ref={card} className="ui-modal w-full max-w-90 overflow-hidden shadow-lg">
-        <div className="flex items-baseline justify-between gap-3 px-4 pb-2 pt-3.5">
-          <span className="text-base font-semibold text-ink">{t("today.title")}</span>
-          {state?.enabled && (muted
-            ? <span className="text-sm text-ink-tertiary">{t("today.mutedUntilTomorrow")}</span>
-            : <button type="button" onClick={() => void mute()} className="text-sm text-ink-tertiary hover:text-ink-secondary">{t("today.mute")}</button>)}
+    <div className={cn(!bridge && "p-2")}>
+      <div className={cn("w-full", bridge ? "max-h-dvh overflow-y-auto bg-menu" : "ui-modal max-w-90 overflow-hidden shadow-lg")}>
+        <div ref={card}>
+          <div className="flex items-baseline justify-between gap-3 px-4 pb-1.5 pt-3">
+            <span className="text-base font-semibold text-ink">{t("today.title")}</span>
+            {muted
+              ? <span className="text-sm text-ink-tertiary">{t("today.mutedUntilTomorrow")}</span>
+              : nudges.length > 0 && <button type="button" onClick={() => void mute()} className="text-sm text-ink-tertiary hover:text-ink-secondary">{t("today.mute")}</button>}
+          </div>
+          {nudges.map((nudge) => (
+            <NudgeRow
+              key={nudge.id}
+              nudge={nudge}
+              bot={botFor(nudge.botId)}
+              onAct={async () => {
+                await act(nudge);
+                bridge?.openThread(nudge.botId, nudge.threadId);
+              }}
+              onDone={() => done(nudge)}
+            />
+          ))}
+          {!nudges.length && (
+            <div className="flex items-center justify-between gap-3 px-4 pb-3">
+              <p className="text-base text-ink-secondary">{emptyText}</p>
+              {state?.enabled && !error && !asked && (
+                <Button size="sm" variant="ghost" disabled={asking} onClick={() => void ask()} className="shrink-0">{t("today.askNow")}</Button>
+              )}
+            </div>
+          )}
+          {ideas > 0 && (
+            <button type="button" onClick={openIdeas} className="flex w-full items-center gap-2.5 px-4 py-2.5 text-start text-base text-ink hover:bg-menu-hover">
+              <Sparkles aria-hidden="true" size={15} className="shrink-0 text-accent" />
+              <span className="min-w-0 flex-1 truncate">{ideas === 1 ? t("today.ideasOne") : t("today.ideasMany", { count: ideas })}</span>
+              <ChevronRight aria-hidden="true" size={15} className="shrink-0 text-ink-tertiary" />
+            </button>
+          )}
+          <div className="ui-modal-divider" />
+          <button type="button" onClick={openApp} className="w-full px-4 py-2.5 text-start text-base text-ink-secondary hover:bg-menu-hover">
+            {t("today.openApp")}
+          </button>
         </div>
-        {nudges.map((nudge) => (
-          <NudgeRow
-            key={nudge.id}
-            nudge={nudge}
-            bot={botFor(nudge.botId)}
-            onAct={async () => {
-              await act(nudge);
-              bridge?.openThread(nudge.botId, nudge.threadId);
-            }}
-            onDone={() => done(nudge)}
-          />
-        ))}
-        {!nudges.length && (
-          <p className="px-4 pb-3 text-base text-ink-secondary">
-            {error ? t("today.error") : state && !state.enabled ? t("today.off") : t("today.empty")}
-          </p>
-        )}
-        <div className="ui-modal-divider" />
-        <button type="button" onClick={openApp} className="w-full px-4 py-2.5 text-start text-base text-ink-secondary hover:bg-menu-hover">
-          {t("today.openApp")}
-        </button>
       </div>
     </div>
   );

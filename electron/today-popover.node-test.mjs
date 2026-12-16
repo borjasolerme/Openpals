@@ -13,7 +13,7 @@ test("it stays on screen near the edge and within its height limits", () => {
   assert.equal(right.x, 1440 - TODAY_WIDTH);
   assert.equal(right.height, 640);
   assert.equal(popoverBounds({ x: 10, y: 0, width: 24, height: 24 }, workArea, 10).x, 0);
-  assert.equal(popoverBounds({ x: 10, y: 0, width: 24, height: 24 }, workArea, 10).height, 120);
+  assert.equal(popoverBounds({ x: 10, y: 0, width: 24, height: 24 }, workArea, 10).height, 80);
 });
 
 test("the icon shows how many reminders wait", () => {

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import type { AutomationIdeasState } from "../../shared/automation-ideas";
 import type { Nudge, NudgesState } from "../../shared/nudges";
 import type { BotAnnouncement } from "@/state/store-types";
 import { api } from "@/state/api";
@@ -9,6 +10,7 @@ export interface TodayBridge {
   setCount(count: number): void;
   openThread(botId: string, threadId: string): void;
   openApp(): void;
+  openIdeas(): void;
   resize(height: number): void;
 }
 
@@ -21,16 +23,19 @@ export type NudgeBotLook = Pick<BotAnnouncement, "id" | "name" | "color" | "avat
 export function useNudges() {
   const [state, setState] = useState<NudgesState | null>(null);
   const [bots, setBots] = useState<NudgeBotLook[]>([]);
+  const [ideas, setIdeas] = useState(0);
   const [error, setError] = useState("");
 
   const refresh = useCallback(async () => {
     try {
-      const [next, list] = await Promise.all([
+      const [next, list, waiting] = await Promise.all([
         api<NudgesState>("/api/nudges"),
         api<{ bots: NudgeBotLook[] }>("/api/bots?messages=0"),
+        api<AutomationIdeasState>("/api/automation-ideas").catch(() => null),
       ]);
       setState(next);
       setBots(list.bots);
+      setIdeas(waiting?.ideas.length ?? 0);
       setError("");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
@@ -62,7 +67,8 @@ export function useNudges() {
     await done(nudge);
   }, [done]);
   const mute = useCallback(() => post("/api/nudges/mute", {}), [post]);
+  const askNow = useCallback(() => post("/api/nudges/plan", {}), [post]);
   const setBot = useCallback((botId: string, on: boolean) => post(`/api/nudges/bots/${encodeURIComponent(botId)}`, { on }), [post]);
 
-  return { state, bots, error, refresh, done, act, mute, setBot };
+  return { state, bots, ideas, error, refresh, done, act, mute, askNow, setBot };
 }

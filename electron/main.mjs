@@ -1804,7 +1804,7 @@ app.whenReady().then(async () => {
   if (process.platform === "darwin") {
     try {
       todayPopover = createTodayPopover({ Tray, Menu, nativeImage, BrowserWindow, screen, ipcMain, menuBarIconPath: MENU_BAR_ICON, preload: path.join(__dirname, "today-preload.cjs"), url: todayUrl,
-        onOpenThread: (botId, threadId) => queueChatLink(`openpals://thread/${encodeURIComponent(threadId)}?bot=${encodeURIComponent(botId)}`), onOpenApp: () => { showHome(); revealForLink(); }, onQuit: () => app.quit() });
+        onOpenThread: (botId, threadId) => queueChatLink(`openpals://thread/${encodeURIComponent(threadId)}?bot=${encodeURIComponent(botId)}`), onOpenApp: () => { showHome(); revealForLink(); }, onOpenIdeas: () => { showHome(); revealForLink(); mainWindow?.webContents.send("app:open-automation-ideas"); }, onQuit: () => app.quit() });
     } catch (error) { slog(`menu bar item unavailable: ${error?.message ?? error}`); }
   }
   androidDevice.registerIpc(ipcMain);

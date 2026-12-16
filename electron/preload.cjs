@@ -25,12 +25,16 @@ const appSettingsListeners = new Set();
 ipcRenderer.on("app:open-settings", () => {
   for (const listener of appSettingsListeners) listener();
 });
+const automationIdeasListeners = new Set();
+ipcRenderer.on("app:open-automation-ideas", () => {
+  for (const listener of automationIdeasListeners) listener();
+});
 
 // The full bridge goes only to the local server's UI; a remote page gets the safe subset, and main enforces the same rule.
 const localOrigin = process.argv.find((arg) => arg.startsWith("--openpals-local-origin="))?.slice("--openpals-local-origin=".length) ?? null;
 const isLocalPage = !localOrigin || location.origin === localOrigin;
 
-const REMOTE_SAFE = new Set(["platform", "softwareRendering", "app", "getCapabilities", "onCapabilitiesChanged", "applySkin", "setUnreadCount", "permStatus", "place", "lending", "desktopNotices", "desktopLanguage", "windowControls", "onOpenAppSettings", "windowFrame"]);
+const REMOTE_SAFE = new Set(["platform", "softwareRendering", "app", "getCapabilities", "onCapabilitiesChanged", "applySkin", "setUnreadCount", "permStatus", "place", "lending", "desktopNotices", "desktopLanguage", "windowControls", "onOpenAppSettings", "onOpenAutomationIdeas", "windowFrame"]);
 function savedLanguageChoice() {
   try { const saved = ipcRenderer.sendSync("desktop-language:read"); return typeof saved === "string" ? saved : null; } catch { return null; }
 }
@@ -221,6 +225,10 @@ const bridge = {
   onOpenAppSettings: (cb) => {
     appSettingsListeners.add(cb);
     return () => appSettingsListeners.delete(cb);
+  },
+  onOpenAutomationIdeas: (cb) => {
+    automationIdeasListeners.add(cb);
+    return () => automationIdeasListeners.delete(cb);
   },
   /** Electron 32 removed File.path, and only the preload can ask. */
   getPathForFile: (file) => {

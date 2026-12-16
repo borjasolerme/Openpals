@@ -75,6 +75,28 @@ describe("planning and delivery", () => {
     expect(deliver).toHaveBeenCalledTimes(3);
   });
 
+  it("asks a bot that was busy at the morning plan once it is free, and asks each bot once a day", async () => {
+    const busy = new Set(["b2"]);
+    const { nudges, generateText } = setup([], { busy: (botId) => busy.has(botId) });
+    await nudges.tick();
+    expect(generateText).toHaveBeenCalledTimes(1);
+    await nudges.tick();
+    expect(generateText).toHaveBeenCalledTimes(1);
+    busy.clear();
+    await nudges.tick();
+    expect(generateText).toHaveBeenCalledTimes(2);
+    await nudges.tick();
+    expect(generateText).toHaveBeenCalledTimes(2);
+  });
+
+  it("asked by hand, shows what it finds at once, even later in the day's plan or while muted", async () => {
+    const { nudges, deliver } = setup([JSON.stringify({ nudges: [nudge("Dijiste que escribirías a Marc.", "17:00")] })]);
+    nudges.mute();
+    await nudges.planNow();
+    expect(deliver).toHaveBeenCalledTimes(1);
+    expect(nudges.state().nudges).toHaveLength(1);
+  });
+
   it("stays quiet at night, while muted and for a bot switched off", async () => {
     const reply = () => JSON.stringify({ nudges: [nudge("Dijiste que escribirías a Marc.", "09:00")] });
     const night = setup([reply()]);

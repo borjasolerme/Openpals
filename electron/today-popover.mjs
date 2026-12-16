@@ -1,5 +1,5 @@
 export const TODAY_WIDTH = 376;
-const MIN_HEIGHT = 120;
+const MIN_HEIGHT = 80;
 const MAX_HEIGHT = 640;
 const GAP = 4;
 
@@ -14,7 +14,7 @@ export function popoverBounds(trayBounds, workArea, height) {
 
 export const trayTitle = (count) => (count > 0 ? String(count) : "");
 
-export function createTodayPopover({ Tray, Menu, nativeImage, BrowserWindow, screen, ipcMain, menuBarIconPath, preload, url, onOpenThread, onOpenApp, onQuit }) {
+export function createTodayPopover({ Tray, Menu, nativeImage, BrowserWindow, screen, ipcMain, menuBarIconPath, preload, url, onOpenThread, onOpenApp, onOpenIdeas, onQuit }) {
   const icon = nativeImage.createFromPath(menuBarIconPath);
   icon.setTemplateImage(true);
   const tray = new Tray(icon);
@@ -23,7 +23,7 @@ export function createTodayPopover({ Tray, Menu, nativeImage, BrowserWindow, scr
   let loaded = null;
   const win = new BrowserWindow({
     width: TODAY_WIDTH, height, show: false, frame: false, resizable: false, movable: false, minimizable: false,
-    maximizable: false, fullscreenable: false, skipTaskbar: true, alwaysOnTop: true, transparent: true, hasShadow: false,
+    maximizable: false, fullscreenable: false, skipTaskbar: true, alwaysOnTop: true, hasShadow: true, roundedCorners: true,
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, preload },
   });
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
@@ -63,6 +63,7 @@ export function createTodayPopover({ Tray, Menu, nativeImage, BrowserWindow, scr
     "today:resize": fromPopover((next) => { height = next; if (win.isVisible()) place(); }),
     "today:open-thread": fromPopover(({ botId, threadId }) => { hide(); onOpenThread(botId, threadId); }),
     "today:open-app": fromPopover(() => { hide(); onOpenApp(); }),
+    "today:open-ideas": fromPopover(() => { hide(); onOpenIdeas(); }),
   };
   for (const [channel, handler] of Object.entries(channels)) ipcMain.on(channel, handler);
   load();

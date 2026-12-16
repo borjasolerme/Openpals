@@ -66,7 +66,7 @@ type Stored = z.infer<typeof storedSchema>;
 const fileSchema = z.object({
   version: z.literal(1),
   day: z.string(),
-  planned: z.boolean(),
+  asked: z.array(z.string()).catch([]),
   nudges: z.array(storedSchema).catch([]),
   mutedUntil: z.number().optional(),
   offBots: z.array(z.string()).catch([]),
@@ -144,7 +144,7 @@ export function createNudges(deps: NudgesDeps) {
   const fresh = (at: number, previous?: NudgesFile): NudgesFile => ({
     version: 1,
     day: dayKey(at),
-    planned: false,
+    asked: [],
     nudges: [],
     offBots: previous?.offBots ?? [],
     recent: (previous?.recent ?? []).filter((entry) => at - entry.at < RECENT_KEPT_MS),
@@ -209,14 +209,18 @@ export function createNudges(deps: NudgesDeps) {
       }));
   }
 
-  async function plan(): Promise<number> {
-    if (planning) return 0;
+  const waiting = (file: NudgesFile, again: boolean) =>
+    deps.bots().filter((bot) => !file.offBots.includes(bot.id) && (again || !file.asked.includes(bot.id)));
+
+  async function plan(again: boolean): Promise<Stored[]> {
+    if (planning) return [];
+    const file = read();
+    const bots = waiting(file, again).filter((bot) => !deps.busy(bot.id));
+    if (!bots.length) return [];
     planning = true;
     let planned: Stored[] = [];
     try {
-      const file = read();
-      for (const bot of deps.bots()) {
-        if (file.offBots.includes(bot.id) || deps.busy(bot.id)) continue;
+      for (const bot of bots) {
         try {
           planned = planned.concat(await planBot(bot, file));
         } catch (error) {
@@ -225,27 +229,27 @@ export function createNudges(deps: NudgesDeps) {
       }
       planned = planned.sort((a, b) => a.dueAt - b.dueAt).slice(0, NUDGES_PER_DAY);
       const latest = read();
-      latest.planned = true;
+      latest.asked = [...new Set([...latest.asked, ...bots.map((bot) => bot.id)])];
       latest.nudges = [...latest.nudges, ...planned].slice(-NUDGES_PER_DAY * 2);
       latest.recent = [...latest.recent, ...planned.map((nudge) => ({ botId: nudge.botId, text: nudge.text, at: now() }))];
       write(latest);
-      return planned.length;
+      return planned;
     } finally {
       planning = false;
     }
   }
 
-  function deliverDue(): void {
+  function deliver(asked: Set<string> | null): void {
     const at = now();
     const file = read();
-    if (quietAt(at) || (file.mutedUntil && file.mutedUntil > at)) return;
+    if (!asked && (quietAt(at) || (file.mutedUntil && file.mutedUntil > at))) return;
     const bots = new Map(deps.bots().map((bot) => [bot.id, bot]));
     let delivered = file.nudges.filter((nudge) => nudge.deliveredAt).length;
     const sent: Array<[Stored, NudgeBot]> = [];
     for (const nudge of file.nudges) {
       if (delivered >= NUDGES_PER_DAY) break;
       const bot = bots.get(nudge.botId);
-      if (nudge.deliveredAt || nudge.doneAt || nudge.dueAt > at || !bot || file.offBots.includes(nudge.botId)) continue;
+      if (nudge.deliveredAt || nudge.doneAt || (nudge.dueAt > at && !asked?.has(nudge.id)) || !bot || file.offBots.includes(nudge.botId)) continue;
       nudge.deliveredAt = at;
       delivered++;
       sent.push([nudge, bot]);
@@ -262,8 +266,8 @@ export function createNudges(deps: NudgesDeps) {
   async function tick(): Promise<void> {
     if (!deps.enabled()) return;
     const at = now();
-    if (!read().planned && !quietAt(at) && !planning) await plan();
-    deliverDue();
+    if (!quietAt(at) && !planning && waiting(read(), false).length) await plan(false);
+    deliver(null);
   }
 
   function done(id: string): boolean {
@@ -295,8 +299,8 @@ export function createNudges(deps: NudgesDeps) {
     tick,
     plan,
     async planNow() {
-      await plan();
-      deliverDue();
+      const planned = await plan(true);
+      deliver(new Set(planned.map((nudge) => nudge.id)));
     },
     done,
     mute,
