@@ -23,6 +23,7 @@ function harness(options: { timeoutMs?: number; test?: boolean } = {}) {
   const started: Array<{ threadId: string; prompt: string }> = [];
   const ci: Ci[] = [];
   const calls: string[] = [];
+  const reminded: unknown[] = [];
   let openCalls = 0, mostOpen = 0, closed = 0;
   const hold: { wait?: Promise<void> } = {};
   let thread = 0;
@@ -41,7 +42,7 @@ function harness(options: { timeoutMs?: number; test?: boolean } = {}) {
     fetch: async () => ({ status: 200, headers: {}, body: "{}" }),
     close: () => { closed++; },
   });
-  const { test, ...scripted } = withRoutineScripts(undefined, createRoutineScripts({ tools, now: () => now, ...(options.timeoutMs ? { timeoutMs: options.timeoutMs } : {}) }));
+  const { test, ...scripted } = withRoutineScripts(undefined, createRoutineScripts({ tools, now: () => now, remind: (_routine, reminder) => { reminded.push(reminder); }, ...(options.timeoutMs ? { timeoutMs: options.timeoutMs } : {}) }));
   // Each script runs in a thread of its own: the harness waits for the checks it started, not for a number of turns.
   const inFlight = new Set<Promise<unknown>>();
   const watched = <T,>(running: Promise<T>): Promise<T> => {
@@ -80,7 +81,7 @@ function harness(options: { timeoutMs?: number; test?: boolean } = {}) {
     schedule: { type: "interval", everyMinutes: 5, anchorAt: now + 5 * MINUTE }, script: { code }, ...extra,
   });
   return {
-    get manager() { return manager; }, started, ci, calls, hold, tick, settle, drain, create, file,
+    get manager() { return manager; }, started, ci, calls, reminded, hold, tick, settle, drain, create, file,
     advance: (ms: number) => { now += ms; },
     now: () => now,
     restart: () => { manager = make(); },
@@ -353,6 +354,20 @@ describe("a routine's script on the scheduler", () => {
     expect(() => h.create("await tools.app('agents', 'trigger', {})")).toThrow(/cannot create, change, pause or delete routines/);
     expect(() => h.create("return;", { checks: ["mail"] })).toThrow();
     expect(() => h.create("return;", { schedule: { type: "limit_reset", engine: "claude", repeat: "once" } })).toThrow();
+  });
+});
+
+describe("a script's reminder", () => {
+  it("goes to the person's Today list with no AI run, once per run that returns it, and never from a test run", async () => {
+    const h = harness({ test: true });
+    const routine = h.create("return { state: { n: (state?.n ?? 0) + 1 }, remind: { text: 'La factura de netcup vence mañana' } };");
+    await h.settle();
+    expect(h.reminded).toEqual([]);
+    await first(h);
+    expect(h.reminded).toEqual([{ text: "La factura de netcup vence mañana" }]);
+    expect(h.started).toEqual([]);
+    expect(h.manager.listRoutines().find((one) => one.id === routine.id)?.scriptRun).toMatchObject({ outcome: "reminded", state: { n: 1 } });
+    expect(h.manager.listRoutines().find((one) => one.id === routine.id)?.scriptRun).not.toHaveProperty("quietSince");
   });
 });
 

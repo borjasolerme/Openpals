@@ -8,7 +8,7 @@ import type { RoutineScriptRun, RoutineScriptTest } from "../../shared/routines.
 import type { CheckHold } from "../routine-check-pacing.ts";
 import { SCRIPT_LINES } from "../routine-check-types.ts";
 import { recordsText } from "../records-block.ts";
-import { boundedOutput, scriptSha256, SEND_CHARS, type ScriptOutcome, type ScriptTools } from "../routine-script.ts";
+import { boundedOutput, scriptSha256, SEND_CHARS, type ScriptOutcome, type ScriptReminder, type ScriptTools } from "../routine-script.ts";
 import { runScript } from "../routine-script-runner.ts";
 import type { RoutineCheckResult, RoutineChecks } from "../routine-check-types.ts";
 import type { Routine } from "../routines.ts";
@@ -19,6 +19,8 @@ const KEY = "script-";
 export interface RoutineScriptsDeps {
   /** The tools one run of this routine's script reaches, as its bot; `close()` ends them. */
   tools(routine: Routine): ScriptTools;
+  /** Puts a script's reminder in the person's Today list. */
+  remind?(routine: Routine, reminder: ScriptReminder): void;
   now?: () => number;
   /** For tests: a run's limit. */
   timeoutMs?: number;
@@ -59,12 +61,12 @@ export function scriptResult(routine: Pick<Routine, "prompt" | "scriptRun" | "sc
     const held = runsOnce(routine.schedule) ? SCRIPT_LINES.heldOnce : SCRIPT_LINES.held;
     return { script: { ...kept, outcome: "held", output: joined(held, outcome.output), at }, quiet: { output: held } };
   }
-  const quiet = !outcome.send && !outcome.done;
+  const quiet = !outcome.send && !outcome.done && !outcome.remind;
   const quietSince = quiet ? (before?.outcome === "quiet" ? before.quietSince ?? at : at) : undefined;
   const weekly = quietSince !== undefined && !hold && at - quietSince >= QUIET_WEEK_MS;
   const run: RoutineScriptRun = {
     ...kept, ...(outcome.state === undefined ? {} : { state: outcome.state }), runs: kept.runs + 1, failures: 0,
-    outcome: outcome.send || weekly ? "sent" : outcome.done ? "done" : "quiet",
+    outcome: outcome.send || weekly ? "sent" : outcome.done ? "done" : outcome.remind ? "reminded" : "quiet",
     ...(weekly ? { output: joined(SCRIPT_LINES.quietWeek, outcome.output) } : outcome.output ? { output: outcome.output } : {}), at,
     ...(quietSince === undefined || weekly ? {} : { quietSince }),
   };
@@ -98,6 +100,7 @@ export function createRoutineScripts(deps: RoutineScriptsDeps): Pick<RoutineChec
   return {
     async check(routine, context) {
       const outcome = await run(routine, now());
+      if (outcome.ok && outcome.remind) deps.remind?.(routine, outcome.remind);
       return scriptResult(routine, outcome, context.hold, now());
     },
     async test(routine) {
@@ -119,6 +122,6 @@ export function withRoutineScripts(base: RoutineChecks | undefined, scripts: Pic
 }
 
 /** The scheduler's checks with routine scripts on the bot's own tools (routine-script-tools.ts). */
-export function scriptedChecks(base: RoutineChecks | undefined, tools: RoutineScriptToolsDeps): RoutineChecks {
-  return withRoutineScripts(base, createRoutineScripts({ tools: createRoutineScriptTools(tools) }));
+export function scriptedChecks(base: RoutineChecks | undefined, tools: RoutineScriptToolsDeps, remind?: RoutineScriptsDeps["remind"]): RoutineChecks {
+  return withRoutineScripts(base, createRoutineScripts({ tools: createRoutineScriptTools(tools), ...(remind ? { remind } : {}) }));
 }

@@ -31,6 +31,7 @@ const SCRIPT = [
   "const read = await tools.shell(\"cat \" + args.signal);",
   "const signal = read.output.trim();",
   "console.log(\"CI is\", signal);",
+  "if (signal === \"yellow\") return { state: { checks: runs + 1 }, remind: { text: \"CI is slow on main today\" } };",
   "if (signal !== \"red\") return { state: { checks: runs + 1 } };",
   "return { state: { checks: runs + 1 }, send: { prompt: \"CI is red on main\" } };",
 ].join("\n");
@@ -38,7 +39,8 @@ try {
   const control = (args: string[]) => runControlOpenpals([...args, "--url", fixture.info.url]);
   await control(["new-bot", "--name", "Pepper"]);
   const pepper = (await api("GET", "/api/bots")).bots.find((bot: { name: string }) => bot.name === "Pepper");
-  await api("PATCH", `/api/bots/${pepper.id}`, { approvalMode: "ask" });
+  const fullAccess = process.argv.includes("--full");
+  await api("PATCH", `/api/bots/${pepper.id}`, { approvalMode: fullAccess ? "full" : "ask" });
   const gate = join(fixture.info.dataDir, "setup-finished");
   const engineTurns = join(fixture.info.dataDir, "engine-turns.log");
   const signal = join(fixture.info.dataDir, "ci-signal.txt");
@@ -102,6 +104,9 @@ try {
   writeFileSync(signal, "red\n");
   await tick("send tick", (routine) => routine.scriptRun?.outcome === "sent");
   await control(["wait", "--bot", pepper.id, "--timeout", "30"]).catch(() => undefined);
+  writeFileSync(signal, "yellow\n");
+  await tick("remind tick", (routine) => routine.scriptRun?.outcome === "reminded");
+  report("today list", { nudges: (await api("GET", "/api/nudges")).nudges });
   writeFileSync(signal, "green\n");
   await api("PATCH", `/api/routines/${confirmed.id}`, { script: { code: "console.log('reading CI'); throw new Error('CI answered with an unknown format');", args: { signal } } });
   const retested = await until(async () => (await api("GET", "/api/routines")).routines.find((one: any) => one.id === confirmed.id && one.scriptTest));

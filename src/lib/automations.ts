@@ -414,7 +414,9 @@ export function scriptRunText(run: RoutineScriptRun | undefined, now = Date.now(
   const when = lastWhen(run.at, now);
   if (run.outcome === "failed") return t("automations.script.last.failed", { when, count: run.failures });
   if (run.outcome === "done") return t("automations.script.last.done", { when });
-  return t(run.outcome === "sent" ? "automations.script.last.sent" : run.outcome === "held" ? "automations.script.last.held" : "automations.script.last.quiet", { when });
+  const key = run.outcome === "sent" ? "automations.script.last.sent" : run.outcome === "held" ? "automations.script.last.held"
+    : run.outcome === "reminded" ? "automations.script.last.reminded" : "automations.script.last.quiet";
+  return t(key, { when });
 }
 
 /** What a script's test run, right after its code was approved, came to. */

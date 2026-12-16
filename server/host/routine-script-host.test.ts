@@ -20,6 +20,7 @@ function host(over: Partial<RoutineScriptHost> = {}): RoutineScriptHost & { mint
     bot: (id) => (id === "own" ? { id, cwd: join(root, "own-folder") } : { id }),
     workspaceDir: (botId) => join(root, "bots", botId),
     toolkits: async () => ["zoho", "zoho_mail"],
+    remind: () => {},
     minted, ended, ...over,
   };
 }

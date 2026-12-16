@@ -63,7 +63,7 @@ export function useNudges() {
 
   const done = useCallback((nudge: Nudge) => post(`/api/nudges/${encodeURIComponent(nudge.id)}`, { action: "done" }), [post]);
   const act = useCallback(async (nudge: Nudge) => {
-    await api(`/api/bots/${encodeURIComponent(nudge.botId)}/messages`, { method: "POST", body: JSON.stringify({ text: nudge.prompt, threadId: nudge.threadId }) });
+    if (nudge.prompt) await api(`/api/bots/${encodeURIComponent(nudge.botId)}/messages`, { method: "POST", body: JSON.stringify({ text: nudge.prompt, threadId: nudge.threadId }) });
     await done(nudge);
   }, [done]);
   const mute = useCallback(() => post("/api/nudges/mute", {}), [post]);

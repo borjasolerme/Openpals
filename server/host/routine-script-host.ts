@@ -1,6 +1,8 @@
 import { mkdirSync } from "node:fs";
 
 import type { RoutineChecks } from "../routine-check-types.ts";
+import type { ScriptReminder } from "../routine-script.ts";
+import type { Routine } from "../routines.ts";
 import { scriptedChecks } from "./routine-scripts.ts";
 import type { RoutineScriptToolsDeps, ScriptRunTurn } from "./routine-script-tools.ts";
 
@@ -15,6 +17,8 @@ export interface RoutineScriptHost {
   workspaceDir(botId: string): string;
   /** The connected apps' toolkits, to tell which app a tool's slug belongs to. */
   toolkits(): Promise<readonly string[]>;
+  /** Puts a script's reminder in the person's Today list. */
+  remind(routine: Routine, reminder: ScriptReminder): void;
 }
 
 /** The tools a script run reaches, on this server. */
@@ -41,5 +45,5 @@ export function routineScriptTools(host: RoutineScriptHost): RoutineScriptToolsD
 
 /** The scheduler's checks with routine scripts on this server's tools. */
 export function routineScriptChecks(base: RoutineChecks | undefined, host: RoutineScriptHost): RoutineChecks {
-  return scriptedChecks(base, routineScriptTools(host));
+  return scriptedChecks(base, routineScriptTools(host), (routine, reminder) => host.remind(routine, reminder));
 }

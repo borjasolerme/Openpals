@@ -271,7 +271,8 @@ node --experimental-strip-types scripts/verify-routine-scripts.ts
 ```
 
 The launcher sets Pepper to Ask, since at the default Full access a bot's
-script applies at once and runs its test with no card. It then gives Pepper a
+script applies at once and runs its test with no card; pass `--full` to keep
+Full access and skip the card. It then gives Pepper a
 **Watch CI** schedule through the real `trigger` tool with a script that reads a file in the fixture's data directory with
 `tools.shell`, then prints a `ready` line with the `previewUrl`. Open it, find
 the card in Pepper's chat and check that it shows the script's code and
@@ -283,6 +284,8 @@ the card in Pepper's chat and check that it shows the script's code and
   run and `botTurnsAdded: 0`;
 - `send tick`: the file red, `outcome: "sent"`, one run whose prompt ends with
   the script's text as records, and `botTurnsAdded: 1`;
+- `remind tick` and `today list`: the file yellow, `outcome: "reminded"`, no
+  run, `botTurnsAdded: 0`, and the script's line in `/api/nudges`;
 - `new code test run` and `throwing tick`: code that throws fails its test run
   and its tick, sets `checkTrouble`, starts no run and adds no bot turn.
 

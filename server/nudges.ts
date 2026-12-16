@@ -11,6 +11,7 @@ export const PLAN_HOUR = 8;
 export const QUIET_FROM_HOUR = 21;
 export const NUDGES_PER_DAY = 3;
 const NUDGES_PER_BOT = 2;
+const NUDGES_KEPT = 40;
 const TICK_MS = 60_000;
 const CONVERSATION_DAYS = 3;
 const CONVERSATION_CHARS = 10_000;
@@ -55,9 +56,10 @@ const storedSchema = z.object({
   botId: z.string(),
   threadId: z.string(),
   text: z.string(),
-  action: z.string(),
-  prompt: z.string(),
+  action: z.string().optional(),
+  prompt: z.string().optional(),
   dueAt: z.number(),
+  fromScript: z.boolean().optional(),
   deliveredAt: z.number().optional(),
   doneAt: z.number().optional(),
 });
@@ -175,7 +177,7 @@ export function createNudges(deps: NudgesDeps) {
       nudges: file.nudges
         .filter((nudge) => nudge.deliveredAt && !nudge.doneAt && bots.has(nudge.botId) && !file.offBots.includes(nudge.botId))
         .sort((a, b) => b.deliveredAt! - a.deliveredAt!)
-        .map(({ dueAt: _due, doneAt: _done, ...nudge }) => ({ ...nudge, deliveredAt: nudge.deliveredAt! })),
+        .map(({ dueAt: _due, doneAt: _done, fromScript: _script, ...nudge }) => ({ ...nudge, deliveredAt: nudge.deliveredAt! })),
       enabled: deps.enabled(),
       mutedUntil: file.mutedUntil && file.mutedUntil > now() ? file.mutedUntil : null,
       offBots: file.offBots,
@@ -230,7 +232,7 @@ export function createNudges(deps: NudgesDeps) {
       planned = planned.sort((a, b) => a.dueAt - b.dueAt).slice(0, NUDGES_PER_DAY);
       const latest = read();
       latest.asked = [...new Set([...latest.asked, ...bots.map((bot) => bot.id)])];
-      latest.nudges = [...latest.nudges, ...planned].slice(-NUDGES_PER_DAY * 2);
+      latest.nudges = [...latest.nudges, ...planned].slice(-NUDGES_KEPT);
       latest.recent = [...latest.recent, ...planned.map((nudge) => ({ botId: nudge.botId, text: nudge.text, at: now() }))];
       write(latest);
       return planned;
@@ -244,7 +246,7 @@ export function createNudges(deps: NudgesDeps) {
     const file = read();
     if (!asked && (quietAt(at) || (file.mutedUntil && file.mutedUntil > at))) return;
     const bots = new Map(deps.bots().map((bot) => [bot.id, bot]));
-    let delivered = file.nudges.filter((nudge) => nudge.deliveredAt).length;
+    let delivered = file.nudges.filter((nudge) => nudge.deliveredAt && !nudge.fromScript).length;
     const sent: Array<[Stored, NudgeBot]> = [];
     for (const nudge of file.nudges) {
       if (delivered >= NUDGES_PER_DAY) break;
@@ -257,7 +259,7 @@ export function createNudges(deps: NudgesDeps) {
     if (!sent.length) return;
     write(file);
     for (const [nudge, bot] of sent) {
-      const { dueAt: _due, doneAt: _done, ...wire } = nudge;
+      const { dueAt: _due, doneAt: _done, fromScript: _script, ...wire } = nudge;
       deps.deliver({ ...wire, deliveredAt: at }, bot);
     }
     changed();
@@ -268,6 +270,27 @@ export function createNudges(deps: NudgesDeps) {
     const at = now();
     if (!quietAt(at) && !planning && waiting(read(), false).length) await plan(false);
     deliver(null);
+  }
+
+  /** An automation's script left a reminder: it shows at once, with no AI, and the same line once a day. It pings the
+   * person unless it is night or they muted reminders; it never counts against the bots' own daily few. */
+  function fromScript(bot: NudgeBot, reminder: { text: string; action?: string; prompt?: string }): boolean {
+    if (!deps.enabled()) return false;
+    const at = now();
+    const file = read();
+    if (file.offBots.includes(bot.id)) return false;
+    const same = (text: string) => text.trim().toLocaleLowerCase() === reminder.text.trim().toLocaleLowerCase();
+    if (file.nudges.some((nudge) => nudge.botId === bot.id && same(nudge.text))) return false;
+    const nudge: Stored = { id: randomUUID(), botId: bot.id, threadId: bot.threadId, text: reminder.text, ...(reminder.action ? { action: reminder.action } : {}),
+      ...(reminder.prompt ? { prompt: reminder.prompt } : {}), dueAt: at, deliveredAt: at, fromScript: true };
+    file.nudges = [...file.nudges, nudge].slice(-NUDGES_KEPT);
+    write(file);
+    if (!quietAt(at) && !(file.mutedUntil && file.mutedUntil > at)) {
+      const { dueAt: _due, fromScript: _script, ...wire } = nudge;
+      deps.deliver({ ...wire, deliveredAt: at }, bot);
+    }
+    changed();
+    return true;
   }
 
   function done(id: string): boolean {
@@ -303,6 +326,7 @@ export function createNudges(deps: NudgesDeps) {
       deliver(new Set(planned.map((nudge) => nudge.id)));
     },
     done,
+    fromScript,
     mute,
     setBot,
     start() {

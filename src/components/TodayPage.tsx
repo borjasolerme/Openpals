@@ -35,7 +35,7 @@ function NudgeRow({ nudge, bot, onAct, onDone }: { nudge: Nudge; bot: NudgeBotLo
         </div>
         <p dir="auto" className="mt-0.5 text-base leading-snug text-ink">{nudge.text}</p>
         <div className="mt-2 flex gap-1.5">
-          <Button size="sm" disabled={busy} onClick={run(onAct)}>{nudge.action}</Button>
+          <Button size="sm" disabled={busy} onClick={run(onAct)}>{nudge.action ?? t("today.open")}</Button>
           <Button size="sm" variant="ghost" disabled={busy} onClick={run(onDone)}>{t("today.done")}</Button>
         </div>
       </div>

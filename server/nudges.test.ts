@@ -97,6 +97,23 @@ describe("planning and delivery", () => {
     expect(nudges.state().nudges).toHaveLength(1);
   });
 
+  it("shows a script's reminder at once with no AI, once a day, without using the bots' own few, and silently at night", async () => {
+    const { nudges, deliver, generateText, clock } = setup([]);
+    const bot = { id: "b1", name: "Mia", threadId: "t1" };
+    expect(nudges.fromScript(bot, { text: "La factura de netcup vence mañana" })).toBe(true);
+    expect(nudges.fromScript(bot, { text: "la factura de netcup vence mañana " })).toBe(false);
+    expect(generateText).not.toHaveBeenCalled();
+    expect(deliver).toHaveBeenCalledTimes(1);
+    expect(nudges.state().nudges).toEqual([expect.objectContaining({ botId: "b1", threadId: "t1", text: "La factura de netcup vence mañana" })]);
+    expect(nudges.state().nudges[0]).not.toHaveProperty("prompt");
+    for (const text of ["Uno de hoy para ti.", "Dos de hoy para ti.", "Tres de hoy para ti."]) nudges.fromScript(bot, { text });
+    expect(nudges.state().nudges).toHaveLength(4);
+    clock.now = new Date(2026, 11, 15, 22, 0).getTime();
+    nudges.fromScript(bot, { text: "Sesión de Legalcap parada" });
+    expect(deliver).toHaveBeenCalledTimes(4);
+    expect(nudges.state().nudges).toHaveLength(5);
+  });
+
   it("stays quiet at night, while muted and for a bot switched off", async () => {
     const reply = () => JSON.stringify({ nudges: [nudge("Dijiste que escribirías a Marc.", "09:00")] });
     const night = setup([reply()]);

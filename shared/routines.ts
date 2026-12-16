@@ -90,7 +90,8 @@ export interface RoutineScriptRun {
   runs: number;
   /** Errors in a row; a run that ends well sets it back to 0. */
   failures: number;
-  outcome: "quiet" | "sent" | "held" | "failed" | "done";
+  /** "reminded": it left a reminder in the person's Today list, with no AI. */
+  outcome: "quiet" | "sent" | "held" | "failed" | "done" | "reminded";
   /** Its console lines, and the error of a run that failed. */
   output?: string;
   at: number;

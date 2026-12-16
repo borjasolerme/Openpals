@@ -1,14 +1,14 @@
-/** A reminder a bot gives on its own, drawn from its memory and recent conversations. */
+/** A reminder a bot gives on its own, drawn from its memory and recent conversations, or one its automation's script leaves. */
 export interface Nudge {
   id: string;
   botId: string;
   threadId: string;
   /** One sentence, in the person's language. */
   text: string;
-  /** The button's words, such as "Escribirle". */
-  action: string;
-  /** What the button sends the bot, as the person's message. */
-  prompt: string;
+  /** The button's words, such as "Escribirle"; absent, the button opens the conversation. */
+  action?: string;
+  /** What the button sends the bot, as the person's message; absent, nothing is sent. */
+  prompt?: string;
   /** When it reached the person. */
   deliveredAt: number;
 }
