@@ -113,12 +113,12 @@ describe("the Simple composer in a bot chat", () => {
     render({ bot });
     expect(plus()?.getAttribute("aria-label")).toBe("Add");
     const pill = container.querySelector('[data-tour="composer"]')!.className.split(" ");
-    expect(pill).toEqual(expect.arrayContaining(["rounded-4xl", "bg-composer", "p-2", "ring-[0.5px]", "hover:ring-ink/22", "focus-within:ring-ink/22",
+    expect(pill).toEqual(expect.arrayContaining(["rounded-full", "bg-composer", "p-2", "ring-[0.5px]", "hover:ring-ink/22", "focus-within:ring-ink/22",
       "[transition:border-radius_300ms,box-shadow_150ms]"]));
-    expect(pill.filter((name) => name.startsWith("shadow"))).toEqual(["shadow-sm"]);
+    expect(pill.filter((name) => name.startsWith("shadow"))).toEqual(["shadow-composer"]);
     expect(container.querySelector("[data-composer-row]")!.className).not.toContain("flex-wrap");
     expect(container.querySelector("[data-composer-actions]")!.className.split(" ")).toContain("gap-2");
-    expect(container.querySelector("[data-composer-plus]")!.className.split(" ")).toEqual(expect.arrayContaining(["size-7", "bg-fill-subtle", "ring-inset", "text-ink-tertiary"]));
+    expect(container.querySelector("[data-composer-plus]")!.className.split(" ")).toEqual(expect.arrayContaining(["size-7", "bg-fill", "ring-inset", "text-ink-tertiary"]));
     expect(container.querySelector('button[aria-label="Attach a file"]')).toBeNull();
     expect(container.querySelector("[data-goal-chip]")).toBeNull();
     expect(container.querySelector("[data-approval-chip]")).toBeNull();
@@ -128,8 +128,8 @@ describe("the Simple composer in a bot chat", () => {
     expect([...menu()!.querySelectorAll("[data-menu-key]")].map((row) => row.getAttribute("data-menu-key"))).toEqual(["attach", "goal", "teach"]);
     expect([...menu()!.querySelectorAll("[data-menu-key]")].map((row) => row.textContent)).toEqual(["Attach files", "Work until done", "Teach a task"]);
     const row = menu()!.querySelector("[data-menu-key='attach']")!.className.split(" ");
-    expect(row).toEqual(expect.arrayContaining(["min-h-control", "gap-2", "px-2", "text-base"]));
-    expect(menu()!.className.split(" ")).toEqual(expect.arrayContaining(["popover-surface", "rounded-2xl", "w-max", "min-w-50", "max-w-70"]));
+    expect(row).toEqual(expect.arrayContaining(["min-h-8", "gap-2", "px-2", "rounded-menu-row", "text-lg"]));
+    expect(menu()!.className.split(" ")).toEqual(expect.arrayContaining(["menu-surface", "w-max", "min-w-50", "max-w-70"]));
   });
 
   it("starts a /learn draft from Teach a task, ahead of anything already typed", () => {

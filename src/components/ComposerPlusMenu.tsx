@@ -23,6 +23,7 @@ import { useMenuMotion } from "./MenuMotion";
 import { nextMenuIndex, SidebarPopoverMenu, type SidebarMenuItem } from "./SidebarPopoverMenu";
 import type { ApprovalChoice } from "./thread-approval";
 import { SIMPLE_CONTROL } from "./composer-simple";
+import { MENU_SHEET } from "./menu-recipe";
 import { Chip } from "./ui/Chip";
 import { IconButton } from "./ui/IconButton";
 import { MenuItem } from "./ui/MenuItem";
@@ -220,8 +221,8 @@ export function ComposerPlusMenu({ onAttach, goal, teach, approval, callBotId, e
       <Plus size={22} aria-hidden="true" />
     </span>
   ) : (
-    <span data-composer-plus className={cn("flex items-center justify-center transition-colors", SIMPLE_CONTROL, open && "bg-fill text-ink")}>
-      <Plus size={20} strokeWidth={1.75} absoluteStrokeWidth aria-hidden="true" />
+    <span data-composer-plus className={cn("flex items-center justify-center transition-colors", SIMPLE_CONTROL, open && "bg-fill-strong text-ink")}>
+      <Plus size={16} strokeWidth={1.75} absoluteStrokeWidth aria-hidden="true" />
     </span>
   );
   if (!circle && items.length === 1) {
@@ -307,7 +308,7 @@ function ComposerMenu({ items, renderTrigger }: { items: SidebarMenuItem[]; rend
           data-composer-menu
           {...motion.exitProps}
           className={cn(
-            "popover-surface absolute bottom-full start-0 z-40 mb-2 w-max min-w-50 max-w-70 origin-bottom-left rounded-2xl border-[0.5px] border-line bg-menu p-1",
+            "absolute bottom-full start-0 z-40 mb-2 w-max min-w-50 max-w-70 origin-bottom-left", MENU_SHEET,
             motion.className,
           )}
         >

@@ -4,7 +4,7 @@ import { Brush, Check, Mic, PencilLine, Trash2, Undo2 } from "lucide-react";
 
 import type { StageConversation } from "./file-stage/FileStage";
 import { BotAvatar, InitialsAvatar } from "./Avatar";
-import { SIMPLE_COMPOSER, SIMPLE_CONTROL, slotColors } from "./composer-simple";
+import { SIMPLE_COMPOSER, SIMPLE_CONTROL, simplePillRadius, slotColors } from "./composer-simple";
 import { useDesktopCapabilities } from "./DesktopCapabilities";
 import { Button } from "./ui/Button";
 import { cn } from "@/lib/cn";
@@ -122,7 +122,7 @@ function NoteEditor({ mark, number, size, editing, recipient, onChange, onDone, 
     onPointerDown={(event) => event.stopPropagation()}
     style={{ left: Math.max(0, Math.min(place.x * size.width, size.width - 360)), ...(fitsBelow ? { top: below } : { bottom: size.height - place.y * size.height + 6 }) }}
     className={cn("absolute z-10 w-90 max-w-[calc(100%-16px)] cursor-default animate-pop-in", fitsBelow ? "origin-top-left" : "origin-bottom-left")}>
-    <div className={cn(SIMPLE_COMPOSER, "flex min-h-11 items-end gap-2", tall ? "rounded-4xl" : "rounded-full")}>
+    <div className={cn(SIMPLE_COMPOSER, "flex min-h-11 items-end gap-2", simplePillRadius(tall))}>
       {recipient && <span role="img" aria-label={t("markup.sendsTo", { name: recipient.name })} className="flex size-7 shrink-0">{recipient.face}</span>}
       <textarea ref={field} rows={1} value={mark.note} maxLength={MARK_NOTE_MAX} placeholder={t("markup.notePlaceholder")} aria-label={t("markup.noteAria", { number })}
         onChange={(event) => onChange(mark.id, event.target.value)} onKeyDown={onKeyDown} readOnly={dictation.recording}

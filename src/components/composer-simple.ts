@@ -4,10 +4,14 @@ import { t } from "@/lib/i18n";
 import { BOT_BUTTON, botButtonStyle, botButtonTone, type BotButton } from "@/lib/bot-button";
 
 /** Simple mode's composer pill on a wider screen: the field, the mic and the round button in one shell. */
-export const SIMPLE_COMPOSER = "bg-composer p-2 ring-[0.5px] ring-line hover:ring-ink/22 focus-within:ring-ink/22 shadow-sm [transition:border-radius_300ms,box-shadow_150ms]";
+export const SIMPLE_COMPOSER = "bg-composer p-2 ring-[0.5px] ring-line hover:ring-ink/22 focus-within:ring-ink/22 shadow-composer [transition:border-radius_300ms,box-shadow_150ms]";
+
+export function simplePillRadius(tall: boolean): string {
+  return tall ? "rounded-4xl" : "rounded-full";
+}
 
 /** Simple mode's small round controls in the composer: the +, the mic and Stop beside the round button. */
-export const SIMPLE_CONTROL = "size-7 rounded-full bg-fill-subtle ring-[0.5px] ring-inset ring-line text-ink-tertiary hover:bg-fill hover:text-ink";
+export const SIMPLE_CONTROL = "size-7 rounded-full bg-fill ring-[0.5px] ring-inset ring-line text-ink-tertiary hover:bg-fill-strong hover:text-ink";
 
 const ROOM_FILL = { fill: "var(--color-accent)", ink: "var(--color-accent-ink)" };
 
