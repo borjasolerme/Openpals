@@ -112,7 +112,7 @@ export function Dialog({ open, onClose, initialFocusRef, returnFocusRef, busy = 
 /** The dialog's surface: the menu tone on a hairline, 420px wide unless told otherwise, scrolling when taller than the
  * window. On a phone it is a sheet that rises from the bottom edge, clear of the home indicator. */
 export function DialogPanel({ className, role = "dialog", ...props }: ComponentProps<"div">) {
-  return <div role={role} tabIndex={-1} aria-modal="true" className={cn("ui-modal sheet relative max-h-full w-full max-w-105 overflow-y-auto p-5 shadow-lg outline-none", className)} {...props} />;
+  return <div role={role} tabIndex={-1} aria-modal="true" className={cn("ui-modal sheet relative max-h-full w-full max-w-105 overflow-y-auto p-5 outline-none", className)} {...props} />;
 }
 
 /** The dialog's actions, at its end: the way out first, the confirming action last. */

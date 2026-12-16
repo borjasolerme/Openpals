@@ -95,9 +95,7 @@ export function AskDetail({ text, mono = false, label }: { text: string; mono?: 
       <div
         dir="auto"
         aria-label={label}
-        className={cn("rounded-xl bg-fill-subtle px-3 py-2 text-ink-secondary [overflow-wrap:anywhere]",
-          mono ? "font-mono text-sm.5 whitespace-pre-wrap" : "whitespace-pre-wrap text-base leading-5",
-          long && !open && "line-clamp-3")}
+        className={cn(ASK_DETAIL, mono ? "font-mono text-base" : "text-base leading-5", long && !open && "line-clamp-3")}
       >
         {text}
       </div>
@@ -324,6 +322,8 @@ export const ASK_QUIET_ANSWER = `${ASK_BUTTON_SHAPE} ${ASK_LOOK} text-ink-second
 
 const ASK_CHOICE = `flex min-h-10 w-full items-center gap-3 rounded-xl px-3 py-2 text-start text-lg leading-5 text-ink transition-colors ${ASK_LOOK} disabled:cursor-default pointer-coarse:min-h-11`;
 
+export const ASK_DETAIL = "rounded-xl bg-fill-subtle px-3 py-2 text-ink ring-[0.5px] ring-inset ring-line-subtle whitespace-pre-wrap [overflow-wrap:anywhere]";
+export const ASK_CODE = `${ASK_DETAIL} max-h-40 overflow-auto font-mono text-base`;
 export const ASK_CHIP = `${ASK_CONTROL} max-w-full border`;
 export const ASK_CHIP_IDLE = "border-transparent bg-fill text-ink hover:bg-fill-strong";
 export const ASK_CHIP_PICKED = "border-accent bg-accent/15 text-ink";

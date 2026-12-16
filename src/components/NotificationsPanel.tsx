@@ -12,6 +12,7 @@ import { threadUpdatedLabel } from "./SidebarThreadRow";
 import type { NotificationLogEntry, NotifyKind } from "../../shared/notification";
 import { plainPreviewText } from "../../shared/plain-preview";
 import { Select } from "./Select";
+import { Button } from "./ui/Button";
 import { IconButton, iconButtonClass } from "./ui/IconButton";
 import { SidePanelHandle, useSidePanelResize } from "./SidePanelResize";
 
@@ -167,9 +168,11 @@ export function NotificationsPanel() {
           {t("notifications.title")}
           {unreadCount > 0 && <span className="ml-1.5 text-sm font-normal text-accent">· {t("notifications.unread", { count: unreadCount })}</span>}
         </span>
-        <button type="button" onClick={markAllRead} className="shrink-0 whitespace-nowrap text-sm text-accent hover:underline">
-          {t("notifications.markAllRead")}
-        </button>
+        {unreadCount > 0 && (
+          <Button size="sm" pill variant="ghost" onClick={markAllRead} className="shrink-0 whitespace-nowrap text-ink-secondary">
+            {t("notifications.markAllRead")}
+          </Button>
+        )}
         <IconButton
           onClick={togglePinned}
           label={state.notificationsPinned ? t("notifications.unpin") : t("notifications.pin")}
@@ -197,9 +200,9 @@ export function NotificationsPanel() {
           ))}
         </Select>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-1.5">
         {visible.length === 0 && (
-          <div className="px-3.5 py-6 text-base text-ink-secondary">{state.notifications.length === 0 ? t("notifications.empty") : t("notifications.emptyForBot")}</div>
+          <div className="px-2 py-6 text-base text-ink-secondary">{state.notifications.length === 0 ? t("notifications.empty") : t("notifications.emptyForBot")}</div>
         )}
         {visible.map((entry) => (
           <NotificationRow key={entry.id} entry={entry} now={now} bot={notificationBotForAvatar(entry, state.bots)} threadName={notificationThreadName(entry, state)} onOpen={() => openRow(entry)} />
@@ -220,10 +223,7 @@ function NotificationRow({ entry, now, bot, threadName, onOpen }: { entry: Notif
       type="button"
       onClick={onOpen}
       title={entry.title}
-      className={cn(
-        "flex w-full gap-2.5 border-b border-hairline/20 px-3.5 py-2.5 text-left hover:bg-fill",
-        !entry.read && "bg-accent/5",
-      )}
+      className="flex w-full shrink-0 gap-2.5 rounded-xl px-2.5 py-2 text-left hover:bg-fill"
     >
       {bot ? (
         <span className="mt-px shrink-0" aria-hidden="true"><BotAvatar bot={bot} state="happy" size={24} animated={false} /></span>
@@ -232,7 +232,7 @@ function NotificationRow({ entry, now, bot, threadName, onOpen }: { entry: Notif
       )}
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-1.5 text-base font-medium text-ink">
-          {!entry.read && <span className="size-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />}
+          {!entry.read && <span className="size-2 shrink-0 self-center rounded-full bg-accent" aria-hidden="true" />}
           {threadName ? (
             <>
               <span className="shrink-0 max-w-[45%] truncate">{entry.botName}</span>

@@ -7,7 +7,7 @@ import { t, tFromServer } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
 import { SkillRequestPreview } from "@/components/SkillRequestPreview";
 import { SKILL_ACTION_WORDS, titledCard, toolLabel } from "./ApprovalCard";
-import { ASK_QUIET_ANSWER, ASK_QUIET_BUTTON, ASK_SECONDARY_BUTTON, AskDetail, AskHeader, askPrimary, type Asker } from "./AskCard";
+import { ASK_CODE, ASK_QUIET_ANSWER, ASK_QUIET_BUTTON, ASK_SECONDARY_BUTTON, AskDetail, AskHeader, askPrimary, type Asker } from "./AskCard";
 import { outboundSummary } from "@/lib/approval-summary";
 import { reviewedSkillSha256 } from "../../shared/skill-request";
 import { awaitsScriptApproval } from "../../shared/routine-request";
@@ -214,7 +214,7 @@ export const PendingApprovalPanel = memo(function PendingApprovalPanel({
       <div id={detailsId} hidden={!open} className="mt-3 space-y-2">
         {hidden && (
           <pre tabIndex={0} aria-label={t("approval.aria.reviewDetails")}
-            className="max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-fill-subtle px-3 py-2 font-mono text-sm leading-4.5 text-ink-secondary">
+            className={ASK_CODE}>
             {hidden}
           </pre>
         )}

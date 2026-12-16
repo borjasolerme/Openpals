@@ -19,6 +19,7 @@ import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
 import { yourComputerAsk } from "@/lib/your-computer";
 import { TriggerCard } from "./TriggerCard";
 import { CardHint } from "./CardHint";
+import { ASK_CODE } from "./AskCard";
 import { Button } from "./ui/Button";
 
 interface ToolLabels {
@@ -333,7 +334,7 @@ function AppliedChangeLine({
         <pre
           tabIndex={0}
           aria-label={t("approval.aria.appliedDetails")}
-          className="mt-1.5 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-2xl bg-inset px-4 py-3 font-mono text-base leading-relaxed text-ink"
+          className={cn("mt-1.5", ASK_CODE)}
         >
           {card.subtitle}
         </pre>
@@ -428,7 +429,7 @@ function CompactApprovalRow({
         <pre
           tabIndex={0}
           aria-label={t("approval.aria.details")}
-          className="mt-1.5 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-2xl bg-inset px-4 py-3 font-mono text-sm leading-relaxed text-ink"
+          className={cn("mt-1.5", ASK_CODE)}
         >
           {detail}
         </pre>
@@ -513,10 +514,7 @@ export function ApprovalCard({
   return (
     <div
       data-tour={settled || expired ? undefined : "approval"}
-      className={cn(
-        "w-full max-w-210 rounded-2xl border bg-card p-4",
-        settled || expired ? "border-hairline/30 opacity-70" : "border-accent/40",
-      )}
+      className="chat-card w-full max-w-210 p-4"
     >
       <div className="flex items-baseline justify-between gap-3">
         <div className="text-lg font-semibold text-ink">
@@ -543,7 +541,7 @@ export function ApprovalCard({
                 ? t("approval.aria.profileChange")
                 : t("approval.aria.details")
         }
-        className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-inset px-3 py-2 font-mono text-base leading-relaxed text-ink"
+        className={cn("mt-2", ASK_CODE)}
       >
         {card.subtitle}
       </pre>
@@ -556,10 +554,10 @@ export function ApprovalCard({
         </div>
       )}
 
-      <div className="mt-3 flex items-center gap-1.5 text-base text-ink-secondary">
+      <div className={cn("mt-3 flex items-center gap-1.5 text-base", settled === "allow" && !expired ? "text-success" : "text-ink-secondary")}>
         {outcome ? (
           <>
-            {settled === "allow" && !expired ? <Check size={14} className="text-success" /> : <X size={14} />} {outcome}
+            {settled === "allow" && !expired ? <Check size={14} /> : <X size={14} />} {outcome}
             {byVoice}
           </>
         ) : (

@@ -60,7 +60,6 @@ export function ConfirmDialogCard({
       aria-busy={pending}
       aria-labelledby="confirm-dialog-title"
       aria-describedby="confirm-dialog-body"
-      className={cn(danger && "border-danger/30")}
     >
       <div className="flex items-start gap-3">
         <span className={cn("mt-0.5 shrink-0", danger ? "text-danger" : "text-warning")}>
@@ -76,7 +75,7 @@ export function ConfirmDialogCard({
         </div>
       </div>
       <DialogFooter>
-        <Button ref={cancelRef} variant="ghost" onClick={onCancel} disabled={pending}>
+        <Button ref={cancelRef} onClick={onCancel} disabled={pending}>
           {cancelLabel}
         </Button>
         {alternative && <Button variant="primary" data-confirm-alternative onClick={alternative.onClick} disabled={pending}>{alternative.label}</Button>}
