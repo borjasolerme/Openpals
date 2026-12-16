@@ -11,6 +11,7 @@ import { imeComposing } from "@/lib/send-key";
 import { isTickable, opensRowMenuFromKey } from "@/lib/bulk-select";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Input } from "./ui/Input";
+import { rowTone } from "./SidebarRowMarkers";
 import { threadLinkLabel } from "../../shared/thread-link";
 import { isSnoozed, orderedThreadList } from "../../shared/wire";
 import { localizedTaskTitle } from "@/lib/task-title";
@@ -195,7 +196,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow({ task, current, 
     )}
   </span>;
   return <>
-    <div className={cn("group/thread relative flex min-w-0 items-center rounded-md", selectMode && checked ? "bg-accent/10" : current ? "bg-fill-strong" : "hover:bg-fill")}>
+    <div className={cn("group/thread relative flex min-w-0 items-center rounded-md", selectMode && checked ? "bg-accent/10" : rowTone(current))}>
       {renaming ? <Input autoFocus value={draft} maxLength={80} aria-label={t("task.renameAria")}
         onFocus={(event) => event.currentTarget.select()} onChange={(event) => setDraft(event.target.value)} onBlur={() => finishRename(true)}
         onKeyDown={(event) => { if (imeComposing(event.nativeEvent)) { event.stopPropagation(); return; } if (event.key === "Enter") { event.preventDefault(); finishRename(true); } else if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); finishRename(false); } }}

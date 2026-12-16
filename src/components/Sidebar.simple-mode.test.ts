@@ -86,7 +86,7 @@ describe("bot-first sidebar", () => {
   it.each([
     { advanced: true, density: "icons", size: 40, spacing: ["justify-center", "px-1", "py-1"] },
     { advanced: true, density: "comfortable", size: 32, spacing: ["gap-2.5", "py-1.5", "pl-2", "pr-9"] },
-    { advanced: false, density: "comfortable", size: 42, spacing: ["gap-2", "rounded-lg", "pl-2", "pr-2", "md:h-13.5"] },
+    { advanced: false, density: "comfortable", size: 42, spacing: ["gap-2.5", "rounded-xl", "pl-2", "pr-2", "md:h-13.5"] },
     { advanced: false, density: "icons", size: 36, spacing: ["h-13.5", "justify-center"] },
   ] as const)("sizes bot portraits and row spacing in $density density (advanced $advanced)", ({ advanced, density, size, spacing }) => {
     fixture.advanced = advanced;
@@ -274,7 +274,7 @@ describe("bot-first sidebar", () => {
   });
 
   it.each([
-    { advanced: false, density: "comfortable", face: 36, spacing: ["gap-2", "rounded-lg", "pl-2", "pr-2", "md:h-13.5"], name: "font-medium", preview: "text-base" },
+    { advanced: false, density: "comfortable", face: 36, spacing: ["gap-2.5", "rounded-xl", "pl-2", "pr-2", "md:h-13.5"], name: "font-medium", preview: "text-base" },
     { advanced: false, density: "icons", face: 36, spacing: ["h-13.5", "justify-center"], name: "font-semibold", preview: "text-xs" },
     { advanced: true, density: "icons", face: 44, spacing: ["justify-center", "px-1", "py-1.5"], name: "font-semibold", preview: "text-xs" },
     { advanced: true, density: "comfortable", face: 32, spacing: ["gap-2", "py-1.5", "pl-6", "pr-9"], name: "font-semibold", preview: "text-xs" },

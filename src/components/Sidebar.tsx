@@ -66,7 +66,7 @@ import { useBotUnread } from "./unread-notice";
 import { SidebarBotActivity, sidebarBotActivityTasks, sidebarBotStatus } from "./SidebarBotActivity";
 import { BotContextMenu } from "./SidebarBotMenu";
 export { BotContextMenu };
-import { AvatarActivityDot, RowDot, RowStatusText, rowSurface } from "./SidebarRowMarkers";
+import { AvatarActivityDot, RowDot, RowStatusText, rowSurface, rowTone } from "./SidebarRowMarkers";
 
 
 import { useLiveMedia } from "@/lib/live-call-media";
@@ -156,10 +156,10 @@ export const GroupListItem = localeMemo(function GroupListItem({
         onMenu({ groupId: group.id, x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
       }}
       className={cn(
-        "relative flex w-full items-center rounded-md text-left", SIMPLE_ROW_FOCUS,
+        "relative flex w-full items-center rounded-xl text-left", SIMPLE_ROW_FOCUS,
         density === "icons" ? (railTile ? "h-13.5 justify-center" : "justify-center px-1 py-1.5") : simpleRow
-          ? cn("gap-2 rounded-lg py-2 pr-2 group-hover:pr-9 group-focus-within:pr-9 max-md:pr-9 touch:pr-9 md:h-13.5 md:py-0", !group.dm && hasThreadList ? "pl-6" : "pl-2") : "gap-2 py-1.5 pl-6 pr-9",
-        selected && !expanded ? "bg-fill-strong" : "hover:bg-fill",
+          ? cn("gap-2.5 py-2 pr-2 group-hover:pr-9 group-focus-within:pr-9 max-md:pr-9 touch:pr-9 md:h-13.5 md:py-0", !group.dm && hasThreadList ? "pl-6" : "pl-2") : "gap-2 py-1.5 pl-6 pr-9",
+        rowTone(selected && !expanded),
       )}
       title={density === "icons" ? group.name : undefined}
       aria-label={density === "icons" ? group.name : undefined}
@@ -422,13 +422,13 @@ export const BotListItem = memo(function BotListItem(props: BotRowProps) {
   const last = lastNonReceipt(visible);
   const title = bot.title.trim();
   const rowClass = cn(
-    "flex w-full items-center rounded-lg text-left transition-colors duration-fast", SIMPLE_ROW_FOCUS,
+    "flex w-full items-center rounded-xl text-left transition-colors duration-fast", SIMPLE_ROW_FOCUS,
     iconOnly
       ? railTile ? "h-13.5 justify-center" : "justify-center px-1 py-1"
-      : simpleRow ? "gap-2 py-2 pl-2 pr-2 md:h-13.5 md:py-0"
+      : simpleRow ? "gap-2.5 py-2 pl-2 pr-2 md:h-13.5 md:py-0"
         : "gap-2.5 py-1.5 pl-2 pr-9",
     !iconOnly && "max-md:rounded-2xl max-md:py-2.5",
-    selected ? "bg-fill-strong" : "hover:bg-fill",
+    rowTone(selected),
     simpleRow && rowSurface(selected),
   );
   const { waiting, working, teammateWait, queued } = sidebarBotStatus(bot, pendingQueued);
@@ -871,7 +871,7 @@ export const Sidebar = localeMemo(function Sidebar({ open, onClose, collapseToIc
         {density !== "icons" && <div data-sidebar-top-slot className="min-w-0 flex-1" />}
         {!rail && <div
           data-sidebar-top-buttons
-          className={cn("relative flex shrink-0 items-center", density === "icons" ? "flex-col gap-1" : corner ? "pointer-events-auto" : simpleDesk ? "gap-2" : simple ? "gap-1 pl-0.5" : "ml-0.5 gap-0.5")}
+          className={cn("relative flex shrink-0 items-center", density === "icons" ? "flex-col gap-1" : corner ? "pointer-events-auto" : simpleDesk ? "gap-2.5" : simple ? "gap-1 pl-0.5" : "ml-0.5 gap-0.5")}
           style={windowNoDragStyle}
         >
           {simpleDesk && <SidebarSearchToggle ref={searchToggleRef} corner={corner} open={searchShown} onToggle={() => (searchShown ? closeSearch() : setSearchOpen(true))} />}
@@ -928,7 +928,7 @@ export const Sidebar = localeMemo(function Sidebar({ open, onClose, collapseToIc
         onAvatars={(avatars) => setSidebarDensity(avatars ? "icons" : "comfortable")} style={windowNoDragStyle} />}
 
       <GlassScroller className={rail ? "[scrollbar-gutter:stable_both-edges]" : simpleDesk ? "px-3" : "px-2"}>
-        <div className={cn("flex flex-col", simpleDesk ? "gap-0.5 pb-2 pt-2" : advanced ? "gap-0.5" : "gap-1 pb-2 pt-2")}>
+        <div className={cn("flex flex-col", simpleDesk ? "gap-2.5 pb-6 pt-1" : advanced ? "gap-0.5" : "gap-1 pb-2 pt-2")}>
           {matchingBots.length === 0 && visibleGroups.length === 0 && q && q.length < MIN_QUERY && (
             <div className="px-3 py-6 text-center text-base text-ink-secondary">{t("sidebar.noMatch", { query })}</div>
           )}
@@ -949,7 +949,7 @@ export const Sidebar = localeMemo(function Sidebar({ open, onClose, collapseToIc
                 {...drops.zone(id, layout.zone(id))}
                 className={cn(
                   "flex flex-col",
-                  advanced || simpleDesk ? "gap-0.5" : "gap-1",
+                  advanced ? "gap-0.5" : "gap-1",
                   density !== "icons" && index > 0 && !simple && "pt-3",
                 )}
               >

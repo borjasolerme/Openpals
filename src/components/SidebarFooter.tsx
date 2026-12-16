@@ -10,7 +10,7 @@ import { SidebarProfileMenu, useSimpleAccount, type ArchivedBots } from "./Sideb
 function SimpleSidebarFooter({ archived }: { archived?: ArchivedBots }) {
   const account = useSimpleAccount(archived);
   return (
-    <div data-sidebar-footer="simple" className="px-4 pb-4 pt-2">
+    <div data-sidebar-footer="simple" className="pb-4 pe-4 ps-5 pt-2">
       <div className="flex items-center gap-2">
         <SidebarProfileMenu simple={account} />
         <SidebarConnectApps />
