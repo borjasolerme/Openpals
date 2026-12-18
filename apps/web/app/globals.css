@@ -1451,8 +1451,6 @@ section {
 }
 
 .composer {
-  position: relative;
-  isolation: isolate;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1460,27 +1458,19 @@ section {
   width: 100%;
   min-height: 72px;
   padding: 10px 12px 10px 28px;
+  /* A white field inside a 1px border that cycles through the bot colours. */
+  border: 1px solid transparent;
   border-radius: 999px;
-  background: #fff;
+  background:
+    linear-gradient(#fff, #fff) padding-box,
+    linear-gradient(90deg, #377fe6, #d84f8b, #e78531, #009957, #8057c8, #377fe6) border-box;
+  background-size:
+    100% 100%,
+    300% 100%;
+  animation: slide-bg 6s linear infinite;
   font-size: clamp(16px, 2.2vw, 22px);
   text-align: left;
-  box-shadow:
-    0 0 0 1px var(--line),
-    0 24px 60px -30px rgb(20 30 60 / 40%);
   transition: transform 0.3s var(--spring);
-}
-
-.composer::before {
-  content: "";
-  position: absolute;
-  inset: -3px;
-  z-index: -1;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #377fe6, #d84f8b, #e78531, #009957, #8057c8, #377fe6);
-  background-size: 300% 100%;
-  filter: blur(16px);
-  opacity: 0.5;
-  animation: slide-bg 6s linear infinite;
 }
 
 .composer.sent {
