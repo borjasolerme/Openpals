@@ -287,7 +287,10 @@ the card in Pepper's chat and check that it shows the script's code and
 - `remind tick` and `today list`: the file yellow, `outcome: "reminded"`, no
   run, `botTurnsAdded: 0`, and the script's line in `/api/nudges`;
 - `new code test run` and `throwing tick`: code that throws fails its test run
-  and its tick, sets `checkTrouble`, starts no run and adds no bot turn.
+  and its tick and sets `checkTrouble`; since its test failed, that first
+  failed check already has the bot do the whole job without the script: one
+  run whose prompt says the script could not check, `botTurnsAdded: 1`, and the
+  script's output ends with "did the whole job without it this time".
 
 `helperCallsAdded` counts the app's one-shot background calls (thread titles
 and the like), which are not bot turns.
