@@ -24,12 +24,6 @@ const ASSIGNED: Array<{ bot: MascotName; plan: string; switchTo?: string }> = [
   { bot: "planner", plan: "Gemini" },
 ];
 
-const STEPS = [
-  { title: "Download", text: "Drag Openpals to Applications." },
-  { title: "Sign in", text: "Claude Code, Codex, Cursor or Gemini." },
-  { title: "Make a bot", text: "Name it, pick a mascot, say hi." },
-];
-
 const FAQ = [
   { q: "Is it free?", a: "Yes. Openpals is open source. Bots run on subscriptions you already pay for." },
   { q: "Can I mix subscriptions?", a: "Yes. Sign in to several and pick one per bot. Switch when one hits its limit." },
@@ -396,19 +390,6 @@ export default function Page() {
               </div>
             </article>
           </div>
-        </section>
-
-        <section className="block">
-          <SectionHead title="Start in a minute." lead="Three steps." rest="No account to make." />
-          <ol className="steps">
-            {STEPS.map((step, index) => (
-              <li data-reveal style={{ transitionDelay: `${index * 0.08}s` }} key={step.title}>
-                <span className="step-number">{index + 1}</span>
-                <strong>{step.title}</strong>
-                <span>{step.text}</span>
-              </li>
-            ))}
-          </ol>
         </section>
 
         <section className="faq" id="faq">

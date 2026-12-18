@@ -1774,53 +1774,6 @@ section {
   animation: float 3s 1.5s ease-in-out infinite;
 }
 
-/* ---------- Steps ---------- */
-.steps {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
-}
-
-.steps li {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 28px;
-  border-radius: 24px;
-  border: 1px solid var(--line);
-  background: #fff;
-  transition:
-    transform 0.4s var(--ease),
-    box-shadow 0.4s;
-}
-
-.steps li:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 20px 40px -24px rgb(0 0 0 / 25%);
-}
-
-.step-number {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  margin-bottom: 24px;
-  border-radius: 50%;
-  background: var(--ink);
-  color: #fff;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.steps li strong {
-  font-size: 19px;
-  font-weight: 500;
-}
-
-.steps li span:last-child {
-  color: var(--muted);
-}
-
 /* ---------- FAQ ---------- */
 .faq {
   display: grid;
@@ -2453,8 +2406,7 @@ details p {
     padding: 0;
   }
 
-  .bento,
-  .steps {
+  .bento {
     grid-template-columns: 1fr;
   }
 
