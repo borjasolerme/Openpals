@@ -262,6 +262,18 @@ describe("surfacePrompt", () => {
     expect(surfacePrompt({ computer: null, browser: false }, { note: " NOTE." })).toBe(" NOTE.");
   });
 
+  it("calls a lent computer by its own name, never the cloud computer", () => {
+    const alone = surfacePrompt({ computer: "cloud", browser: false }, { lentName: "Borja mini", pinned: "cloud" });
+    expect(alone).toContain("Everything you do on screen happens on Borja mini, web pages included");
+    expect(alone).toContain("Borja mini is the person's own computer, lent to this server");
+    expect(alone).toContain("This conversation is pinned to Borja mini;");
+    expect(alone).not.toContain("cloud computer");
+    const beside = surfacePrompt({ computer: "cloud", browser: true }, { lentName: "Borja mini", canSelect: true });
+    expect(beside).toContain("Desktop apps, files and shell → Borja mini tools");
+    expect(beside).not.toContain("the cloud computer");
+    expect(surfacePrompt({ computer: null, browser: true }, { lentName: "Borja mini", pinned: "browser" })).toContain("pinned to the built-in browser");
+  });
+
   it.each(["local", "cloud", "browser"] as const)("requires observed results on the actual %s tools", (place) => {
     const text = surfacePrompt({ computer: place === "browser" ? null : place, browser: place === "browser" });
     expect(text).toContain("verify its result before claiming success");

@@ -150,11 +150,17 @@ export const lendScreenSteps = (device: "PC" | "Mac" | "computer") => device ===
 
 const dateText = (at: number) => new Date(at).toISOString().slice(0, 16).replace("T", " ") + " UTC";
 
+/** A computer seen this recently is reconnecting (this server restarted, its network blinked), not closed or asleep. */
+const JUST_DROPPED_MS = 3 * 60_000;
+export const droppedMomentsAgo = (lastSeenAt: number, now = Date.now()) => now - lastSeenAt < JUST_DROPPED_MS;
+export const reconnectingText = (name: string, device: "PC" | "Mac" | "computer") =>
+  `${name} dropped off moments ago and normally reconnects by itself within a minute or two, as after this server restarts. Do not ask the person to open Openpals or wake the ${device}: do work that needs no screen, or try again in a minute.`;
+
 /**
  * What list_shared_computers adds for a bot when a computer it knows is not online: the computer by name and kind, since
  * when, and the one sentence to say. Nothing when every known computer is online.
  */
-export function awayNotice(known: LentComputer[], online: ReadonlySet<string>): { offline?: Array<{ name: string; device: string; lastOnline: string; lent: boolean }>; say?: string } {
+export function awayNotice(known: LentComputer[], online: ReadonlySet<string>, now = Date.now()): { offline?: Array<{ name: string; device: string; lastOnline: string; lent: boolean }>; say?: string } {
   const away = known.filter((computer) => !online.has(computer.id));
   if (!away.length || known.some((computer) => online.has(computer.id))) return {};
   const offline = away.slice(0, 3).map((computer) => ({ name: computer.name, device: deviceWord(computer.platform), lastOnline: dateText(computer.lastSeenAt), lent: computer.stoppedAt === null }));
@@ -162,6 +168,8 @@ export function awayNotice(known: LentComputer[], online: ReadonlySet<string>): 
   const device = deviceWord(latest.platform);
   const say = latest.stoppedAt === null && typeof latest.pausedAt === "number"
     ? `Their ${device} ${latest.label ?? latest.name} is paused: its owner paused lending from Openpals on it. Tell them in one sentence that they can choose Resume from Openpals' icon in the ${device === "Mac" ? "menu bar" : "taskbar"} on that ${device}.`
+    : latest.stoppedAt === null && droppedMomentsAgo(latest.lastSeenAt, now)
+    ? `Their ${device} ${reconnectingText(latest.name, device)}`
     : latest.stoppedAt === null
     ? `Their ${device} ${latest.name} is shared with this server but offline (last online ${dateText(latest.lastSeenAt)}): Openpals on it is closed, or the ${device} is asleep or off. Ask them to open Openpals on that ${device}; it reconnects by itself.`
     : `Their ${device} ${latest.name} no longer shares itself with this server: Openpals on it is paused. Ask them to choose Resume from Openpals' icon in the ${device === "Mac" ? "menu bar" : "taskbar"} on that ${device}.`;

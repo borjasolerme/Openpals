@@ -1,6 +1,6 @@
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { awayNotice, deviceWord, lendScreenSteps, LENT_PLATFORMS, type LentComputers, type LentPlatform } from "./lent-computers.ts";
+import { awayNotice, deviceWord, droppedMomentsAgo, lendScreenSteps, LENT_PLATFORMS, reconnectingText, type LentComputers, type LentPlatform } from "./lent-computers.ts";
 export { LentComputers } from "./lent-computers.ts";
 
 const folder = z.object({ id: z.string().uuid(), name: z.string().min(1).max(120), write: z.boolean() }).strict();
@@ -336,6 +336,7 @@ export class SharedComputers {
     if (known.stoppedAt === null && typeof known.pausedAt === "number") {
       return `${known.label ?? known.name} is paused: its owner paused lending from Openpals on that ${device}. Tell the person in one sentence that they can choose Resume there (menu bar or Settings → This computer); do not substitute files on the server.`;
     }
+    if (known.stoppedAt === null && droppedMomentsAgo(known.lastSeenAt)) return `${reconnectingText(known.name, device)} Do not substitute files on the server.`;
     return known.stoppedAt === null
       ? `${known.name} is offline: Openpals on that ${device} is closed, or the ${device} is asleep or off. Ask them to open it; it reconnects by itself. Do not substitute files on the server.`
       : `${known.name} is no longer lent: lending was turned off on that ${device}. Do not substitute files on the server.`;

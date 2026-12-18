@@ -733,7 +733,7 @@ export function createGroupMemberTurn(deps: GroupMemberTurnDeps) {
       { id: "shell", label: "Long-running commands", text: workspace ? LONG_COMMANDS_TEXT : "" },
       { id: "mcp", label: "MCP servers", text: customMcpPrompt(Object.keys(integrations.custom ?? {}), mcpServersHost.off(bot), mcpServersHost.drafts(integrations.custom ?? {})) },
       { id: "computer", label: "Computer", text: roomLent ? workComputers.prompt(roomLent) + SIGN_IN_PROMPT : computerPrompt(roomComputerKind) },
-      { id: "plan", label: "Surface", text: surfacePrompt({ computer: roomLent ? "cloud" : surfaceOfComputerKind(roomComputerKind), browser: Boolean(integrations.browser) }, { note: roomPlan.note }) },
+      { id: "plan", label: "Surface", text: surfacePrompt({ computer: roomLent ? "cloud" : surfaceOfComputerKind(roomComputerKind), browser: Boolean(integrations.browser) }, { note: roomPlan.note, lentName: roomLent?.name }) },
       { id: "browser", label: "Browser", text: integrations.browser ? browserPromptFor(bot, Boolean(integrations.agents)) : "" },
       { id: "data", label: "Data", text: integrations.data ? BUILT_IN_DATA_SYSTEM_PROMPT : "" },
       { id: "highlevel", label: "HighLevel", text: integrations.highlevel ? highlevelHost.prompt(readyBot) : "" },

@@ -57,6 +57,9 @@ describe("what a server remembers about computers lent to it", () => {
     expect(awayNotice([{ ...record, platform: "darwin", stoppedAt: at }], new Set()).say).toContain("choose Resume from Openpals' icon in the menu bar on that Mac");
     expect(awayNotice([{ ...record, platform: "darwin" }], new Set()).say).toMatch(/^Their Mac ASH-PC is shared with this server/u);
     expect(awayNotice([record], new Set([record.id]))).toEqual({});
+    expect(awayNotice([{ ...record, platform: "darwin" }], new Set(), at + 60_000).say)
+      .toBe("Their Mac ASH-PC dropped off moments ago and normally reconnects by itself within a minute or two, as after this server restarts. Do not ask the person to open Openpals or wake the Mac: do work that needs no screen, or try again in a minute.");
+    expect(awayNotice([record], new Set(), at + 3 * 60_000).say).toMatch(/^Their PC ASH-PC is shared with this server but offline/u);
     for (const sentence of [awayNotice([record], new Set()).say!, awayNotice([{ ...record, stoppedAt: at }], new Set()).say!]) expect(sentence).not.toMatch(/this Mac|Cloud/u);
   });
 });
@@ -84,6 +87,12 @@ describe("the shared-computer registry with that memory", () => {
     expect(broker.away("owner")).toEqual({});
     expect(broker.known("owner")).toEqual([expect.objectContaining({ id: pc.id, name: "ASH-PC", platform: "win32", online: true, lent: true, scopes: { folders: 1, terminal: false, screen: true, internet: false, chrome: false } })]);
     live = false;
+    expect(broker.away("owner").say).toMatch(/^Their PC ASH-PC dropped off moments ago and normally reconnects by itself/u);
+    const reconnecting = expect(broker.request({ computer_id: pc.id, action: "computer_tools" }, "owner", () => true))
+      .rejects.toThrow(/^ASH-PC dropped off moments ago .* Do not ask the person to open Openpals or wake the PC/u);
+    await vi.advanceTimersByTimeAsync(15_250);
+    await reconnecting;
+    await vi.advanceTimersByTimeAsync(3 * 60_000);
     expect(broker.away("owner").say).toMatch(/^Their PC ASH-PC is shared with this server but offline \(last online \d{4}-\d\d-\d\d \d\d:\d\d UTC\)/u);
     const offline = expect(broker.request({ computer_id: pc.id, action: "computer_tools" }, "owner", () => true))
       .rejects.toThrow("ASH-PC is offline: Openpals on that PC is closed, or the PC is asleep or off. Ask them to open it; it reconnects by itself.");

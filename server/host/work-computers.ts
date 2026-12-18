@@ -8,7 +8,7 @@ import { LENT_COMMAND_TOOL, LENT_FILES_TOOL, lentComputerRpc, type LentComputerR
 import { LENT_CHROME_OFFER, LENT_NO_PROBES, LENT_SCREEN_BACKGROUND, LENT_SCREEN_BROWSING, lentChromeBrowsing } from "../lent-screen-guidance.ts";
 import { createSharedComputerRoutes, WORK_COMPUTER_OWNER } from "../routes/shared-computers.ts";
 import { SharedComputerControl } from "../shared-computer-control.ts";
-import { deviceWord } from "../lent-computers.ts";
+import { deviceWord, droppedMomentsAgo, reconnectingText } from "../lent-computers.ts";
 import { LentComputers, SharedComputers, type KnownLentComputer } from "../shared-computers.ts";
 import type { TurnOwner, TurnResources } from "../turn-resources.ts";
 
@@ -61,6 +61,7 @@ export function createWorkComputers(deps: WorkComputersDeps) {
     const device = deviceWord(record.platform);
     if (record.paused) return `${record.name} is paused: its owner paused lending from Openpals on that ${device}. Tell the person in one sentence that they can choose Resume there; do not use another computer instead.`;
     if (!record.lent) return `${record.name} no longer lends itself to this server. Tell the person in one sentence to turn on "Let my bots use this computer" in Openpals on that ${device}, or to choose another work computer for this bot.`;
+    if (droppedMomentsAgo(record.lastSeenAt)) return `${reconnectingText(record.name, device)} Do not use another computer instead.`;
     return `${record.name} is offline: Openpals on that ${device} is closed, or the ${device} is asleep or off. Tell the person in one sentence to open Openpals on it and keep it awake; it reconnects by itself. Do not use another computer instead.`;
   };
 

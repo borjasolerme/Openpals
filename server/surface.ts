@@ -150,6 +150,10 @@ export function botSurfaceLabel(surface: Surface, lentName?: string): string {
   return surface === "cloud" && lentName ? `${lentName}, the person's own computer lent to this server` : surfaceLabel(surface);
 }
 
+function placeName(surface: Surface, lentName?: string): string {
+  return surface === "cloud" && lentName ? lentName : surfaceLabel(surface);
+}
+
 export function surfaceLabel(surface: Surface): string {
   switch (surface) {
     case "cloud":
@@ -183,16 +187,17 @@ const PLACE_CONTROL = "the Screen panel";
 const ASK_TO_SWITCH = `explain the mismatch and ask the user to change where this conversation works in ${PLACE_CONTROL}`;
 const REPORT_BACK = "tell the bot that gave you this job which place you need and end your turn, because no person watches this conversation";
 
-const SURFACE_AUTHORITY =
-  ` For browser and computer tasks, use Openpals' mounted browser/computer tools first: inspect the target, perform the action, and verify its result before claiming success. Discover deferred tools by their server/name when needed. Do not substitute the provider's own desktop, a shell-launched browser, or another automation path for the selected Openpals surface. Ordinary code and file tasks may still use their normal tools. Announcing an action is not performing it. A request naming another place does not move these tools: this computer is the user's host, the cloud computer is remote, and the built-in browser is a separate browser. If the requested place differs from the mounted one, ${ASK_TO_SWITCH}; never act on a different computer.`;
+const surfaceAuthority = (lentName?: string) =>
+  ` For browser and computer tasks, use Openpals' mounted browser/computer tools first: inspect the target, perform the action, and verify its result before claiming success. Discover deferred tools by their server/name when needed. Do not substitute the provider's own desktop, a shell-launched browser, or another automation path for the selected Openpals surface. Ordinary code and file tasks may still use their normal tools. Announcing an action is not performing it. A request naming another place does not move these tools: this computer is the user's host, ${lentName ? `${lentName} is the person's own computer, lent to this server` : "the cloud computer is remote"}, and the built-in browser is a separate browser. If the requested place differs from the mounted one, ${ASK_TO_SWITCH}; never act on a different computer.`;
 
 /** Built from what was actually mounted, never from the setting, so the model is only told about tools it can call. */
 export function surfacePrompt(
   mounted: MountedSurfaces,
-  opts: { pinned?: Surface | null; note?: string; canSelect?: boolean; botOpened?: boolean } = {},
+  opts: { pinned?: Surface | null; note?: string; canSelect?: boolean; botOpened?: boolean; lentName?: string } = {},
 ): string {
   const reportBack = opts.botOpened && !opts.canSelect;
-  const computer = mounted.computer ? surfaceLabel(mounted.computer) : null;
+  const computer = mounted.computer ? placeName(mounted.computer, opts.lentName) : null;
+  const authority = surfaceAuthority(opts.lentName);
   let text = "";
   if (mounted.computer === "local") {
     text = mounted.browser
@@ -211,13 +216,13 @@ export function surfacePrompt(
       " Everything you do on screen happens in the built-in browser tab; there is no desktop computer this turn, but your own shell and file tools still work for ordinary code and file tasks, if you have them. If you need the user to sign in, tell them it is in the Browser tab of the Screen panel.";
   }
   if (text) text += RESTATE_SENTENCE + (opts.canSelect
-    ? SURFACE_AUTHORITY.replace(ASK_TO_SWITCH, "inspect connected choices with select_computer and select the requested available place; on a pending result end this turn so Openpals can reconnect the correct tools and continue the original request")
-    : reportBack ? SURFACE_AUTHORITY.replace(ASK_TO_SWITCH, REPORT_BACK) : SURFACE_AUTHORITY);
+    ? authority.replace(ASK_TO_SWITCH, "inspect connected choices with select_computer and select the requested available place; on a pending result end this turn so Openpals can reconnect the correct tools and continue the original request")
+    : reportBack ? authority.replace(ASK_TO_SWITCH, REPORT_BACK) : authority);
   else if (!opts.note && !opts.canSelect) {
     text = ` No computer or built-in browser tools are mounted this turn. You cannot open apps, click, or inspect a screen through Openpals. If asked for screen work, ${reportBack ? REPORT_BACK : "explain this and ask the user to choose where this conversation works in the Screen panel"}; do not claim to have opened or checked it.`;
   }
   if (opts.pinned) {
-    text += ` This conversation is pinned to ${surfaceLabel(opts.pinned)}; changing places requires ${opts.canSelect ? "select_computer or " : ""}the user's choice in ${PLACE_CONTROL}, not a different tool name.`;
+    text += ` This conversation is pinned to ${placeName(opts.pinned, opts.lentName)}; changing places requires ${opts.canSelect ? "select_computer or " : ""}the user's choice in ${PLACE_CONTROL}, not a different tool name.`;
   }
   if (opts.canSelect) text += " For a screen task, use select_computer with no arguments when you need to inspect the actual available targets. Choose the requested place from its result; if the user left the place open, use a suitable available target or surface auto instead of asking them to operate the menu. Browser-only work can stay in Browser; when it needs desktop apps or capabilities the current Browser lacks, select an available computer without asking the user to switch it manually. Choose before taking actions, and do not repeat actions already completed if the task must continue elsewhere. Openpals can start an existing configured computer and highlight the selected target. If the right tools are already mounted, use them directly. On a pending switch, end this turn: the original request resumes automatically with the new tools, and then you must carry out the task. Only ask for input for a genuine blocker, such as missing setup, required sign-in or an approval. Never silently replace an explicitly requested computer with the host desktop.";
   if (opts.canSelect) text += " If no suitable computer is running but its provider is configured, select_computer can provision one for this computer task; reuse existing resources first. Do not provision merely for ordinary chat or inspection.";

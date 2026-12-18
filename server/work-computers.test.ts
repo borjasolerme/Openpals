@@ -89,7 +89,7 @@ async function lendingFixture({ owner = true, terminal = false, lentBrowser = nu
   const turn = (computerId: string, confirm = async () => {}) => ({
     computerId, gate: async () => ({ held: false }), confirm, assertActive: () => {}, active: () => true,
   });
-  return { work, desktop, online, turn, own };
+  return { work, desktop, online, turn, own, dir };
 }
 
 describe("a Mac lent to this server, end to end", () => {
@@ -180,6 +180,20 @@ describe("a Mac lent to this server, end to end", () => {
     expect(answer.isError).toBe(true);
     expect(answer.content[0]!.text).toMatch(/Mac mini is paused/);
     expect(await work.rpc({ method: "tools/list" }, turn(computer.id))).toEqual({ tools: [] });
+  });
+
+  it("tells the bot a Mac that has not reconnected since this server restarted is coming back, not closed", async () => {
+    const { online, turn, dir } = await lendingFixture();
+    const computer = await online();
+    const restarted = createWorkComputers({ dataDir: dir, environmentId: ENVIRONMENT, sessionLive: () => true, ownServer: () => true,
+      turnResources: new TurnResources(), holderName: () => undefined });
+    cleanups.push(() => restarted.close());
+    const mount = restarted.mount(computer.id);
+    expect(mount).toMatchObject({ name: "Mac mini", online: false });
+    expect(mount!.away).toMatch(/^Mac mini dropped off moments ago and normally reconnects by itself/);
+    expect(mount!.away).not.toMatch(/open Openpals on it/);
+    const answer = await restarted.rpc({ method: "tools/call", params: { name: "list_apps", arguments: {} } }, turn(computer.id)) as unknown as { isError?: boolean; content: Array<{ text: string }> };
+    expect(answer).toMatchObject({ isError: true, content: [{ text: mount!.away }] });
   });
 
   it("refuses lending once someone else can sign in here, and a desktop sees it can't lend", async () => {
