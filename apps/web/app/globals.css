@@ -123,12 +123,7 @@ section {
   white-space: nowrap;
   transition:
     transform 0.2s var(--spring),
-    background-color 0.15s,
-    box-shadow 0.2s;
-}
-
-.button:hover {
-  transform: translateY(-1px);
+    background-color 0.15s;
 }
 
 .button:active {
@@ -142,7 +137,6 @@ section {
 
 .button-dark:hover {
   background: #2a2a2a;
-  box-shadow: 0 10px 24px -10px rgb(0 0 0 / 50%);
 }
 
 .button-ghost {
