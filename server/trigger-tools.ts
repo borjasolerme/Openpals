@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { canManage, type RosterMember } from "./peer-roster.ts";
 import { redactSecretsInText } from "./redact.ts";
+import { watchOf } from "./routine-watch.ts";
 import type { Routine, RoutineRun } from "./routines.ts";
 import type { WebhookTrigger } from "./webhooks.ts";
 
@@ -79,6 +80,8 @@ function agentScript(routine: Routine, full: boolean) {
   const lastRun = run
     ? { at: timestamp(run.at), outcome: run.outcome, runs: run.runs, failures: run.failures, ...(run.output ? { output: redactSecretsInText(run.output).slice(0, full ? 4_000 : 500) } : {}) }
     : null;
+  const watch = watchOf(routine.script);
+  if (watch) return { script: { watch: redactedJson(watch), uses: routine.script.uses, lastRun } };
   return { script: { uses: routine.script.uses, ...(full ? scriptSource(routine.script) : {}), lastRun } };
 }
 

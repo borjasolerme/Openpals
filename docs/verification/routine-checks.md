@@ -49,3 +49,27 @@ others:
 
 Not verified this way: a real Google account. The Composio slugs and answer
 shapes follow its documentation and the fixtures.
+
+## Watches
+
+A watch is the fields a bot fills in (`trigger watch={...}`) instead of writing
+a script; Openpals writes the program from it (`server/routine-watch.ts`), so it
+is tested, approved and falls back like any script.
+
+```sh
+pnpm exec vitest run --project e2e server/routine-watch.e2e.test.ts
+pnpm exec vitest run --project unit server/routine-watch.test.ts
+```
+
+The scenario runs against the same loopback Composio stand-in. Expected:
+
+- Saving the watch runs its test once: one `GMAIL_FETCH_EMAILS` call with
+  `max_results: 20`, `scriptTest.ok`, and no run.
+- Its first Run now only notes the mail that is there and stays quiet.
+- New unread mail it has not seen becomes one run whose prompt holds it; read
+  mail and mail seen before are left out.
+- A Gmail error is a failed check with `checkTrouble`; the second in a row has
+  the bot do the job without the watch; a working check clears both.
+
+The unit tests cover `new_items`, `diff`, `crossed` and `stale`, paging, the
+filters, the refusals, and that an account name never becomes code.

@@ -10,13 +10,14 @@ import type { ToolCallContext, ToolCallResult } from "./agents-call.ts";
 import { WEEKDAYS } from "./agents-catalog.ts";
 import type { Json } from "./agents-client.ts";
 import { SCRIPT_API } from "../routine-script-api.ts";
+import { watchScript } from "../routine-watch.ts";
 
 export const TRIGGER_TOOL_NAMES: ReadonlySet<string> = new Set(["trigger_info", "trigger", "delete_trigger", "report_run"]);
 const RUN_OUTCOME_ROUTE = "/api/internal/run-outcome";
 
 const LIST_ROUTE = "/api/internal/triggers";
 const REQUEST_ROUTE = "/api/internal/trigger-requests";
-const SCHEDULE_ONLY = ["schedule", "timeout_minutes", "timeoutMinutes", "clear_timeout", "continuity", "overlap", "run_on_startup", "runOnStartup", "script", "script_args", "clear_script"] as const;
+const SCHEDULE_ONLY = ["schedule", "timeout_minutes", "timeoutMinutes", "clear_timeout", "continuity", "overlap", "run_on_startup", "runOnStartup", "script", "script_args", "clear_script", "watch"] as const;
 
 function jsonRecord(value: unknown): value is Json {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -278,7 +279,11 @@ function routineFields(args: Json): { fields: Json; error?: string } {
 /** The script fields as the routine request takes them: { code, args }, null to remove it, or why not. */
 function scriptField(args: Json): Json | null | undefined | string {
   if (args.clear_script != null && typeof args.clear_script !== "boolean") return "clear_script must be true or false.";
-  if (args.clear_script === true) return args.script != null || args.script_args != null ? "Choose script or clear_script, not both." : null;
+  if (args.clear_script === true) return args.script != null || args.script_args != null || args.watch != null ? "Choose script, watch or clear_script, not both." : null;
+  if (args.watch != null) {
+    if (args.script != null || args.script_args != null) return "Choose watch or script, not both: a watch is a script Openpals writes for you.";
+    try { return watchScript(args.watch); } catch (error) { return error instanceof Error ? error.message : String(error); }
+  }
   if (args.script == null) {
     if (args.script_args == null) return undefined;
     // Args alone keep the saved code, which the bot reads with its secrets hidden and so can't send back.

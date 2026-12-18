@@ -10,6 +10,7 @@ import { intervalHasRestrictions } from "./routine-intervals.ts";
 import { cleanScript } from "./routine-input.ts";
 import type { RoutineManager } from "./routines.ts";
 import { serverLine } from "./server-lines.ts";
+import { watchOf } from "./routine-watch.ts";
 
 /** What a bot can't send back: the marks trigger_info puts where it hid a secret (redact.ts). */
 const HIDDEN = /«redacted \d+ chars»|••••••/u;
@@ -87,6 +88,8 @@ export function scriptCardSection(operation: RoutineRequestOperation, definition
 export function scriptCardLines(script: RoutineScript | null | undefined, language?: string): string[] {
   if (script === null) return [serverLine(language, "server.routines.card.scriptRemoved")];
   if (!script) return [];
+  const watch = watchOf(script);
+  if (watch) return [serverLine(language, "server.routines.card.watch", { uses: scriptUses(script.uses, language), op: watch.op, watch: JSON.stringify(watch) })];
   return [
     serverLine(language, "server.routines.card.script", { uses: scriptUses(script.uses, language), sha: script.sha256.slice(0, 12) }),
     ...(script.args === undefined ? [] : [serverLine(language, "server.routines.card.scriptArgs", { args: JSON.stringify(script.args) })]),

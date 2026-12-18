@@ -140,7 +140,8 @@ const TRIGGER_FIELDS_SCHEMA = {
     type: "boolean",
     description: "Repeating schedules only: also run once whenever Openpals starts, for a computer often off when it is due.",
   },
-  script: { type: "string", maxLength: 32_768, description: "Schedules: JavaScript run on each tick with no AI; it wakes the bot with the instructions only when it returns { send: { prompt } }. For checks that usually find nothing. trigger_info action=script gives its API first." },
+  watch: { type: "object", description: "Schedules, for checks that usually find nothing: what to read and when to wake you, as fields, no code ({ app, tool, args, items, id, op: new_items|diff|crossed|stale, ... }). Openpals checks it on each tick with no AI. Use it before a script; trigger_info action=script gives the format." },
+  script: { type: "string", maxLength: 32_768, description: "Schedules, only when no watch fits: JavaScript run on each tick with no AI; it wakes the bot with the instructions only when it returns { send: { prompt } }. trigger_info action=script gives its API first." },
   script_args: { type: "object", description: "With script: JSON the script reads as args." },
   clear_script: { type: "boolean", description: "Update: true removes the script." },
 } as const;
