@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { BotCarousel } from "../components/BotCarousel";
 import { APPS, BOTS, DOWNLOAD_URL, ENGINES, GITHUB_URL } from "../components/data";
+import { Logo } from "../components/Logo";
 import { Mascot, type MascotName } from "../components/Mascot";
 import { RevealOnScroll } from "../components/RevealOnScroll";
 import { Stage } from "../components/Stage";
@@ -86,7 +87,10 @@ function Marquee({ items, reverse = false }: { items: string[]; reverse?: boolea
     <div className={reverse ? "marquee reverse" : "marquee"} aria-hidden="true">
       <div className="marquee-track">
         {row.map((item, index) => (
-          <span key={`${item}-${index}`}>{item}</span>
+          <span key={`${item}-${index}`}>
+            <Logo name={item} size={reverse ? 20 : 26} />
+            {item}
+          </span>
         ))}
       </div>
     </div>
