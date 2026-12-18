@@ -16,6 +16,16 @@ describe("readRunReply", () => {
     expect(readRunReply(text)).toEqual({ quiet: true });
   });
 
+  it.each(["Sin cambios", "Sin cambios.", "**Sin novedades**", "No changes.", "Nada nuevo"])("keeps a whole reply of %j quiet, as a bot writes NOTHING NEW in the person's language", (text) => {
+    expect(readRunReply(text)).toEqual({ quiet: true });
+  });
+
+  it("reports a reply that says what changed before saying there is nothing more", () => {
+    expect(readRunReply("Actualicé la tarjeta de Saspic.\n\nSin más cambios.")).toMatchObject({ quiet: false });
+    expect(readRunReply("Sin cambios en Notion, pero Marc escribió dos veces.")).toMatchObject({ quiet: false });
+    expect(readRunReply("Sin cambios", true)).toMatchObject({ quiet: false });
+  });
+
   it("reports anything else, including a sentence that only mentions nothing new", () => {
     expect(readRunReply("Acme replied about the order.")).toEqual({ quiet: false, text: "Acme replied about the order." });
     expect(readRunReply("There is nothing new from Acme, but Bob wrote twice.")).toMatchObject({ quiet: false });

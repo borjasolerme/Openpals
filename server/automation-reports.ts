@@ -16,6 +16,8 @@ import { hostTimeZone } from "./turn-clock.ts";
 import { AUTHORITY, fromNote, routineWho } from "./provenance-label.ts";
 
 const QUIET = /^[\s*_`"'.!-]*nothing new[\s*_`"'.!-]*$/i;
+/** A whole reply that only says nothing changed, as bots write it in the person's language instead of NOTHING NEW. */
+const ONLY_NO_CHANGES = /^[\s*_`"'.!¡-]*(no changes|nothing changed|nothing to report|sin cambios|nada nuevo|sin novedades|nada que reportar|keine änderungen|aucun changement|rien de nouveau|nessuna novità|nessun cambiamento|sem alterações|sem novidades)[\s*_`"'.!-]*$/iu;
 const NEEDS_INPUT = /^\s*needs input:\s*/i;
 
 export type RunReply = { quiet: true } | { quiet: false; text: string; question?: string };
@@ -23,7 +25,7 @@ export type RunReply = { quiet: true } | { quiet: false; text: string; question?
 /** What a run's last reply says to the person. Its last line alone being NOTHING NEW keeps the run quiet. */
 export function readRunReply(text: string, attached = false): RunReply {
   const lines = text.trim().split(/\r?\n/);
-  if (QUIET.test(lines.at(-1) ?? "") || (!text.trim() && !attached)) return { quiet: true };
+  if (QUIET.test(lines.at(-1) ?? "") || (!text.trim() && !attached) || (ONLY_NO_CHANGES.test(text) && !attached)) return { quiet: true };
   const question = needsInputQuestion(text);
   if (question === undefined) return { quiet: false, text: text.trim() };
   const at = lines.findLastIndex((line) => NEEDS_INPUT.test(line));

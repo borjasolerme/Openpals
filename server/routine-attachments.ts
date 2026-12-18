@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { RoutineContextAttachment } from "../shared/routines.ts";
+import { cloneSchedule, type RoutineSchedule } from "./routine-schedules.ts";
 
 const MAX_ATTACHMENTS = 50;
 const attachmentSchema = z.object({
@@ -76,4 +77,14 @@ export function loadAttachments(value: unknown): RoutineContextAttachment[] {
 
 export function cloneAttachments(attachments: readonly RoutineContextAttachment[] | undefined): RoutineContextAttachment[] {
   return attachments?.map((attachment) => ({ ...attachment })) ?? [];
+}
+
+/** A copy of a routine that callers may change without touching the manager's own. */
+export function cloneRoutine<T extends { schedule: RoutineSchedule; attachments?: RoutineContextAttachment[] }>(routine: T): T {
+  return { ...routine, schedule: cloneSchedule(routine.schedule), attachments: cloneAttachments(routine.attachments) };
+}
+
+/** A copy of a run that callers may change without touching the manager's own. */
+export function cloneRun<T extends { attachments?: RoutineContextAttachment[]; denials?: string[] }>(run: T): T {
+  return { ...run, attachments: cloneAttachments(run.attachments), denials: run.denials ? [...run.denials] : undefined };
 }
