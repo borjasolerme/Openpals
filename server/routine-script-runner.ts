@@ -8,7 +8,7 @@ import { existsSync } from "node:fs";
 import { Worker } from "node:worker_threads";
 
 import { appRefusal } from "./routine-script-globals.ts";
-import { boundedOutput, readResult, SCRIPT_MEMORY_MB, SCRIPT_TIMEOUT_MS, type ScriptInput, type ScriptOutcome, type ScriptTools } from "./routine-script.ts";
+import { boundedOutput, FAILED_CALLS_LISTED, readResult, SCRIPT_MEMORY_MB, SCRIPT_TIMEOUT_MS, type ScriptInput, type ScriptOutcome, type ScriptTools } from "./routine-script.ts";
 import type { WorkerCall, WorkerEnd, WorkerReply, WorkerStart } from "./routine-script.worker.ts";
 import { appFrame } from "./routine-script-app.ts";
 
@@ -154,11 +154,19 @@ async function runCall(tools: ScriptTools, call: WorkerCall, signal: AbortSignal
   return tools.browser(call.name ?? "", Array.isArray(call.input) ? call.input : [], signal);
 }
 
+/** What a failed call is called in its run's output: the app and its tool, never the arguments, a URL or a command. */
+function callName(call: WorkerCall): string {
+  if (call.tool !== "app") return call.tool === "fetch" ? "fetch" : `tools.${call.tool}`;
+  const input = (call.input ?? {}) as Partial<AppInput>;
+  return `tools.app(${JSON.stringify(String(input.app ?? ""))}, ${JSON.stringify(String(input.tool ?? ""))})`;
+}
+
 /** How the worker's end reads as the run's outcome. */
-function outcomeOf(end: WorkerEnd, timeoutMs: number): ScriptOutcome {
-  if (end.end === "thrown") return { ok: false, error: `The script could not run: ${end.message}` };
+function outcomeOf(end: WorkerEnd, timeoutMs: number, failedCalls: string[]): ScriptOutcome {
+  const failed = failedCalls.length ? { failedCalls } : {};
+  if (end.end === "thrown") return { ok: false, error: `The script could not run: ${end.message}`, ...failed };
   const logs = end.logs.length ? boundedOutput(end.logs.join("\n")) : undefined;
-  const withLogs = logs ? { output: logs } : {};
+  const withLogs = { ...(logs ? { output: logs } : {}), ...failed };
   if (end.end === "returned") {
     const read = readResult(end.value);
     return typeof read === "string" ? { ok: false, error: read, ...withLogs } : { ...read, ...withLogs };
@@ -180,7 +188,13 @@ function callQueue(input: ScriptInput, worker: Worker, signal: AbortSignal) {
   /** Calls the program made and is still waiting on, by id; nothing the call carries is kept, so the hard-timeout
    * diagnostic names the tool family and the wait only — never a URL, arguments or a result. */
   const pending = new Map<number, { tool: WorkerCall["tool"]; at: number }>();
-  let going = 0, made = 0, finished = 0;
+  let going = 0, made = 0, finished = 0, failures = 0;
+  const failedCalls: string[] = [];
+  const failedCall = (call: WorkerCall, error: string) => {
+    if (signal.aborted) return;
+    failures++;
+    if (failedCalls.length < FAILED_CALLS_LISTED) failedCalls.push(`${callName(call)}: ${error.slice(0, 300)}`);
+  };
   const answer = (reply: WorkerReply) => {
     if (signal.aborted) return;
     try {
@@ -203,7 +217,11 @@ function callQueue(input: ScriptInput, worker: Worker, signal: AbortSignal) {
       going++;
       runCall(input.tools, call, signal, deadline, uses, toolkits).then(
         (value) => ({ reply: call.call, ok: true as const, value }),
-        (error: unknown) => ({ reply: call.call, ok: false as const, error: error instanceof Error ? error.message : String(error) }),
+        (error: unknown) => {
+          const message = error instanceof Error ? error.message : String(error);
+          failedCall(call, message);
+          return { reply: call.call, ok: false as const, error: message };
+        },
       ).then(answer).catch(() => {}).finally(() => {
         going--;
         pending.delete(call.call);
@@ -217,6 +235,7 @@ function callQueue(input: ScriptInput, worker: Worker, signal: AbortSignal) {
       const refused = ++made > SCRIPT_CALLS_PER_RUN ? TOO_MANY_CALLS : callRefusal(uses, call);
       if (refused) {
         finished++;
+        failedCall(call, refused);
         return answer({ reply: call.call, ok: false, error: refused });
       }
       pending.set(call.call, { tool: call.tool, at: Date.now() });
@@ -232,6 +251,7 @@ function callQueue(input: ScriptInput, worker: Worker, signal: AbortSignal) {
           queued.splice(at, 1);
           pending.delete(call.call);
           finished++;
+          failedCall(call, deadline.timedOut.message);
           answer({ reply: call.call, ok: false, error: deadline.timedOut.message });
           next();
         };
@@ -247,6 +267,10 @@ function callQueue(input: ScriptInput, worker: Worker, signal: AbortSignal) {
         if (entry.deadline && entry.expire) entry.deadline.own.removeEventListener("abort", entry.expire);
       }
       queued.length = 0;
+    },
+    /** The calls that failed so far, by name, with a last line counting any past those listed. */
+    failed(): string[] {
+      return failures > failedCalls.length ? [...failedCalls, `and ${failures - failedCalls.length} more`] : [...failedCalls];
     },
     /** What the program's calls were doing when the run's own limit hit, bounded to a few lines. */
     diagnostics(): string | undefined {
@@ -318,9 +342,11 @@ export async function runScript(input: ScriptInput): Promise<ScriptOutcome> {
   try {
     return await new Promise<ScriptOutcome>((resolve) => {
       let describe: () => string | undefined = () => undefined;
+      let failedSoFar: () => string[] = () => [];
       timer = setTimeout(() => {
         const output = describe();
-        resolve({ ok: false, error: outOfTime(timeoutMs), ...(output === undefined ? {} : { output }) });
+        const failedCalls = failedSoFar();
+        resolve({ ok: false, error: outOfTime(timeoutMs), ...(output === undefined ? {} : { output }), ...(failedCalls.length ? { failedCalls } : {}) });
       }, timeoutMs);
       try {
         // Not the parent's flags (no test loader or inspector port); its heap is capped.
@@ -329,8 +355,9 @@ export async function runScript(input: ScriptInput): Promise<ScriptOutcome> {
         stopWatching = watchMemory(running, () => resolve({ ok: false, error: TOO_MUCH_MEMORY }));
         const queue = callQueue(input, running, abort.signal);
         describe = queue.diagnostics;
+        failedSoFar = queue.failed;
         drainQueue = queue.drain;
-        running.on("message", (message: WorkerCall | WorkerEnd) => ("end" in message ? resolve(outcomeOf(message, timeoutMs)) : queue.call(message)));
+        running.on("message", (message: WorkerCall | WorkerEnd) => ("end" in message ? resolve(outcomeOf(message, timeoutMs, queue.failed())) : queue.call(message)));
         running.on("error", (error: Error & { code?: string }) => resolve({ ok: false, error: error.code === "ERR_WORKER_OUT_OF_MEMORY" ? TOO_MUCH_MEMORY : `The script could not run: ${error.message}` }));
         running.on("exit", () => resolve({ ok: false, error: "The script could not run: its thread stopped." }));
         running.postMessage({ code: input.code, ...(input.args === undefined ? {} : { args: input.args }), uses: [...input.uses], state: input.state, now: input.now, runs: input.runs, timeoutMs, resultBytes: RESULT_BYTES } satisfies WorkerStart);

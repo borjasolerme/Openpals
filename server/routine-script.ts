@@ -151,9 +151,21 @@ export interface ScriptInput {
   owner?: string;
 }
 
+/** Tool calls that failed during a run, one line each, whether or not the program caught them. */
+type FailedCalls = { failedCalls?: string[] };
+
 export type ScriptOutcome =
-  | { ok: true; state?: RoutineScriptJson; done?: true; send?: { prompt: string }; remind?: ScriptReminder; output?: string }
-  | { ok: false; error: string; output?: string };
+  | ({ ok: true; state?: RoutineScriptJson; done?: true; send?: { prompt: string }; remind?: ScriptReminder; output?: string } & FailedCalls)
+  | ({ ok: false; error: string; output?: string } & FailedCalls);
+
+/** The tool calls a run lists by name when they fail; past these it only counts the rest. */
+export const FAILED_CALLS_LISTED = 5;
+
+/** The failed calls as lines to read, or nothing when every call worked. */
+export function failedCallsText(failedCalls: readonly string[] | undefined): string | undefined {
+  if (!failedCalls?.length) return undefined;
+  return ["Tool calls that failed in this run, even where the script caught the error:", ...failedCalls.map((line) => `- ${line}`)].join("\n");
+}
 
 const text = (value: unknown): string | undefined => (typeof value === "string" ? value : undefined);
 const record = (value: unknown): Record<string, unknown> => (value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {});

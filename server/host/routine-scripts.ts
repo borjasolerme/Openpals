@@ -8,7 +8,7 @@ import type { RoutineScriptRun, RoutineScriptTest } from "../../shared/routines.
 import type { CheckHold } from "../routine-check-pacing.ts";
 import { SCRIPT_LINES } from "../routine-check-types.ts";
 import { recordsText } from "../records-block.ts";
-import { boundedOutput, scriptSha256, SEND_CHARS, type ScriptOutcome, type ScriptReminder, type ScriptTools } from "../routine-script.ts";
+import { boundedOutput, failedCallsText, scriptSha256, SEND_CHARS, type ScriptOutcome, type ScriptReminder, type ScriptTools } from "../routine-script.ts";
 import { runScript } from "../routine-script-runner.ts";
 import type { RoutineCheckResult, RoutineChecks } from "../routine-check-types.ts";
 import type { Routine } from "../routines.ts";
@@ -31,8 +31,10 @@ export const SCRIPT_RECORDS_SOURCE = "this automation's script, which woke you f
 
 /** The text the AI run starts with: the routine's own instructions, then what the script sent, as data in a records
  * block (records-block.ts) and never as instructions. */
-export function sentPrompt(instructions: string, sent: string): string {
-  return `${instructions.trim()}\n\nThe automation's script checked and found something for you:\n${recordsText(SCRIPT_RECORDS_SOURCE, sent, SEND_CHARS + 64)}`;
+export function sentPrompt(instructions: string, sent: string, failedCalls?: readonly string[]): string {
+  const failed = failedCallsText(failedCalls);
+  const found = `${instructions.trim()}\n\nThe automation's script checked and found something for you:\n${recordsText(SCRIPT_RECORDS_SOURCE, sent, SEND_CHARS + 64)}`;
+  return failed ? `${found}\n\n${failed}\nIf a call keeps failing, fix the script so it does not (trigger_info shows its code).` : found;
 }
 
 /** A script quiet this long still has the bot run once, so a script that stopped seeing what it watches is noticed. */
@@ -48,18 +50,19 @@ const joined = (...parts: Array<string | undefined>) => boundedOutput(parts.filt
 /** A script's outcome, read against the contract: quiet, state kept, done, one send; a send held back keeps nothing. */
 export function scriptResult(routine: Pick<Routine, "prompt" | "scriptRun" | "schedule">, outcome: ScriptOutcome, hold: CheckHold | undefined, at: number): RoutineCheckResult {
   const before = routine.scriptRun;
+  const failed = failedCallsText(outcome.failedCalls);
   const kept: Pick<RoutineScriptRun, "state" | "runs" | "failures"> = { ...(before?.state === undefined ? {} : { state: before.state }), runs: before?.runs ?? 0, failures: before?.failures ?? 0 };
   if (!outcome.ok) {
     const failure = outcome.error.slice(0, 280);
     return {
       trouble: SCRIPT_LINES.failed(failure),
-      script: { ...kept, failures: kept.failures + 1, outcome: "failed", output: joined(outcome.error, outcome.output), at },
+      script: { ...kept, failures: kept.failures + 1, outcome: "failed", output: joined(outcome.error, outcome.output, failed), at },
     };
   }
   if (outcome.send && hold) {
     // A one-time routine has no next run to ask again at.
     const held = runsOnce(routine.schedule) ? SCRIPT_LINES.heldOnce : SCRIPT_LINES.held;
-    return { script: { ...kept, outcome: "held", output: joined(held, outcome.output), at }, quiet: { output: held } };
+    return { script: { ...kept, outcome: "held", output: joined(held, outcome.output, failed), at }, quiet: { output: held } };
   }
   const quiet = !outcome.send && !outcome.done && !outcome.remind;
   const quietSince = quiet ? (before?.outcome === "quiet" ? before.quietSince ?? at : at) : undefined;
@@ -67,10 +70,10 @@ export function scriptResult(routine: Pick<Routine, "prompt" | "scriptRun" | "sc
   const run: RoutineScriptRun = {
     ...kept, ...(outcome.state === undefined ? {} : { state: outcome.state }), runs: kept.runs + 1, failures: 0,
     outcome: outcome.send || weekly ? "sent" : outcome.done ? "done" : outcome.remind ? "reminded" : "quiet",
-    ...(weekly ? { output: joined(SCRIPT_LINES.quietWeek, outcome.output) } : outcome.output ? { output: outcome.output } : {}), at,
+    ...(weekly ? { output: joined(SCRIPT_LINES.quietWeek, outcome.output, failed) } : outcome.output || failed ? { output: joined(outcome.output, failed) } : {}), at,
     ...(quietSince === undefined || weekly ? {} : { quietSince }),
   };
-  const prompt = outcome.send ? sentPrompt(routine.prompt, outcome.send.prompt) : weekly ? quietWeekPrompt(routine.prompt) : undefined;
+  const prompt = outcome.send ? sentPrompt(routine.prompt, outcome.send.prompt, outcome.failedCalls) : weekly ? quietWeekPrompt(routine.prompt) : undefined;
   return {
     script: run, ...(outcome.done ? { done: true as const } : {}),
     ...(prompt ? { run: { prompt, key: `${KEY}${randomUUID()}` } } : { quiet: { output: SCRIPT_LINES.quiet } }),
@@ -79,9 +82,10 @@ export function scriptResult(routine: Pick<Routine, "prompt" | "scriptRun" | "sc
 
 /** A test run's outcome as the person reads it: what the program returned, or its error, and what it printed. */
 export function scriptTestOf(sha256: string, outcome: ScriptOutcome, at: number): RoutineScriptTest {
-  const output = outcome.output ? { output: outcome.output } : {};
+  const shown = joined(outcome.output, failedCallsText(outcome.failedCalls));
+  const output = shown ? { output: shown } : {};
   if (!outcome.ok) return { sha256, ok: false, error: outcome.error.slice(0, 2_000), ...output, at };
-  const { ok: _ok, output: _output, ...returned } = outcome;
+  const { ok: _ok, output: _output, failedCalls: _failedCalls, ...returned } = outcome;
   return { sha256, ok: true, ...(Object.keys(returned).length ? { returned: JSON.stringify(returned, null, 2).slice(0, 4_000) } : {}), ...output, at };
 }
 

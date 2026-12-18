@@ -127,6 +127,29 @@ describe("runScript", () => {
     expect(await run("await tools.shell('make');", { tools: failing })).toMatchObject({ ok: false, error: expect.stringContaining("exit code 2") });
   });
 
+  it("lists the app calls that failed, by app and tool only, even when the program caught them", async () => {
+    const shortened = tools({ app: async () => { throw new Error("GMAIL_FETCH_EMAILS: the answer was too large and came back shortened; ask for fewer"); } });
+    const outcome = await run(`
+      const errors = [];
+      for (const account of ["a", "b"]) {
+        try { await tools.app("gmail", "GMAIL_FETCH_EMAILS", { query: "secret words", max_results: 100 }, account); } catch { errors.push(account); }
+      }
+      return { state: { errors } };
+    `, { tools: shortened });
+    expect(outcome).toEqual({ ok: true, state: { errors: ["a", "b"] }, failedCalls: [
+      'tools.app("gmail", "GMAIL_FETCH_EMAILS"): GMAIL_FETCH_EMAILS: the answer was too large and came back shortened; ask for fewer',
+      'tools.app("gmail", "GMAIL_FETCH_EMAILS"): GMAIL_FETCH_EMAILS: the answer was too large and came back shortened; ask for fewer',
+    ] });
+    expect(JSON.stringify(outcome)).not.toContain("secret words");
+  });
+
+  it("names five failed calls and counts the rest", async () => {
+    const failing = tools({ app: async () => { throw new Error("down"); } });
+    const outcome = await run("for (let i = 0; i < 8; i++) { try { await tools.app('github', 'GITHUB_GET_REPO', {}); } catch {} } return;", { tools: failing });
+    expect(outcome.failedCalls).toHaveLength(6);
+    expect(outcome.failedCalls?.at(-1)).toBe("and 3 more");
+  });
+
   it("fetches only http and https", async () => {
     expect(await run("await fetch('file:///etc/passwd');", { uses: ["fetch"] })).toMatchObject({ ok: false, error: expect.stringContaining("http and https") });
   });
@@ -159,7 +182,7 @@ describe("runScript", () => {
       catch (error) { stalled = error.message; }
       return { state: { status: fast.status, stalled } };
     `, { tools: stalled, timeoutMs: 10_000 });
-    expect(outcome).toEqual({ ok: true, state: { status: 200, stalled: "fetch timed out after 100 ms" } });
+    expect(outcome).toEqual({ ok: true, state: { status: 200, stalled: "fetch timed out after 100 ms" }, failedCalls: ["fetch: fetch timed out after 100 ms"] });
     expect(Date.now() - started).toBeLessThan(9_000);
   });
 
@@ -171,7 +194,7 @@ describe("runScript", () => {
       catch (error) { stalled = error.message; }
       return { state: stalled };
     `, { tools: stalled, timeoutMs: 10_000 });
-    expect(outcome).toEqual({ ok: true, state: "tools.app timed out after 100 ms" });
+    expect(outcome).toEqual({ ok: true, state: "tools.app timed out after 100 ms", failedCalls: ['tools.app("github", "GITHUB_X"): tools.app timed out after 100 ms'] });
   });
 
   it("floors a fractional timeoutMs and caps a huge one instead of letting the scheduler throw or wrap", async () => {
@@ -187,7 +210,7 @@ describe("runScript", () => {
       const huge = await fetch("https://api.example.com/ok", { timeoutMs: 1e15 });
       return { state: { stalled, status: huge.status } };
     `, { tools: stalled, timeoutMs: 10_000 });
-    expect(outcome).toEqual({ ok: true, state: { stalled: "fetch timed out after 100 ms", status: 200 } });
+    expect(outcome).toEqual({ ok: true, state: { stalled: "fetch timed out after 100 ms", status: 200 }, failedCalls: ["fetch: fetch timed out after 100 ms"] });
   });
 
   it("counts a call's timeoutMs from when the queue takes it, so a call stuck behind others still times out", async () => {
@@ -206,7 +229,7 @@ describe("runScript", () => {
       catch (error) { stalled = error.message; }
       return { state: stalled };
     `, { tools: stalled, timeoutMs: 10_000 });
-    expect(outcome).toEqual({ ok: true, state: "fetch timed out after 150 ms" });
+    expect(outcome).toMatchObject({ ok: true, state: "fetch timed out after 150 ms", failedCalls: ["fetch: fetch timed out after 150 ms"] });
     expect(Date.now() - started).toBeLessThan(9_000);
   });
 
@@ -220,7 +243,7 @@ describe("runScript", () => {
       catch (error) { stalled = error.message; }
       return { state: stalled };
     `, { tools: stalledDiscovery, timeoutMs: 2_000 });
-    expect(outcome).toEqual({ ok: true, state: "tools.app timed out after 100 ms" });
+    expect(outcome).toEqual({ ok: true, state: "tools.app timed out after 100 ms", failedCalls: ['tools.app("github", "GITHUB_X"): tools.app timed out after 100 ms'] });
   });
 
   it("never dispatches an app call whose toolkit lookup only answered after the call's deadline", async () => {
@@ -238,7 +261,7 @@ describe("runScript", () => {
       catch (error) { stalled = error.message; }
       return { state: stalled };
     `, { tools: lateDiscovery, timeoutMs: 10_000 });
-    expect(outcome).toEqual({ ok: true, state: "tools.app timed out after 100 ms" });
+    expect(outcome).toEqual({ ok: true, state: "tools.app timed out after 100 ms", failedCalls: ['tools.app("github", "GITHUB_X"): tools.app timed out after 100 ms'] });
     await new Promise((resolve) => setTimeout(resolve, 400));
     expect(reached, "the call's deadline had passed when discovery answered, so its host was never called").toBe(0);
   });

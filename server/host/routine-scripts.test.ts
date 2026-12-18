@@ -7,7 +7,7 @@ import { CHECK_BOOT_HOLD_MS } from "../routine-check-pacing.ts";
 import { SCRIPT_LINES } from "../routine-check-types.ts";
 import type { ScriptTools } from "../routine-script.ts";
 import { RoutineManager, type Routine, type RoutineInput, type RoutineRun } from "../routines.ts";
-import { createRoutineScripts, QUIET_WEEK_MS, quietWeekPrompt, scriptResult, sentPrompt, withRoutineScripts } from "./routine-scripts.ts";
+import { createRoutineScripts, QUIET_WEEK_MS, quietWeekPrompt, scriptResult, scriptTestOf, sentPrompt, withRoutineScripts } from "./routine-scripts.ts";
 
 const MINUTE = 60_000;
 const dirs: string[] = [];
@@ -354,6 +354,25 @@ describe("a routine's script on the scheduler", () => {
     expect(() => h.create("await tools.app('agents', 'trigger', {})")).toThrow(/cannot create, change, pause or delete routines/);
     expect(() => h.create("return;", { checks: ["mail"] })).toThrow();
     expect(() => h.create("return;", { schedule: { type: "limit_reset", engine: "claude", repeat: "once" } })).toThrow();
+  });
+});
+
+describe("a script's failed calls", () => {
+  const routine = { prompt: "Answer new support mail.", schedule: { type: "interval" as const, everyMinutes: 10, anchorAt: 0 } };
+  const failedCalls = ['tools.app("gmail", "GMAIL_FETCH_EMAILS"): the answer was too large and came back shortened; ask for fewer'];
+
+  it("shows in the run's output and in the text that wakes the bot, with a nudge to fix the script", () => {
+    const result = scriptResult(routine, { ok: true, send: { prompt: "errors: check failed" }, failedCalls }, undefined, 1_000);
+    expect(result.script?.output).toContain("ask for fewer");
+    expect(result.run?.prompt).toContain("Tool calls that failed in this run");
+    expect(result.run?.prompt).toContain("fix the script");
+  });
+
+  it("shows in a quiet run's output and in the test run the person reads when approving", () => {
+    expect(scriptResult(routine, { ok: true, failedCalls }, undefined, 1_000).script?.output).toContain("GMAIL_FETCH_EMAILS");
+    const test = scriptTestOf("sha", { ok: true, state: { n: 1 }, failedCalls }, 1_000);
+    expect(test.output).toContain("ask for fewer");
+    expect(test.returned).not.toContain("failedCalls");
   });
 });
 
