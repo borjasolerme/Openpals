@@ -194,9 +194,6 @@ export default function Page() {
                 );
               })}
             </article>
-            <p className="plans-note" data-reveal>
-              <strong>Hit a limit?</strong> Switch the bot to another subscription.
-            </p>
           </div>
         </section>
 

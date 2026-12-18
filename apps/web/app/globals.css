@@ -1019,21 +1019,6 @@ section {
   animation: row-flash 10s infinite;
 }
 
-.plans-note {
-  grid-column: span 2;
-  padding: 18px 20px;
-  text-align: center;
-  border-radius: 20px;
-  background: var(--panel);
-  font-size: 15px;
-  color: var(--muted);
-}
-
-.plans-note strong {
-  font-weight: 500;
-  color: var(--ink);
-}
-
 /* ---------- Bot carousel ---------- */
 .carousel {
   position: relative;
@@ -2393,10 +2378,6 @@ details p {
   .private-cards,
   .plans {
     grid-template-columns: 1fr;
-  }
-
-  .plans-note {
-    grid-column: span 1;
   }
 
   .bento {
