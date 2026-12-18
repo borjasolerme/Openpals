@@ -28,7 +28,7 @@ const FAQ = [
   { q: "Is it free?", a: "Yes. Openpals is open source. Bots run on subscriptions you already pay for." },
   { q: "Can I mix subscriptions?", a: "Yes. Sign in to several and pick one per bot. Switch when one hits its limit." },
   { q: "Where does my data go?", a: "To your computer or a server you own. We have no cloud." },
-  { q: "What do I need?", a: "A Mac with Apple silicon and one AI subscription. Linux builds from source." },
+  { q: "What do I need?", a: "A Mac with Apple silicon or a Linux PC (beta), and one AI subscription." },
   { q: "Can I use it on my phone?", a: "Yes. Move your bots to an always-on server, then open them on your phone." },
   { q: "Can bots use my computer?", a: "Yes, if you allow it. They click, browse and install on a computer you pick." },
 ];
