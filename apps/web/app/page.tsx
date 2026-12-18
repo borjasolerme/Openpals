@@ -344,11 +344,6 @@ export default function Page() {
                 </ul>
               </article>
             </div>
-            <ul className="facts" data-reveal>
-              <li>Apache-2.0</li>
-              <li>No telemetry</li>
-              <li>Updates only from GitHub</li>
-            </ul>
           </div>
         </section>
 

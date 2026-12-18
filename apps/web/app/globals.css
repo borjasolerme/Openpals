@@ -1645,30 +1645,6 @@ section {
   color: #6b6b6e;
 }
 
-.facts {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px 36px;
-  margin-top: 56px;
-  font-size: 15px;
-  color: #a5a5a8;
-}
-
-.facts li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.facts li::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
-}
-
 /* ---------- Bento ---------- */
 .bento {
   display: grid;
