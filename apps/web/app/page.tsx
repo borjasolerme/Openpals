@@ -71,9 +71,9 @@ function SectionHead({ title, lead, rest }: { title: ReactNode; lead: string; re
   );
 }
 
-function FeatureCard({ title, text, children, tone }: { title: string; text: string; children: ReactNode; tone?: string }) {
+function FeatureCard({ title, text, children }: { title: string; text: string; children: ReactNode }) {
   return (
-    <article className={tone ? `feature feature-${tone}` : "feature"} data-reveal>
+    <article className="feature" data-reveal>
       <h3>{title}</h3>
       <p>{text}</p>
       <div className="feature-art">{children}</div>
@@ -205,7 +205,7 @@ export default function Page() {
         <section className="block" id="features">
           <SectionHead title="Everything a teammate does." lead="Give each bot a job." rest="Add another when the work grows." />
           <div className="features">
-            <FeatureCard title="Takes initiative" text="Briefs you before you ask." tone="blue">
+            <FeatureCard title="Takes initiative" text="Briefs you before you ask.">
               <div className="loop-chat grain">
                 <span className="lc you" style={{ "--i": 0 } as CSSProperties}>
                   Morning! What&apos;s on today?
@@ -253,7 +253,7 @@ export default function Page() {
               </div>
             </FeatureCard>
 
-            <FeatureCard title="Learns a task once" text="Then repeats it without the AI." tone="sand">
+            <FeatureCard title="Learns a task once" text="Then repeats it without the AI.">
               <ol className="replay">
                 <li style={{ "--i": 0 } as CSSProperties}>Open Calendar</li>
                 <li style={{ "--i": 1 } as CSSProperties}>Click New event</li>
@@ -266,7 +266,7 @@ export default function Page() {
               </span>
             </FeatureCard>
 
-            <FeatureCard title="Works with the team" text="Bots hand work to each other." tone="pink">
+            <FeatureCard title="Works with the team" text="Bots hand work to each other.">
               <div className="card handoff">
                 <div className="msg" style={{ "--i": 0 } as CSSProperties}>
                   <Mascot name="planner" size={26} />

@@ -1175,10 +1175,6 @@ section {
   margin-top: 28px;
 }
 
-.feature-blue { background: #eaf0fd; }
-.feature-sand { background: #f6f0e6; }
-.feature-pink { background: #fbedf1; }
-
 /* Looping chat on grain */
 .loop-chat {
   display: flex;
