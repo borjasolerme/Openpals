@@ -349,7 +349,7 @@ const fields = execFileSync(
 for (const expected of [
   "Package: openpals",
   "Architecture: amd64",
-  "Maintainer: Milind Soni",
+  "Maintainer: Borja Soler <https://github.com/borjasolerme>",
   "Section: utils",
   "Priority: optional",
 ]) {
