@@ -42,7 +42,13 @@ export function useAutomationIdeas() {
     let alive = true;
     api<AutomationIdeasState>("/api/automation-ideas", { background: true }).then((next) => { if (alive) take(next); }, () => {});
     const onState = (event: Event) => take((event as CustomEvent<AutomationIdeasState>).detail);
-    const onOpen = () => setOpen(true);
+    const onOpen = () => {
+      api<AutomationIdeasState>("/api/automation-ideas", { background: true }).then((next) => {
+        if (!alive) return;
+        setState(next);
+        setOpen(true);
+      }, () => { if (alive) setOpen(true); });
+    };
     window.addEventListener(STATE_EVENT, onState);
     window.addEventListener(OPEN_EVENT, onOpen);
     const fromMenuBar = window.ogb?.onOpenAutomationIdeas?.(onOpen);

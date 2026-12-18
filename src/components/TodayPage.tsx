@@ -3,7 +3,7 @@ import { ChevronRight, Sparkles } from "lucide-react";
 import type { Nudge } from "../../shared/nudges";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
-import { todayBridge, useNudges, type NudgeBotLook } from "@/lib/nudges";
+import { todayBridge, useNudges, type NudgeBotLook, type WaitingRow } from "@/lib/nudges";
 import { BotAvatar } from "./Avatar";
 import { Button } from "./ui/Button";
 
@@ -43,8 +43,24 @@ function NudgeRow({ nudge, bot, onAct, onDone }: { nudge: Nudge; bot: NudgeBotLo
   );
 }
 
+const WAITING_TEXT = { reply: "today.waitingReply", "signed-out": "today.waitingSignedOut", place: "today.waitingPlace" } as const;
+const ROW_FOCUS = "outline-none focus-visible:bg-menu-hover";
+
+function WaitingLine({ row, bot, onOpen }: { row: WaitingRow; bot: NudgeBotLook | undefined; onOpen: () => void }) {
+  return (
+    <button type="button" onClick={onOpen} className={cn("flex w-full items-center gap-3 px-4 py-2.5 text-start hover:bg-menu-hover", ROW_FOCUS)}>
+      <BotAvatar bot={bot ?? { name: "", color: "silver" }} size={28} state="happy" animated={false} label="" />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm text-ink-tertiary">{bot?.name ?? ""}</span>
+        <span dir="auto" className="line-clamp-2 text-base leading-snug text-ink">{row.text ?? t(WAITING_TEXT[row.kind])}</span>
+      </span>
+      <ChevronRight aria-hidden="true" size={15} className="shrink-0 text-ink-tertiary" />
+    </button>
+  );
+}
+
 export function TodayPage() {
-  const { state, bots, ideas, error, act, done, mute, askNow } = useNudges();
+  const { state, bots, waiting, ideas, error, act, done, mute, askNow } = useNudges();
   const [asking, setAsking] = useState(false);
   const [asked, setAsked] = useState(false);
   const card = useRef<HTMLDivElement>(null);
@@ -68,6 +84,7 @@ export function TodayPage() {
   const botFor = (botId: string) => bots.find((bot) => bot.id === botId);
   const openApp = () => (bridge ? bridge.openApp() : location.assign("/"));
   const openIdeas = () => (bridge ? bridge.openIdeas() : location.assign("/"));
+  const openThread = (row: WaitingRow) => (bridge ? bridge.openThread(row.botId, row.threadId) : location.assign("/"));
   const nudges = state?.enabled ? state.nudges : [];
   const muted = Boolean(state?.mutedUntil);
   const ask = async () => {
@@ -89,6 +106,13 @@ export function TodayPage() {
     <div className={cn(!bridge && "p-2")}>
       <div className={cn("w-full", bridge ? "max-h-dvh overflow-y-auto bg-menu" : "ui-modal max-w-90 overflow-hidden shadow-lg")}>
         <div ref={card}>
+          {waiting.length > 0 && (
+            <>
+              <div className="px-4 pb-1 pt-3 text-base font-semibold text-ink">{t("today.waiting")}</div>
+              {waiting.map((row) => <WaitingLine key={row.threadId} row={row} bot={botFor(row.botId)} onOpen={() => openThread(row)} />)}
+              <div className="ui-modal-divider" />
+            </>
+          )}
           <div className="flex items-baseline justify-between gap-3 px-4 pb-1.5 pt-3">
             <span className="text-base font-semibold text-ink">{t("today.title")}</span>
             {muted
@@ -116,14 +140,14 @@ export function TodayPage() {
             </div>
           )}
           {ideas > 0 && (
-            <button type="button" onClick={openIdeas} className="flex w-full items-center gap-2.5 px-4 py-2.5 text-start text-base text-ink hover:bg-menu-hover">
+            <button type="button" onClick={openIdeas} className={cn("flex w-full items-center gap-2.5 px-4 py-2.5 text-start text-base text-ink hover:bg-menu-hover", ROW_FOCUS)}>
               <Sparkles aria-hidden="true" size={15} className="shrink-0 text-accent" />
               <span className="min-w-0 flex-1 truncate">{ideas === 1 ? t("today.ideasOne") : t("today.ideasMany", { count: ideas })}</span>
               <ChevronRight aria-hidden="true" size={15} className="shrink-0 text-ink-tertiary" />
             </button>
           )}
           <div className="ui-modal-divider" />
-          <button type="button" onClick={openApp} className="w-full px-4 py-2.5 text-start text-base text-ink-secondary hover:bg-menu-hover">
+          <button type="button" onClick={openApp} className={cn("w-full px-4 py-2.5 text-start text-base text-ink-secondary hover:bg-menu-hover", ROW_FOCUS)}>
             {t("today.openApp")}
           </button>
         </div>
