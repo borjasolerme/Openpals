@@ -50,6 +50,9 @@ export interface InternalRequestRouteDeps {
   webhooks: WebhookManager;
 }
 
+/** How long a trigger change waits for its script's test run, so the bot reads the result in the same turn. */
+const SCRIPT_TEST_WAIT_MS = 60_000;
+
 export function createInternalRequestRoutes(deps: InternalRequestRouteDeps): InternalRouteHandler {
   const {
     appliesDirectly, connectorThread, internalCapabilityIsActive, liveTurnByThread, messageFileRootsForThread, modelRequests,
@@ -191,7 +194,15 @@ export function createInternalRequestRoutes(deps: InternalRequestRouteDeps): Int
         decision: "auto-approved",
         source: proposed.appliedBy ?? "routine",
       });
-      return json(res, 201, proposed);
+      const scriptTest = proposed.result && routines ? await routines.scriptTestOf(proposed.result.resultId, SCRIPT_TEST_WAIT_MS) : undefined;
+      return json(res, 201, { ...proposed, ...(scriptTest ? { scriptTest } : {}) });
+    }
+    if (method === "POST" && path === "/api/internal/run-outcome") {
+      const parsed = z.object({ outcome: z.literal("failed"), reason: z.string().trim().min(1).max(500) }).safeParse(await readInternalBody());
+      if (!parsed.success) return json(res, 400, { error: "report_run needs outcome \"failed\" and a reason" });
+      const reported = routines?.reportRunFailed(internalCapability.threadId, internalSender.id, parsed.data.reason);
+      if (!reported) return json(res, 409, { error: "This conversation is not an automation run that is under way, so there is no run to report on." });
+      return json(res, 200, { ok: true });
     }
     if (method === "POST" && path === "/api/internal/team-memory") {
       const parsed = z.object({

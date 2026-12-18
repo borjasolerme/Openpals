@@ -12,6 +12,8 @@ export interface AgentsConversation {
   room: boolean;
   /** Only bots or automation drive it (`botDrivenConversation`): no turn in it is a person's own message to pick a computer for. */
   botDriven?: boolean;
+  /** A routine run's own conversation: report_run is mounted. */
+  routineRun?: boolean;
   /** `x`: a treg key is held. */
   host: { skillAuthoring: boolean; escalations: boolean; voiceNotes: boolean; x: boolean };
 }
@@ -45,6 +47,7 @@ export function agentsServerEnv(conversation: AgentsConversation, turn: AgentsTu
     OPENPALS_RESEARCH: flag(host.x && bot.xResearch !== false),
     OPENPALS_ESCALATIONS: flag(host.escalations),
     OPENPALS_COMPUTER_SELECTION: flag(!conversation.room && bot.computer !== "off" && !conversation.botDriven),
+    OPENPALS_ROUTINE_RUN: flag(conversation.routineRun === true),
   };
 }
 

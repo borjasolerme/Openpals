@@ -21,6 +21,8 @@ export interface CatalogProfile {
   /** A room's thread: the widget and page tools, which rooms refuse, and the wait tools, since a room holds no wait,
    * are not mounted. */
   room?: boolean;
+  /** A routine run's own conversation: report_run is mounted. */
+  routineRun?: boolean;
 }
 
 /** Everything is off unless the harness says "1". */
@@ -35,5 +37,6 @@ export function catalogProfileFromEnv(env: NodeJS.ProcessEnv): CatalogProfile {
     escalations: env.OPENPALS_ESCALATIONS === "1",
     computerSelection: env.OPENPALS_COMPUTER_SELECTION === "1",
     room: env.OPENPALS_ROOM === "1",
+    routineRun: env.OPENPALS_ROUTINE_RUN === "1",
   };
 }

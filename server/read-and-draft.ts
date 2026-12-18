@@ -36,6 +36,7 @@ const ROUTES: ReadonlySet<string> = new Set([
   "GET /api/internal/tool-result",
   "POST /api/internal/tool-result",
   "POST /api/internal/hook",
+  "POST /api/internal/run-outcome",
   "POST /api/internal/connectors/mcp",
 ]);
 

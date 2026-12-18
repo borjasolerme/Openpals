@@ -47,35 +47,60 @@ export function quietWeekPrompt(instructions: string): string {
 
 const joined = (...parts: Array<string | undefined>) => boundedOutput(parts.filter(Boolean).join("\n"));
 
-/** A script's outcome, read against the contract: quiet, state kept, done, one send; a send held back keeps nothing. */
-export function scriptResult(routine: Pick<Routine, "prompt" | "scriptRun" | "schedule">, outcome: ScriptOutcome, hold: CheckHold | undefined, at: number): RoutineCheckResult {
+/** Failed checks in a row after which the bot does the whole job without the script until a check works again. */
+export const SCRIPT_FALLBACK_AFTER = 2;
+
+/** The text a run starts with when the script could not check, so the automation still does its job. */
+export function fallbackPrompt(instructions: string, reason: string): string {
+  return `${instructions.trim()}\n\nThe automation's script could not check this time (${reason}), so do the whole job yourself as if there were no script. Then fix the script so its next check works: trigger_info shows its code, and trigger action=update with script replaces it.`;
+}
+
+/** The approved code failed its test run: it can't be trusted to find what it watches. */
+function failedItsTest(routine: Pick<Routine, "script" | "scriptTest">): boolean {
+  return routine.scriptTest?.ok === false && routine.scriptTest.sha256 === routine.script?.sha256;
+}
+
+/** A script's outcome, read against the contract: quiet, state kept, done, one send; a send held back keeps nothing. A
+ * check that failed, or made a tool call that failed, counts toward SCRIPT_FALLBACK_AFTER; past it, or once the code
+ * failed its test, the bot does the job without the script. */
+export function scriptResult(routine: Pick<Routine, "prompt" | "scriptRun" | "schedule"> & Partial<Pick<Routine, "script" | "scriptTest">>, outcome: ScriptOutcome, hold: CheckHold | undefined, at: number): RoutineCheckResult {
   const before = routine.scriptRun;
   const failed = failedCallsText(outcome.failedCalls);
   const kept: Pick<RoutineScriptRun, "state" | "runs" | "failures"> = { ...(before?.state === undefined ? {} : { state: before.state }), runs: before?.runs ?? 0, failures: before?.failures ?? 0 };
+  const failures = !outcome.ok || outcome.failedCalls?.length ? kept.failures + 1 : 0;
+  // Security: code that is not the approved code never wakes the AI, fallback or not.
+  const fallsBack = failures > 0 && !hold && !(!outcome.ok && outcome.unapproved) && (failures >= SCRIPT_FALLBACK_AFTER || failedItsTest(routine));
+  const fallback = (reason: string) => ({ run: { prompt: fallbackPrompt(routine.prompt, reason), key: `${KEY}${randomUUID()}` } });
   if (!outcome.ok) {
     const failure = outcome.error.slice(0, 280);
     return {
       trouble: SCRIPT_LINES.failed(failure),
-      script: { ...kept, failures: kept.failures + 1, outcome: "failed", output: joined(outcome.error, outcome.output, failed), at },
+      script: { ...kept, failures, outcome: "failed", output: joined(outcome.error, fallsBack ? SCRIPT_LINES.fellBack : undefined, outcome.output, failed), at },
+      ...(fallsBack ? fallback(failure) : {}),
     };
   }
   if (outcome.send && hold) {
     // A one-time routine has no next run to ask again at.
     const held = runsOnce(routine.schedule) ? SCRIPT_LINES.heldOnce : SCRIPT_LINES.held;
-    return { script: { ...kept, outcome: "held", output: joined(held, outcome.output, failed), at }, quiet: { output: held } };
+    return { script: { ...kept, failures, outcome: "held", output: joined(held, outcome.output, failed), at }, quiet: { output: held } };
   }
   const quiet = !outcome.send && !outcome.done && !outcome.remind;
-  const quietSince = quiet ? (before?.outcome === "quiet" ? before.quietSince ?? at : at) : undefined;
+  const quietSince = quiet && !failures ? (before?.outcome === "quiet" ? before.quietSince ?? at : at) : undefined;
   const weekly = quietSince !== undefined && !hold && at - quietSince >= QUIET_WEEK_MS;
+  const rescued = quiet && fallsBack;
   const run: RoutineScriptRun = {
-    ...kept, ...(outcome.state === undefined ? {} : { state: outcome.state }), runs: kept.runs + 1, failures: 0,
-    outcome: outcome.send || weekly ? "sent" : outcome.done ? "done" : outcome.remind ? "reminded" : "quiet",
-    ...(weekly ? { output: joined(SCRIPT_LINES.quietWeek, outcome.output, failed) } : outcome.output || failed ? { output: joined(outcome.output, failed) } : {}), at,
+    ...kept, ...(outcome.state === undefined ? {} : { state: outcome.state }), runs: kept.runs + 1, failures,
+    outcome: outcome.send || weekly || rescued ? "sent" : outcome.done ? "done" : outcome.remind ? "reminded" : "quiet",
+    ...(weekly || rescued ? { output: joined(weekly ? SCRIPT_LINES.quietWeek : SCRIPT_LINES.fellBack, outcome.output, failed) } : outcome.output || failed ? { output: joined(outcome.output, failed) } : {}), at,
     ...(quietSince === undefined || weekly ? {} : { quietSince }),
   };
-  const prompt = outcome.send ? sentPrompt(routine.prompt, outcome.send.prompt, outcome.failedCalls) : weekly ? quietWeekPrompt(routine.prompt) : undefined;
+  const prompt = outcome.send ? sentPrompt(routine.prompt, outcome.send.prompt, outcome.failedCalls)
+    : weekly ? quietWeekPrompt(routine.prompt)
+    : rescued ? fallbackPrompt(routine.prompt, outcome.failedCalls!.join("; ").slice(0, 600))
+    : undefined;
   return {
     script: run, ...(outcome.done ? { done: true as const } : {}),
+    ...(failures ? { trouble: SCRIPT_LINES.failedCalls(outcome.failedCalls![0]!.slice(0, 280)) } : {}),
     ...(prompt ? { run: { prompt, key: `${KEY}${randomUUID()}` } } : { quiet: { output: SCRIPT_LINES.quiet } }),
   };
 }
@@ -85,8 +110,10 @@ export function scriptTestOf(sha256: string, outcome: ScriptOutcome, at: number)
   const shown = joined(outcome.output, failedCallsText(outcome.failedCalls));
   const output = shown ? { output: shown } : {};
   if (!outcome.ok) return { sha256, ok: false, error: outcome.error.slice(0, 2_000), ...output, at };
-  const { ok: _ok, output: _output, failedCalls: _failedCalls, ...returned } = outcome;
-  return { sha256, ok: true, ...(Object.keys(returned).length ? { returned: JSON.stringify(returned, null, 2).slice(0, 4_000) } : {}), ...output, at };
+  const { ok: _ok, output: _output, failedCalls, ...returned } = outcome;
+  const json = Object.keys(returned).length ? { returned: JSON.stringify(returned, null, 2).slice(0, 4_000) } : {};
+  if (failedCalls?.length) return { sha256, ok: false, error: `${failedCalls.length === 1 ? "A tool call" : "Tool calls"} failed: ${failedCalls.join("; ")}`.slice(0, 2_000), ...json, ...output, at };
+  return { sha256, ok: true, ...json, ...output, at };
 }
 
 const UNAPPROVED = "The script's code no longer matches what was approved, so it did not run. Save it again to approve it.";
@@ -95,7 +122,7 @@ export function createRoutineScripts(deps: RoutineScriptsDeps): Pick<RoutineChec
   const now = deps.now ?? Date.now;
   const run = (routine: Routine, at: number): Promise<ScriptOutcome> => {
     const script = routine.script!;
-    if (scriptSha256(script.code) !== script.sha256) return Promise.resolve({ ok: false, error: UNAPPROVED });
+    if (scriptSha256(script.code) !== script.sha256) return Promise.resolve({ ok: false, error: UNAPPROVED, unapproved: true });
     return runScript({
       code: script.code, ...(script.args === undefined ? {} : { args: script.args }), uses: script.uses, state: routine.scriptRun?.state ?? null,
       now: at, runs: routine.scriptRun?.runs ?? 0, tools: deps.tools(routine), owner: routine.botId, ...(deps.timeoutMs ? { timeoutMs: deps.timeoutMs } : {}),

@@ -254,6 +254,8 @@ function cloneRun(run: RoutineRun): RoutineRun {
   };
 }
 
+const RUN_REPORTED_FAILED = (reason: string) => `The bot reported this run failed: ${reason}`;
+
 export class RoutineManager {
   private readonly file: string; private readonly disk: OwnedFile;
   private readonly now: () => number;
@@ -277,7 +279,7 @@ export class RoutineManager {
   private unreadable = false; private malformedAttachments = false;
   private frozenPending = false;
   private readonly bootedAt: number;
-  private readonly checking = new Set<string>(); private readonly progress = new RunProgressSave(() => this.file, () => this.save());
+  private readonly checking = new Set<string>(); private readonly reportedFailures = new Map<string, string>(); private readonly scriptTests = new Map<string, { sha256: string; done: Promise<RoutineScriptTest | undefined> }>(); private readonly progress = new RunProgressSave(() => this.file, () => this.save());
 
   constructor(options: RoutineManagerOptions) {
     this.options = options;
@@ -454,6 +456,14 @@ export class RoutineManager {
 
   isActiveThread(threadId: string): boolean {
     return this.runs.some((run) => run.threadId === threadId && ["running", "waiting"].includes(run.status));
+  }
+
+  /** The bot carrying out this thread's run says it failed: when its turn ends the run fails with this reason. */
+  reportRunFailed(threadId: string, botId: string, reason: string): boolean {
+    const run = this.runs.findLast((candidate) => candidate.threadId === threadId && candidate.botId === botId && ["running", "waiting"].includes(candidate.status));
+    if (!run) return false;
+    this.reportedFailures.set(run.id, redactSecretsInText(reason).slice(0, 500));
+    return true;
   }
 
   runForThread(threadId: string): RoutineRun | null {
@@ -1157,14 +1167,30 @@ export class RoutineManager {
     if (!test || !routine?.script || this.closing) return;
     const sha256 = routine.script.sha256, own = !this.checking.has(routineId);
     if (own) this.checking.add(routineId);
-    void test(cloneRoutine(routine)).catch((error: unknown) => ({ sha256, ok: false, error: error instanceof Error ? error.message : String(error), at: this.now() }))
+    const done = test(cloneRoutine(routine)).catch((error: unknown): RoutineScriptTest => ({ sha256, ok: false, error: error instanceof Error ? error.message : String(error), at: this.now() }))
       .then((result) => {
         if (own) this.checking.delete(routineId);
         const current = this.routines.find((candidate) => candidate.id === routineId);
-        if (this.closing || !current || current.script?.sha256 !== sha256) return;
+        if (this.closing || !current || current.script?.sha256 !== sha256) return undefined;
         this.commitMutation(() => { current.scriptTest = result; });
         this.emitRoutine(current);
+        return result;
       });
+    this.scriptTests.set(routineId, { sha256, done });
+    void done.finally(() => { if (this.scriptTests.get(routineId)?.done === done) this.scriptTests.delete(routineId); });
+  }
+
+  /** The test run of a routine's current script: the one under way, or the last one kept; nothing past `waitMs`. */
+  async scriptTestOf(routineId: string, waitMs: number): Promise<RoutineScriptTest | undefined> {
+    const routine = this.routines.find((candidate) => candidate.id === routineId);
+    if (!routine?.script) return undefined;
+    const pending = this.scriptTests.get(routineId);
+    if (pending?.sha256 === routine.script.sha256) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const late = new Promise<undefined>((resolve) => { timer = setTimeout(() => resolve(undefined), waitMs); });
+      try { return await Promise.race([pending.done, late]); } finally { clearTimeout(timer); }
+    }
+    return routine.scriptTest?.sha256 === routine.script.sha256 ? { ...routine.scriptTest } : undefined;
   }
 
   private async runChecks(routineId: string, hold: CheckHold | undefined, manual?: string): Promise<void> {
@@ -1277,8 +1303,11 @@ export class RoutineManager {
       const facts = { ...this.failureFacts.get(run.id), stopReason: event.stopReason };
       // The reply is no proof, so a failed step fails the run, except when every failed call was blocked by the safety floor (it ran nothing) after the reply came back.
       const delivered = !event.ok && event.stopReason === "tool_error" && facts.partial === true && facts.blockedAfterReply === true && Boolean(run.output);
+      const reported = this.reportedFailures.get(run.id);
+      this.reportedFailures.delete(run.id);
       if (!event.ok && !delivered) { this.settleFailure(run, routineFailure(run.error, event.stopReason), facts); return cloneRun(run); }
       this.failureFacts.delete(run.id);
+      if (reported !== undefined) { this.failRun(run, RUN_REPORTED_FAILED(reported)); queueMicrotask(() => this.tickInBackground()); return cloneRun(run); }
       const waitsOnTeammates = this.options.hasPendingDelegations?.(event.threadId) === true, handoffRefused = waitsOnTeammates ? null : this.options.refusedHandoff?.(event.threadId);
       if (handoffRefused) { this.failRun(Object.assign(run, { partial: Boolean(run.output) || undefined }), handoffRefused); queueMicrotask(() => this.tickInBackground()); return cloneRun(run); }
       if (waitsOnTeammates) this.wait(run, ROUTINE_HANDOFF_WAIT);

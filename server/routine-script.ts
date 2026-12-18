@@ -156,7 +156,7 @@ type FailedCalls = { failedCalls?: string[] };
 
 export type ScriptOutcome =
   | ({ ok: true; state?: RoutineScriptJson; done?: true; send?: { prompt: string }; remind?: ScriptReminder; output?: string } & FailedCalls)
-  | ({ ok: false; error: string; output?: string } & FailedCalls);
+  | ({ ok: false; error: string; output?: string; /** The code was not the approved code, so it never ran. */ unapproved?: true } & FailedCalls);
 
 /** The tool calls a run lists by name when they fail; past these it only counts the rest. */
 export const FAILED_CALLS_LISTED = 5;

@@ -4,13 +4,15 @@
 import { normalizeCronSchedule } from "../../shared/routine-schedule.ts";
 import { plainTimeZone } from "../../shared/plain-time-zone.ts";
 import { plainWhen } from "../plain-time.ts";
+import { redactSecretsInText } from "../redact.ts";
 
 import type { ToolCallContext, ToolCallResult } from "./agents-call.ts";
 import { WEEKDAYS } from "./agents-catalog.ts";
 import type { Json } from "./agents-client.ts";
 import { SCRIPT_API } from "../routine-script-api.ts";
 
-export const TRIGGER_TOOL_NAMES: ReadonlySet<string> = new Set(["trigger_info", "trigger", "delete_trigger"]);
+export const TRIGGER_TOOL_NAMES: ReadonlySet<string> = new Set(["trigger_info", "trigger", "delete_trigger", "report_run"]);
+const RUN_OUTCOME_ROUTE = "/api/internal/run-outcome";
 
 const LIST_ROUTE = "/api/internal/triggers";
 const REQUEST_ROUTE = "/api/internal/trigger-requests";
@@ -333,8 +335,21 @@ function appliedText(r: Json, done: string, action: string): ToolCallResult {
   const id = typeof r.resultId === "string" ? r.resultId : jsonRecord(r.result) && typeof r.result.resultId === "string" ? r.result.resultId : "";
   const attention = r.settlementPending && typeof r.message === "string" ? `\n\nNeeds attention: ${r.message}`
     : jsonRecord(r.result) && typeof r.result.message === "string" ? `\n\nNeeds attention: ${r.result.message}` : "";
+  const test = scriptTestText(r.scriptTest);
   return {
-    text: `${done}${id ? ` (trigger id ${id})` : ""}. It applied at once; the person sees it right here in the chat, with Pause, Edit and Undo.${summary}${detail}${attention}${addressText(r)}\n\nDo not ask for confirmation. ${closingWords(r, action)}`,
+    text: `${done}${id ? ` (trigger id ${id})` : ""}. It applied at once; the person sees it right here in the chat, with Pause, Edit and Undo.${summary}${detail}${attention}${addressText(r)}${test.text}\n\nDo not ask for confirmation. ${test.failed ? "Fix the script now with trigger action=update and script, before you tell the person it is ready." : closingWords(r, action)}`,
+    ...(test.failed ? { isError: true } : {}),
+  };
+}
+
+/** The script's test run as the bot reads it: what it returned and printed, or why it failed. */
+function scriptTestText(test: unknown): { text: string; failed: boolean } {
+  if (!jsonRecord(test)) return { text: "", failed: false };
+  const part = (label: string, value: unknown) => typeof value === "string" && value.trim() ? `\n${label}:\n${redactSecretsInText(value).slice(0, 2_000)}` : "";
+  if (test.ok === true) return { text: `\n\nIts script ran once as a test and worked.${part("It returned", test.returned)}${part("It printed", test.output)}\nCheck that this is what you expected.`, failed: false };
+  return {
+    text: `\n\nIts script ran once as a test and FAILED, so its checks can't be trusted: until a test passes, every check that fails has you do the whole job without the script.${part("Error", test.error)}${part("It returned", test.returned)}${part("It printed", test.output)}`,
+    failed: true,
   };
 }
 
@@ -356,6 +371,7 @@ const CREATE_ONLY = ["when", "engine", "repeat"] as const;
 
 export async function callTriggerTool(name: string, args: Json, context: ToolCallContext): Promise<ToolCallResult> {
   const forBotId = typeof args.for_bot_id === "string" && args.for_bot_id.trim() ? args.for_bot_id.trim() : undefined;
+  if (name === "report_run") return reportRun(args, context);
   if (name === "trigger_info") {
     if (args.action === "script") return { text: SCRIPT_API };
     if (args.action !== undefined && args.action !== null && args.action !== "list") return { text: "trigger_info action is list or script.", isError: true };
@@ -403,6 +419,17 @@ async function listTriggers(args: Json, forBotId: string | undefined, context: T
   const triggers = Array.isArray(r.triggers) ? r.triggers : [];
   if (!triggers.length) return { text: `This bot has no triggers. Current time: ${now}. Timezone: ${timeZone}.` };
   return { text: `This bot's triggers (${clock}):\n${JSON.stringify(triggers, null, 2)}` };
+}
+
+async function reportRun(args: Json, context: ToolCallContext): Promise<ToolCallResult> {
+  if (args.outcome !== "failed") return { text: 'report_run takes outcome "failed".', isError: true };
+  if (typeof args.reason !== "string" || !args.reason.trim()) return { text: "report_run needs reason: what went wrong, in plain words.", isError: true };
+  const { ok, body } = await context.client.apiResponse(RUN_OUTCOME_ROUTE, {
+    method: "POST",
+    body: JSON.stringify({ outcome: "failed", reason: args.reason.trim().slice(0, 500) }),
+  });
+  if (!ok) return { text: typeof body.error === "string" ? body.error : "The run's outcome was not recorded.", isError: true };
+  return { text: "Recorded: this run ends as failed, with your reason. Finish your reply saying plainly what went wrong and what the person can do." };
 }
 
 async function createTrigger(args: Json, forBotId: string | undefined, context: ToolCallContext): Promise<ToolCallResult> {

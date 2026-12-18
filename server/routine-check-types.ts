@@ -34,4 +34,6 @@ export const SCRIPT_LINES = {
   heldOnce: "The script asked to wake the bot while another run of this automation was going or its AI runs for the day were used up. It runs only once, so the bot was not woken.",
   dropped: "The automation changed while its script ran, so what the script found was not kept.",
   failed: (failure: string) => `The script failed: ${failure}`,
+  failedCalls: (call: string) => `A tool call in the script failed: ${call}`,
+  fellBack: "The script could not check, so the bot did the whole job without it this time.",
 } as const;

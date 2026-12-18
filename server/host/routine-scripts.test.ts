@@ -182,9 +182,11 @@ describe("a routine's script on the scheduler", () => {
     h.manager.update(routine.id, { script: { code: "throw new Error('the CI API said 500');" } });
     await every(h);
     await every(h);
-    expect(h.manager.listRoutines().find((one) => one.id === routine.id)).toMatchObject({ checkTrouble: expect.stringContaining("the CI API said 500"), scriptRun: { outcome: "failed", failures: 2, runs: 0 } });
-    expect(h.manager.listRuns(), "one row for the streak, in the history and To review, not one per tick").toMatchObject([{ routineId: routine.id, status: "missed", error: expect.stringContaining("the CI API said 500") }]);
-    expect(h.manager.listRuns()[0]!.startedAt, "no AI run started").toBeUndefined();
+    expect(h.manager.listRoutines().find((one) => one.id === routine.id)).toMatchObject({ checkTrouble: expect.stringContaining("the CI API said 500"), scriptRun: { outcome: "failed", failures: 2, runs: 0, output: expect.stringContaining("did the whole job without it") } });
+    const [fallback, missed] = h.manager.listRuns();
+    expect(missed, "one row for the streak, in the history and To review, not one per tick").toMatchObject({ routineId: routine.id, status: "missed", error: expect.stringContaining("the CI API said 500") });
+    expect(fallback, "the second failure in a row has the bot do the job without the script").toMatchObject({ status: "running", prompt: expect.stringContaining("could not check this time (the CI API said 500") });
+    expect(h.started).toHaveLength(1);
     h.manager.update(routine.id, { script: { code: "return;" } });
     await every(h);
     expect(h.manager.listRoutines().find((one) => one.id === routine.id)?.checkTrouble).toBeUndefined();
@@ -368,6 +370,29 @@ describe("a script's failed calls", () => {
     expect(result.run?.prompt).toContain("fix the script");
   });
 
+  it("has the bot do the job without the script once calls failed on two checks in a row, even when the script caught them", () => {
+    const first = scriptResult(routine, { ok: true, failedCalls }, undefined, 1_000);
+    expect(first.run).toBeUndefined();
+    expect(first).toMatchObject({ trouble: expect.stringContaining("ask for fewer"), script: { failures: 1, outcome: "quiet" } });
+    const second = scriptResult({ ...routine, scriptRun: first.script }, { ok: true, failedCalls }, undefined, 2_000);
+    expect(second.run?.prompt).toContain("do the whole job yourself as if there were no script");
+    expect(second.script).toMatchObject({ failures: 2, outcome: "sent" });
+    expect(scriptResult({ ...routine, scriptRun: first.script }, { ok: true, failedCalls }, "capped", 2_000).run, "never past a hold").toBeUndefined();
+    expect(scriptResult({ ...routine, scriptRun: second.script }, { ok: true }, undefined, 3_000).script).toMatchObject({ failures: 0, outcome: "quiet" });
+  });
+
+  it("falls back at the first failed check when the approved code failed its test", () => {
+    const script = { code: "x", sha256: "abc", uses: ["app:gmail"] };
+    const failedTest = { sha256: "abc", ok: false, error: "Tool calls failed", at: 1 };
+    expect(scriptResult({ ...routine, script, scriptTest: failedTest }, { ok: true, failedCalls }, undefined, 1_000).run?.prompt).toContain("could not check");
+    expect(scriptResult({ ...routine, script, scriptTest: { ...failedTest, sha256: "old" } }, { ok: true, failedCalls }, undefined, 1_000).run).toBeUndefined();
+  });
+
+  it("a test run with a failed call fails, keeping what the script returned", () => {
+    const test = scriptTestOf("sha", { ok: true, state: { n: 1 }, failedCalls }, 1_000);
+    expect(test).toMatchObject({ ok: false, error: expect.stringContaining("A tool call failed"), returned: expect.stringContaining('"n": 1') });
+  });
+
   it("shows in a quiet run's output and in the test run the person reads when approving", () => {
     expect(scriptResult(routine, { ok: true, failedCalls }, undefined, 1_000).script?.output).toContain("GMAIL_FETCH_EMAILS");
     const test = scriptTestOf("sha", { ok: true, state: { n: 1 }, failedCalls }, 1_000);
@@ -412,6 +437,16 @@ describe("a script's test run when its code is approved", () => {
     await h.settle();
     expect(saved().scriptTest).toMatchObject({ ok: true });
     expect(saved().scriptTest).not.toHaveProperty("returned");
+  });
+
+  it("hands the test of the code just saved to whoever waits for it, and nothing for older code", async () => {
+    const h = harness({ test: true });
+    const routine = h.create("console.log('looked'); return;");
+    const waited = h.manager.scriptTestOf(routine.id, 60_000);
+    await h.settle();
+    expect(await waited).toMatchObject({ ok: true, sha256: routine.script!.sha256, output: "looked" });
+    expect(await h.manager.scriptTestOf(routine.id, 0), "kept once it ran").toMatchObject({ ok: true });
+    expect(await h.manager.scriptTestOf("missing", 0)).toBeUndefined();
   });
 
   it("does not test again when a change leaves the code as it was", async () => {

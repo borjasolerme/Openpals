@@ -98,7 +98,33 @@ describe("a schedule's script in the trigger tool", () => {
     expect(calls).toHaveLength(2);
   });
 
-  it("gives the script API from trigger_info", async () => {
+  it("gives the bot its script's test run in the same call, and has it fix a script that failed", async () => {
+    const answer = (scriptTest: Record<string, unknown>) => context({ response: { ok: true, status: 201, body: { result: { resultId: "t-1" }, scriptTest } } }).context;
+    const args = { action: "update", trigger_id: "t-1", script: "return;" };
+    const worked = await callTool("trigger", args, answer({ ok: true, returned: '{ "state": 1 }', output: "looked" }));
+    expect(worked.isError).toBeUndefined();
+    expect(worked.text).toContain("ran once as a test and worked");
+    expect(worked.text).toContain('{ "state": 1 }');
+    const failed = await callTool("trigger", args, answer({ ok: false, error: 'A tool call failed: tools.app("gmail", "GMAIL_FETCH_EMAILS"): ask for fewer' }));
+    expect(failed.isError).toBe(true);
+    expect(failed.text).toContain("FAILED");
+    expect(failed.text).toContain("ask for fewer");
+    expect(failed.text).toContain("Fix the script now");
+  });
+
+  it("reports a run failed with its reason, and refuses any other outcome before anything is sent", async () => {
+    const { calls, context: ctx } = context({ response: { ok: true, status: 200, body: { ok: true } } });
+    expect((await callTool("report_run", { outcome: "failed", reason: " Gmail refused " }, ctx)).text).toContain("ends as failed");
+    expect(calls).toEqual([{ path: "/api/internal/run-outcome", body: { outcome: "failed", reason: "Gmail refused" } }]);
+    const refused = context();
+    expect((await callTool("report_run", { outcome: "done", reason: "x" }, refused.context)).isError).toBe(true);
+    expect((await callTool("report_run", { outcome: "failed" }, refused.context)).isError).toBe(true);
+    expect(refused.calls).toEqual([]);
+    const notRun = context({ response: { ok: false, status: 409, body: { error: "This conversation is not an automation run that is under way" } } });
+    expect(await callTool("report_run", { outcome: "failed", reason: "x" }, notRun.context)).toMatchObject({ isError: true, text: expect.stringContaining("not an automation run") });
+  });
+
+    it("gives the script API from trigger_info", async () => {
     const { calls, context: ctx } = context();
     const api = (await callTool("trigger_info", { action: "script" }, ctx)).text;
     expect(api).toContain("tools.app(app, tool, args, account?, { timeoutMs }?)");

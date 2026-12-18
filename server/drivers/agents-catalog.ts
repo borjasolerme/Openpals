@@ -602,6 +602,20 @@ const TOOL_DEFINITIONS = [
       required: ["trigger_id"],
     },
   },
+  {
+    name: "report_run",
+    description:
+      "Only while you carry out an automation run: say it failed, with why, when you could not do what its instructions ask (an app refused, the data was missing, a step broke). The run then shows as failed with your reason, and the person sees it under Needs you. Without it a run that ends counts as done.",
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        outcome: { type: "string", enum: ["failed"] },
+        reason: { type: "string", minLength: 1, maxLength: 500, description: "What went wrong, in one or two plain sentences the person can act on." },
+      },
+      required: ["outcome", "reason"],
+    },
+  },
   ...WAIT_TOOL_DEFINITIONS,
   {
     name: "propose_profile",
@@ -846,6 +860,7 @@ function catalogTools(profile: CatalogProfile) {
     (profile.memoryEnabled !== false || (tool.name !== "memory_update" && tool.name !== "memory_log" && tool.name !== "propose_team_memory")) &&
     (profile.escalations === true || tool.name !== "raise_escalation") &&
     (profile.computerSelection === true || tool.name !== "select_computer") &&
+    (profile.routineRun === true || tool.name !== "report_run") &&
     (profile.room !== true || !ROOM_REFUSED_TOOL_NAMES.has(tool.name)));
   const AUTHORING_TOOLS = profile.skillAuthoring
     ? BOT_SCOPED_TOOLS

@@ -142,7 +142,19 @@ describe("bounded scheduled overlap and run health", () => {
     expect(new RoutineManager(h.options).listRoutines()[0]).toMatchObject({ skippedRuns: 1, lastSkippedAt: skippedAt, nextRunAt: saved.nextRunAt });
   });
 
-  it("keeps one queued schedule behind delegated work even when the bot has spare capacity", async () => {
+  it("fails a run its bot reported failed, with the bot's reason, once its turn ends", async () => {
+    const h = harness(start);
+    h.manager.create(input());
+    h.setNow(start + 5 * 60_000); await h.manager.tick();
+    expect(h.manager.reportRunFailed("thread-1", "someone-else", "no")).toBe(false);
+    expect(h.manager.reportRunFailed("thread-1", "pal-1", "Gmail refused the second account")).toBe(true);
+    expect(h.manager.listRuns()[0].status).toBe("running");
+    finish(h, "thread-1", true);
+    expect(h.manager.listRuns()[0]).toMatchObject({ status: "failed", error: "The bot reported this run failed: Gmail refused the second account" });
+    expect(h.manager.reportRunFailed("thread-1", "pal-1", "late"), "an ended run takes no report").toBe(false);
+  });
+
+    it("keeps one queued schedule behind delegated work even when the bot has spare capacity", async () => {
     const h = harness(start);
     let pending = true;
     h.options.hasPendingDelegations = () => pending;
