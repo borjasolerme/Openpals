@@ -35,9 +35,6 @@ export function Stage() {
             key={tab.id}
           >
             {tab.label}
-            {index === active && (
-              <span className={hovered ? "stage-progress paused" : "stage-progress"} key={tick} aria-hidden="true" />
-            )}
           </button>
         ))}
       </div>

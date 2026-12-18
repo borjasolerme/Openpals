@@ -329,8 +329,6 @@ section {
 }
 
 .stage-tab {
-  position: relative;
-  overflow: hidden;
   height: 46px;
   border: 0;
   border-radius: 16px;
@@ -352,21 +350,6 @@ section {
   color: var(--ink);
   font-weight: 500;
   box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
-}
-
-.stage-progress {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  height: 2px;
-  width: 100%;
-  background: var(--ink);
-  transform-origin: left;
-  animation: progress 8s linear both;
-}
-
-.stage-progress.paused {
-  animation-play-state: paused;
 }
 
 .stage-view {
@@ -2185,11 +2168,6 @@ details p {
 @keyframes drift {
   0% { transform: translate(0, 0) rotate(0deg); }
   100% { transform: translate(4%, -6%) rotate(12deg); }
-}
-
-@keyframes progress {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
 }
 
 @keyframes slide-bg {
