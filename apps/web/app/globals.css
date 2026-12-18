@@ -244,8 +244,9 @@ section {
 .hero {
   display: grid;
   grid-template-columns: 1.25fr 1fr;
-  align-items: end;
-  gap: 48px;
+  /* The paragraph's last line sits on the baseline of the heading's last line. */
+  align-items: last baseline;
+  column-gap: 48px;
   padding: 110px 40px 56px;
 }
 
@@ -282,8 +283,9 @@ section {
 }
 
 .hero-right {
+  grid-column: 2;
+  grid-row: 1;
   max-width: 430px;
-  padding-bottom: 6px;
   animation: rise 0.9s 0.2s var(--ease) both;
 }
 
@@ -2372,6 +2374,15 @@ details p {
   .section-head {
     grid-template-columns: 1fr;
     gap: 20px;
+  }
+
+  .hero-right {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .hero .actions {
+    margin-top: 12px;
   }
 
   .features,

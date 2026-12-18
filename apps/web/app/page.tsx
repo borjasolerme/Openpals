@@ -125,18 +125,16 @@ export default function Page() {
 
       <main className="frame">
         <section className="hero">
-          <div className="hero-left">
-            <h1>
-              Your own AI bots.
-              <br />
-              <span>100% open source.</span>
-            </h1>
-            <div className="actions">
-              <DownloadButton />
-              <a className="button button-ghost" href={GITHUB_URL}>
-                View on GitHub
-              </a>
-            </div>
+          <h1>
+            Your own AI bots.
+            <br />
+            <span>100% open source.</span>
+          </h1>
+          <div className="actions">
+            <DownloadButton />
+            <a className="button button-ghost" href={GITHUB_URL}>
+              View on GitHub
+            </a>
           </div>
           <p className="two-tone hero-right">
             <strong>Use your Claude Code, Codex, Cursor or Gemini subscription.</strong> Or several at once, a different one per bot.
