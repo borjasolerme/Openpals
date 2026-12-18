@@ -934,7 +934,15 @@ section {
 }
 
 .plan strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   font-weight: 500;
+}
+
+.plan strong svg,
+.engine-chip svg {
+  color: var(--tint);
 }
 
 .plan em {
@@ -1019,14 +1027,6 @@ section {
   border-radius: 999px;
   border: 1px solid var(--line);
   background: #fff;
-}
-
-.engine-chip span::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--tint);
 }
 
 .engine-chip.swap span:first-child {

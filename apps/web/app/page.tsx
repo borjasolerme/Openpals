@@ -155,10 +155,12 @@ export default function Page() {
           <SectionHead title="Bring your own subscriptions." lead="Sign in to as many as you like." rest="Each bot uses the one you pick." />
           <div className="plans">
             <article className="card" data-reveal>
-              <div className="card-head">Your subscriptions</div>
               {PLANS.map((plan) => (
                 <div className={plan.limit ? "plan limit" : "plan"} style={{ "--use": `${plan.use}%`, "--tint": plan.tint } as CSSProperties} key={plan.name}>
-                  <strong>{plan.name}</strong>
+                  <strong>
+                    <Logo name={plan.name} size={18} />
+                    {plan.name}
+                  </strong>
                   <em>{plan.use}% used</em>
                   {plan.limit ? <span className="limit-badge">Limit reached</span> : null}
                   <span className="meter" aria-hidden="true">
@@ -168,7 +170,6 @@ export default function Page() {
               ))}
             </article>
             <article className="card" data-reveal>
-              <div className="card-head">Your bots</div>
               {ASSIGNED.map((row) => {
                 const bot = BOTS.find((item) => item.id === row.bot);
                 const from = PLANS.find((plan) => plan.name === row.plan);
@@ -178,8 +179,16 @@ export default function Page() {
                     <Mascot name={row.bot} size={30} />
                     <strong>{bot?.name}</strong>
                     <span className={to ? "engine-chip swap" : "engine-chip"}>
-                      <span style={{ "--tint": from?.tint } as CSSProperties}>{row.plan}</span>
-                      {to ? <span style={{ "--tint": to.tint } as CSSProperties}>{to.name}</span> : null}
+                      <span style={{ "--tint": from?.tint } as CSSProperties}>
+                        <Logo name={row.plan} size={13} />
+                        {row.plan}
+                      </span>
+                      {to ? (
+                        <span style={{ "--tint": to.tint } as CSSProperties}>
+                          <Logo name={to.name} size={13} />
+                          {to.name}
+                        </span>
+                      ) : null}
                     </span>
                   </div>
                 );
