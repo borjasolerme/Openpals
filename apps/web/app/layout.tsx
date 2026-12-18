@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata = {
-  title: "Openpals: your AI team",
-  description: "Chat with AI bots that work for you, on a computer you control.",
+  title: "Openpals: your own AI bots, open source",
+  description: "AI bots on your Claude Code, Codex, Cursor or Gemini subscription.",
   icons: { icon: "/icon.svg" },
 };
 
