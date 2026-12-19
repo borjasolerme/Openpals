@@ -25,6 +25,11 @@ export function userProfileSystemPrompt(profile?: { aboutMe?: string }): string 
 const VOLATILE_SECTIONS = new Set(["memory", "mentions", "outstanding", "long-waits", "recent", "availability", "active-routines",
   "plan", "assignment", "routine-execution", "skill-instructions", "playbooks", "device-place", "files"]);
 
+/** What a Codex room session is keyed on: the rest of its stable half reaches a resumed session as an instruction update. */
+export function codexRoomLaunchSections(sections: readonly PromptSection[]): PromptSection[] {
+  return sections.filter(({ id }) => id === "persona" || id === "soul" || id === "user-profile" || id === "team-memory" || id === "browser" || id === "composio");
+}
+
 /** Its id is what puts it in the volatile half. */
 export function teamAvailabilityPart(team: readonly RosterMember[]): PromptPart {
   return { id: "availability", label: "Team availability", text: teammateAvailabilityPrompt(team) };
@@ -58,7 +63,7 @@ export function buildSystemPrompt(
   parts: PromptPart[],
   agents?: { env?: Record<string, string | undefined> },
   opts?: { replyStyle?: ReplyStyle },
-): { text: string; sections: PromptSection[]; stable: string; volatile: string } {
+): { text: string; sections: PromptSection[]; stable: string; stableLayout: Array<[string, number, string]>; volatile: string } {
   const ordered: PromptPart[] = [
     { id: "persona", label: "Identity", text: persona },
     { id: "soul", label: "Standing instructions (SOUL.md)", text: soulSystemPrompt(soul) },
@@ -73,7 +78,8 @@ export function buildSystemPrompt(
     .map((part) => ({ ...part, bytes: Buffer.byteLength(part.text, "utf8") }));
   const halves = (volatile: boolean) =>
     sections.filter((section) => VOLATILE_SECTIONS.has(section.id) === volatile).map((section) => section.text).join("");
-  return { text: sections.map((section) => section.text).join(""), sections, stable: halves(false), volatile: halves(true) };
+  const stableLayout = sections.filter((section) => !VOLATILE_SECTIONS.has(section.id)).map((section): [string, number, string] => [section.id, section.text.length, section.label]);
+  return { text: sections.map((section) => section.text).join(""), sections, stable: halves(false), stableLayout, volatile: halves(true) };
 }
 
 // "box" is Boat's persisted kind literal.

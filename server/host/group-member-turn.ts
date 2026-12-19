@@ -39,7 +39,7 @@ import type { createWorkComputers } from "./work-computers.ts";
 import { ComputerWaitParked, DirectTurnSetupCancelled } from "./turn-setup-errors.ts";
 import { ATTACHMENTS_DIR } from "../attachments.ts";
 import { BUILT_IN_DATA_SYSTEM_PROMPT } from "../data/instructions.ts";
-import { CREDENTIAL_PROMPT, JUST_DO_IT_PROMPT, LEARN_PROMPT, LONG_COMMANDS_TEXT, PROFILE_PROMPT, SIGN_IN_PROMPT, TEAM_MEMORY_PROMPT, THREADS_PROMPT, TRIGGER_PROMPT, buildSystemPrompt, computerPrompt, customMcpPrompt, teamAvailabilityPart, userProfileSystemPrompt } from "../system-prompt.ts";
+import { CREDENTIAL_PROMPT, JUST_DO_IT_PROMPT, LEARN_PROMPT, LONG_COMMANDS_TEXT, PROFILE_PROMPT, SIGN_IN_PROMPT, TEAM_MEMORY_PROMPT, THREADS_PROMPT, TRIGGER_PROMPT, buildSystemPrompt, codexRoomLaunchSections, computerPrompt, customMcpPrompt, teamAvailabilityPart, userProfileSystemPrompt } from "../system-prompt.ts";
 import { DATA_DIR, builtInBrowserEnabled, claudeUserMcpEnabled, roomTurnTimeoutMinutes, skillAuthoringEnabled } from "../config.ts";
 import type { GoalStepOutcome } from "../group-goal-run.ts";
 import type { HostTurnResult } from "../coordinator.ts";
@@ -876,7 +876,7 @@ export function createGroupMemberTurn(deps: GroupMemberTurnDeps) {
       const roomSession = roomSessions.dispatch({
         threadId, botId: readyBot.id, claimId: internalGeneration, instance, reset: Boolean(roomReset), hooks: Boolean(integrations.hooks),
         context: () => ({ ...roomMemberContexts.forThread(threadId)?.[readyBot.id], compactAt: nativeCompactTokens(instance) }),
-        config: [roomSystem.stable, cwd, readyBot.modelSelection, turnApprovalMode, roomToolScope, roomUserMcp, integrations],
+        config: [instance.driverKind === "codex" ? codexRoomLaunchSections(roomSystem.sections) : roomSystem.stable, cwd, readyBot.modelSelection, turnApprovalMode, roomToolScope, roomUserMcp, integrations],
         window: roomWindow, tail: roomTail, wrap: (body) => withTurnClock(clock, withRecalled(roomRecalled, body + roomShareNote.text)),
       });
       guardTurnDispatch(roomShareNote.after(instance.adapter.sendTurn({
@@ -889,7 +889,7 @@ export function createGroupMemberTurn(deps: GroupMemberTurnDeps) {
           approvalMode: turnApprovalMode,
           toolScope: roomToolScope,
           system: roomSystem.text,
-          systemStable: roomSystem.stable,
+          systemStable: roomSystem.stable, systemStableLayout: roomSystem.stableLayout,
           systemVolatile: roomSystem.volatile,
           cwd, ...(worksInWorkspace ? {} : { toolResultFolder: messageFileRootsForThread(readyBot.id, threadId).find((root) => root !== ATTACHMENTS_DIR) }),
           integrations,

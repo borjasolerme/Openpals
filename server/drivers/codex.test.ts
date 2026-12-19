@@ -2667,13 +2667,13 @@ process.stdout.write(JSON.stringify({jsonrpc:'2.0',id:m.id,result})+'\\n');});`)
     expect(recorder.events.filter((event) => event.type === "turn.retrying")).toHaveLength(mode === "happy" ? 0 : 1);
   });
 
-  it("replaces a resumed thread whose accumulated instruction blocks pass the provider cap with a fresh session", async () => {
+  it("replaces a resumed thread with a fresh session when an instruction edit would pass the provider cap", async () => {
     await create({ mode: "resume" });
     process.env.FAKE_CODEX_RETRY_SCALE = "0.001";
     const instructions = "Stable rules.";
     const receiptPath = join(DATA_DIR, "codex-instructions", `${createHash("sha256").update(JSON.stringify(["t-overflow", "codex-thread-1"])).digest("hex")}.sha256`);
     mkdirSync(dirname(receiptPath), { recursive: true });
-    writeFileSync(receiptPath, JSON.stringify({ instructions: createHash("sha256").update(instructions).digest("hex"), injected: 90_000 }), { mode: 0o600 });
+    writeFileSync(receiptPath, JSON.stringify({ instructions: createHash("sha256").update("Earlier rules.").digest("hex"), injected: 84_990 }), { mode: 0o600 });
     const dump = join(scratch, "instruction-overflow.json");
     process.env.FAKE_CODEX_DUMP = dump;
     const recoveryText = "History\nUser: go on";
