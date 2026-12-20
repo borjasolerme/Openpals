@@ -154,6 +154,8 @@ describe("a Mac lent to this server, end to end", () => {
     const computer = await online();
     for (let i = 0; i < 300 && !work.lendsChrome(computer.id); i++) await new Promise((resolve) => setTimeout(resolve, 10));
     expect(work.lendsChrome(computer.id)).toBe(true);
+    const lent = work.list().find((one) => one.id === computer.id)!;
+    expect(work.lendsScreen(computer.id)).toBe(lent.scopes.screen && lent.screenReady !== false);
     const mounted = work.mount(computer.id)!;
     expect(work.prompt(mounted)).toMatch(/agent_browser_\* tools first/);
     expect(work.prompt(mounted)).toMatch(/Your screen tools stay available: .*a browser call fails, do the page with the screen instead/);

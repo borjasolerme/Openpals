@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { builtInBrowserEnabled } from "@/lib/feature-flags";
 import { t } from "@/lib/i18n";
-import { workPatch, type WorkChoice } from "@/lib/work-computers";
+import { useThisComputerName } from "@/lib/place";
+import { bestWorkChoice, useWorkComputers, workPatch, type WorkChoice } from "@/lib/work-computers";
 import { useStore } from "@/state/store";
 import { Button } from "../ui/Button";
 import { Dialog, DialogFooter, DialogPanel } from "../ui/Dialog";
@@ -15,17 +16,26 @@ export function NewBotWorkStep() {
   const { state, dispatch } = useStore();
   const pending = state.newBotStep;
   const [choice, setChoice] = useState<WorkChoice>({ kind: "server" });
+  const [picked, setPicked] = useState(false);
   const [shared, setShared] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const createRef = useRef<HTMLButtonElement>(null);
   const asking = Boolean(pending);
+  const { computers } = useWorkComputers(asking);
+  const serverName = useThisComputerName(asking);
   useEffect(() => {
     if (!asking) return;
     setChoice({ kind: "server" });
+    setPicked(false);
     setShared(false);
     setError("");
   }, [asking]);
+  const best = computers ? bestWorkChoice(serverName, computers) : null;
+  const suggested = best ? (best.kind === "mac" ? best.id : "server") : null;
+  useEffect(() => {
+    if (asking && !picked && suggested) setChoice(suggested === "server" ? { kind: "server" } : { kind: "mac", id: suggested });
+  }, [asking, picked, suggested]);
   const close = () => dispatch({ type: "newBotStep", action: null });
   const create = async () => {
     if (!pending || saving) return;
@@ -54,7 +64,7 @@ export function NewBotWorkStep() {
             <p className="mt-1 text-base text-ink-secondary">{t("workComputer.subtitle")}</p>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-4">
-            <WorkPlaceChooser value={choice} onChange={setChoice} />
+            <WorkPlaceChooser value={choice} onChange={(next) => { setPicked(true); setChoice(next); }} />
             {builtInBrowserEnabled(state.config) && (
               <Card><SharedLoginsRow checked={shared} color="blue" onChange={() => setShared((on) => !on)} /></Card>
             )}

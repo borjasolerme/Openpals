@@ -106,6 +106,8 @@ export function createWorkComputers(deps: WorkComputersDeps) {
     },
     /** Whether a bot on this computer browses in its person's Chrome there, instead of the server's own browser. */
     lendsChrome: (id: string) => chromeNow(id) !== null,
+    /** Online with a screen that can be used: a bot there browses on it, never in the server's own browser. */
+    lendsScreen: (id: string) => lendsNow(id)?.computer === true && find(id)?.screenReady !== false,
     browserRpc(body: Parameters<typeof lentBrowserRpc>[0], turn: Omit<LentBrowserRpcDeps, "chrome" | "away" | "request"> & { active(): boolean }) {
       return lentBrowserRpc(body, {
         ...turn,

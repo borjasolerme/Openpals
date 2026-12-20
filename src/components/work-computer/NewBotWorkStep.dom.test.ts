@@ -86,14 +86,27 @@ it("asks where the bot works as one list, Your server first and chosen, with no 
   expect(created()).toEqual({ type: "newBot", work: { computer: "browser" } });
 });
 
-it("lists each lent computer by its own name and state, and makes the bot work on the one chosen", async () => {
-  fx.computers = [mac(), mac({ id: "2c9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed", name: "Laptop", online: false, paused: true })];
+it("lists each lent computer by its own name with one thing beside it, and starts on one whose screen works", async () => {
+  fx.computers = [mac({ scopes: { folders: 0, terminal: false, screen: true, chrome: true } }), mac({ id: "2c9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed", name: "Laptop", online: false, paused: true })];
   await open();
   const rows = [...document.querySelectorAll<HTMLElement>("[data-work-place] [role=radio]")];
-  expect(rows.map((row) => row.textContent)).toEqual(["Your serverWhere your bots live. Nothing to set up.", "Mac miniConnected", "LaptopPaused"]);
-  await click(rows[1]);
+  expect(rows.map((row) => row.textContent)).toEqual(["Your server", "Mac mini", "Laptop"]);
+  expect(choices()).toEqual([["server", "false"], [mac().id, "true"], ["2c9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed", "false"]]);
+  expect(q("[data-work-place] [role=img][aria-label='Websites only']")).toBeTruthy();
+  expect(q("[data-work-place] [role=img][aria-label='Screen and apps']")).toBeTruthy();
+  expect(document.querySelector("[data-work-place]")?.textContent).toContain("Paused");
+  await click(rows[0]);
   await click(button("Create bot"));
-  expect(created()).toEqual({ type: "newBot", work: { computer: "cloud", cloudBackend: "lent", lentComputerId: mac().id } });
+  expect(created()).toEqual({ type: "newBot", work: { computer: "browser" } });
+});
+
+it("offers the one fix a lent computer needs, and says how when asked", async () => {
+  fx.computers = [mac(), mac({ id: "2c9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed", name: "Laptop", screenReady: false })];
+  await open();
+  expect([...document.querySelectorAll("[data-work-place-fix]")].map((fix) => [fix.getAttribute("data-work-place-fix"), fix.textContent])).toEqual([["chrome", "Connect Chrome"], ["screen", "Allow screen"]]);
+  expect(choices()).toEqual([["server", "false"], [mac().id, "true"], ["2c9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed", "false"]]);
+  await click(q("[data-work-place-fix=chrome]"));
+  expect(q("[data-work-place-help]")?.textContent).toContain("Use my Chrome without the mouse");
 });
 
 it("Add a computer: install, a lend-only link made as step 2 opens, then it says what is missing until the computer is ready", async () => {

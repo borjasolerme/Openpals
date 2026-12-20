@@ -196,81 +196,22 @@ describe("AccessSection Works on", () => {
     return [node, ...Children.toArray(node.props.children).flatMap(nodes)];
   };
 
-  it("is one line and the way to the Computer panel, where the place is chosen", () => {
-    const markup = render(makeBot());
-    expect(markup).toContain("Where Scout works: Chooses for you");
-    expect(markup).toContain("Open the Screen panel");
-    expect([...markup.matchAll(/>(Auto|Cloud|This computer|Browser|Off)<\/button>/g)]).toEqual([]);
-    expect(render(makeBot({ computer: "off" }))).toContain("Where Scout works: No screen");
-
-    let tree!: ReturnType<typeof AccessSection>;
-    function Capture() { tree = AccessSection({ bot: makeBot(), derived: makeDerived() }); return tree; }
-    renderToStaticMarkup(createElement(StoreProvider, null, createElement(Capture)));
-    const open = nodes(tree).find((node) => (node.type === "button" || node.type === Button) && renderToStaticMarkup(node).includes("Open the Screen panel"))!;
-    open.props.onClick!();
-    expect(fixture.dispatch.mock.calls).toEqual([
-      [{ type: "toggleSettings", open: false }],
-      [{ type: "toggleComputer", open: true }],
-    ]);
-  });
-
-  it("offers the place itself in a bot not made yet, which has no Screen panel to open", () => {
+  it("shows one list of where the bot works, made or not, with no grid of modes and no Screen panel button", () => {
     const derived = makeDerived();
-    const draft = (bot: Bot) => {
+    const access = (bot: Bot, draft: boolean) => {
       let tree!: ReturnType<typeof AccessSection>;
       function Capture() { tree = AccessSection({ bot, derived }); return tree; }
-      const editor = createElement(BotEditorContext.Provider, { value: { request: api, draft: true } }, createElement(Capture));
+      const editor = createElement(BotEditorContext.Provider, { value: { request: api, draft } }, createElement(Capture));
       return { html: renderToStaticMarkup(createElement(StoreProvider, null, editor)), tree };
     };
-    const { html } = draft(makeBot({ name: "" }));
-    expect(html).not.toContain("Open the Screen panel");
-    expect(html).not.toContain("Auto cloud preference");
-    expect(html).toContain("Works on");
-    expect(html).toContain("Cloud desktop");
-    expect(html).toMatch(/aria-pressed="true"[^>]*>.*?Auto/);
-
-    fixture.config = { box: { configured: true } } as Partial<ConfigStatus>;
-    const chosen = draft(makeBot({ computer: "cloud" }));
-    expect(chosen.html).toMatch(/<button[^>]*aria-pressed="true"[^>]*>(?:(?!<\/button>).)*?Cloud desktop/);
-    expect(chosen.html).toContain("Cloud backend");
-
-    const picker = nodes(chosen.tree).find((node) => (node.type as { name?: string }).name === "DraftWorksOn")!;
-    let rendered: ReactNode = null;
-    function Picker() { rendered = (picker.type as (props: unknown) => ReactNode)(picker.props); return rendered; }
-    renderToStaticMarkup(createElement(StoreProvider, null, createElement(Picker)));
-    const grid = nodes(rendered).find((node) => (node.type as { name?: string }).name === "WorksOnGrid")!;
-    const options = grid.props.options as Array<{ mode: string | null; disabled: boolean; view: { line: string } }>;
-    const local = options.find((option) => option.mode === "local")!;
-    expect(local.disabled).toBe(true);
-    expect(renderToStaticMarkup(grid).replaceAll("&#x27;", "'")).toContain(local.view.line);
-
-    const select = grid.props.onSelect as (mode: string | null) => void;
-    select("browser");
-    select(null);
-    expect(vi.mocked(derived.patch).mock.calls).toEqual([[{ computer: "browser", browser: true }], [{ computer: null }]]);
-  });
-
-  it("says on a selectable tile of a bot not made yet what stands in its way, with no name to borrow", () => {
-    fixture.config = { box: { configured: true } } as Partial<ConfigStatus>;
-    fixture.instances = [{ instanceId: "local", capabilities: { computerMcp: true } }];
-    fixture.capabilities.host = { homeDir: undefined, platform: "darwin" };
-    let tree!: ReturnType<typeof AccessSection>;
-    function Capture() { tree = AccessSection({ bot, derived: makeDerived() }); return tree; }
-    const bot = makeBot({ name: "", toolScope: { deny: ["mcp:computer:*"] } } as Partial<Bot>);
-    renderToStaticMarkup(createElement(StoreProvider, null, createElement(BotEditorContext.Provider, { value: { request: api, draft: true } }, createElement(Capture))));
-    const picker = nodes(tree).find((node) => (node.type as { name?: string }).name === "DraftWorksOn")!;
-    let rendered: ReactNode = null;
-    function Picker() { rendered = (picker.type as (props: unknown) => ReactNode)(picker.props); return rendered; }
-    renderToStaticMarkup(createElement(StoreProvider, null, createElement(Picker)));
-    const grid = nodes(rendered).find((node) => (node.type as { name?: string }).name === "WorksOnGrid")!;
-    const options = grid.props.options as Array<{ mode: string | null; disabled: boolean; note?: string }>;
-    const of = (mode: string) => options.find((option) => option.mode === mode)!;
-    expect(of("cloud")).toMatchObject({ disabled: false, note: "What New bot can use doesn't include a desktop." });
-    expect(of("local").disabled).toBe(false);
-    expect(of("local").note).toBeTruthy();
-    const html = renderToStaticMarkup(grid).replaceAll("&#x27;", "'").replaceAll("&amp;", "&");
-    expect(html).toContain(of("cloud").note);
-    expect(html).toContain(of("local").note);
+    for (const draft of [true, false]) {
+      const { html, tree } = access(makeBot({ name: draft ? "" : "Scout" }), draft);
+      expect(nodes(tree).filter((node) => (node.type as { name?: string }).name === "BotWorkPlace")).toHaveLength(1);
+      expect(html.match(/data-work-place="true"/g)).toHaveLength(1);
+      expect(html).not.toContain("Open the Screen panel");
+      expect(html).not.toContain("Cloud desktop");
+      expect(html).not.toContain("Choose where this bot works");
+    }
   });
 });
 
@@ -407,12 +348,12 @@ describe("AccessSection parts", () => {
   it("renders only the cards a page asks for, and every card without parts", () => {
     fixture.servers = [{ name: "notes", enabled: true }];
     const full = render(makeBot());
-    for (const text of ["Where Scout works", "Working folder", "Connected apps", "Let this bot use notes", "Browser", "Webhooks", "Always allowed"]) {
+    for (const text of ["Where it works", "Working folder", "Connected apps", "Let this bot use notes", "Browser", "Webhooks", "Always allowed"]) {
       expect(full).toContain(text);
     }
     const mcp = renderToStaticMarkup(createElement(StoreProvider, null, createElement(AccessSection, { bot: makeBot(), derived: makeDerived(), parts: ["mcp"] })));
     expect(mcp).toContain("Let this bot use notes");
-    for (const text of ["Where Scout works", "Working folder", "Connected apps", "Webhooks", "Always allowed"]) expect(mcp).not.toContain(text);
+    for (const text of ["Where it works", "Working folder", "Connected apps", "Webhooks", "Always allowed"]) expect(mcp).not.toContain(text);
     const folder = renderToStaticMarkup(createElement(StoreProvider, null, createElement(AccessSection, { bot: makeBot(), derived: makeDerived(), parts: ["folder"] })));
     expect(folder).toContain("Working folder");
     expect(folder).not.toContain("Let this bot use notes");

@@ -1,17 +1,23 @@
-import { useState } from "react";
-import { Plus } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Check, Globe, Monitor, Plus } from "lucide-react";
+import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { useThisComputerName } from "@/lib/place";
-import { forgetWorkComputer, renameWorkComputer, serverHost, useWorkComputers, workChoiceLabel, workComputerState, type WorkChoice, type WorkComputer } from "@/lib/work-computers";
-import { Card, LabelAction, LinkRow, RadioRow, TrashButton, rowCls } from "../bot-panel/rows";
+import {
+  forgetWorkComputer, renameWorkComputer, sameChoice, serverMachine, useWorkComputers, workChoiceLabel, workChoiceOf, workComputerNote,
+  workComputerState, workPatch, type WorkChoice, type WorkComputer, type WorkPatch,
+} from "@/lib/work-computers";
+import type { Bot } from "@/state/store-types";
+import { Card, LabelAction, LinkRow, TrashButton, rowCls } from "../bot-panel/rows";
 import { ConfirmDialog } from "../ConfirmDialog";
 import { Input } from "../ui/Input";
 import { AddComputerGuide } from "./AddComputerGuide";
 
 /**
- * Where a bot works, as one list: Your server, then each computer lent to it by its own name, and Add a computer.
- * A place set elsewhere (a private desktop, this computer, a bot's own cloud computer, none) shows checked so the list
- * stays true, but is not offered.
+ * Where a bot works, as one list: the server by its own name, then each computer lent to it by its own name, and Add.
+ * A row is the name and one thing: an icon for what it does, a word when it can't be used, or the fix when something is
+ * missing. A lent computer that is the server's own machine shows once. A place set elsewhere (this computer, a bot's
+ * own cloud computer, none) shows checked so the list stays true, but is not offered.
  */
 /** One lent computer while editing: its name, saved when the field is left or Enter pressed, and Remove. */
 function EditableComputer({ computer, onRename, onRemove }: { computer: WorkComputer; onRename: (name: string) => void; onRemove: () => void }) {
@@ -30,19 +36,59 @@ function EditableComputer({ computer, onRename, onRemove }: { computer: WorkComp
   );
 }
 
+function PlaceRow({ choice, title, checked, onChoose, aside, disabled, help }: {
+  choice: string; title: string; checked: boolean; onChoose: () => void; aside?: ReactNode; disabled?: boolean; help?: ReactNode;
+}) {
+  return (
+    <div>
+      <div className={cn(rowCls, "py-0")}>
+        <button type="button" role="radio" data-panel-choice={choice} aria-checked={checked} disabled={disabled} onClick={onChoose}
+          className="flex min-h-11.5 min-w-0 flex-1 items-center text-left text-lg font-medium text-ink disabled:cursor-not-allowed disabled:opacity-50">
+          <span className="truncate">{title}</span>
+        </button>
+        {aside}
+        <span className="flex w-4 shrink-0 text-ink">{checked && <Check size={16} aria-hidden="true" />}</span>
+      </div>
+      {help && <p role="status" className="px-3.5 pb-2.5 text-base leading-snug text-ink-secondary" data-work-place-help>{help}</p>}
+    </div>
+  );
+}
+
+const capability = (Icon: typeof Monitor, label: string) => (
+  <span className="flex shrink-0 text-ink-secondary" title={label} aria-label={label} role="img"><Icon size={16} aria-hidden="true" /></span>
+);
+
+function ComputerAside({ computer, open, onToggle }: { computer: WorkComputer; open: boolean; onToggle: () => void }) {
+  const note = workComputerNote(computer);
+  if (note.kind === "screen") return capability(Monitor, t("workPlace.can.screen"));
+  if (note.kind === "state") return <span className="shrink-0 text-base text-ink-secondary">{t(`workComputer.mac.state.${note.state}`)}</span>;
+  return (
+    <button type="button" aria-expanded={open} onClick={onToggle} data-work-place-fix={note.fix}
+      className="shrink-0 text-base font-medium text-accent-text hover:underline">
+      {t(note.fix === "chrome" ? "workPlace.fix.chrome" : "workPlace.fix.screen")}
+    </button>
+  );
+}
+
 export function WorkPlaceChooser({ value, onChange }: { value: WorkChoice; onChange: (choice: WorkChoice) => void }) {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState(false);
   const [removing, setRemoving] = useState<WorkComputer | null>(null);
+  const [helping, setHelping] = useState<string | null>(null);
   const [error, setError] = useState("");
   const { computers, refresh } = useWorkComputers(true);
   const serverName = useThisComputerName(true);
-  const host = serverHost();
-  const serverHint = serverName ? t("workPlace.server.livesOn", { place: host ? `${serverName} (${host})` : serverName }) : t("workPlace.server.hint");
   const lent = (computers ?? []).filter((computer) => computer.lent || (value.kind === "mac" && value.id === computer.id));
+  const ownMachine = serverMachine(serverName, lent);
+  const showServer = !ownMachine || value.kind === "server";
   const failed = (cause: unknown) => setError(cause instanceof Error ? cause.message : String(cause));
   const rename = (id: string, name: string) => { setError(""); void renameWorkComputer(id, name).then(refresh, failed); };
   const remove = (computer: WorkComputer) => { setRemoving(null); setError(""); void forgetWorkComputer(computer.id).then(refresh, failed); };
+  const helpFor = (computer: WorkComputer) => {
+    const note = workComputerNote(computer);
+    if (helping !== computer.id || note.kind !== "fix") return undefined;
+    return t(note.fix === "chrome" ? "workPlace.fix.chromeHow" : "workPlace.fix.screenHow", { name: computer.name });
+  };
   if (adding) {
     return (
       <AddComputerGuide known={lent.map((computer) => computer.id)}
@@ -61,14 +107,17 @@ export function WorkPlaceChooser({ value, onChange }: { value: WorkChoice; onCha
           ))}
         </div>
       ) : <div role="radiogroup" aria-label={t("workPlace.label")} className="flex flex-col divide-y divide-line-subtle" data-work-place>
-        <RadioRow data-panel-choice="server" title={t("workPlace.server.title")} hint={serverHint}
-          checked={value.kind === "server"} onClick={() => onChange({ kind: "server" })} />
+        {showServer && (
+          <PlaceRow choice="server" title={serverName ?? t("workPlace.server.title")} checked={value.kind === "server"}
+            onChoose={() => onChange({ kind: "server" })} aside={capability(Globe, t("workPlace.can.web"))} />
+        )}
         {lent.map((computer) => (
-          <RadioRow key={computer.id} data-panel-choice={computer.id} title={computer.name}
-            hint={t(`workComputer.mac.state.${workComputerState(computer)}`)}
-            checked={value.kind === "mac" && value.id === computer.id} onClick={() => onChange({ kind: "mac", id: computer.id })} />
+          <PlaceRow key={computer.id} choice={computer.id} title={computer.name} checked={value.kind === "mac" && value.id === computer.id}
+            onChoose={() => onChange({ kind: "mac", id: computer.id })} help={helpFor(computer)}
+            aside={<ComputerAside computer={computer} open={helping === computer.id}
+              onToggle={() => setHelping((id) => (id === computer.id ? null : computer.id))} />} />
         ))}
-        {value.kind === "other" && <RadioRow data-panel-choice="other" title={workChoiceLabel(value)} checked disabled onClick={() => {}} />}
+        {value.kind === "other" && <PlaceRow choice="other" title={workChoiceLabel(value)} checked disabled onChoose={() => {}} />}
       </div>}
       {error ? <p role="alert" className="px-3.5 py-2 text-base text-danger">{error}</p> : null}
       <ConfirmDialog open={removing !== null} title={t("workPlace.removeTitle", { name: removing?.name ?? "" })}
@@ -76,5 +125,16 @@ export function WorkPlaceChooser({ value, onChange }: { value: WorkChoice; onCha
         onCancel={() => setRemoving(null)} onConfirm={() => { if (removing) remove(removing); }} />
       <LinkRow data-panel-link="add-computer" icon={Plus} onClick={() => setAdding(true)}>{t("workPlace.add")}</LinkRow>
     </Card>
+  );
+}
+
+/** The chooser for one bot: picking a place saves it, and the server keeps the bot's own browser on. */
+export function BotWorkPlace({ bot, patch }: { bot: Pick<Bot, "computer" | "cloudBackend" | "lentComputerId">; patch: (patch: WorkPatch & { browser?: boolean }) => void }) {
+  const value = workChoiceOf(bot);
+  return (
+    <WorkPlaceChooser value={value} onChange={(choice) => {
+      if (sameChoice(value, choice)) return;
+      patch(choice.kind === "server" ? { ...workPatch(choice), browser: true } : workPatch(choice));
+    }} />
   );
 }

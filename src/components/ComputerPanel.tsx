@@ -20,7 +20,7 @@ import { listenLiveFrames } from "@/lib/live-events";
 import { CloudScreenPreview } from "./CloudScreenPreview";
 import { isActiveTurnRefusal, isRemoteScreenshotContention } from "@/lib/remote-desktop";
 import { CloudBackendPicker } from "./CloudBackendPicker";
-import { WORKS_ON_CHOICES, WorksOnGrid } from "./WorksOnGrid";
+import { BotWorkPlace } from "./work-computer/WorkPlace";
 import { useDesktopCapabilities } from "./DesktopCapabilities";
 import { RoutinesSection } from "./bot-settings/RoutinesSection";
 import { routineRunLabel, routineRunTone } from "@/lib/routine-display";
@@ -37,7 +37,6 @@ import { FullScreenButton } from "./FullScreenButton";
 import { LocalScreenPreview } from "./LocalScreenPreview";
 import { LinuxLocalControl } from "./LinuxLocalControl";
 import { MacLocalControl } from "./MacLocalControl"; import { WindowsLocalControl } from "./WindowsLocalControl";
-import { LocalComputerAutoWarning } from "./LocalComputerAutoWarning";
 import { busyBoatView, instanceSupportsLocalComputer, localComputerDisabledReason, localComputerSelectable, pageOnRemoteServer, persistedComputerSelectionMatches, isReadyBoatState, resolveBoatPanelAction, shouldPollCloudPreview } from "@/lib/local-computer";
 import { moveBetweenTabs, PANEL_TABS, panelTabProps, scrollTabsWithWheel, TAB_PANEL_FOCUS, tabPanelProps, useAndroidTabFallback } from "./computer-panel-tabs";
 import { releaseComputerPanelFocus, useComputerPanelEntry } from "@/lib/computer-panel-focus";
@@ -49,8 +48,8 @@ import {
   writeComputerPanelView,
   type ComputerPanelView,
 } from "@/lib/computer-panel-view";
-import { approvalModeFor } from "../../shared/approval-mode";
-import { openPlaceAction, placeBlocked, placeFacts, placeHasIssue, placeViewFor, usePlaceSeat, worksOnSimpleLabel } from "@/lib/place-view";
+import { openPlaceAction, placeBlocked, placeFacts, placeViewFor, usePlaceSeat } from "@/lib/place-view";
+import { workChoiceLabel, workChoiceOf } from "@/lib/work-computers";
 import { cloudRefusal, type PlaceActionId, type PlaceFacts, type PlaceView } from "../../shared/place-view";
 import { t } from "@/lib/i18n";
 import { Button, buttonClass } from "./ui/Button";
@@ -123,7 +122,6 @@ export function ComputerPanel({ bot: profileBot }: { bot: Bot }) {
   const isLinux = capabilities.host.platform === "linux";
   const providerSupportsLocal = instanceSupportsLocalComputer(state.instances, bot);
   const localSelectable = localComputerSelectable({ capabilities, providerSupportsLocal });
-  const [localAutoWarningTarget, setLocalAutoWarningTarget] = useState<string | null>(null);
   const localDisabledReason = localComputerDisabledReason({ capabilities, providerSupportsLocal });
   const placeSeat = usePlaceSeat(capabilities);
   const [phase, setPhase] = useState<Phase>("checking");
@@ -166,6 +164,7 @@ export function ComputerPanel({ bot: profileBot }: { bot: Bot }) {
     cloudBackend?: CloudBackend;
     browser?: boolean;
     acknowledgeLocalAuto?: boolean;
+    lentComputerId?: string;
   }) => {
     // Clear in the same render as the optimistic profile change; the resolving effect waits for its PATCH.
     setResolvedComputerSelection(null);
@@ -877,15 +876,9 @@ export function ComputerPanel({ bot: profileBot }: { bot: Bot }) {
   const cloudView = viewOf("cloud", cloudRefused);
   const autoView = viewOf("auto");
   const localHidden = pageOnRemoteServer(capabilities);
-  const placeOptions = WORKS_ON_CHOICES.filter(([mode]) => mode === null || mode === "off" || !(mode === "local" && localHidden)).map(([mode, labelKey, descriptionKey, Icon]) => {
-    const selected = mode === null ? !profileBot.computer || (profileBot.computer === "local" && localHidden) : profileBot.computer === mode;
-    const view = mode === null ? autoView : mode === "cloud" ? cloudView : viewOf(mode);
-    const disabled = placeBlocked(view);
-    const issue = placeHasIssue(view);
-    const unavailableTitle = issue ? view.line : mode === "browser" ? t("computer.browserOnlyTitle") : undefined;
-    return { mode, labelKey, descriptionKey, Icon, simpleLabel: worksOnSimpleLabel(mode ?? undefined, capabilities.host.platform), selected, disabled, unavailableTitle, view, issue };
-  });
-  const worksOnView = placeOptions.find(({ selected }) => selected)?.view ?? autoView;
+  const otherPlace = workChoiceOf(profileBot).kind === "other";
+  const worksOnView = !profileBot.computer || (profileBot.computer === "local" && localHidden) ? autoView
+    : profileBot.computer === "cloud" ? cloudView : viewOf(profileBot.computer);
   const runPlaceAction = (id: PlaceActionId) => {
     if (id === "start" || id === "wake") return startCloudComputer();
     if (id === "try-again") return setRetry((n) => n + 1);
@@ -900,14 +893,6 @@ export function ComputerPanel({ bot: profileBot }: { bot: Bot }) {
         {view.action.label}
       </button>
     ) : null;
-  const selectPlace = (mode: (typeof placeOptions)[number]["mode"]) => {
-    if ((mode === null && profileBot.computer === undefined) || mode === profileBot.computer) return;
-    if (mode === "local" && approvalModeFor(profileBot) === "auto") {
-      setLocalAutoWarningTarget(bot.id);
-    }
-    else if (mode === "browser") updateComputerSelection({ computer: mode, browser: true });
-    else updateComputerSelection({ computer: mode });
-  };
   const unpinToWorksOn = () => {
     if (profileBot.computer === "local" && localHidden) updateComputerSelection({ computer: null });
     dispatch({ type: "updateTask", botId: profileBot.id, threadId: profileBot.threadId, patch: { surface: null } });
@@ -1045,6 +1030,7 @@ export function ComputerPanel({ bot: profileBot }: { bot: Bot }) {
       ) : bot.computer === "cloud" && cloudBackend === "lent" ? (
         <div {...tabPanelProps("computer")} className={cn("flex-1 overflow-y-auto px-5 pb-5", TAB_PANEL_FOCUS)}>
           <LentComputerScreen key={bot.id} bot={bot} />
+          <div className="mt-2" data-testid="where-works"><BotWorkPlace bot={profileBot} patch={updateComputerSelection} /></div>
         </div>
       ) : (
       <div {...tabPanelProps("computer")} className={cn("flex-1 overflow-y-auto px-5 pb-5", TAB_PANEL_FOCUS)}>
@@ -1336,23 +1322,33 @@ export function ComputerPanel({ bot: profileBot }: { bot: Bot }) {
           <MacLocalControl /><WindowsLocalControl />
         </>}
 
-        {advanced ? <>
-          <div className="mt-4 rounded-xl bg-card p-4">
-            <div className="text-lg font-medium text-ink">{t("computer.worksOn")}</div>
-            <p className="mt-1 text-sm leading-5 text-ink-secondary">
-              {t("computer.worksOnHint")}
-            </p>
-          <WorksOnGrid options={placeOptions} onSelect={selectPlace} />
-          {livePin && (
-            <p className="mt-2 text-sm leading-5 text-ink-secondary" data-testid="place-pinned-note">
-              {t("place.pinnedNote", { place: t(placeLabelKey(livePin)) })}
-            </p>
+        <div className="mt-2" data-testid="where-works">
+          <BotWorkPlace bot={profileBot} patch={updateComputerSelection} />
+          {otherPlace && (
+            <div className="mt-2 px-1 text-sm leading-5 text-ink-secondary" data-testid="place-line">
+              {worksOnView.line}
+              {placeActionButton(worksOnView, "mt-1 block font-medium text-accent hover:underline")}
+            </div>
           )}
-          <div className="mt-3 border-t border-hairline/40 pt-3 text-sm leading-5 text-ink-secondary" aria-live="polite" data-testid="place-line">
-            {worksOnView.line}
-            {placeActionButton(worksOnView, "mt-1 block font-medium text-accent hover:underline")}
-          </div>
-          {profileBot.computer === "cloud" && (
+          {heldPin && (
+            <div className="mt-2 flex items-center gap-2 px-1">
+              <p className="min-w-0 flex-1 text-sm leading-5 text-ink-secondary" data-testid="place-pinned-note">
+                {t("place.pinnedNoteSimple", { place: t(placeLabelKey(heldPin)) })}
+              </p>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={Boolean(bot.busy)}
+                title={bot.busy ? t("place.busy") : undefined}
+                onClick={unpinToWorksOn}
+                className="shrink-0 text-accent-text"
+                data-testid="place-unpin"
+              >
+                {t("place.unpinSimple", { place: workChoiceLabel(profileBot.computer === "local" && localHidden ? { kind: "server" } : workChoiceOf(profileBot)) })}
+              </Button>
+            </div>
+          )}
+          {advanced && profileBot.computer === "cloud" && cloudBackend !== "lent" && (
             <CloudBackendPicker
               compact
               value={cloudBackend}
@@ -1360,7 +1356,7 @@ export function ComputerPanel({ bot: profileBot }: { bot: Bot }) {
             />
           )}
         </div>
-
+        {advanced && <>
         <div className="mt-4 rounded-xl bg-card">
         <button type="button" onClick={() => selectPanelView("routines")} className="flex w-full items-start gap-3 rounded-xl p-4 text-left hover:bg-fill">
           <CalendarClock size={17} className="mt-0.5 shrink-0 text-accent" />
@@ -1371,83 +1367,13 @@ export function ComputerPanel({ bot: profileBot }: { bot: Bot }) {
           <ChevronRight size={14} className="shrink-0 text-ink-secondary rtl:-scale-x-100" aria-hidden="true" />
         </button>
         </div>
-        </> : (
-          <div className="mt-4 rounded-xl bg-card p-4" data-testid="where-works">
-            <div className="text-lg font-medium text-ink">{t("computer.simple.whereWorks", { name: bot.name })}</div>
-            <div role="group" aria-label={t("computer.destinationAria")} className="mt-3 grid grid-cols-3 gap-2">
-              {placeOptions.map(({ mode, Icon, selected, disabled, unavailableTitle, simpleLabel, issue, view }) => (
-                <button
-                  key={mode ?? "auto"}
-                  type="button"
-                  disabled={disabled}
-                  title={unavailableTitle}
-                  aria-pressed={selected}
-                  onClick={() => selectPlace(mode)}
-                  className={cn(
-                    "flex min-w-0 flex-col items-center gap-1.5 rounded-lg border px-1.5 py-2.5 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card",
-                    selected
-                      ? "border-accent/60 bg-accent/10 text-ink"
-                      : "border-hairline/50 bg-fill-subtle text-ink-secondary",
-                    disabled ? "cursor-not-allowed opacity-50" : "hover:border-accent/40 hover:bg-fill",
-                  )}
-                >
-                  <Icon size={16} className={cn("shrink-0", selected ? "text-accent" : "text-ink-secondary")} aria-hidden="true" />
-                  <span className="w-full truncate text-sm font-medium">{simpleLabel}</span>
-                  {issue && <span className="w-full truncate text-xs leading-3 text-ink-secondary">{view.short}</span>}
-                </button>
-              ))}
-            </div>
-            <div className="mt-3 text-sm leading-5 text-ink-secondary" data-testid="place-line">
-              {worksOnView.line}
-              {placeActionButton(worksOnView, "mt-1 block font-medium text-accent hover:underline")}
-            </div>
-            {heldPin && (
-              <div className="mt-2 flex items-center gap-2">
-                <p className="min-w-0 flex-1 text-sm leading-5 text-ink-secondary" data-testid="place-pinned-note">
-                  {t("place.pinnedNoteSimple", {
-                    place: placeOptions.find(({ mode }) => mode === heldPin)?.simpleLabel ?? t(placeLabelKey(heldPin)),
-                  })}
-                </p>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={Boolean(bot.busy)}
-                  title={bot.busy ? t("place.busy") : undefined}
-                  onClick={unpinToWorksOn}
-                  className="shrink-0 text-accent-text"
-                  data-testid="place-unpin"
-                >
-                  {t("place.unpinSimple", {
-                    place: placeOptions.find(({ selected }) => selected)?.simpleLabel ?? t(placeLabelKey(profileBot.computer ?? "auto")),
-                  })}
-                </Button>
-              </div>
-            )}
-          </div>
-        )}
+        </>}
+
       </div>
       )}
 
       <SidePanelHandle handle={resize.handle} />
     </aside>
-    <LocalComputerAutoWarning
-      open={localAutoWarningTarget !== null}
-      onCancel={() => setLocalAutoWarningTarget(null)}
-      onConfirm={() => {
-        const targetBotId = localAutoWarningTarget;
-        setLocalAutoWarningTarget(null);
-        if (!targetBotId) return;
-        if (targetBotId === bot.id) {
-          setResolvedComputerSelection(null);
-          setPhase("checking");
-        }
-        dispatch({
-          type: "updateBot",
-          botId: targetBotId,
-          patch: { computer: "local", acknowledgeLocalAuto: true },
-        });
-      }}
-    />
     </>
   );
 }

@@ -102,11 +102,10 @@ vi.mock("@/state/store", async (importOriginal) => ({
 }));
 
 const { ComputerPanel } = await import("./ComputerPanel");
-const { WorksOnGrid } = await import("./WorksOnGrid");
+const { BotWorkPlace } = await import("./work-computer/WorkPlace");
 const { FullScreenButton } = await import("./FullScreenButton");
 const { ComputerFilesPane } = await import("./ComputerFilesPane");
 const { CloudBackendPicker } = await import("./CloudBackendPicker");
-const { LocalComputerAutoWarning } = await import("./LocalComputerAutoWarning");
 const { KeyRow } = await import("./keys/KeyRow");
 const { Button } = await import("./ui/Button");
 const { IconButton } = await import("./ui/IconButton");
@@ -121,10 +120,6 @@ function nodes(value: ReactNode): Node[] {
     const node = child as Node;
     return [node, ...nodes(node.props.children)];
   });
-}
-function destinations(rendered: { nodes: Node[] }): Node[] {
-  const grid = rendered.nodes.find((node) => node.type === WorksOnGrid)!;
-  return nodes(WorksOnGrid(grid.props as unknown as Parameters<typeof WorksOnGrid>[0])).filter((node) => isButton(node));
 }
 /** The action row's buttons by label; Full screen is its own component (watch-only until control is held). */
 function actionLabels(row: Node): string[] {
@@ -177,12 +172,6 @@ const tabs = (rendered: ReturnType<typeof render>) => {
 };
 const placeLine = (rendered: ReturnType<typeof render>) =>
   text(rendered.nodes.find((node) => node.props["data-testid"] === "place-line")!.props.children).replace(/&#x27;/g, "'");
-const grid = (rendered: ReturnType<typeof render>) => {
-  const card = rendered.nodes.find((node) => node.props["data-testid"] === "where-works");
-  if (!card) return [];
-  return nodes(card.props.children).filter((node) => isButton(node));
-};
-
 beforeEach(() => {
   fixture.advanced = false;
   fixture.view.current = "computer";
@@ -374,55 +363,35 @@ function browserSwitch(rendered: ReturnType<typeof render>) {
 }
 
 describe("Where the bot works", () => {
-  it("offers five places in a 3-column grid with plain names", () => {
+  const chooser = (rendered: ReturnType<typeof render>) => rendered.nodes.find((node) => node.type === BotWorkPlace)!;
+
+  it("shows the one list of computers, the same in Simple and Advanced, with no grid of modes", () => {
+    for (const advanced of [false, true]) {
+      fixture.advanced = advanced;
+      fixture.values = [];
+      phaseIndex = -1;
+      const rendered = render(makeBot());
+      expect(chooser(rendered).props.bot).toMatchObject({ id: "scout" });
+      expect(rendered.html).toContain("data-work-place");
+      expect(rendered.html).not.toContain("Cloud desktop");
+      expect(rendered.nodes.some((node) => node.props.role === "group")).toBe(false);
+      expect(rendered.nodes.some((node) => node.props["data-testid"] === "place-line")).toBe(false);
+    }
+  });
+
+  it("saves a lent computer or the server straight on the bot", () => {
     const rendered = render(makeBot());
-    const card = rendered.nodes.find((node) => node.props["data-testid"] === "where-works")!;
-    expect(rendered.html).toContain("Where Scout works");
-    expect(nodes(card.props.children).find((node) => node.props.role === "group")!.props.className).toContain("grid-cols-3");
-    expect(grid(rendered).map((node) => text(node.props.children))).toEqual(["Auto", "Cloud desktop", "This Mac", "Browser", "Off"]);
-    expect(placeLine(rendered)).toBe("Uses the built-in browser or this computer's screen, whichever the task needs.");
+    const patch = chooser(rendered).props.patch as (value: Record<string, unknown>) => void;
+    patch({ computer: "cloud", cloudBackend: "lent", lentComputerId: "mini" });
+    expect(fixture.dispatch).toHaveBeenCalledWith({ type: "updateBot", botId: "scout", patch: { computer: "cloud", cloudBackend: "lent", lentComputerId: "mini" } });
+    const saved = vi.fn();
+    const list = BotWorkPlace({ bot: makeBot({ computer: "cloud", cloudBackend: "lent", lentComputerId: "mini" }), patch: saved }) as ReactElement<{ onChange: (choice: unknown) => void }>;
+    list.props.onChange({ kind: "mac", id: "mini" });
+    list.props.onChange({ kind: "server" });
+    expect(saved.mock.calls).toEqual([[{ computer: "browser", browser: true }]]);
   });
 
-  it("says This PC off a Mac, and never names Boat in Auto's line there", () => {
-    fixture.platform = "win32";
-    const rendered = render(makeBot());
-    expect(grid(rendered).map((node) => text(node.props.children))).toContain("This PC");
-    expect(placeLine(rendered)).not.toMatch(/Boat|cloud box/i);
-  });
-
-  it("leaves This Mac out on another server's page, where this computer can never be a bot's place", () => {
-    fixture.localComputer = { available: false, support: "unsupported", enabled: false, status: "unavailable", reasonCode: "remote-server" };
-    const rendered = render(makeBot());
-    expect(grid(rendered).map((node) => text(node.props.children))).toEqual(["Auto", "Cloud desktop", "Browser", "Off"]);
-    expect(placeLine(rendered)).toBe("Uses the built-in browser.");
-  });
-
-  it("shows a bot set to This Mac as Auto on another server's page, without changing its setting", () => {
-    fixture.localComputer = { available: false, support: "unsupported", enabled: false, status: "unavailable", reasonCode: "remote-server" };
-    const pressed = grid(render(makeBot({ computer: "local" }))).filter((node) => node.props["aria-pressed"]).map((node) => text(node.props.children));
-    expect(pressed).toEqual(["Auto"]);
-    expect(fixture.dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: "updateBot" }));
-  });
-
-  it("J11: the Advanced cards and the Simple grid name the same problem in the same words", () => {
-    fixture.instances = [{ ...engine(), displayName: "Plain", capabilities: { computerMcp: false, browserMcp: true } } as InstanceInfo];
-    const simple = render(makeBot());
-    const tile = grid(simple).find((node) => text(node.props.children).startsWith("Cloud desktop"))!;
-    expect(tile.props.disabled).toBe(true);
-    expect(text(tile.props.children)).toBe("Cloud desktopNot with this model");
-    expect(tile.props.title).toBe("M can't use a desktop. Choose a model that can, such as Claude or ChatGPT.");
-
-    fixture.advanced = true;
-    fixture.values = [];
-    phaseIndex = -1;
-    const advanced = render(makeBot());
-    const card = destinations(advanced)[1]!;
-    expect(card.props.disabled).toBe(true);
-    expect(text(card.props.children)).toBe(`Cloud desktop${tile.props.title}`);
-    expect(card.props.title).toBe(tile.props.title);
-  });
-
-  it("offers the one next action for the chosen place, and a User is told to ask an Admin", () => {
+  it("keeps the one next action for a place set elsewhere, and a User is told to ask an Admin", () => {
     fixture.config = { ...fixture.config, box: { configured: false } };
     const rendered = render(makeBot({ computer: "cloud" }));
     expect(placeLine(rendered)).toBe("Bots here can get their own cloud desktops from Boat, a paid service.Connect Boat");
@@ -435,6 +404,14 @@ describe("Where the bot works", () => {
     const user = render(makeBot({ computer: "cloud" }));
     expect(placeLine(user)).toBe("Bots here can get their own cloud desktops from Boat, a paid service. Ask an Admin to change it.");
     expect(user.nodes.some((node) => node.props["data-testid"] === "place-action")).toBe(false);
+  });
+
+  it("shows a bot on a lent computer that computer and the list, with nothing of Boat", () => {
+    fixture.config = { ...fixture.config, box: { configured: false } };
+    const rendered = render(makeBot({ computer: "cloud", cloudBackend: "lent", lentComputerId: "mini" }));
+    expect(rendered.html).not.toMatch(/Boat/);
+    expect(rendered.nodes.some((node) => node.props["data-testid"] === "place-line")).toBe(false);
+    expect(rendered.nodes.filter((node) => node.type === BotWorkPlace)).toHaveLength(1);
   });
 
   it("offers the Boat key in the panel when Boat has none", () => {
@@ -458,45 +435,6 @@ describe("Where the bot works", () => {
     expect(after.html).toContain(">Connected<");
     expect(after.html).toContain("data-key-replace");
   });
-
-  it("dispatches exactly what the Advanced picker dispatches for each place", () => {
-    const expected = [
-      { computer: null },
-      { computer: "cloud" },
-      { computer: "local" },
-      { computer: "browser", browser: true },
-      { computer: "off" },
-    ];
-    for (const [index, patch] of expected.entries()) {
-      const calls: unknown[][] = [];
-      for (const advanced of [true, false]) {
-        fixture.advanced = advanced;
-        fixture.values = [];
-        fixture.dispatch = vi.fn();
-        const start = makeBot({ computer: patch.computer === "off" ? "cloud" : "off" });
-        const rendered = render(start);
-        const group = advanced ? null : rendered.nodes.find((node) => node.props.role === "group" && node.props["aria-label"] === "Computer destination")!;
-        const option = (group ? nodes(group.props.children).filter((node) => isButton(node)) : destinations(rendered))[index]!;
-        (option.props.onClick as () => void)();
-        calls.push((fixture.dispatch as ReturnType<typeof vi.fn>).mock.calls);
-      }
-      expect(calls[0]).toEqual([[{ type: "updateBot", botId: "scout", patch }]]);
-      expect(calls[1]).toEqual(calls[0]);
-    }
-  });
-
-  it("asks before letting an auto-approving bot use this Mac", () => {
-    const start = makeBot({ computer: "off", approvalMode: "auto" } as Partial<Bot>);
-    const rendered = render(start);
-    (grid(rendered).find((node) => text(node.props.children) === "This Mac")!.props.onClick as () => void)();
-    expect(fixture.dispatch).not.toHaveBeenCalled();
-    const warning = render(start).nodes.find((node) => node.type === LocalComputerAutoWarning)!;
-    expect(warning.props.open).toBe(true);
-    (warning.props.onConfirm as () => void)();
-    expect(fixture.dispatch).toHaveBeenCalledWith({
-      type: "updateBot", botId: "scout", patch: { computer: "local", acknowledgeLocalAuto: true },
-    });
-  });
 });
 
 describe("A chat pinned to a place", () => {
@@ -504,13 +442,13 @@ describe("A chat pinned to a place", () => {
   const note = (rendered: ReturnType<typeof render>) =>
     text(rendered.nodes.find((node) => node.props["data-testid"] === "place-pinned-note")!.props.children);
 
-  it("names the place in the grid's words, without pointing Simple at a composer chip it no longer has", () => {
+  it("names the place the chat is pinned to, the same in Simple and Advanced", () => {
     expect(note(render(pinned()))).toBe("This chat is pinned to “Cloud desktop”.");
 
     fixture.advanced = true;
     fixture.values = [];
     phaseIndex = -1;
-    expect(note(render(pinned()))).toBe("This conversation is pinned to Cloud desktop. Change it from the composer.");
+    expect(note(render(pinned()))).toBe("This chat is pinned to “Cloud desktop”.");
   });
 
   const pinnedOn = (computer: Bot["computer"], task: Partial<Task> = {}) =>
@@ -518,25 +456,21 @@ describe("A chat pinned to a place", () => {
   const unpin = (rendered: ReturnType<typeof render>) => rendered.nodes.find((node) => node.props["data-testid"] === "place-unpin");
   const fresh = () => { fixture.values = []; phaseIndex = -1; };
 
-  it("leads a person's pin back to the grid's choice, which Simple has no composer chip for", () => {
+  it("leads a person's pin back to where the bot works", () => {
     const button = unpin(render(pinned()))!;
-    expect(text(button.props.children)).toBe("Use Auto");
+    expect(text(button.props.children)).toBe("Use Your server");
     expect(button.props.disabled).toBe(false);
     (button.props.onClick as () => void)();
     expect(fixture.dispatch).toHaveBeenCalledWith({ type: "updateTask", botId: "scout", threadId: "thread-scout", patch: { surface: null } });
 
     fresh();
-    expect(text(unpin(render(pinnedOn("local")))!.props.children)).toBe("Use This Mac");
-
-    fixture.advanced = true;
-    fresh();
-    expect(unpin(render(pinned()))).toBeUndefined();
+    expect(text(unpin(render(pinnedOn("local")))!.props.children)).toBe("Use This computer");
   });
 
-  it("saves Auto too when Use Auto stands in for This Mac on another server's page", () => {
+  it("saves the server too when it stands in for This Mac on another server's page", () => {
     fixture.localComputer = { available: false, support: "unsupported", enabled: false, status: "unavailable", reasonCode: "remote-server" };
     const button = unpin(render(pinnedOn("local")))!;
-    expect(text(button.props.children)).toBe("Use Auto");
+    expect(text(button.props.children)).toBe("Use Your server");
     (button.props.onClick as () => void)();
     expect(fixture.dispatch).toHaveBeenCalledWith({ type: "updateBot", botId: "scout", patch: { computer: null } });
     expect(fixture.dispatch).toHaveBeenCalledWith({ type: "updateTask", botId: "scout", threadId: "thread-scout", patch: { surface: null } });
@@ -563,7 +497,7 @@ describe("A chat pinned to a place", () => {
     const rendered = render(pinnedOn(undefined, { surface: "browser", surfaceAuto: true }));
     expect(rendered.nodes.some((node) => node.props["data-testid"] === "place-pinned-note")).toBe(false);
     fresh();
-    expect(note(render(pinnedOn(undefined, { surface: "browser" })))).toBe("This conversation is pinned to Browser. Change it from the composer.");
+    expect(note(render(pinnedOn(undefined, { surface: "browser" })))).toBe("This chat is pinned to “Browser”.");
   });
 });
 
@@ -582,7 +516,7 @@ describe("Technical controls", () => {
     const advanced = render(cloud());
     expect(advanced.nodes.some((node) => node.props.label === "Bot settings")).toBe(true);
     expect(advanced.nodes.some((node) => node.type === CloudBackendPicker)).toBe(true);
-    expect(advanced.html).toContain("Works on");
+    expect(advanced.html).toContain("Where it works");
     expect(advanced.buttons.some((node) => text(node.props.children).startsWith("Routines"))).toBe(true);
   });
 

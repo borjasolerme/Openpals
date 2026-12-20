@@ -20,6 +20,7 @@ import type { TurnOwner } from "../turn-resources.ts";
 import type { YourComputerCall } from "../../shared/your-computer.ts";
 import type { createPhones } from "../host/phones.ts";
 import type { createWorkComputers } from "../host/work-computers.ts";
+import { LENT_OWN_BROWSER_REFUSED } from "../lent-screen-guidance.ts";
 import { ATTACHMENTS_DIR } from "../attachments.ts";
 import { BROWSER_UPLOAD_TOOL } from "../browser-runtime.ts";
 import { BrowserUploadRefusal, uploadableFiles } from "../browser-upload.ts";
@@ -79,7 +80,7 @@ export interface InternalTurnRouteDeps {
   store: Store;
   toolResults: ToolResults;
   uploadPaths: BrowserHost["uploadPaths"];
-  workComputers: Pick<ReturnType<typeof createWorkComputers>, "lendsChrome" | "browserRpc" | "rpc">;
+  workComputers: Pick<ReturnType<typeof createWorkComputers>, "lendsChrome" | "lendsScreen" | "browserRpc" | "rpc">;
 }
 
 export function createInternalTurnRoutes(deps: InternalTurnRouteDeps): InternalRouteHandler {
@@ -192,6 +193,10 @@ export function createInternalTurnRoutes(deps: InternalTurnRouteDeps): InternalR
       }
       // A bot working on a lent computer whose person connected their Chrome browses there, in that Chrome.
       const lentChrome = bot.computer === "cloud" && bot.cloudBackend === "lent" && bot.lentComputerId && workComputers.lendsChrome(bot.lentComputerId) ? bot.lentComputerId : null;
+      const lentScreen = !lentChrome && bot.computer === "cloud" && bot.cloudBackend === "lent" && bot.lentComputerId && workComputers.lendsScreen(bot.lentComputerId);
+      if (lentScreen && body?.method === "tools/call") {
+        return json(res, 200, { result: { isError: true, content: [{ type: "text", text: LENT_OWN_BROWSER_REFUSED }] } });
+      }
       if (lentChrome) {
         const abort = new AbortController();
         res.once("close", () => { if (!res.writableEnded) abort.abort(); });

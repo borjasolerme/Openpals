@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sameChoice, serverHost, workChoiceLabel, workChoiceOf, workComputerState, workPatch } from "./work-computers";
+import { bestWorkChoice, sameChoice, serverHost, serverMachine, workChoiceLabel, workChoiceOf, workComputerNote, workComputerState, workPatch } from "./work-computers";
 import { isLendLink, lendingPhase, needsMacPermissions } from "./lending";
 import { guideStatus, guideStep, newlyConnected } from "@/components/work-computer/AddComputerGuide";
 
@@ -7,6 +7,28 @@ const mac = (extra = {}) => ({ id: "a", name: "Mac mini", platform: "darwin" as 
   lastSeenAt: 0, lastUsedAt: null, scopes: { folders: 0, terminal: false, screen: true }, ...extra });
 
 describe("where a bot works", () => {
+  it("says one thing per lent computer: a state word, the one fix, or its screen", () => {
+    expect(workComputerNote(mac({ online: false, paused: true }))).toEqual({ kind: "state", state: "paused" });
+    expect(workComputerNote(mac({ screenReady: false }))).toEqual({ kind: "fix", fix: "screen" });
+    expect(workComputerNote(mac({ scopes: { folders: 0, terminal: false, screen: false, chrome: true } }))).toEqual({ kind: "fix", fix: "screen" });
+    expect(workComputerNote(mac())).toEqual({ kind: "fix", fix: "chrome" });
+    expect(workComputerNote(mac({ busy: true, scopes: { folders: 0, terminal: false, screen: true, chrome: true } }))).toEqual({ kind: "screen" });
+  });
+
+  it("knows a lent computer that is the server's own machine by its name, and starts a new bot on a screen that works", () => {
+    const mini = mac({ id: "m", name: "Borja mini" });
+    const laptop = mac({ id: "l", name: "Laptop" });
+    expect(serverMachine("Borja-mini", [laptop, mini])).toBe("m");
+    expect(serverMachine("Borja-mini.local", [mini])).toBe("m");
+    expect(serverMachine("netcup", [laptop, mini])).toBeNull();
+    expect(serverMachine(null, [mini])).toBeNull();
+    expect(bestWorkChoice("Borja-mini", [laptop, mini])).toEqual({ kind: "mac", id: "m" });
+    expect(bestWorkChoice("netcup", [laptop, mini])).toEqual({ kind: "mac", id: "l" });
+    expect(bestWorkChoice("Borja-mini", [mac({ id: "m", name: "Borja mini", online: false })])).toEqual({ kind: "server" });
+    expect(bestWorkChoice("Borja-mini", [mac({ id: "m", name: "Borja mini", screenReady: false })])).toEqual({ kind: "server" });
+    expect(bestWorkChoice(null, [])).toEqual({ kind: "server" });
+  });
+
   it("turns each choice into the bot's own settings, and reads them back, with Auto as Your server", () => {
     expect(workPatch({ kind: "mac", id: "a" })).toEqual({ computer: "cloud", cloudBackend: "lent", lentComputerId: "a" });
     expect(workPatch({ kind: "server" })).toEqual({ computer: "browser" });
