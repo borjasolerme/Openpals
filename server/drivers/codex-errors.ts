@@ -1,5 +1,5 @@
 import { hostTimeZone } from "../turn-clock.ts";
-import { USAGE_LIMIT } from "./retry.ts";
+import { INVALID_ENCRYPTED_CONTENT, USAGE_LIMIT } from "./retry.ts";
 import { CODEX_USAGE_LIMIT_REACHED } from "../../shared/codex-usage-limit.ts";
 import { plainRecord } from "./codex-app-approval.ts";
 
@@ -63,6 +63,12 @@ export function codexLimitFacts(raw: string, route: CodexRoute, codexErrorInfo?:
 // ChatGPT's words, reported 2026-11-03, for a model its /models lists but the plan can't use through Codex:
 // "The 'gpt-6.1-sol' model is not supported when using Codex with a ChatGPT account."
 const PLAN_MODEL_REFUSED = /model is not supported when using Codex with a ChatGPT account/i;
+
+/** A ChatGPT plan takes only text, image and file input (2026-11-17 report on OpenMausBot 0.1.169): it refuses a request
+ * that carries audio with this code, and Codex keeps that audio in the saved session it resends every turn. */
+export function codexPlanUnsupportedInput(raw: string, route: CodexRoute): boolean {
+  return route === "plan" && raw.includes("subscription_sharing_unsupported_capability");
+}
 
 /** A ChatGPT plan turn refused because the signed-in account can't use the selected model. */
 export function codexPlanModelRefused(value: string, route: CodexRoute): boolean {
@@ -135,3 +141,16 @@ export const codexProviderMismatch = (error: unknown): boolean =>
 /** Codex refuses to resume an archived session: "session <id> is archived. Run `codex unarchive <id>` to unarchive it first." */
 export const archivedNativeCodexThread = (error: unknown, cursor: string): boolean =>
   error instanceof CodexRpcError && error.message.includes(cursor) && /\bis archived\b/.test(error.message);
+
+/** The provider could not decrypt the reasoning a resumed thread carries, as after a switch to another model: that thread
+ * fails every turn from now on, so it is dropped and the chat starts a new one. */
+export function codexInvalidEncryptedContent(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const { message, additionalDetails, codexErrorInfo, data } = error as {
+    message?: unknown; additionalDetails?: unknown; codexErrorInfo?: unknown; data?: unknown;
+  };
+  for (const field of [message, additionalDetails, codexErrorInfo]) {
+    if (typeof field === "string" && INVALID_ENCRYPTED_CONTENT.test(field)) return true;
+  }
+  return [codexErrorInfo, data].some((detail) => Boolean(detail && typeof detail === "object" && INVALID_ENCRYPTED_CONTENT.test(JSON.stringify(detail))));
+}

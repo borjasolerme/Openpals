@@ -778,6 +778,49 @@ process.stdout.write(JSON.stringify({jsonrpc:'2.0',id:m.id,result})+'\\n');});`)
     expect(turnText(fourth)).toContain("fourth");
   });
 
+  it("saves a conversation's thread but not one no later turn resumes", async () => {
+    await create({ mode: "resume" });
+    const threadStart = async (dumpName: string, threadId: string, ephemeral?: boolean) => {
+      process.env.FAKE_CODEX_DUMP = join(scratch, dumpName);
+      const { turnId } = await instance.adapter.sendTurn({
+        threadId, text: "hello", system: "Stable rules.", systemStable: "Stable rules.", systemVolatile: "Memory: likes quiet hours.",
+        ...(ephemeral === undefined ? {} : { ephemeral }),
+      });
+      await recorder.until((event) => event.type === "turn.completed" && event.turnId === turnId);
+      const calls = JSON.parse(readFileSync(join(scratch, dumpName), "utf8")).calls as Array<{ method: string; params: Record<string, unknown> }>;
+      return calls.filter((call) => call.method === "thread/start").map((call) => call.params.ephemeral);
+    };
+    // A one-to-one chat resumes its thread next turn, so Codex keeps it.
+    expect(await threadStart("chat.json", "t-chat")).toEqual([false]);
+    // A room turn sends the whole conversation each time and never resumes: nothing is saved, so the Codex app lists nothing.
+    expect(await threadStart("room.json", "t-room", true)).toEqual([true]);
+  });
+
+  it("marks a resumed session invalid after invalid_encrypted_content without replaying the turn", async () => {
+    await create({ mode: "invalid-encrypted-content" });
+    const dump = join(scratch, "invalid-encrypted.json");
+    process.env.FAKE_CODEX_DUMP = dump;
+    const { turnId } = await instance.adapter.sendTurn({ threadId: "t-enc", text: "continue", resumeCursor: "stale-thread", recoveryText: "History\nUser: continue" });
+    await expect(recorder.until((event) => event.type === "turn.completed" && event.turnId === turnId)).resolves.toMatchObject({
+      ok: false, stopReason: "invalid_encrypted_content", invalidatedSessionId: "stale-thread",
+    });
+    const calls = JSON.parse(readFileSync(dump, "utf8")).calls;
+    expect(calls.filter((call: { method: string }) => call.method === "thread/resume")).toHaveLength(1);
+    expect(calls.filter((call: { method: string }) => call.method === "turn/start")).toHaveLength(1);
+    expect(recorder.events.some((event) => event.type === "turn.retrying")).toBe(false);
+  });
+
+  it("leaves invalidatedSessionId off when a fresh thread fails with invalid_encrypted_content", async () => {
+    process.env.FAKE_CODEX_INVALID_ENCRYPTED = "always";
+    try {
+      await create({ mode: "invalid-encrypted-content" });
+      const { turnId } = await instance.adapter.sendTurn({ threadId: "t-enc-fresh", text: "hello" });
+      const completed = await recorder.until((event) => event.type === "turn.completed" && event.turnId === turnId);
+      expect(completed).toMatchObject({ ok: false, stopReason: "invalid_encrypted_content" });
+      expect(completed).not.toHaveProperty("invalidatedSessionId");
+    } finally { delete process.env.FAKE_CODEX_INVALID_ENCRYPTED; }
+  });
+
   it("ignores requests received after turn completion", async () => {
     await create({ mode: "late-request" });
     await instance.adapter.sendTurn({ threadId: "t-late-request", text: "finish" });
@@ -1632,6 +1675,36 @@ process.stdout.write(JSON.stringify({jsonrpc:'2.0',id:m.id,result})+'\\n');});`)
       await recorder.until((event) => event.type === "turn.completed" && event.turnId === turnId);
       expect(recorder.events.some((event) => event.type === "runtime.error" && event.turnId === turnId)).toBe(true);
       expect(refuse).not.toHaveBeenCalled();
+    });
+
+    it("rebuilds a ChatGPT plan thread whose saved session holds audio the plan refuses, once, from the chat", async () => {
+      plan();
+      await create({ mode: "plan-unsupported-input", authMode: "chatgpt-plan" });
+      const dump = join(scratch, "plan-unsupported-input.json");
+      process.env.FAKE_CODEX_DUMP = dump;
+      process.env.FAKE_CODEX_RETRY_SCALE = "0.001";
+      const recoveryText = "History\nUser: check the voice\nUser: go on";
+      const { turnId } = await instance.adapter.sendTurn({ threadId: "t-plan-audio", text: "go on", resumeCursor: "audio-thread", recoveryText, model: "gpt-6.1-sol" });
+      await expect(recorder.until((event) => event.type === "turn.completed" && event.turnId === turnId)).resolves.toMatchObject({ ok: true });
+      const calls = JSON.parse(readFileSync(dump, "utf8")).calls;
+      expect(calls.map((call: { method: string }) => call.method)).not.toContain("thread/resume");
+      expect(calls.find((call: { method: string }) => call.method === "turn/start").params.input).toEqual([{ type: "text", text: recoveryText }]);
+      expect(recorder.events.filter((e) => e.type === "turn.retrying")).toMatchObject([{ reason: "unsupported_input" }]);
+      expect(recorder.events.filter((e) => e.type === "runtime.error" && e.turnId === turnId)).toEqual([]);
+      expect(recorder.events.filter((e) => e.type === "session.started").at(-1)).toMatchObject({ rebuilt: true });
+      expect(recorder.events.filter((e) => e.type === "runtime.notice")).toEqual([expect.objectContaining({ message: rebuiltSessionNotice("Codex") })]);
+    });
+
+    it("leaves the same refusal a plain failure off a ChatGPT plan, keeping the saved session", async () => {
+      await create({ mode: "plan-unsupported-input" });
+      const dump = join(scratch, "unsupported-input-own.json");
+      process.env.FAKE_CODEX_DUMP = dump;
+      process.env.FAKE_CODEX_RETRY_SCALE = "0.001";
+      const { turnId } = await instance.adapter.sendTurn({ threadId: "t-own-audio", text: "go on", resumeCursor: "audio-thread", recoveryText: "History\nUser: go on" });
+      await expect(recorder.until((event) => event.type === "turn.completed" && event.turnId === turnId)).resolves.toMatchObject({ ok: false });
+      expect(JSON.parse(readFileSync(dump, "utf8")).calls.map((call: { method: string }) => call.method)).toContain("thread/resume");
+      expect(recorder.events.some((e) => e.type === "turn.retrying")).toBe(false);
+      expect(recorder.events.filter((e) => e.type === "runtime.error" && e.turnId === turnId)).toHaveLength(1);
     });
 
     it("passes the person's proxy settings to the proxy, which Codex would otherwise drop", async () => {

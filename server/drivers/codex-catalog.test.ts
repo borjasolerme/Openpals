@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { CodexDriver } from "./codex.ts";
 import {
+  codexModelsCompatible,
   decodeCodexSelection,
   encodeCodexSelection,
   OFFICIAL_CODEX_PROVIDER,
@@ -53,6 +54,21 @@ describe("decodeCodexSelection", () => {
       model: "Qwen3.6-35B-A3B-bf16:qwen3-5-6-n-r-reasoning",
       modelProvider: "omlx",
     });
+  });
+});
+
+describe("codexModelsCompatible", () => {
+  it("keeps a thread only on the same model and provider", () => {
+    expect(codexModelsCompatible("gpt-6.1-sol", "gpt-6.1-sol")).toBe(true);
+    expect(codexModelsCompatible("gpt-6.1-sol", "gpt-6.3-astra")).toBe(false);
+    expect(codexModelsCompatible("gw::model-a", "gw::model-b")).toBe(false);
+    expect(codexModelsCompatible("gw1::model-a", "gw2::model-a")).toBe(false);
+  });
+
+  it("treats older sessions with no recorded model as compatible", () => {
+    expect(codexModelsCompatible(undefined, "gw::model-b")).toBe(true);
+    expect(codexModelsCompatible(null, "gw::model-b")).toBe(true);
+    expect(codexModelsCompatible("gw::model-a", undefined)).toBe(true);
   });
 });
 

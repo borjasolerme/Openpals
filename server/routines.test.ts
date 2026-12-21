@@ -628,6 +628,72 @@ describe("a run waiting on an approval nobody is there to give", () => {
     expect(JSON.parse(readFileSync(h.options.file!, "utf8")).runs[0]).toMatchObject({ status: "failed", error: stopped });
   });
 
+  it.each(["r1", "r2"] as const)("keeps waiting when %s of two open requests is answered, and counts the shared wait once", async (answered) => {
+    const h = harness();
+    const at = await started(h);
+    h.setNow(at + minutes(1));
+    h.manager.handleRuntimeEvent(opened("thread-1", "r1", "Read"));
+    h.setNow(at + minutes(2));
+    h.manager.handleRuntimeEvent(opened("thread-1", "r2", "ask_user", "Which account?", "question"));
+    h.setNow(at + minutes(3));
+    h.manager.handleRuntimeEvent(resolved("thread-1", answered, "user", answered === "r1" ? "allow" : "answer"));
+    const remaining = answered === "r1" ? "r2" : "r1";
+    expect(h.manager.listRuns()[0]).toMatchObject({ status: "waiting", asked: { requestId: remaining, since: at + minutes(1) },
+      attention: answered === "r1" ? "Which account?" : "Waiting for your approval for “Read”" });
+    h.setNow(at + minutes(12)); await h.manager.tick();
+    expect(h.manager.listRuns()[0]).toMatchObject({ status: "waiting" });
+    expect(h.interruptedTurns).toEqual([]);
+    h.setNow(at + minutes(13));
+    h.manager.handleRuntimeEvent(resolved("thread-1", remaining, "user", remaining === "r1" ? "allow" : "answer"));
+    expect(h.manager.listRuns()[0]).toMatchObject({ status: "running", waitedMs: minutes(12) });
+    expect(h.manager.listRuns()[0]).not.toHaveProperty("asked");
+  });
+
+  it("stops for an approval nobody answered even while an earlier question is still open", async () => {
+    const h = harness();
+    const at = await started(h);
+    h.setNow(at + minutes(1));
+    h.manager.handleRuntimeEvent(opened("thread-1", "q1", "ask_user", "Which account?", "question"));
+    h.setNow(at + minutes(2));
+    h.manager.handleRuntimeEvent(opened("thread-1", "p1", "WebSearch"));
+    h.setNow(at + minutes(17));
+    h.manager.handleRuntimeEvent(resolved("thread-1", "p1", "timeout"));
+    expect(h.manager.listRuns()[0]).toMatchObject({ status: "failed", waitedMs: minutes(16), error: "Stopped: nobody answered the approval to use WebSearch" });
+    expect(h.manager.listRuns()[0]).not.toHaveProperty("asked");
+    await vi.waitFor(() => expect(h.interruptedTurns).toEqual([{ botId: "pal-1", threadId: "thread-1" }]));
+  });
+
+  it("ignores a replayed opening and an unrelated answer without losing the wait", async () => {
+    const h = harness();
+    const at = await started(h);
+    h.setNow(at + minutes(1));
+    h.manager.handleRuntimeEvent(opened("thread-1", "r1", "Read"));
+    h.setNow(at + minutes(2));
+    h.manager.handleRuntimeEvent(opened("thread-1", "r1", "Read"));
+    h.setNow(at + minutes(3));
+    h.manager.handleRuntimeEvent(resolved("thread-1", "another-request", "user"));
+    expect(h.manager.listRuns()[0]).toMatchObject({ status: "waiting", asked: { requestId: "r1", since: at + minutes(1) } });
+    expect(h.manager.listRuns()[0]!.asked).not.toHaveProperty("pending");
+    h.setNow(at + minutes(4));
+    h.manager.handleRuntimeEvent(resolved("thread-1", "r1", "user"));
+    expect(h.manager.listRuns()[0]).toMatchObject({ status: "running", waitedMs: minutes(3) });
+  });
+
+  it("settles every open request once when the turn ends", async () => {
+    const h = harness();
+    const at = await started(h);
+    h.setNow(at + minutes(1));
+    h.manager.handleRuntimeEvent(opened("thread-1", "q1", "ask_user", "First?", "question"));
+    h.setNow(at + minutes(2));
+    h.manager.handleRuntimeEvent(opened("thread-1", "q2", "ask_user", "Second?", "question"));
+    h.setNow(at + minutes(3));
+    h.manager.handleRuntimeEvent({ eventId: "done", provider: "fake", threadId: "thread-1", createdAt: new Date(0).toISOString(), type: "turn.completed", ok: true });
+    expect(h.manager.listRuns()[0]).toMatchObject({ status: "completed", waitedMs: minutes(2) });
+    expect(h.manager.listRuns()[0]).not.toHaveProperty("asked");
+    h.manager.handleRuntimeEvent(resolved("thread-1", "q2", "user", "answer"));
+    expect(h.manager.listRuns()[0]).toMatchObject({ status: "completed", waitedMs: minutes(2) });
+  });
+
   it("counts only the time it worked toward the limit once the person answers", async () => {
     const h = harness();
     const at = await started(h);
