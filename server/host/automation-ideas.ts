@@ -1,7 +1,8 @@
 import { join } from "node:path";
 import type { AutomationIdea, AutomationIdeasState } from "../../shared/automation-ideas.ts";
 import type { Notification } from "../../shared/notification.ts";
-import { createAutomationIdeas, type IdeaBot, type IdeaRoutine } from "../automation-ideas.ts";
+import { type CheckIdea, createAutomationIdeas, type IdeaBot, type IdeaRoutine } from "../automation-ideas.ts";
+import type { RequestAuth } from "../request-auth.ts";
 import type { RoutineRequestService } from "../routine-requests.ts";
 import type { RoutineManager } from "../routines.ts";
 import { createAutomationIdeaRoutes } from "../routes/automation-ideas.ts";
@@ -18,6 +19,8 @@ export interface AutomationIdeasHostDeps {
   routineRequests: () => RoutineRequestService;
   sideJobs: SideJobs;
   busy: (botId: string) => boolean;
+  /** Sends the bot a message as the person who said yes. */
+  sendAs: (auth: RequestAuth, message: { botId: string; threadId: string; text: string; sendId: string }) => Promise<void>;
   language: (threadId: string) => string | undefined;
   broadcast: (payload: Record<string, unknown>, options: { adminOnly?: boolean }) => void;
   notify: (notification: Notification) => void;
@@ -41,6 +44,7 @@ export function createAutomationIdeasHost(deps: AutomationIdeasHostDeps) {
         schedule: routine.schedule,
         enabled: routine.enabled,
         updatedAt: routine.updatedAt,
+        hasCheck: Boolean(routine.script ?? routine.checks),
         runs: runs.filter((run) => run.routineId === routine.id && run.finishedAt).slice(-20).map((run) => ({
           at: run.finishedAt ?? run.scheduledFor,
           status: run.status,
@@ -49,7 +53,20 @@ export function createAutomationIdeasHost(deps: AutomationIdeasHostDeps) {
       }));
   };
 
-  const ideas = createAutomationIdeas({
+  const needChecks = (): CheckIdea[] => (deps.routines()?.listRoutines() ?? []).flatMap((routine) => {
+    const bot = store.bot(routine.botId);
+    if (!bot || !routine.enabled || !routine.idleRuns) return [];
+    const language = deps.language(bot.threadId), { quiet, total } = routine.idleRuns, name = routine.name;
+    return [{
+      botId: bot.id, routineId: routine.id,
+      title: serverLine(language, "server.automationIdeas.checkTitle", { name }),
+      why: serverLine(language, "server.automationIdeas.checkWhy", { quiet, total }),
+      meta: serverLine(language, "server.automationIdeas.checkMeta"),
+      request: serverLine(language, "server.automationIdeas.checkRequest", { name, quiet, total }),
+    }];
+  });
+
+  const ideas = createAutomationIdeas<RequestAuth>({
     file: join(deps.dataDir, "automation-ideas.json"),
     enabled: deps.enabled,
     bots,
@@ -58,6 +75,8 @@ export function createAutomationIdeasHost(deps: AutomationIdeasHostDeps) {
     manager: deps.routines,
     engine: (botId) => deps.sideJobs.text("automation-ideas", botId),
     busy: deps.busy,
+    needChecks,
+    ask: (auth, { ideaId, ...message }) => deps.sendAs(auth, { ...message, sendId: `idea-${ideaId}` }),
     submit: async (botId, threadId, proposal) => {
       await deps.routineRequests().submit({ botId, threadId, proposal });
     },

@@ -15,7 +15,7 @@ export interface WorkerStart extends ScriptBindings {
 }
 
 /** A tool call carried to the server, and its answer. */
-export type WorkerCall = { call: number; tool: "app" | "shell" | "browser" | "fetch"; input: unknown; name?: string };
+export type WorkerCall = { call: number; tool: "app" | "mcp" | "shell" | "browser" | "fetch"; input: unknown; name?: string };
 export type WorkerReply = { reply: number; ok: true; value: unknown } | { reply: number; ok: false; error: string };
 
 /** How the program ended, as plain data. */
@@ -52,6 +52,7 @@ function ask(tool: WorkerCall["tool"], input: unknown, name?: string): Promise<u
 /** The server's tools as the program's globals reach them; the server holds the signal that stops them. */
 const carried: ScriptTools = {
   app: ({ signal: _signal, ...input }) => ask("app", input),
+  mcp: ({ signal: _signal, ...input }) => ask("mcp", input),
   shell: async ({ signal: _signal, ...input }) => await ask("shell", input) as { ok: boolean; output: string },
   browser: (name, args) => ask("browser", [...args], name),
   fetch: async ({ signal: _signal, ...input }) => await ask("fetch", input) as { status: number; headers: Record<string, string>; body: string },

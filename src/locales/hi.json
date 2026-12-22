@@ -2665,5 +2665,17 @@
   "room.members.removeConfirm": "{name} को इस समूह से हटाएँ?",
   "room.members.everyoneIn": "सभी बॉट पहले से इस समूह में हैं",
   "computer.watchOnlyHint": "आप सिर्फ़ देख रहे हैं। क्लिक या टाइप करने के लिए नियंत्रण लें।",
-  "markup.drawStart": "तस्वीर पर बनाने के लिए खींचें"
+  "markup.drawStart": "तस्वीर पर बनाने के लिए खींचें",
+  "server.routines.card.noCheck": "पहले कोई जाँच नहीं, इसलिए हर बार AI का उपयोग होता है। कारण: {reason}",
+  "server.routines.card.scriptServer": "{server} का {tool}, केवल पढ़ना",
+  "server.automationIdeas.checkTitle": "“{name}” पहले बिना AI के देखे",
+  "server.automationIdeas.checkWhy": "यह इस हफ़्ते {total} बार चला और {quiet} बार कुछ नहीं मिला।",
+  "server.automationIdeas.checkMeta": "वही नतीजा, कम AI",
+  "server.automationIdeas.checkRequest": "ऑटोमेशन “{name}” में बिना AI की जाँच जोड़ो: वह पहले देखे और तुम्हें तभी जगाए जब कुछ करना हो। पिछले 7 दिनों में यह {total} बार चला और {quiet} बार कुछ नहीं मिला। यह क्या करता है और कब करता है, वह मत बदलो। अगर संभव न हो तो कारण बताओ।",
+  "ideas.kind.check": "ज़रूरत से ज़्यादा AI",
+  "automations.idle.title": "इसे लगभग कभी कुछ नहीं मिलता",
+  "automations.idle.body": "पिछले 7 दिनों में {total} में से {quiet} बार कुछ नहीं मिला, और हर बार AI का उपयोग हुआ। एक जाँच पहले बिना AI के देख सकती है।",
+  "automations.idle.ask": "जाँच जोड़ें",
+  "automations.noCheck": "हर बार AI का उपयोग होता है: {reason}",
+  "automations.script.use.server": "{server} का {tool} (केवल पढ़ना)"
 }

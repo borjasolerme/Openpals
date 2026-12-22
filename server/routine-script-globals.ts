@@ -1,5 +1,6 @@
 // The globals a routine script's program sees, built inside its worker thread (routine-script.worker.ts): only the tool
 // families its scan listed, each call handed to `tools`, which carries it to the server's thread.
+import { serverUse } from "../shared/routine-script-use.ts";
 import { Host, type Json } from "psychoscript";
 
 import type { RoutineScriptJson } from "../shared/routines.ts";
@@ -14,6 +15,8 @@ export type BrowserStep = (name: string, args: readonly unknown[], signal: Abort
 /** What a run's tools reach: each call goes through the bot's own door (server/host/routine-script-tools.ts). */
 export interface ScriptTools {
   app(input: { app: string; tool: string; args: Record<string, unknown>; account?: string; timeoutMs?: number; signal: AbortSignal }): Promise<unknown>;
+  /** One reading tool of an MCP server the person added. */
+  mcp(input: { server: string; tool: string; args: Record<string, unknown>; timeoutMs?: number; signal: AbortSignal }): Promise<unknown>;
   shell(input: { command: string; cwd?: string; where?: "vm"; signal: AbortSignal }): Promise<{ ok: boolean; output: string }>;
   browser: BrowserStep;
   fetch(input: { url: string; method: string; headers: Record<string, string>; body?: string; timeoutMs?: number; signal: AbortSignal }): Promise<{ status: number; headers: Record<string, string>; body: string }>;
@@ -51,7 +54,7 @@ export function connectorMetaTool(app: string, tool: string): boolean {
     || name.endsWith("_MANAGE_CONNECTIONS") || name.endsWith("_WAIT_FOR_CONNECTIONS");
 }
 
-export const META_TOOL_REFUSAL = "A routine script calls one app's own tools only: Composio's tools (COMPOSIO_*) and connection cards can reach any app, so a script never calls them.";
+export const META_TOOL_REFUSAL = "A routine script calls one app's own tools only: Composio's tools (COMPOSIO_*) and connection cards can reach any app, so a script never calls them, on an added server either: read an app with tools.app.";
 
 /** The app a tool belongs to: for a plain tool's name the part before its dot (gmail.search_emails), else the longest of
  * the known toolkits (`known`, and `app` itself) its slug starts with, so zoho_mail owns ZOHO_MAIL_SEND_EMAIL when it is
@@ -92,6 +95,20 @@ function appTool(tools: ScriptTools, uses: ReadonlySet<string>, signal: AbortSig
     const deadline = timeoutMs(record(options).timeoutMs, "tools.app");
     try {
       return await tools.app({ app: slug, tool: name, args: record(args), ...(who ? { account: who } : {}), ...(deadline === undefined ? {} : { timeoutMs: deadline }), signal }) as Json;
+    } catch (error) {
+      throw failed(error);
+    }
+  }, { type: "async" });
+}
+
+function serverTool(tools: ScriptTools, uses: ReadonlySet<string>, signal: AbortSignal) {
+  return Host.fn(async ([server, tool, args, options]) => {
+    const from = text(server), name = text(tool);
+    if (!from || !name) throw Host.fail("ToolFailed", "tools.mcp needs the added server and its tool, as tools.mcp(\"linear\", \"list_issues\", { ... }).");
+    if (!uses.has(serverUse(from, name))) throw Host.fail("ToolFailed", `This script was approved without ${name} of ${from}.`);
+    const deadline = timeoutMs(record(options).timeoutMs, "tools.mcp");
+    try {
+      return await tools.mcp({ server: from, tool: name, args: record(args), ...(deadline === undefined ? {} : { timeoutMs: deadline }), signal }) as Json;
     } catch (error) {
       throw failed(error);
     }
@@ -162,6 +179,7 @@ export function scriptGlobals(input: Pick<ScriptBindings, "uses"> & { tools: Scr
   const uses = new Set(input.uses);
   const tools: Record<string, unknown> = {};
   if ([...uses].some((use) => use.startsWith("app:"))) tools.app = appTool(input.tools, uses, signal);
+  if ([...uses].some((use) => use.startsWith("mcp:"))) tools.mcp = serverTool(input.tools, uses, signal);
   if (uses.has("shell")) tools.shell = shellTool(input.tools, signal);
   if (uses.has("browser")) tools.browser = browserTools(input.tools, signal);
   const globals: Record<string, unknown> = { tools };

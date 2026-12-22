@@ -5443,5 +5443,17 @@
   "room.members.removeConfirm": "{name}をこのグループから外しますか？",
   "room.members.everyoneIn": "すべてのボットがこのグループにいます",
   "computer.watchOnlyHint": "表示しているだけです。クリックや入力をするには操作を引き継いでください。",
-  "markup.drawStart": "ドラッグして画像に描きます"
+  "markup.drawStart": "ドラッグして画像に描きます",
+  "server.routines.card.noCheck": "事前チェックがないため、毎回 AI を使います。理由: {reason}",
+  "server.routines.card.scriptServer": "{server} の {tool}（読み取りのみ）",
+  "server.automationIdeas.checkTitle": "「{name}」は先に AI なしで確認",
+  "server.automationIdeas.checkWhy": "今週は {total} 回動き、そのうち {quiet} 回は何も見つかりませんでした。",
+  "server.automationIdeas.checkMeta": "結果はそのまま、AI は少なく",
+  "server.automationIdeas.checkRequest": "自動化「{name}」に AI を使わないチェックを付けて。先に確認し、やることがあるときだけ起動するように。この 7 日間で {total} 回動き、{quiet} 回は何も見つかりませんでした。内容も時刻も変えないで。できない場合は理由を教えて。",
+  "ideas.kind.check": "必要以上に AI を使用",
+  "automations.idle.title": "ほとんど何も見つかりません",
+  "automations.idle.body": "この 7 日間の {total} 回のうち {quiet} 回は何も見つからず、毎回 AI を使いました。チェックなら先に AI なしで確認できます。",
+  "automations.idle.ask": "チェックを追加",
+  "automations.noCheck": "毎回 AI を使います: {reason}",
+  "automations.script.use.server": "{server} の {tool}（読み取りのみ）"
 }

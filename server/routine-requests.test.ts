@@ -171,7 +171,7 @@ describe("RoutineRequestService", () => {
       routines.create({ ...existingInput, schedule: { type: "interval", everyMinutes: 60, anchorAt } });
       clock.now += 30_000;
       const propose = (schedule: RoutineToolDefinitionInput["schedule"]) => service.propose({
-        botId: "bot-a", threadId: "thread-a", proposal: createProposal({ schedule }),
+        botId: "bot-a", threadId: "thread-a", proposal: createProposal({ schedule, noCheck: "Every run has work to do." }),
       });
       await expect(propose({ type: "interval", everyMinutes: 60 })).rejects.toMatchObject({ status: 409 });
       await expect(propose({ type: "interval", everyMinutes: 60, anchorAt: new Date(anchorAt).toISOString() }))
@@ -528,7 +528,7 @@ describe("RoutineRequestService", () => {
     await service.propose({
       botId: "bot-a",
       threadId: "thread-a",
-      proposal: createProposal({ schedule: { type: "interval", everyMinutes: 5 } }),
+      proposal: createProposal({ schedule: { type: "interval", everyMinutes: 5 }, noCheck: "Every run has work to do." }),
     });
     const card = store.messagesFor("thread-a")[0]!.card!;
 
@@ -593,7 +593,7 @@ describe("RoutineRequestService", () => {
     const created = await service.propose({
       botId: "bot-a",
       threadId: "thread-a",
-      proposal: createProposal({ schedule: { type: "interval", everyMinutes: 5 } }),
+      proposal: createProposal({ schedule: { type: "interval", everyMinutes: 5 }, noCheck: "Every run has work to do." }),
     });
     expect(service.resolve({
       botId: "bot-a",
@@ -741,6 +741,7 @@ describe("RoutineRequestService", () => {
       botId: "bot-a",
       threadId: "thread-a",
       proposal: createProposal({
+        noCheck: "Every run has work to do.",
         schedule: {
           type: "interval",
           everyMinutes: 15,
@@ -825,7 +826,7 @@ describe("RoutineRequestService", () => {
     const withoutAnchor = await service.propose({
       botId: "bot-a",
       threadId: "thread-b",
-      proposal: createProposal({ schedule: { type: "interval", everyMinutes: 5 } }),
+      proposal: createProposal({ schedule: { type: "interval", everyMinutes: 5 }, noCheck: "Every run has work to do." }),
     });
     expect(withoutAnchor.nextRunAt).toBeNull();
     expect(withoutAnchor.detail).toContain("One interval after confirmation");
@@ -841,6 +842,7 @@ describe("RoutineRequestService", () => {
       botId: "bot-a",
       threadId: "thread-c",
       proposal: createProposal({
+        noCheck: "Every run has work to do.",
         schedule: {
           type: "interval",
           everyMinutes: 15,
@@ -905,7 +907,7 @@ describe("RoutineRequestService", () => {
       proposal: {
         action: "update",
         routineId: routine.id,
-        changes: { schedule: { type: "interval", everyMinutes: 15 } },
+        changes: { schedule: { type: "interval", everyMinutes: 15 }, noCheck: "Every run has work to do." },
       },
     })).rejects.toThrow(/at least as long as the cadence/);
     expect(store.messagesFor("thread-a")).toHaveLength(0);
@@ -2000,9 +2002,10 @@ describe("a bot's own routine changes", () => {
     const created = await submit(createProposal());
     const routineId = created.result!.resultId;
 
-    const updated = await submit({ action: "update", routineId, changes: { name: "Renamed", schedule: { type: "interval", everyMinutes: 60 } } });
+    const updated = await submit({ action: "update", routineId, changes: { name: "Renamed", schedule: { type: "interval", everyMinutes: 60 }, noCheck: "Every run has work to do." } });
     expect(undo(service, updated.requestId)).toMatchObject({ state: "undone", action: "update", routineId });
     expect(routines.listRoutines()[0]).toMatchObject({ name: "Morning brief", schedule: { type: "daily", time: "09:00", weekdays: [1, 3] } });
+    expect(routines.listRoutines()[0]?.noCheck).toBeUndefined();
     expect(undo(service, updated.requestId)).toMatchObject({ state: "already_undone" });
 
     const paused = await submit({ action: "pause", routineId });

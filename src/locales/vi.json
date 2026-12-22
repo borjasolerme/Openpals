@@ -4509,5 +4509,17 @@
   "room.members.removeConfirm": "Xóa {name} khỏi nhóm này?",
   "room.members.everyoneIn": "Mọi bot đều đã có trong nhóm này",
   "computer.watchOnlyHint": "Bạn chỉ đang xem. Hãy giành quyền điều khiển để nhấp hoặc gõ.",
-  "markup.drawStart": "Kéo để vẽ lên hình"
+  "markup.drawStart": "Kéo để vẽ lên hình",
+  "server.routines.card.noCheck": "Không kiểm tra trước nên mỗi lần chạy đều dùng AI. Lý do: {reason}",
+  "server.routines.card.scriptServer": "{tool} của {server}, chỉ đọc",
+  "server.automationIdeas.checkTitle": "Để “{name}” kiểm tra trước, không dùng AI",
+  "server.automationIdeas.checkWhy": "Tuần này chạy {total} lần và {quiet} lần không tìm thấy gì.",
+  "server.automationIdeas.checkMeta": "Kết quả như cũ, ít AI hơn",
+  "server.automationIdeas.checkRequest": "Thêm cho tự động hóa “{name}” một bước kiểm tra không dùng AI: xem trước và chỉ đánh thức bạn khi có việc cần làm. Trong 7 ngày qua nó chạy {total} lần và {quiet} lần không tìm thấy gì. Đừng đổi việc nó làm hay thời điểm chạy. Nếu không làm được, hãy cho tôi biết lý do.",
+  "ideas.kind.check": "Dùng nhiều AI hơn cần thiết",
+  "automations.idle.title": "Hầu như không tìm thấy gì",
+  "automations.idle.body": "{quiet} trong {total} lần chạy 7 ngày qua không tìm thấy gì, và lần nào cũng dùng AI. Một bước kiểm tra có thể xem trước mà không dùng AI.",
+  "automations.idle.ask": "Thêm bước kiểm tra",
+  "automations.noCheck": "Mỗi lần chạy đều dùng AI: {reason}",
+  "automations.script.use.server": "{tool} của {server} (chỉ đọc)"
 }

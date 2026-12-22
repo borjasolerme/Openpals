@@ -28,6 +28,9 @@ export interface AppClient {
   readonly closed: boolean;
 }
 
+/** Starts a command server as one bot's turn does: from `cwd`, in the bot's box where turns are boxed. */
+export interface AppClientPlace { botId: string; cwd: string }
+
 export interface AppClientHooks {
   onNotification(method: string): void;
 }
@@ -41,8 +44,11 @@ class StdioAppClient implements AppClient {
   extensions: "ok" | "refused" | undefined;
   serverInfo: Json | undefined;
 
-  constructor(server: StdioMcpSpec, hooks: AppClientHooks) {
-    this.child = spawnCli(server.command, server.args, { cwd: process.cwd(), env: probeEnvironment(server), stdio: ["pipe", "pipe", "pipe"] });
+  constructor(server: StdioMcpSpec, hooks: AppClientHooks, place?: AppClientPlace) {
+    this.child = spawnCli(server.command, server.args, {
+      cwd: place?.cwd ?? process.cwd(), env: probeEnvironment(server), stdio: ["pipe", "pipe", "pipe"],
+      ...(place ? { box: { botId: place.botId, allowEnv: Object.keys(server.env) } } : {}),
+    });
     const splitter = createLineSplitter((line) => this.onLine(line, hooks));
     this.child.stdout.on("data", (chunk: Buffer) => {
       // A connection lives for minutes; the bound is per message, not total.
@@ -163,8 +169,8 @@ class RemoteAppClient implements AppClient {
   }
 }
 
-export async function openAppClient(server: McpServerSpec, hooks: AppClientHooks, extension: boolean, signal: AbortSignal): Promise<AppClient> {
-  const client = "url" in server ? new RemoteAppClient(server, hooks) : new StdioAppClient(server, hooks);
+export async function openAppClient(server: McpServerSpec, hooks: AppClientHooks, extension: boolean, signal: AbortSignal, place?: AppClientPlace): Promise<AppClient> {
+  const client = "url" in server ? new RemoteAppClient(server, hooks) : new StdioAppClient(server, hooks, place);
   try {
     await client.initialize(signal, extension);
     return client;

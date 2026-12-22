@@ -1,6 +1,8 @@
 // Automations as a person reads them: one plain sentence, one status word, "last ran" and "next". Built from the
 // store's schedules (routines), webhooks and runs, so the Automations page, its panel and the chat card never disagree.
 import { cronScheduleLabel } from "../../shared/cron-label";
+import { serverUseParts } from "../../shared/routine-script-use";
+import type { IdleRuns } from "../../shared/routines";
 import { activeLocale, t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
 import { ROUTINE_HANDOFF_WAIT, isRoutineProblemRun, type Routine, type RoutineRun, type RoutineSchedule, type RoutineScript, type RoutineScriptRun, type RoutineScriptTest } from "@/lib/routines";
@@ -37,6 +39,10 @@ export interface Automation {
   scriptRun?: RoutineScriptRun;
   /** Its run right after its code was approved. */
   scriptTest?: RoutineScriptTest;
+  /** Why it repeats often with no check, as its bot told the person. */
+  noCheck?: string;
+  /** Its week, when most scheduled runs found nothing to do and it has no check. */
+  idleRuns?: IdleRuns;
 }
 
 const runTime = (run: RoutineRun) => run.startedAt ?? run.scheduledFor ?? run.createdAt;
@@ -53,6 +59,7 @@ export function automationsFrom(sources: { routines: readonly Routine[]; webhook
       ...(routine.checkedAt !== undefined ? { checkedAt: routine.checkedAt } : {}), ...(routine.checkTrouble ? { checkTrouble: routine.checkTrouble } : {}),
       ...(routine.eventTrouble ? { eventTrouble: routine.eventTrouble } : {}),
       ...(routine.access === "read-and-draft" ? { readsAndDrafts: true } : {}),
+      ...(routine.noCheck ? { noCheck: routine.noCheck } : {}), ...(routine.idleRuns ? { idleRuns: routine.idleRuns } : {}),
       ...(routine.script ? { script: routine.script, ...(routine.scriptRun ? { scriptRun: routine.scriptRun } : {}), ...(routine.scriptTest ? { scriptTest: routine.scriptTest } : {}) } : {}),
     })),
     ...sources.webhooks.map((webhook): Automation => ({
@@ -404,6 +411,7 @@ export function automationSubtitle(automation: Automation, botName: string): str
 export function scriptUsesText(uses: readonly string[]): string {
   if (!uses.length) return t("automations.script.usesNone");
   const words = uses.map((use) => use === "app:*" ? t("automations.script.use.anyApp") : use.startsWith("app:") ? use.slice(4)
+    : use.startsWith("mcp:") ? t("automations.script.use.server", serverUseParts(use))
     : use === "shell" ? t("automations.script.use.shell") : use === "fetch" ? t("automations.script.use.fetch") : use);
   return t("automations.script.uses", { uses: words.join(", ") });
 }

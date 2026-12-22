@@ -14,6 +14,7 @@ function watcher(watch: Record<string, unknown>, answers: (args: Record<string, 
   const calls: Array<{ app: string; tool: string; args: Record<string, unknown>; account?: string }> = [];
   const tools: ScriptTools = {
     app: async (call) => { calls.push(call as never); return answers(call.args as Record<string, unknown>); },
+    mcp: async (call) => { calls.push(call as never); return answers(call.args); },
     shell: async () => ({ ok: true, output: "" }),
     browser: async () => null,
     fetch: async () => ({ status: 200, headers: {}, body: "" }),
@@ -46,6 +47,20 @@ describe("a watch", () => {
     expect(woke).toMatchObject({ ok: true, send: { prompt: expect.stringContaining("About u3") } });
     expect(JSON.parse((woke as { send: { prompt: string } }).send.prompt)).toMatchObject({ what: "new items", count: 1, items: [{ subject: "About u3" }] });
     expect(await w.tick()).not.toHaveProperty("send");
+  });
+
+  it("reads a server the person added in place of an app", async () => {
+    let issues = [{ id: "1", title: "Old" }];
+    const watch = { server: "linear", tool: "list_issues", args: { open: true }, op: "new_items", fields: ["title"] };
+    const w = watcher(watch, () => ({ issues }));
+    expect(w.uses).toEqual(["mcp:linear:list_issues"]);
+    await w.tick();
+    expect(w.calls[0]).toMatchObject({ server: "linear", tool: "list_issues", args: { open: true } });
+    issues = [{ id: "2", title: "New" }, ...issues];
+    expect(await w.tick()).toMatchObject({ send: { prompt: expect.stringContaining("New") } });
+    expect(watchOf(watchScript(watch))).toMatchObject({ server: "linear", tool: "list_issues" });
+    expect(() => readWatch({ ...watch, app: "gmail" })).toThrow("app or server, not both");
+    expect(() => readWatch({ ...watch, account: "work" })).toThrow("its own sign-in");
   });
 
   it("follows the page token up to its page limit", async () => {

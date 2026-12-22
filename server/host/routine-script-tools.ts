@@ -1,6 +1,7 @@
 // The tools a routine's script reaches, outside any conversation's turn. Security invariant: every call goes through the
 // door the bot's own call goes through: an app call meets the connectors gate (grants, scopes, team rules) with a
-// connectors capability, and a command runs as the bot in its box. The capability belongs to a turn of the script run's
+// connectors capability, a command runs as the bot in its box, and a server the person added is only read
+// (routine-script-servers.ts). The capability belongs to a turn of the script run's
 // own, on a thread no conversation has, opened at its first app call and revoked when the run ends.
 import { resolve as resolvePath } from "node:path";
 
@@ -11,6 +12,7 @@ import { appFrame } from "../routine-script-app.ts";
 import { NO_BROWSER, SHELL_TIMEOUT_MS, type ScriptTools } from "../routine-script.ts";
 import type { Routine } from "../routines.ts";
 import { publicFetch } from "./routine-script-fetch.ts";
+import { createScriptServers, type ScriptServersDeps } from "./routine-script-servers.ts";
 import { scriptThreadId } from "../routine-script-thread.ts";
 
 const OUTPUT_BYTES = 256 * 1024;
@@ -31,6 +33,11 @@ export interface RoutineScriptToolsDeps {
   folder(botId: string): string;
   /** The connected apps' toolkits, to tell which app a tool belongs to (routine-script-runner.ts). */
   toolkits?(): Promise<readonly string[]>;
+  /** Whether the server's own connected apps are set up. Without them, an app is read through a Composio server the person
+   * added. */
+  appsReady?(): boolean;
+  /** The MCP servers the person added. */
+  added?: Pick<ScriptServersDeps, "servers" | "allows" | "open">;
   /** For tests: in place of the public-only fetch (routine-script-fetch.ts). */
   fetch?: ScriptTools["fetch"];
 }
@@ -68,6 +75,12 @@ function appAnswer(slug: string, body: Record<string, unknown>): unknown {
     }
     throw error;
   }
+}
+
+/** `value`, unless a script is not given that much at once. */
+function within(value: unknown): unknown {
+  if (Buffer.byteLength(JSON.stringify(value) ?? "") > OUTPUT_BYTES) throw new Error(`the output went over ${OUTPUT_BYTES / 1024} KB`);
+  return value;
 }
 
 /** The server's PATH with the system's own folders after it: a server started with a short PATH still finds sleep or cp. */
@@ -135,8 +148,15 @@ export function createRoutineScriptTools(deps: RoutineScriptToolsDeps): (routine
       return turn;
     };
 
+    const added = createScriptServers({ servers: async () => ({}), allows: () => false, ...deps.added, folder: deps.folder }, routine.botId);
+    const appsFromAdded = async () => deps.appsReady?.() === false && await added.hasApps();
+
     return {
-      async app({ app: _app, tool, args, account, signal }) {
+      async app({ app, tool, args, account, signal }) {
+        if (await appsFromAdded()) {
+          const result = await added.appCall({ app, tool, args, ...(account ? { account } : {}), signal });
+          return within(appAnswer(tool, { result }));
+        }
         let call: ReturnType<typeof appFrame>;
         try {
           call = appFrame(tool, args, account, rpcId());
@@ -145,17 +165,18 @@ export function createRoutineScriptTools(deps: RoutineScriptToolsDeps): (routine
         }
         const answer = await postConnectors(deps.port, deps.mint(opened()), call.frame, signal);
         if (!answer.ok) throw new Error(String(record(answer.body.error)?.message ?? answer.body.error ?? "the app call was refused"));
-        if (Buffer.byteLength(JSON.stringify(answer.body)) > OUTPUT_BYTES) throw new Error(`the output went over ${OUTPUT_BYTES / 1024} KB`);
-        return appAnswer(call.slug, answer.body);
+        return within(appAnswer(call.slug, answer.body));
       },
+      mcp: async ({ server, tool, args, signal }) => within(await added.call({ server, tool, args, signal })),
       async shell({ command, cwd, where, signal }) {
         if (where === "vm") throw new Error(NO_VM);
         return runInBox(routine.botId, deps.folder(routine.botId), command, cwd, AbortSignal.any([signal, AbortSignal.timeout(SHELL_TIMEOUT_MS)]));
       },
       browser: async () => { throw new Error(NO_BROWSER); },
       fetch: (input) => (deps.fetch ?? publicFetch)(input),
-      ...(deps.toolkits ? { toolkits: deps.toolkits } : {}),
+      ...(deps.toolkits ? { toolkits: async () => (await appsFromAdded() ? [] : deps.toolkits!()) } : {}),
       close() {
+        added.close();
         if (turn) deps.close(turn);
         turn = null;
       },

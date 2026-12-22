@@ -80,6 +80,7 @@ export function TriggerCard({ card, threadId }: { card: OptionCardData; threadId
           {threadId && card.requestId && <><span aria-hidden="true">·</span><Button variant="ghost" size="sm" onClick={undo} disabled={undoing} className="text-accent">{undoing ? t("automations.card.undoing") : t("automations.card.undo")}</Button></>}
         </span>
       </div>
+      {automation.noCheck && <p dir="auto" data-trigger-no-check className="mt-1 pl-5.5 text-sm text-ink-secondary">{t("automations.noCheck", { reason: automation.noCheck })}</p>}
       {(error || actions.error) && <div role="alert" className="mt-1 pl-5.5 text-sm text-warning">{error ?? actions.error}</div>}
       {/* On the page, not in the transcript: the transcript's scroller would clip it and the composer would cover Save. */}
       {editing && createPortal(

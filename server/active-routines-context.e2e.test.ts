@@ -33,7 +33,7 @@ it("shows a work conversation's interval monitor and stop rule in main chat, the
     };
     await turn(work.threadId, "Watch the fixture payment hourly until delivery.", {
       steps: [{ tool: "trigger", arguments: { action: "create", when: "schedule", name: "Temporary payment monitor", instructions,
-        schedule: { type: "interval", everyMinutes: 60 } } }], reply: "The hourly monitor is ready.",
+        schedule: { type: "interval", everyMinutes: 60 }, no_check_reason: "No app holds the fixture payment." } }], reply: "The hourly monitor is ready.",
     });
     const { routines } = await api("GET", "/api/routines");
     expect(routines).toHaveLength(1);

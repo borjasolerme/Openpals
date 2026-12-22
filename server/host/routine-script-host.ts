@@ -1,5 +1,6 @@
 import { mkdirSync } from "node:fs";
 
+import type { McpServerSpec } from "../contracts.ts";
 import type { RoutineChecks } from "../routine-check-types.ts";
 import type { ScriptReminder } from "../routine-script.ts";
 import type { Routine } from "../routines.ts";
@@ -17,6 +18,11 @@ export interface RoutineScriptHost {
   workspaceDir(botId: string): string;
   /** The connected apps' toolkits, to tell which app a tool's slug belongs to. */
   toolkits(): Promise<readonly string[]>;
+  appsReady(): boolean;
+  /** The MCP servers the bot's own turns may use, with their sign-ins attached. */
+  servers(botId: string): Promise<Record<string, McpServerSpec>>;
+  /** Whether the bot's tool selection leaves it this tool of an added server. */
+  allowsServerTool(botId: string, server: string, tool: string): boolean;
   /** Puts a script's reminder in the person's Today list. */
   remind(routine: Routine, reminder: ScriptReminder): void;
 }
@@ -26,6 +32,8 @@ export function routineScriptTools(host: RoutineScriptHost): RoutineScriptToolsD
   return {
     port: host.port,
     toolkits: () => host.toolkits(),
+    appsReady: () => host.appsReady(),
+    added: { servers: (botId) => host.servers(botId), allows: (botId, server, tool) => host.allowsServerTool(botId, server, tool) },
     open: (_botId, threadId) => host.begin(threadId),
     close: (turn) => {
       host.revoke(turn.threadId, turn.generation);

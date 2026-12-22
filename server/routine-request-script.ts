@@ -10,6 +10,7 @@ import { intervalHasRestrictions } from "./routine-intervals.ts";
 import { cleanScript } from "./routine-input.ts";
 import type { RoutineManager } from "./routines.ts";
 import { serverLine } from "./server-lines.ts";
+import { serverUseParts } from "../shared/routine-script-use.ts";
 import { watchOf } from "./routine-watch.ts";
 
 /** What a bot can't send back: the marks trigger_info puts where it hid a secret (redact.ts). */
@@ -64,6 +65,7 @@ const USE = { shell: "server.routines.card.scriptShell", fetch: "server.routines
 export function scriptUses(uses: readonly string[], language?: string): string {
   const words = uses.map((use) => use === "app:*" ? serverLine(language, "server.routines.card.scriptAnyApp")
     : use.startsWith("app:") ? serverLine(language, "server.routines.card.scriptApp", { app: use.slice(4) })
+    : use.startsWith("mcp:") ? serverLine(language, "server.routines.card.scriptServer", serverUseParts(use))
     : use in USE ? serverLine(language, USE[use as keyof typeof USE]) : use);
   return words.length ? words.join(", ") : serverLine(language, "server.routines.card.scriptNoTools");
 }

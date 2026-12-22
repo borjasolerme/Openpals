@@ -11,6 +11,7 @@ import { Dialog } from "./ui/Dialog";
 const THROW_PX = 110;
 const LEAVE_MS = 220;
 const CARD_RADIUS = 28;
+const KIND_LABEL = { new: "ideas.kind.new", better: "ideas.kind.better", check: "ideas.kind.check" } as const;
 
 function IdeaCard({ idea, bot, depth, dx, dragging, onPointerDown }: {
   idea: AutomationIdea;
@@ -41,7 +42,7 @@ function IdeaCard({ idea, bot, depth, dx, dragging, onPointerDown }: {
       <div className="flex min-h-0 flex-1 items-center justify-center">
         <BotAvatar bot={bot} size={112} state="idle" label="" animated={top} />
       </div>
-      <p className="text-sm font-medium text-ink-tertiary">{bot.name} · {t(idea.kind === "new" ? "ideas.kind.new" : "ideas.kind.better")}</p>
+      <p className="text-sm font-medium text-ink-tertiary">{bot.name} · {t(KIND_LABEL[idea.kind])}</p>
       <h2 dir="auto" className="mt-1.5 text-3xl font-semibold text-ink [text-wrap:balance]">{idea.title}</h2>
       <p dir="auto" className="mt-2.5 text-lg leading-relaxed text-ink-secondary [text-wrap:pretty]">{idea.why}</p>
       {idea.meta && (

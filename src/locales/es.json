@@ -4841,5 +4841,17 @@
   "room.members.removeConfirm": "¿Quitar a {name} de este grupo?",
   "room.members.everyoneIn": "Todos los bots ya están en este grupo",
   "computer.watchOnlyHint": "Solo estás mirando. Toma el control para hacer clic o escribir.",
-  "markup.drawStart": "Arrastra para dibujar sobre la imagen"
+  "markup.drawStart": "Arrastra para dibujar sobre la imagen",
+  "server.routines.card.noCheck": "Sin chequeo previo, así que cada ejecución usa IA. Motivo: {reason}",
+  "server.routines.card.scriptServer": "{tool} de {server}, solo lectura",
+  "server.automationIdeas.checkTitle": "Que «{name}» mire antes, sin IA",
+  "server.automationIdeas.checkWhy": "Esta semana se ejecutó {total} veces y en {quiet} no encontró nada.",
+  "server.automationIdeas.checkMeta": "El mismo resultado con menos IA",
+  "server.automationIdeas.checkRequest": "Ponle a la automatización «{name}» un chequeo sin IA: que mire primero y solo te despierte cuando haya algo que hacer. En los últimos 7 días se ejecutó {total} veces y en {quiet} no encontró nada. No cambies lo que hace ni cuándo. Si no se puede, dime por qué.",
+  "ideas.kind.check": "Gasta más IA de la necesaria",
+  "automations.idle.title": "Casi nunca encuentra nada",
+  "automations.idle.body": "En los últimos 7 días, {quiet} de sus {total} ejecuciones no encontraron nada, y cada una usó IA. Un chequeo puede mirar antes sin IA.",
+  "automations.idle.ask": "Añadir un chequeo",
+  "automations.noCheck": "Cada ejecución usa IA: {reason}",
+  "automations.script.use.server": "{tool} de {server} (solo lectura)"
 }

@@ -17,7 +17,7 @@ const RUN_OUTCOME_ROUTE = "/api/internal/run-outcome";
 
 const LIST_ROUTE = "/api/internal/triggers";
 const REQUEST_ROUTE = "/api/internal/trigger-requests";
-const SCHEDULE_ONLY = ["schedule", "timeout_minutes", "timeoutMinutes", "clear_timeout", "continuity", "overlap", "run_on_startup", "runOnStartup", "script", "script_args", "clear_script", "watch"] as const;
+const SCHEDULE_ONLY = ["schedule", "timeout_minutes", "timeoutMinutes", "clear_timeout", "continuity", "overlap", "run_on_startup", "runOnStartup", "script", "script_args", "clear_script", "watch", "no_check_reason"] as const;
 
 function jsonRecord(value: unknown): value is Json {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -259,6 +259,10 @@ function routineFields(args: Json): { fields: Json; error?: string } {
   const script = scriptField(args);
   if (typeof script === "string") return { fields, error: script };
   if (script !== undefined) fields.script = script;
+  if (args.no_check_reason != null) {
+    if (typeof args.no_check_reason !== "string" || !args.no_check_reason.trim() || args.no_check_reason.length > 200) return { fields, error: "no_check_reason must be one plain sentence of up to 200 characters." };
+    fields.noCheck = args.no_check_reason.trim();
+  }
   if (typeof args.name === "string") fields.name = args.name.trim();
   if (typeof args.instructions === "string") fields.instructions = args.instructions.trim();
   if (args.schedule !== undefined && args.schedule !== null) {

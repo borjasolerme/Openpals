@@ -7,6 +7,7 @@
 import { existsSync } from "node:fs";
 import { Worker } from "node:worker_threads";
 
+import { serverUse } from "../shared/routine-script-use.ts";
 import { appRefusal } from "./routine-script-globals.ts";
 import { boundedOutput, FAILED_CALLS_LISTED, readResult, SCRIPT_MEMORY_MB, SCRIPT_TIMEOUT_MS, type ScriptInput, type ScriptOutcome, type ScriptTools } from "./routine-script.ts";
 import type { WorkerCall, WorkerEnd, WorkerReply, WorkerStart } from "./routine-script.worker.ts";
@@ -71,6 +72,7 @@ function workerFile(): URL {
 }
 
 type AppInput = { app: string; tool: string; args: Record<string, unknown>; account?: string; timeoutMs?: number };
+type ServerInput = { server: string; tool: string; args: Record<string, unknown>; timeoutMs?: number };
 type FetchInput = { url: string; method: string; headers: Record<string, string>; body?: string; timeoutMs?: number };
 
 /** The largest delay AbortSignal.timeout schedules; bigger values wrap and fire at once. */
@@ -125,6 +127,11 @@ export function callRefusal(uses: ReadonlySet<string>, call: Pick<WorkerCall, "t
     // The slug that really runs: a plain tool's name (gmail.search_emails) becomes its connected-app slug.
     return appRefusal(uses, input.app, input.tool, known) ?? appRefusal(uses, input.app, slugThatRuns(input.tool), known);
   }
+  if (call.tool === "mcp") {
+    const input = (call.input ?? {}) as Partial<ServerInput>;
+    if (typeof input.server !== "string" || typeof input.tool !== "string") return "tools.mcp needs the added server and its tool.";
+    return uses.has(serverUse(input.server, input.tool)) ? null : `This script was approved without ${input.tool} of ${input.server}.`;
+  }
   return uses.has(call.tool) ? null : `This script was approved without ${call.tool}.`;
 }
 
@@ -146,6 +153,10 @@ async function runCall(tools: ScriptTools, call: WorkerCall, signal: AbortSignal
     };
     return deadline ? deadlineRun(deadline, run) : run(signal);
   }
+  if (call.tool === "mcp") {
+    const run = (limit: AbortSignal) => tools.mcp({ ...(input as ServerInput), signal: limit });
+    return deadline ? deadlineRun(deadline, run) : run(signal);
+  }
   if (call.tool === "shell") return tools.shell({ ...(input as { command: string; cwd?: string; where?: "vm" }), signal });
   if (call.tool === "fetch") {
     const run = (limit: AbortSignal) => tools.fetch({ ...(input as FetchInput), signal: limit });
@@ -154,8 +165,12 @@ async function runCall(tools: ScriptTools, call: WorkerCall, signal: AbortSignal
   return tools.browser(call.name ?? "", Array.isArray(call.input) ? call.input : [], signal);
 }
 
-/** What a failed call is called in its run's output: the app and its tool, never the arguments, a URL or a command. */
+/** What a failed call is called in its run's output: the app or server and its tool, never the arguments, a URL or a command. */
 function callName(call: WorkerCall): string {
+  if (call.tool === "mcp") {
+    const input = (call.input ?? {}) as Partial<ServerInput>;
+    return `tools.mcp(${JSON.stringify(String(input.server ?? ""))}, ${JSON.stringify(String(input.tool ?? ""))})`;
+  }
   if (call.tool !== "app") return call.tool === "fetch" ? "fetch" : `tools.${call.tool}`;
   const input = (call.input ?? {}) as Partial<AppInput>;
   return `tools.app(${JSON.stringify(String(input.app ?? ""))}, ${JSON.stringify(String(input.tool ?? ""))})`;
@@ -240,8 +255,8 @@ function callQueue(input: ScriptInput, worker: Worker, signal: AbortSignal) {
       }
       pending.set(call.call, { tool: call.tool, at: Date.now() });
       const input = (call.input ?? {}) as Record<string, unknown>;
-      const ms = call.tool === "app" || call.tool === "fetch" ? callTimeoutMs(input.timeoutMs) : undefined;
-      const deadline = callDeadline(call.tool === "app" ? "tools.app" : "fetch", ms, signal);
+      const timed = call.tool === "app" || call.tool === "mcp" || call.tool === "fetch";
+      const deadline = callDeadline(call.tool === "fetch" ? "fetch" : `tools.${call.tool}`, timed ? callTimeoutMs(input.timeoutMs) : undefined, signal);
       const entry: (typeof queued)[number] = { call };
       if (deadline) {
         entry.deadline = deadline;

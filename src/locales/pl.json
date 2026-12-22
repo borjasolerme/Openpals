@@ -5415,5 +5415,17 @@
   "room.members.removeConfirm": "Usunąć {name} z tej grupy?",
   "room.members.everyoneIn": "Wszystkie boty są już w tej grupie",
   "computer.watchOnlyHint": "Tylko oglądasz. Przejmij sterowanie, aby klikać lub pisać.",
-  "markup.drawStart": "Przeciągnij, aby rysować na obrazie"
+  "markup.drawStart": "Przeciągnij, aby rysować na obrazie",
+  "server.routines.card.noCheck": "Bez wcześniejszego sprawdzenia, więc każde uruchomienie używa AI. Powód: {reason}",
+  "server.routines.card.scriptServer": "{tool} z {server}, tylko odczyt",
+  "server.automationIdeas.checkTitle": "Niech „{name}” najpierw sprawdzi bez AI",
+  "server.automationIdeas.checkWhy": "W tym tygodniu działała {total} razy i {quiet} razy nic nie znalazła.",
+  "server.automationIdeas.checkMeta": "Ten sam wynik, mniej AI",
+  "server.automationIdeas.checkRequest": "Dodaj do automatyzacji „{name}” sprawdzenie bez AI: niech najpierw zajrzy i budzi cię tylko wtedy, gdy jest coś do zrobienia. W ostatnich 7 dniach działała {total} razy i {quiet} razy nic nie znalazła. Nie zmieniaj tego, co robi ani kiedy. Jeśli się nie da, powiedz mi dlaczego.",
+  "ideas.kind.check": "Zużywa więcej AI, niż trzeba",
+  "automations.idle.title": "Prawie nigdy nic nie znajduje",
+  "automations.idle.body": "{quiet} z {total} uruchomień w ostatnich 7 dniach nic nie znalazło, a każde użyło AI. Sprawdzenie może najpierw zajrzeć bez AI.",
+  "automations.idle.ask": "Dodaj sprawdzenie",
+  "automations.noCheck": "Każde uruchomienie używa AI: {reason}",
+  "automations.script.use.server": "{tool} z {server} (tylko odczyt)"
 }

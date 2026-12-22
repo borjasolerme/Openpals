@@ -89,6 +89,13 @@ export function createMcpServersHost(deps: McpServersHostDeps) {
     mounted: (bot: Bot): Record<string, McpServerSpec> => withRestarts(health.usable(bot.id, configured(bot)), restarts),
     /** The servers set for this bot, started or not: who a change to one reaches. */
     given: (bot: Bot): string[] => Object.keys(configured(bot)),
+    /** Of `servers`, those this bot's own turns start. */
+    async startedFor<T>(bot: Bot | null, turnServers: (bot: Bot) => Promise<Record<string, T>>): Promise<Record<string, T>> {
+      if (!bot) return {};
+      await health.prepare(bot.id, started(bot));
+      const servers = await turnServers(bot);
+      return Object.fromEntries(started(bot).flatMap((name) => (Object.hasOwn(servers, name) ? [[name, servers[name]!]] : [])));
+    },
     prepare: (bot: Bot): Promise<void> => health.prepare(bot.id, started(bot)),
     off: (bot: Bot) => health.off(bot.id, started(bot)),
     listing: <T extends { name: string }>(server: T): T & { offFor?: string[] } => {

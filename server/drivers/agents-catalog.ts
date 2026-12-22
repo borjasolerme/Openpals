@@ -140,10 +140,11 @@ const TRIGGER_FIELDS_SCHEMA = {
     type: "boolean",
     description: "Repeating schedules only: also run once whenever Openpals starts, for a computer often off when it is due.",
   },
-  watch: { type: "object", description: "Schedules, for checks that usually find nothing: what to read and when to wake you, as fields, no code ({ app, tool, args, items, id, op: new_items|diff|crossed|stale, ... }). Openpals checks it on each tick with no AI. Use it before a script; trigger_info action=script gives the format." },
+  watch: { type: "object", description: "Schedules, for checks that usually find nothing: what to read and when to wake you, as fields, no code ({ app or server, tool, args, items, id, op: new_items|diff|crossed|stale, ... }); app is a connected app, server an MCP server the person added. Openpals checks it on each tick with no AI. A schedule that repeats every hour or more often needs this, a script or no_check_reason. Use it before a script; trigger_info action=script gives the format." },
   script: { type: "string", maxLength: 32_768, description: "Schedules, only when no watch fits: JavaScript run on each tick with no AI; it wakes the bot with the instructions only when it returns { send: { prompt } }. trigger_info action=script gives its API first." },
   script_args: { type: "object", description: "With script: JSON the script reads as args." },
-  clear_script: { type: "boolean", description: "Update: true removes the script." },
+  clear_script: { type: "boolean", description: "Update: true removes the watch or script; needs no_check_reason. A failing check is fixed, not removed." },
+  no_check_reason: { type: "string", maxLength: 200, description: "Only when a schedule that repeats every hour or more often has no watch or script: why no check can tell, or that every run has work to do. One plain sentence in the person's language; they see it." },
 } as const;
 
 const PROFILE_TARGET = " Pass for_bot_id (from list_bots) for a requested change to another bot on your team.";

@@ -8,6 +8,7 @@ import { scriptResult } from "./host/routine-scripts.ts";
 
 const tools = (over: Partial<ScriptTools> = {}): ScriptTools => ({
   app: async ({ app, tool, args }) => ({ app, tool, args }),
+  mcp: async ({ server, tool, args }) => ({ server, tool, args }),
   shell: async ({ command }) => ({ ok: true, output: `ran ${command}` }),
   browser: async (name, args) => ({ name, args }),
   fetch: async ({ url, method }) => ({ status: 200, headers: { "content-type": "application/json" }, body: JSON.stringify({ url, method }) }),
@@ -17,6 +18,25 @@ const run = (code: string, extra: Partial<ScriptInput> = {}) => {
   const scan = scanScript(code);
   return runScript({ code, uses: scan.ok ? scan.uses : [], state: null, now: 1_000, runs: 0, tools: tools(), ...extra });
 };
+
+describe("a script that reads an added server", () => {
+  it("lists the server and tool it names, and reads through them", async () => {
+    const code = 'return { state: await tools.mcp("linear", "list_issues", { open: true }) };';
+    expect(scanScript(code)).toMatchObject({ ok: true, uses: ["mcp:linear:list_issues"] });
+    expect(await run(code)).toMatchObject({ ok: true, state: { server: "linear", tool: "list_issues", args: { open: true } } });
+  });
+
+  it("is refused when it does not write both out, or calls one of Composio's own tools", () => {
+    expect(scanScript('await tools.mcp(args.server, "list_issues", {});')).toMatchObject({ ok: false, error: expect.stringContaining("Write the added server and its tool out") });
+    expect(scanScript('await tools.mcp("linear", args.tool, {});')).toMatchObject({ ok: false });
+    expect(scanScript('await tools.mcp("composio", "COMPOSIO_MULTI_EXECUTE_TOOL", {});')).toMatchObject({ ok: false, error: expect.stringContaining("tools.app") });
+  });
+
+  it("reaches only the server's tool it was approved with", () => {
+    expect(callRefusal(new Set(["mcp:linear:list_issues"]), { tool: "mcp", input: { server: "linear", tool: "list_teams" } })).toContain("approved without list_teams of linear");
+    expect(callRefusal(new Set(["mcp:linear:list_issues"]), { tool: "mcp", input: { server: "linear", tool: "list_issues" } })).toBeNull();
+  });
+});
 
 describe("scanScript", () => {
   it("lists the tools a program calls, an app by name when it is written out", () => {
@@ -42,7 +62,7 @@ describe("scanScript", () => {
     ["await ask.decide('which?', {})", /never asks the AI/],
     ["await vm.job('make')", /never asks the AI/],
     ["await step.shell('ls')", /never asks the AI/],
-    ["await tools.mcp('linear', 'list_issues', {})", /not a tool a routine script has/],
+    ["await tools.linear('list_issues', {})", /not a tool a routine script has/],
     ["await tools.app('openmausbot', 'trigger', {})", /cannot create, change, pause or delete routines/],
     ["await tools.app('mine', 'DELETE_TRIGGER', {})", /cannot create, change, pause or delete routines/],
     ["return (", /does not parse/],
@@ -544,6 +564,7 @@ describe("what a run may reach", () => {
         unexpected.push(`app:${app}:${tool}:${JSON.stringify(args)}`);
         throw new Error(`unexpected tool call: ${app}.${tool}`);
       },
+      mcp: async ({ server }) => { unexpected.push(`mcp:${server}`); throw new Error("unexpected server"); },
       shell: async ({ command }) => { unexpected.push(`shell:${command}`); throw new Error("unexpected shell"); },
       browser: async (name) => { unexpected.push(`browser:${name}`); throw new Error("unexpected browser"); },
       fetch: async ({ url }) => { unexpected.push(`fetch:${url}`); throw new Error("unexpected fetch"); },

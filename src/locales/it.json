@@ -5279,5 +5279,17 @@
   "room.members.removeConfirm": "Rimuovere {name} da questo gruppo?",
   "room.members.everyoneIn": "Tutti i bot sono già in questo gruppo",
   "computer.watchOnlyHint": "Stai solo guardando. Prendi il controllo per fare clic o scrivere.",
-  "markup.drawStart": "Trascina per disegnare sull’immagine"
+  "markup.drawStart": "Trascina per disegnare sull’immagine",
+  "server.routines.card.noCheck": "Nessun controllo prima, quindi ogni esecuzione usa l'IA. Motivo: {reason}",
+  "server.routines.card.scriptServer": "{tool} di {server}, solo lettura",
+  "server.automationIdeas.checkTitle": "Fai controllare prima “{name}”, senza IA",
+  "server.automationIdeas.checkWhy": "Questa settimana è partita {total} volte e {quiet} volte non ha trovato nulla.",
+  "server.automationIdeas.checkMeta": "Stesso risultato, meno IA",
+  "server.automationIdeas.checkRequest": "Dai all'automazione “{name}” un controllo senza IA: deve guardare prima e svegliarti solo quando c'è qualcosa da fare. Negli ultimi 7 giorni è partita {total} volte e {quiet} volte non ha trovato nulla. Non cambiare cosa fa né quando. Se non si può, dimmi perché.",
+  "ideas.kind.check": "Usa più IA del necessario",
+  "automations.idle.title": "Non trova quasi mai nulla",
+  "automations.idle.body": "{quiet} delle sue {total} esecuzioni degli ultimi 7 giorni non hanno trovato nulla, e ognuna ha usato l'IA. Un controllo può guardare prima senza IA.",
+  "automations.idle.ask": "Aggiungi un controllo",
+  "automations.noCheck": "Ogni esecuzione usa l'IA: {reason}",
+  "automations.script.use.server": "{tool} di {server} (solo lettura)"
 }

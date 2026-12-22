@@ -159,6 +159,9 @@ export function isRoutineProblemRun(run: { status: RoutineRunStatus }): boolean 
  * indicators count, or one exact status. */
 export type RoutineRunStatusFilter = "all" | "problems" | RoutineRunStatus;
 
+/** A week of scheduled runs, and how many of them had nothing to tell. */
+export interface IdleRuns { quiet: number; total: number }
+
 export interface Routine {
   id: string;
   name: string;
@@ -183,6 +186,8 @@ export interface Routine {
   checks?: RoutineCheck[];
   /** Runs on each tick in place of checks; its `send` starts the AI run. */
   script?: RoutineScript;
+  /** Why it repeats often with no check, as its bot told the person. */
+  noCheck?: string;
   scriptRun?: RoutineScriptRun;
   scriptTest?: RoutineScriptTest;
   access?: RoutineAccess;
@@ -198,6 +203,8 @@ export interface Routine {
   failureStreak?: number;
   /** Runs that finished in the last seven days, and how many of them completed. */
   weekRuns?: { ok: number; total: number };
+  /** Set when most of its scheduled runs in the last seven days found nothing to do and it has no check. */
+  idleRuns?: IdleRuns;
   /** A plain sentence when the routine names a path that cannot exist on the computer that runs it. */
   warning?: string;
   /** An app-event routine: a plain sentence while its app's trigger cannot be set up or listened to. */

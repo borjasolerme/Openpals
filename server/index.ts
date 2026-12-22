@@ -74,7 +74,7 @@ import { createDataRoutes } from "./data/routes.ts";
 import { DataSheetRegistry } from "./data/sheet.ts";
 import { isEffortLevel, type CardAnswerer, type ResolvedSender, type SignInRequestCardData, type WireBot, type WireGroup, type WireTask } from "../shared/wire.ts";
 import { isPersistentQuestionCard } from "../shared/ask-question.ts";
-import { parseToolScope } from "../shared/tool-scope.ts";
+import { allowsTool, parseToolScope } from "../shared/tool-scope.ts";
 import { boatCreateRecoverySnapshot } from "./boat-create-idempotency.ts";
 import { boatDeletionSnapshot } from "./boat-delete-journal.ts";
 import { liveDecisionRefusal } from "../shared/live-approval.ts"; import type { PersonWaitKind } from "../shared/person-wait.ts";
@@ -6040,7 +6040,7 @@ const routineModelChecks: RoutineModelChecks = { check: (raw) => checkedModelSel
 const appEvents = createAppEventRoutines({ api: () => composioTriggerApi(cfg), routines: () => routines?.listRoutines() ?? [], noteTrouble: (id, trouble) => routines?.noteEventTrouble(id, trouble), enqueue: (input) => routines!.enqueueWebhook(input), pendingRuns: (id) => routines?.activeWebhookRunCount(id) ?? 0, pause: (id) => { routines?.update(id, { enabled: false }); }, resultsThread: (routine) => automationDestinations.routine(routine, false)?.threadId });
 routines = new RoutineManager({
   emit: (payload) => { broadcast(payload); if (payload.kind === "routine" || payload.kind === "routine.deleted") appEvents.routinesChanged(); }, limitResetAt: (engine) => limitClock.resetAt(engine),
-  checks: routineScriptChecks(routineReads.checks, { port: PORT, begin: beginInternalCapabilityGeneration, revoke: revokeInternalCapabilityGeneration, release: releaseTurnResources, mint: mintInternalCapability, bot: (id) => store.bot(id), workspaceDir, toolkits: async () => Object.keys(await composio.connectedServices(cfg)), remind: (routine, { text }) => void createRoutineReminders({ store, notify })(routine.botId, text) }),
+  checks: routineScriptChecks(routineReads.checks, { port: PORT, begin: beginInternalCapabilityGeneration, revoke: revokeInternalCapabilityGeneration, release: releaseTurnResources, mint: mintInternalCapability, bot: (id) => store.bot(id), workspaceDir, toolkits: async () => Object.keys(await composio.connectedServices(cfg)), appsReady: () => composio.configured(cfg), allowsServerTool: (botId, server, tool) => allowsTool(store.bot(botId)?.toolScope, { kind: "mcp", server, name: tool }), servers: (botId) => mcpServersHost.startedFor(store.bot(botId), (bot) => connectedApps.turnMcp(bot)), remind: (routine, { text }) => void createRoutineReminders({ store, notify })(routine.botId, text) }),
   limitBackup: (botId, scope) => { const bot = store.bot(botId); return quotaSwitchEnabled() ? Boolean(bot && limitTakeover.backups(botId, bot.modelSelection, scope, approvalModeFor(bot)).length) : Boolean(bot && startupBackups(bot, cfg.automaticRecovery).length); },
   launchId: DESKTOP_MANAGED && /^[\w-]{1,100}$/.test(process.env.OPENPALS_DESKTOP_LAUNCH_ID ?? "")
     ? process.env.OPENPALS_DESKTOP_LAUNCH_ID : undefined,
@@ -7163,7 +7163,8 @@ const { react } = createReactions({
   answerCard: (input) => respondToCard({ ...input, via: "reaction" }), withdraw: personReplies.withdraw,
 });
 ROUTES.push(createReactionRoutes({ react, reactorFor }), savedSteps.routes, createEmailDraftHost({ store, cfg, dataDir: DATA_DIR, threadVisible: (auth, threadId) => visibleTo(viewerFor(auth)).thread(threadId), refusal: (auth, threadId) => cardAnswerRefusal(auth, threadId, ""), answerer: cardAnswererFor, actor: decisionActorFor, apps: chatApps, mcp: chatAppsMcp }));
-const automationIdeas = createAutomationIdeasHost({ store, dataDir: DATA_DIR, enabled: () => cfg.features?.automationIdeas !== false, routines: () => routines, routineRequests: () => routineRequests, sideJobs, busy: (botId) => workspaceMaintenance.active || botHasActiveTurn(botId), language: threadLanguage, broadcast, notify }); ROUTES.push(automationIdeas.routes); automationIdeas.ideas.start();
+const automationIdeas = createAutomationIdeasHost({ store, dataDir: DATA_DIR, enabled: () => cfg.features?.automationIdeas !== false, routines: () => routines, routineRequests: () => routineRequests, sideJobs, busy: (botId) => workspaceMaintenance.active || botHasActiveTurn(botId), language: threadLanguage, broadcast, notify,
+  sendAs: async (auth, message) => { await acceptDirectSend({ ...message, sender: messageSender(auth), trigger: usageTriggerFor(auth), personPresent: auth.kind === "session" || DESKTOP_MANAGED }); } }); ROUTES.push(automationIdeas.routes); automationIdeas.ideas.start();
 // `let` slots are read per request.
 ROUTES.push(createThreadRoutes({
   store, userName: ownerName, sessions, groupUsageReader,

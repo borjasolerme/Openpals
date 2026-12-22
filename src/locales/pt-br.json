@@ -5327,5 +5327,17 @@
   "room.members.removeConfirm": "Remover {name} deste grupo?",
   "room.members.everyoneIn": "Todos os bots já estão neste grupo",
   "computer.watchOnlyHint": "Você está só assistindo. Assuma o controle para clicar ou digitar.",
-  "markup.drawStart": "Arraste para desenhar na imagem"
+  "markup.drawStart": "Arraste para desenhar na imagem",
+  "server.routines.card.noCheck": "Sem verificação antes, então cada execução usa IA. Motivo: {reason}",
+  "server.routines.card.scriptServer": "{tool} de {server}, somente leitura",
+  "server.automationIdeas.checkTitle": "Fazer “{name}” olhar antes, sem IA",
+  "server.automationIdeas.checkWhy": "Rodou {total} vezes esta semana e em {quiet} não encontrou nada.",
+  "server.automationIdeas.checkMeta": "Mesmo resultado, menos IA",
+  "server.automationIdeas.checkRequest": "Coloque na automação “{name}” uma verificação sem IA: ela deve olhar primeiro e só acordar você quando houver algo a fazer. Nos últimos 7 dias rodou {total} vezes e em {quiet} não encontrou nada. Não mude o que ela faz nem quando. Se não der, me diga por quê.",
+  "ideas.kind.check": "Usa mais IA do que precisa",
+  "automations.idle.title": "Quase nunca encontra nada",
+  "automations.idle.body": "{quiet} das suas {total} execuções nos últimos 7 dias não encontraram nada, e cada uma usou IA. Uma verificação pode olhar antes sem IA.",
+  "automations.idle.ask": "Adicionar verificação",
+  "automations.noCheck": "Cada execução usa IA: {reason}",
+  "automations.script.use.server": "{tool} de {server} (somente leitura)"
 }

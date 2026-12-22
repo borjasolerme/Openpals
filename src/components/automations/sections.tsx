@@ -6,6 +6,7 @@ import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { isRoutineProblemRun } from "@/lib/routines";
 import { useStore } from "@/state/store";
+import { Button } from "../ui/Button";
 
 const RECENT = 5;
 
@@ -37,6 +38,21 @@ export function AutomationScript({ automation }: { automation: Automation }) {
           <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-inset px-2.5 py-2 font-mono text-sm text-ink">{automation.scriptRun.output.slice(0, 4_000)}</pre>
         </>}
       </details>
+    </section>
+  );
+}
+
+/** For an automation with no check: why, and, when its week mostly found nothing, asking its bot for one. */
+export function AutomationCheckNeed({ automation, onAsk }: { automation: Automation; onAsk: () => void }) {
+  if (automation.script || (!automation.noCheck && !automation.idleRuns)) return null;
+  return (
+    <section data-automation-check-need={automation.idleRuns ? "idle" : "reason"} className="rounded-xl border border-hairline/45 bg-inset/50 p-3.5 text-sm text-ink-secondary">
+      {automation.idleRuns && <>
+        <h3 className="text-base font-medium text-ink">{t("automations.idle.title")}</h3>
+        <p className="mt-0.5">{t("automations.idle.body", { ...automation.idleRuns })}</p>
+      </>}
+      {automation.noCheck && <p dir="auto" className={cn(automation.idleRuns && "mt-1.5")}>{t("automations.noCheck", { reason: automation.noCheck })}</p>}
+      {automation.idleRuns && <Button size="sm" onClick={onAsk} className="mt-2.5">{t("automations.idle.ask")}</Button>}
     </section>
   );
 }

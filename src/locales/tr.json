@@ -4509,5 +4509,17 @@
   "room.members.removeConfirm": "{name} bu gruptan çıkarılsın mı?",
   "room.members.everyoneIn": "Tüm botlar zaten bu grupta",
   "computer.watchOnlyHint": "Yalnızca izliyorsun. Tıklamak veya yazmak için kontrolü al.",
-  "markup.drawStart": "Resmin üzerine çizmek için sürükleyin"
+  "markup.drawStart": "Resmin üzerine çizmek için sürükleyin",
+  "server.routines.card.noCheck": "Önce bir kontrol yok, bu yüzden her çalıştırma yapay zeka kullanır. Neden: {reason}",
+  "server.routines.card.scriptServer": "{server} içinden {tool}, yalnızca okuma",
+  "server.automationIdeas.checkTitle": "“{name}” önce yapay zekasız baksın",
+  "server.automationIdeas.checkWhy": "Bu hafta {total} kez çalıştı, {quiet} kez hiçbir şey bulmadı.",
+  "server.automationIdeas.checkMeta": "Aynı sonuç, daha az yapay zeka",
+  "server.automationIdeas.checkRequest": "“{name}” otomasyonuna yapay zekasız bir kontrol ekle: önce baksın, seni yalnızca yapılacak bir şey olduğunda uyandırsın. Son 7 günde {total} kez çalıştı, {quiet} kez hiçbir şey bulmadı. Ne yaptığını ve ne zaman çalıştığını değiştirme. Mümkün değilse nedenini söyle.",
+  "ideas.kind.check": "Gereğinden fazla yapay zeka kullanıyor",
+  "automations.idle.title": "Neredeyse hiç bir şey bulmuyor",
+  "automations.idle.body": "Son 7 gündeki {total} çalıştırmanın {quiet} tanesi hiçbir şey bulmadı ve her biri yapay zeka kullandı. Bir kontrol önce yapay zekasız bakabilir.",
+  "automations.idle.ask": "Kontrol ekle",
+  "automations.noCheck": "Her çalıştırma yapay zeka kullanır: {reason}",
+  "automations.script.use.server": "{server} içinden {tool} (yalnızca okuma)"
 }

@@ -9,7 +9,7 @@ import { useStore } from "@/state/store";
 import type { Bot } from "@/state/store-types";
 import { useAutomationActions } from "../automations/actions";
 import { FixButton, StatusMark } from "../automations/parts";
-import { AutomationRuns, AutomationScript } from "../automations/sections";
+import { AutomationCheckNeed, AutomationRuns, AutomationScript } from "../automations/sections";
 import { RoutineEditor } from "../RoutinesPage";
 import { Button } from "../ui/Button";
 import { ErrorLine } from "../ui/ErrorLine";
@@ -63,6 +63,7 @@ export function RoutinePage({ bot, routine }: { bot: Bot; routine: Routine }) {
         </Card>
       )}
       <AutomationScript automation={automation} />
+      <AutomationCheckNeed automation={automation} onAsk={() => actions.askForCheck(automation)} />
       <AutomationRuns automation={automation} />
       {editing && <RoutineEditor routine={routine} bots={[bot]} lockedBotId={bot.id} onClose={() => setEditing(false)} />}
     </div>

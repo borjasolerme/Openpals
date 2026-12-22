@@ -1,5 +1,7 @@
+import { checkRefusal, NO_CHECK_CHARS } from "./routine-check-need.ts";
 import { requestScript, scriptCadenceLine, scriptCardSection, scriptNeedsApproval, withoutSavedScript } from "./routine-request-script.ts";
 import { asSchedule, restorePatch } from "./routine-request-restore.ts";
+import { effectiveSchedule, requestSchedule } from "./routine-request-schedule.ts";
 import type { RoutineScript } from "../shared/routines.ts";
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
@@ -374,7 +376,7 @@ function normalizeDefinition(input: RoutineToolDefinitionInput, now: number, own
     ...(input.continuity === true ? { continuity: true } : {}),
     ...(input.overlap === "queue" ? { overlap: "queue" as const } : {}),
     ...(input.runOnStartup === true ? { runOnStartup: true } : {}),
-    ...(input.script ? { script: requestScript(input.script) } : {}),
+    ...(input.script ? { script: requestScript(input.script) } : input.noCheck === undefined ? {} : { noCheck: text(input.noCheck, "no_check_reason", NO_CHECK_CHARS) }),
   };
 }
 
@@ -390,6 +392,7 @@ function normalizeChanges(input: RoutineToolChangesInput, now: number, ownEngine
   if (input.overlap !== undefined) changes.overlap = input.overlap;
   if (input.runOnStartup !== undefined) changes.runOnStartup = input.runOnStartup === true;
   if (input.script !== undefined) changes.script = input.script === null ? null : requestScript(input.script, kept);
+  if (input.noCheck !== undefined && !changes.script) changes.noCheck = text(input.noCheck, "no_check_reason", NO_CHECK_CHARS);
   return changes;
 }
 
@@ -412,6 +415,23 @@ function noFutureResumeMessage(schedule: RoutineSchedule): string {
   return "That routine has no future runs. Update its schedule before resuming.";
 }
 
+function requireCheck(change: Parameters<typeof checkRefusal>[0], now: number): void {
+  const refusal = checkRefusal(change, now);
+  if (refusal) throw new RoutineRequestError(refusal);
+}
+
+function requireCheckAfter(changes: RoutineRequestChanges, current: Routine, now: number): void {
+  if (current.target !== "bot" || (changes.schedule === undefined && changes.script === undefined)) return;
+  const saved = requestSchedule(current.schedule);
+  const removesCheck = changes.script === null && current.script !== undefined;
+  requireCheck({
+    schedule: changes.schedule ? effectiveSchedule(saved, changes.schedule) : saved,
+    hasCheck: Boolean(changes.script ?? (removesCheck ? undefined : current.script) ?? current.checks),
+    removesCheck,
+    reason: changes.noCheck ?? current.noCheck,
+  }, now);
+}
+
 export function normalizedOperation(
   manager: RoutineManager,
   botId: string,
@@ -426,6 +446,7 @@ export function normalizedOperation(
       routine: normalizeDefinition(validated.routine, now, ownEngine),
     };
     if (validated.forBot) operation.forBot = validated.forBot;
+    requireCheck({ schedule: operation.routine.schedule, hasCheck: Boolean(operation.routine.script), removesCheck: false, reason: operation.routine.noCheck }, now);
     return operation;
   }
   const id = routineId(validated.routineId);
@@ -434,11 +455,13 @@ export function normalizedOperation(
   const current = ownedRoutine(manager, id, ownerBotId);
   if (!current) throw new RoutineRequestError("That routine does not exist", 404);
   if (validated.action === "update") {
+    const changes = withoutSavedScript(normalizeChanges(validated.changes, now, ownEngine, current.script), current.script);
+    requireCheckAfter(changes, current, now);
     return {
       action: "update",
       routineId: id,
       expectedUpdatedAt: current.updatedAt,
-      changes: withoutSavedScript(normalizeChanges(validated.changes, now, ownEngine, current.script), current.script),
+      changes,
       ...(validated.forBot ? { forBot: validated.forBot } : {}),
     };
   }
@@ -474,50 +497,12 @@ function schedulePatch(
   };
 }
 
-function effectiveSchedule(
-  current: RoutineRequestSchedule,
-  incoming: RoutineRequestScheduleChanges,
-): RoutineRequestSchedule {
-  if (incoming.type === "cron" || incoming.type === "limit_reset" || incoming.type === "app_event") return structuredClone(incoming);
-  if (incoming.type !== "interval") {
-    return incoming.type === "once"
-      ? { type: "once", at: incoming.at }
-      : { type: "daily", time: incoming.time, weekdays: [...incoming.weekdays] };
-  }
-  const previous = current.type === "interval" ? current : undefined;
-  const merged: Extract<RoutineRequestSchedule, { type: "interval" }> = {
-    type: "interval",
-    everyMinutes: incoming.everyMinutes,
-    ...(incoming.anchorAt !== undefined
-      ? { anchorAt: incoming.anchorAt }
-      : previous?.anchorAt !== undefined
-        ? { anchorAt: previous.anchorAt }
-        : {}),
-  };
-  const weekdays = incoming.weekdays === undefined ? previous?.weekdays : incoming.weekdays;
-  if (weekdays !== undefined && weekdays !== null) merged.weekdays = [...weekdays];
-  const window = incoming.window === undefined ? previous?.window : incoming.window;
-  if (window !== undefined && window !== null) merged.window = { ...window };
-  const endsAt = incoming.endsAt === undefined ? previous?.endsAt : incoming.endsAt;
-  if (endsAt !== undefined && endsAt !== null) merged.endsAt = endsAt;
-  return merged;
-}
-
 /** Names an engine and says when its usage limit resets, for a limit-reset routine's card. */
 export interface LimitResetEngines {
   name(engine: string): string;
   resetAt(engine: string): number | null;
   /** The engine a bot works on now, for a limit-reset routine that names none. */
   botEngine(botId: string): string | undefined;
-}
-
-/** A stored routine's schedule as a request names it: a limit-reset time is the engine's, never part of the request. */
-function requestSchedule(schedule: RoutineSchedule): RoutineRequestSchedule {
-  if (schedule.type === "limit_reset") return { type: "limit_reset", engine: schedule.engine, repeat: schedule.repeat };
-  if (schedule.type === "interval") {
-    return { ...schedule, ...(schedule.weekdays ? { weekdays: [...schedule.weekdays] } : {}), ...(schedule.window ? { window: { ...schedule.window } } : {}) };
-  }
-  return schedule.type === "daily" ? { ...schedule, weekdays: [...schedule.weekdays] } : { ...schedule };
 }
 
 function nextForOperation(operation: RoutineRequestOperation, manager: RoutineManager, now: number, engines?: LimitResetEngines): number | null {
@@ -616,6 +601,7 @@ function effectiveDefinition(operation: RoutineRequestOperation, manager: Routin
     ...(existing.continuity ? { continuity: true } : {}),
     ...(existing.overlap ? { overlap: existing.overlap } : {}),
     ...(existing.runOnStartup ? { runOnStartup: true } : {}),
+    ...(existing.noCheck ? { noCheck: existing.noCheck } : {}),
   };
   if (operation.action !== "update") return base;
   const { schedule, timeoutMinutes, script, ...changes } = operation.changes;
@@ -628,6 +614,7 @@ function effectiveDefinition(operation: RoutineRequestOperation, manager: Routin
   if (timeoutMinutes === null) delete merged.timeoutMinutes;
   else if (timeoutMinutes !== undefined) merged.timeoutMinutes = timeoutMinutes;
   if (runsOnce(merged.schedule)) delete merged.runOnStartup;
+  if (merged.script) delete merged.noCheck;
   return merged;
 }
 
@@ -711,6 +698,7 @@ function cardCopy(
       "Instructions:",
       visibleInstructions,
       ...scriptCardSection(operation, definition),
+      ...(definition.noCheck ? ["", serverLine(undefined, "server.routines.card.noCheck", { reason: definition.noCheck })] : []),
     ].join("\n"),
     nextRunAt,
     tool: operation.action === "create" ? "schedule_routine" : "manage_routine",
@@ -731,6 +719,7 @@ function inputFromDefinition(definition: RoutineRequestDefinition, botId: string
     ...(definition.overlap === "queue" ? { overlap: "queue" as const } : {}),
     ...(definition.runOnStartup ? { runOnStartup: true } : {}),
     ...(definition.script ? { script: definition.script } : {}),
+    ...(definition.noCheck ? { noCheck: definition.noCheck } : {}),
   };
 }
 
@@ -750,6 +739,7 @@ function updateFromChanges(
   if (changes.overlap !== undefined) patch.overlap = changes.overlap;
   if (changes.runOnStartup !== undefined) patch.runOnStartup = changes.runOnStartup;
   if (changes.script !== undefined) patch.script = changes.script;
+  if (changes.noCheck !== undefined) patch.noCheck = changes.noCheck;
   return patch;
 }
 
@@ -909,6 +899,7 @@ function routineSnapshot(routine: Routine): RoutineRequestSnapshot | undefined {
     ...(routine.continuity ? { continuity: true } : {}),
     ...(routine.overlap === "queue" ? { overlap: "queue" as const } : {}),
     ...(routine.runOnStartup ? { runOnStartup: true } : {}),
+    ...(routine.noCheck ? { noCheck: routine.noCheck } : {}),
     enabled: routine.enabled,
     ...(routine.target === "room-goal" ? { target: "room-goal" as const } : {}),
     ...(routine.groupId ? { groupId: routine.groupId } : {}),

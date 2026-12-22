@@ -11,7 +11,10 @@ type WatchFilterOp = (typeof WATCH_FILTER_OPS)[number];
 export interface WatchFilter { field: string; op: WatchFilterOp; value: RoutineScriptJson }
 
 export interface RoutineWatch {
-  app: string;
+  /** The connected app read, or `server`: one of them, never both. */
+  app?: string;
+  /** An MCP server the person added. */
+  server?: string;
   tool: string;
   args?: { [key: string]: RoutineScriptJson };
   account?: string;
@@ -30,6 +33,7 @@ export interface RoutineWatch {
 const LIMITS = { fields: 12, filters: 8, pages: 5, size: 50, pattern: 200, path: 120 } as const;
 const SLUG = /^[a-z0-9_-]{1,64}$/i;
 const TOOL = /^[A-Z0-9_]{1,128}$/;
+const SERVER_TOOL = /^[\w./:-]{1,128}$/;
 
 const refuse = (message: string): never => { throw Object.assign(new Error(`watch: ${message}`), { status: 400 }); };
 const record = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -61,14 +65,26 @@ function readFilter(value: unknown): WatchFilter {
   return { field, op, value: (value.value ?? null) as RoutineScriptJson };
 }
 
+/** What a watch reads: a connected app's tool, or a tool of an added server. */
+function readSource(input: Record<string, unknown>): { app: string; tool: string } | { server: string; tool: string } {
+  if (input.server !== undefined) {
+    if (input.app !== undefined) refuse("name app or server, not both");
+    if (input.account !== undefined) refuse("account goes with app: an added server has its own sign-in");
+    const server = typeof input.server === "string" && SLUG.test(input.server) ? input.server : refuse("server is the added MCP server's name, such as linear");
+    return { server, tool: typeof input.tool === "string" && SERVER_TOOL.test(input.tool) ? input.tool : refuse("tool is that server's tool, such as list_issues") };
+  }
+  const app = typeof input.app === "string" && SLUG.test(input.app) ? input.app.toLowerCase() : refuse("app is the connected app's toolkit, such as gmail or github; or name an added MCP server as server");
+  return { app, tool: typeof input.tool === "string" && TOOL.test(input.tool) ? input.tool : refuse("tool is that app's tool slug, such as GMAIL_FETCH_EMAILS") };
+}
+
 /** A watch as a bot sends it, checked, or why not. */
 export function readWatch(input: unknown): RoutineWatch {
-  if (!record(input)) return refuse("send an object: { app, tool, args, op, ... }");
-  const known = new Set(["app", "tool", "args", "account", "items", "id", "fields", "filter", "op", "value", "above", "below", "staleMinutes", "page"]);
+  if (!record(input)) return refuse("send an object: { app or server, tool, args, op, ... }");
+  const known = new Set(["app", "server", "tool", "args", "account", "items", "id", "fields", "filter", "op", "value", "above", "below", "staleMinutes", "page"]);
   const unknown = Object.keys(input).find((key) => !known.has(key));
   if (unknown) refuse(`${unknown} is not a watch field`);
-  const app = typeof input.app === "string" && SLUG.test(input.app) ? input.app.toLowerCase() : refuse("app is the connected app's toolkit, such as gmail or github");
-  const tool = typeof input.tool === "string" && TOOL.test(input.tool) ? input.tool : refuse("tool is that app's tool slug, such as GMAIL_FETCH_EMAILS");
+  const source = readSource(input);
+  const { tool } = source;
   if (tool.startsWith("COMPOSIO_")) refuse("Composio's own tools are not available to a watch");
   if (input.args !== undefined && !record(input.args)) refuse("args must be an object");
   const op = WATCH_OPS.find((candidate) => candidate === input.op) ?? refuse(`op is one of ${WATCH_OPS.join(", ")}`);
@@ -98,7 +114,7 @@ export function readWatch(input: unknown): RoutineWatch {
     args: input.args as RoutineWatch["args"], account: typeof input.account === "string" && input.account.trim() ? input.account.trim() : undefined,
     items: path(input.items, "items"), id: path(input.id, "id"), fields, filter, value: path(input.value, "value"), above, below, staleMinutes, page,
   };
-  return { app, tool, op, ...Object.fromEntries(Object.entries(optional).filter(([, value]) => value !== undefined)) } as RoutineWatch;
+  return { ...source, op, ...Object.fromEntries(Object.entries(optional).filter(([, value]) => value !== undefined)) } as RoutineWatch;
 }
 
 /** The program every watch runs: it reads `args.watch`, so only its first lines (the app call) differ per watch. */
@@ -141,7 +157,7 @@ const shown = (item) => w.fields ? Object.fromEntries(w.fields.map((f) => [f, cu
 const idOf = (item) => { const id = get(item, w.id || "id"); return id === undefined || id === null ? JSON.stringify(shown(item)).slice(0, 200) : String(id); };
 const hash = (value) => { let h = 2166136261; const s = JSON.stringify(value) ?? ""; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
 const report = (what, list, extra) => {
-  const body = { watch: w.app + " " + w.tool, what, count: list.length, ...(extra || {}), items: [] };
+  const body = { watch: (w.app || w.server) + " " + w.tool, what, count: list.length, ...(extra || {}), items: [] };
   for (const item of list.slice(0, 20)) { body.items.push(shown(item)); if (JSON.stringify(body).length > 7000) { body.items.pop(); body.more = list.length - body.items.length; break; } }
   return { prompt: JSON.stringify(body, null, 1) };
 };
@@ -175,10 +191,11 @@ if (!Number.isFinite(value)) throw new Error("value " + JSON.stringify(w.value) 
 const over = (w.above !== undefined && value > w.above) || (w.below !== undefined && value < w.below);
 return over && before.over !== true ? { state: { over, value }, send: report((w.above !== undefined ? "above " + w.above : "below " + w.below) + ": " + value, kept) } : { state: { over, value } };`;
 
-/** The program a watch runs: its app call written out, so the person approves exactly that app and tool. */
+/** The program a watch runs: its call written out, so the person approves exactly that app or server and tool. */
 export function watchProgram(watch: RoutineWatch): string {
   const account = watch.account === undefined ? "" : `, ${JSON.stringify(watch.account)}`;
-  return `${WATCH_HEADER}\nconst read = (callArgs) => tools.app(${JSON.stringify(watch.app)}, ${JSON.stringify(watch.tool)}, callArgs${account});\n${EVALUATOR}`;
+  const call = watch.server === undefined ? `tools.app(${JSON.stringify(watch.app)}, ${JSON.stringify(watch.tool)}, callArgs${account})` : `tools.mcp(${JSON.stringify(watch.server)}, ${JSON.stringify(watch.tool)}, callArgs)`;
+  return `${WATCH_HEADER}\nconst read = (callArgs) => ${call};\n${EVALUATOR}`;
 }
 
 /** A watch as the routine request takes it: the program Openpals wrote, with the watch as its args. */

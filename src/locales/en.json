@@ -6012,5 +6012,17 @@
   "room.members.removeConfirm": "Remove {name} from this group?",
   "room.members.everyoneIn": "Every bot is already in this group",
   "computer.watchOnlyHint": "You're only watching. Take control to click or type.",
-  "markup.drawStart": "Drag to draw on the picture"
+  "markup.drawStart": "Drag to draw on the picture",
+  "server.routines.card.noCheck": "No check first, so every run uses AI. Why: {reason}",
+  "server.routines.card.scriptServer": "{tool} from {server}, reading only",
+  "server.automationIdeas.checkTitle": "Have “{name}” look first, with no AI",
+  "server.automationIdeas.checkWhy": "It ran {total} times this week and {quiet} of them found nothing.",
+  "server.automationIdeas.checkMeta": "Same results, fewer AI runs",
+  "server.automationIdeas.checkRequest": "Give the automation “{name}” a check with no AI: it should look first and wake you only when there is something to do. In the last 7 days it ran {total} times and {quiet} found nothing. Don't change what it does or when. If no check can work, tell me why.",
+  "ideas.kind.check": "Uses more AI than it needs",
+  "automations.idle.title": "It almost never finds anything",
+  "automations.idle.body": "{quiet} of its {total} runs in the last 7 days found nothing, and each one used AI. A check can look first with no AI.",
+  "automations.idle.ask": "Add a check",
+  "automations.noCheck": "Every run uses AI: {reason}",
+  "automations.script.use.server": "{tool} from {server} (reading only)"
 }

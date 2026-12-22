@@ -67,6 +67,8 @@ export interface RoutineRequestDefinition {
   runOnStartup?: boolean;
   /** Runs on each tick with no AI; only its `send` starts a run. Shown whole on the card the person approves. */
   script?: RoutineScript;
+  /** Why it repeats often with no check that runs without AI. */
+  noCheck?: string;
 }
 
 export type RoutineRequestChanges =

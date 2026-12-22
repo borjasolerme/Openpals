@@ -5422,5 +5422,17 @@
   "room.members.removeConfirm": "Убрать {name} из этой группы?",
   "room.members.everyoneIn": "Все боты уже в этой группе",
   "computer.watchOnlyHint": "Вы только смотрите. Возьмите управление, чтобы нажимать и печатать.",
-  "markup.drawStart": "Проведите, чтобы рисовать на изображении"
+  "markup.drawStart": "Проведите, чтобы рисовать на изображении",
+  "server.routines.card.noCheck": "Без предварительной проверки, поэтому каждый запуск использует ИИ. Причина: {reason}",
+  "server.routines.card.scriptServer": "{tool} из {server}, только чтение",
+  "server.automationIdeas.checkTitle": "Пусть «{name}» сначала проверяет без ИИ",
+  "server.automationIdeas.checkWhy": "На этой неделе запусков: {total}, из них ничего не найдено: {quiet}.",
+  "server.automationIdeas.checkMeta": "Тот же результат, меньше ИИ",
+  "server.automationIdeas.checkRequest": "Добавь автоматизации «{name}» проверку без ИИ: пусть сначала смотрит и будит тебя, только когда есть что делать. За последние 7 дней запусков: {total}, из них ничего не найдено: {quiet}. Не меняй, что она делает и когда. Если это невозможно, скажи почему.",
+  "ideas.kind.check": "Тратит больше ИИ, чем нужно",
+  "automations.idle.title": "Почти никогда ничего не находит",
+  "automations.idle.body": "За последние 7 дней запусков: {total}, из них ничего не найдено: {quiet}, и каждый использовал ИИ. Проверка может сначала посмотреть без ИИ.",
+  "automations.idle.ask": "Добавить проверку",
+  "automations.noCheck": "Каждый запуск использует ИИ: {reason}",
+  "automations.script.use.server": "{tool} из {server} (только чтение)"
 }

@@ -4047,5 +4047,17 @@
   "room.members.removeConfirm": "將 {name} 移出此群組？",
   "room.members.everyoneIn": "所有機器人都已在此群組中",
   "computer.watchOnlyHint": "你正在觀看。要點擊或輸入，請先接管控制。",
-  "markup.drawStart": "拖曳即可在圖片上繪畫"
+  "markup.drawStart": "拖曳即可在圖片上繪畫",
+  "server.routines.card.noCheck": "沒有先行檢查，所以每次執行都使用 AI。原因：{reason}",
+  "server.routines.card.scriptServer": "{server} 的 {tool}，唯讀",
+  "server.automationIdeas.checkTitle": "讓「{name}」先不用 AI 看一眼",
+  "server.automationIdeas.checkWhy": "本週執行了 {total} 次，其中 {quiet} 次什麼也沒發現。",
+  "server.automationIdeas.checkMeta": "結果不變，少用 AI",
+  "server.automationIdeas.checkRequest": "給自動化「{name}」加一個不用 AI 的檢查：先看一眼，只有有事要做時才喚醒你。過去 7 天它執行了 {total} 次，其中 {quiet} 次什麼也沒發現。不要改變它做什麼或何時執行。如果做不到，告訴我原因。",
+  "ideas.kind.check": "用的 AI 超過需要",
+  "automations.idle.title": "幾乎從沒發現什麼",
+  "automations.idle.body": "過去 7 天的 {total} 次執行中有 {quiet} 次什麼也沒發現，而每次都用了 AI。檢查可以先不用 AI 看一眼。",
+  "automations.idle.ask": "加入檢查",
+  "automations.noCheck": "每次執行都使用 AI：{reason}",
+  "automations.script.use.server": "{server} 的 {tool}（唯讀）"
 }

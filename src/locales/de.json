@@ -2717,5 +2717,17 @@
   "room.members.removeConfirm": "{name} aus dieser Gruppe entfernen?",
   "room.members.everyoneIn": "Alle Bots sind schon in dieser Gruppe",
   "computer.watchOnlyHint": "Du siehst nur zu. Übernimm die Steuerung, um zu klicken oder zu tippen.",
-  "markup.drawStart": "Ziehen, um auf dem Bild zu zeichnen"
+  "markup.drawStart": "Ziehen, um auf dem Bild zu zeichnen",
+  "server.routines.card.noCheck": "Ohne Vorprüfung, daher nutzt jeder Lauf KI. Grund: {reason}",
+  "server.routines.card.scriptServer": "{tool} von {server}, nur lesend",
+  "server.automationIdeas.checkTitle": "„{name}“ zuerst ohne KI nachsehen lassen",
+  "server.automationIdeas.checkWhy": "Sie lief diese Woche {total} Mal und fand {quiet} Mal nichts.",
+  "server.automationIdeas.checkMeta": "Gleiches Ergebnis, weniger KI",
+  "server.automationIdeas.checkRequest": "Gib der Automatisierung „{name}“ eine Prüfung ohne KI: Sie soll zuerst nachsehen und dich nur wecken, wenn es etwas zu tun gibt. In den letzten 7 Tagen lief sie {total} Mal und fand {quiet} Mal nichts. Ändere nicht, was sie tut oder wann. Wenn keine Prüfung möglich ist, sag mir warum.",
+  "ideas.kind.check": "Nutzt mehr KI als nötig",
+  "automations.idle.title": "Sie findet fast nie etwas",
+  "automations.idle.body": "{quiet} von {total} Läufen der letzten 7 Tage fanden nichts, und jeder nutzte KI. Eine Prüfung kann zuerst ohne KI nachsehen.",
+  "automations.idle.ask": "Prüfung hinzufügen",
+  "automations.noCheck": "Jeder Lauf nutzt KI: {reason}",
+  "automations.script.use.server": "{tool} von {server} (nur lesend)"
 }

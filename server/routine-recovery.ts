@@ -4,9 +4,10 @@
 // owner can fix fails at once and is told to them once per bot and cause, until one of that bot's runs completes.
 // A failed thread a person started takes the same verdict (host/teammate-notices.ts).
 import type { RuntimeEvent } from "../shared/runtime-events.ts";
-import type { RoutineRetryCause } from "../shared/routines.ts";
+import type { IdleRuns, RoutineRetryCause } from "../shared/routines.ts";
 import { engineFailureKind } from "./drivers/engine-errors.ts";
 import { classifyError } from "./drivers/retry.ts";
+import { idleRuns } from "./routine-check-need.ts";
 import { nextOccurrence } from "./routine-schedules.ts";
 import type { Routine, RoutineRun } from "./routines.ts";
 import { hostTimeZone } from "./turn-clock.ts";
@@ -208,6 +209,12 @@ export function weekRuns(runs: readonly RoutineRun[], routineId: string, now: nu
     if (run.status === "completed") ok += 1;
   }
   return total ? { ok, total } : undefined;
+}
+
+/** What a routine's last week of runs says about it. */
+export function weekFacts(runs: readonly RoutineRun[], routine: Routine, now: number): { weekRuns?: { ok: number; total: number }; idleRuns?: IdleRuns } {
+  const week = weekRuns(runs, routine.id, now), idle = idleRuns(runs, routine, now);
+  return { ...(week ? { weekRuns: week } : {}), ...(idle ? { idleRuns: idle } : {}) };
 }
 
 /** A scheduled run's next scheduled occurrence and one interval of its schedule; none for a run started by hand, at startup or

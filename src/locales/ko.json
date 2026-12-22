@@ -5785,5 +5785,17 @@
   "room.members.removeConfirm": "이 그룹에서 {name}을(를) 내보낼까요?",
   "room.members.everyoneIn": "모든 봇이 이미 이 그룹에 있습니다",
   "computer.watchOnlyHint": "보기만 하는 중입니다. 클릭하거나 입력하려면 제어권을 가져오세요.",
-  "markup.drawStart": "드래그해서 이미지 위에 그리세요"
+  "markup.drawStart": "드래그해서 이미지 위에 그리세요",
+  "server.routines.card.noCheck": "먼저 확인하지 않아 실행할 때마다 AI를 사용합니다. 이유: {reason}",
+  "server.routines.card.scriptServer": "{server}의 {tool}, 읽기 전용",
+  "server.automationIdeas.checkTitle": "“{name}”이(가) 먼저 AI 없이 확인하게 하기",
+  "server.automationIdeas.checkWhy": "이번 주에 {total}번 실행했고 그중 {quiet}번은 아무것도 찾지 못했습니다.",
+  "server.automationIdeas.checkMeta": "결과는 그대로, AI는 더 적게",
+  "server.automationIdeas.checkRequest": "자동화 “{name}”에 AI 없는 확인을 추가해 줘. 먼저 살펴보고 할 일이 있을 때만 너를 깨우게 해 줘. 지난 7일 동안 {total}번 실행했고 {quiet}번은 아무것도 찾지 못했어. 하는 일과 시간은 바꾸지 마. 안 되면 이유를 알려 줘.",
+  "ideas.kind.check": "필요 이상으로 AI 사용",
+  "automations.idle.title": "거의 아무것도 찾지 못합니다",
+  "automations.idle.body": "지난 7일 동안 {total}번 중 {quiet}번은 아무것도 찾지 못했고 매번 AI를 사용했습니다. 확인 단계는 먼저 AI 없이 살펴볼 수 있습니다.",
+  "automations.idle.ask": "확인 추가",
+  "automations.noCheck": "실행할 때마다 AI 사용: {reason}",
+  "automations.script.use.server": "{server}의 {tool} (읽기 전용)"
 }

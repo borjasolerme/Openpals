@@ -1,15 +1,16 @@
-/** One card of the weekly review: an automation a bot could add, or a change to one it already runs. */
+/** One card of the weekly review: an automation a bot could add, a change to one it already runs, or a check for one
+ * whose runs mostly find nothing. */
 export interface AutomationIdea {
   id: string;
   botId: string;
-  kind: "new" | "better";
+  kind: "new" | "better" | "check";
   /** The card's headline, in the person's language. */
   title: string;
   /** One sentence on what in the week's conversations or runs it comes from. */
   why: string;
   /** A short line under it: when it runs, or the fact behind a change. */
   meta: string;
-  /** For "better": the automation it changes. */
+  /** For "better" and "check": the automation it changes. */
   routineId?: string;
   createdAt: number;
 }

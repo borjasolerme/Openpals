@@ -8,10 +8,11 @@ import { isEffortLevel, type ModelSelection } from "../shared/wire.ts";
 import { isModelVariant } from "./contracts.ts";
 import { ROUTINE_PARTS, type PartPair, type RoutinePart } from "./package-parts.ts";
 import { loadAttachments, loadTimeoutMinutes } from "./routine-attachments.ts";
+import { NO_CHECK_CHARS } from "./routine-check-need.ts";
 import { isRoutineHoldCause } from "./routine-holds.ts";
 import { MAX_DATE_MS } from "./routine-intervals.ts";
 import { loadSchedule } from "./routine-schedules.ts";
-import { SCRIPT_USES_MAX } from "./routine-script.ts";
+import { SCRIPT_USE_CHARS, SCRIPT_USES_MAX } from "./routine-script.ts";
 import type { Routine, RoutineGoalStatus, RoutinePackageStamp, RoutineRequestReceipt, RoutineRun, RoutineTarget } from "./routines.ts";
 
 const persistedSourceThreadId = z.string().trim().min(1).optional().catch(undefined);
@@ -117,13 +118,15 @@ export function loadRoutine(routine: Routine, now: number): Routine | null {
     checkedAt: instant(routine.checkedAt),
     checkTrouble: typeof routine.checkTrouble === "string" && routine.checkTrouble ? routine.checkTrouble.slice(0, 300) : undefined,
     wakeAt: instant(routine.wakeAt),
+    noCheck: typeof routine.noCheck === "string" && routine.noCheck ? routine.noCheck.slice(0, NO_CHECK_CHARS) : undefined,
     heldFor: isRoutineHoldCause(routine.heldFor) ? routine.heldFor : undefined,
     script: target === "bot" ? loadScript(routine.script) : undefined,
     scriptRun: target === "bot" && routine.script ? loadScriptRun(routine.scriptRun) : undefined,
     scriptTest: target === "bot" && routine.script ? loadScriptTest(routine.scriptTest) : undefined,
   };
   delete loaded.failureStreak;
-  return withCheckFields(withoutUndefined(loaded, ["timeoutMinutes", "runOnStartup", "modelSelection", "installedPackage", "checkedAt", "checkTrouble", "wakeAt", "heldFor", "script", "scriptRun", "scriptTest"]));
+  delete loaded.idleRuns;
+  return withCheckFields(withoutUndefined(loaded, ["timeoutMinutes", "runOnStartup", "modelSelection", "installedPackage", "checkedAt", "checkTrouble", "wakeAt", "heldFor", "noCheck", "script", "scriptRun", "scriptTest"]));
 }
 
 const SCRIPT_OUTCOMES = new Set<RoutineScriptRun["outcome"]>(["quiet", "sent", "held", "failed", "done"]);
@@ -136,7 +139,7 @@ function loadScript(value: unknown): RoutineScript | undefined {
   if (value === undefined || value === null) return undefined;
   const script = (typeof value === "object" ? value : {}) as Partial<RoutineScript>;
   const code = typeof script.code === "string" ? script.code : "";
-  const uses = Array.isArray(script.uses) ? script.uses.filter((use): use is string => typeof use === "string" && use.length <= 200).slice(0, SCRIPT_USES_MAX) : [];
+  const uses = Array.isArray(script.uses) ? script.uses.filter((use): use is string => typeof use === "string" && use.length <= SCRIPT_USE_CHARS).slice(0, SCRIPT_USES_MAX) : [];
   const sha256 = code && typeof script.sha256 === "string" && HASH.test(script.sha256) ? script.sha256 : UNREADABLE_SCRIPT;
   return { code, ...(script.args === undefined ? {} : { args: script.args }), sha256, uses };
 }

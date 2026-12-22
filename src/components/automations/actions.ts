@@ -84,11 +84,19 @@ export function useAutomationActions() {
     if (bot) openBot(dispatch, bot);
   };
 
+  /** Asks the automation's bot, in its chat, to have it look with no AI first. */
+  const askForCheck = (automation: Automation) => {
+    const bot = state.bots.find((candidate) => candidate.id === automation.botId);
+    if (!bot || !automation.idleRuns) return;
+    openBot(dispatch, bot);
+    dispatch({ type: "send", botId: bot.id, threadId: bot.threadId, text: t("server.automationIdeas.checkRequest", { name: automation.name, ...automation.idleRuns }) });
+  };
+
   /** Stops a run that waits on the person, for when the question it waits on was settled somewhere else. */
   const cancelRun = (automation: Automation, run: RoutineRun) => attempt(`cancel:${automation.id}`, async () => {
     const response = await api(`/api/routine-runs/${run.id}/cancel`, { method: "POST" });
     if (response.run) dispatch({ type: "routineRunPatched", run: response.run });
   });
 
-  return { busy, error, errorFor, setError, copied, toggle, runNow, remove, copyAddress, openChat, cancelRun };
+  return { busy, error, errorFor, setError, copied, toggle, runNow, remove, copyAddress, openChat, askForCheck, cancelRun };
 }

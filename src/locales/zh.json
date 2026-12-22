@@ -5871,5 +5871,17 @@
   "room.members.removeConfirm": "将 {name} 移出此群组？",
   "room.members.everyoneIn": "所有机器人都已在此群组中",
   "computer.watchOnlyHint": "你正在观看。要点击或输入，请先接管控制。",
-  "markup.drawStart": "拖动即可在图片上绘画"
+  "markup.drawStart": "拖动即可在图片上绘画",
+  "server.routines.card.noCheck": "没有先行检查，所以每次运行都使用 AI。原因：{reason}",
+  "server.routines.card.scriptServer": "{server} 的 {tool}，只读",
+  "server.automationIdeas.checkTitle": "让“{name}”先不用 AI 看一眼",
+  "server.automationIdeas.checkWhy": "本周运行了 {total} 次，其中 {quiet} 次什么也没发现。",
+  "server.automationIdeas.checkMeta": "结果不变，少用 AI",
+  "server.automationIdeas.checkRequest": "给自动化“{name}”加一个不用 AI 的检查：先看一眼，只有有事要做时才唤醒你。过去 7 天它运行了 {total} 次，其中 {quiet} 次什么也没发现。不要改变它做什么或何时运行。如果做不到，告诉我原因。",
+  "ideas.kind.check": "用的 AI 超过需要",
+  "automations.idle.title": "几乎从没发现什么",
+  "automations.idle.body": "过去 7 天的 {total} 次运行中有 {quiet} 次什么也没发现，而每次都用了 AI。检查可以先不用 AI 看一眼。",
+  "automations.idle.ask": "添加检查",
+  "automations.noCheck": "每次运行都使用 AI：{reason}",
+  "automations.script.use.server": "{server} 的 {tool}（只读）"
 }

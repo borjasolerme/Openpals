@@ -73,3 +73,25 @@ The scenario runs against the same loopback Composio stand-in. Expected:
 
 The unit tests cover `new_items`, `diff`, `crossed` and `stale`, paging, the
 filters, the refusals, and that an account name never becomes code.
+
+## Servers the person added, and routines that must have a check
+
+```sh
+pnpm exec vitest run --project e2e server/routine-check-need.e2e.test.ts
+pnpm exec vitest run --project unit server/routine-check-need.test.ts server/host/routine-script-servers.test.ts server/automation-ideas.test.ts
+```
+
+The scenario adds two loopback MCP servers: `linear`, and `composio-personal`,
+which answers as Composio does. The built-in connected apps stay unset.
+Expected:
+
+- A bot's half-hourly routine with neither a check nor a `no_check_reason` is
+  refused, and nothing is saved. With a reason it is saved, and its card shows
+  the reason.
+- A watch on `linear` notes what is there with no turn, then wakes the bot with
+  the one new issue.
+- A Gmail watch is read through `composio-personal`. A script that calls a tool
+  which writes, on either server, fails its test, and no call reaches the server.
+- A routine whose last week was 12 runs, 10 with nothing to tell, gets
+  `idleRuns` and one "check" idea. A yes sends the request to its bot, and once
+  the bot adds a watch, `idleRuns` and the reason are gone.

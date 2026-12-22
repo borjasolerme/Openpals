@@ -3028,5 +3028,17 @@
   "room.members.removeConfirm": "Прибрати {name} з цієї групи?",
   "room.members.everyoneIn": "Усі боти вже в цій групі",
   "computer.watchOnlyHint": "Ви лише спостерігаєте. Візьміть керування, щоб натискати чи друкувати.",
-  "markup.drawStart": "Проведіть, щоб малювати на зображенні"
+  "markup.drawStart": "Проведіть, щоб малювати на зображенні",
+  "server.routines.card.noCheck": "Без попередньої перевірки, тож кожен запуск використовує ШІ. Причина: {reason}",
+  "server.routines.card.scriptServer": "{tool} з {server}, лише читання",
+  "server.automationIdeas.checkTitle": "Нехай «{name}» спершу перевіряє без ШІ",
+  "server.automationIdeas.checkWhy": "Цього тижня запусків: {total}, з них нічого не знайдено: {quiet}.",
+  "server.automationIdeas.checkMeta": "Той самий результат, менше ШІ",
+  "server.automationIdeas.checkRequest": "Додай автоматизації «{name}» перевірку без ШІ: нехай спершу дивиться й будить тебе, лише коли є що робити. За останні 7 днів запусків: {total}, з них нічого не знайдено: {quiet}. Не змінюй, що вона робить і коли. Якщо це неможливо, скажи чому.",
+  "ideas.kind.check": "Витрачає більше ШІ, ніж треба",
+  "automations.idle.title": "Майже ніколи нічого не знаходить",
+  "automations.idle.body": "За останні 7 днів запусків: {total}, з них нічого не знайдено: {quiet}, і кожен використав ШІ. Перевірка може спершу глянути без ШІ.",
+  "automations.idle.ask": "Додати перевірку",
+  "automations.noCheck": "Кожен запуск використовує ШІ: {reason}",
+  "automations.script.use.server": "{tool} з {server} (лише читання)"
 }

@@ -8,6 +8,7 @@
 // person, and only those are handed to a run (runScript). A program that names a tool the scan cannot list (`tools[x]`,
 // `const t = tools`), asks the AI, or calls a routine-changing tool is refused when it is saved. A run never holds the
 // server's thread: it ends at its limit whatever the program does, and its memory is capped.
+import { serverUse } from "../shared/routine-script-use.ts";
 import { createHash } from "node:crypto";
 import { Runtime } from "psychoscript";
 
@@ -23,6 +24,8 @@ export const SCRIPT_ARGS_BYTES = 8 * 1024;
 export const SEND_CHARS = 8_000;
 /** The tools one script may list. */
 export const SCRIPT_USES_MAX = 100;
+/** The longest one of them may be. */
+export const SCRIPT_USE_CHARS = 200;
 /** The memory a run's thread may use. */
 export const SCRIPT_MEMORY_MB = 128;
 /** A command a script runs is stopped before the script's own limit. */
@@ -31,7 +34,8 @@ export const SHELL_TIMEOUT_MS = 25_000;
 export { SCRIPT_API } from "./routine-script-api.ts";
 export { BROWSER_FUNCTIONS, type BrowserStep, type ScriptTools } from "./routine-script-globals.ts";
 
-const FAMILIES = new Set(["app", "shell"]);
+const FAMILIES = new Set(["app", "mcp", "shell"]);
+const NAMED_SERVER = "Write the added server and its tool out, as tools.mcp(\"linear\", \"list_issues\", { ... }), so the person approves exactly that tool.";
 export const NO_BROWSER = "A routine script cannot drive the browser. Return { send: { prompt } } to have the bot do the page work.";
 const ROUTINE_TOOLS = new Set(["trigger", "trigger_info", "delete_trigger", "schedule_routine", "manage_routine"]);
 const NO_ROUTINES = "A routine script cannot create, change, pause or delete routines.";
@@ -69,7 +73,7 @@ function walk(node: Node, parent: Node | null, visit: (node: Node, parent: Node 
 const compiler = Runtime.make();
 
 /** The tools a program uses, as the person approves them: `app:<slug>` (or `app:*` when the app is not written out),
- * `shell` and `fetch`. Or why the program can't be a routine's script. */
+ * `mcp:<server>:<tool>`, `shell` and `fetch`. Or why the program can't be a routine's script. */
 export function scanScript(code: string): ScriptScan {
   if (!code.trim()) return { ok: false, error: "The script is empty." };
   if (Buffer.byteLength(code) > SCRIPT_CODE_BYTES) return { ok: false, error: `A script holds at most ${SCRIPT_CODE_BYTES / 1024} KB of code.` };
@@ -108,7 +112,12 @@ function toolUse(node: Node, parent: Node | null, root: Node, uses: Set<string>)
   const first = call ? literal(call.arguments[0]) : undefined;
   const tool = call ? literal(call.arguments[1]) : undefined;
   if (tool && ROUTINE_TOOLS.has(tool.toLowerCase())) return NO_ROUTINES;
-  if (connectorMetaTool(first ?? "", tool ?? "")) return META_TOOL_REFUSAL;
+  if (connectorMetaTool(family === "app" ? first ?? "" : "", tool ?? "")) return META_TOOL_REFUSAL;
+  if (family === "mcp") {
+    if (!first || !tool || serverUse(first, tool).length > SCRIPT_USE_CHARS) return NAMED_SERVER;
+    uses.add(serverUse(first, tool));
+    return undefined;
+  }
   if (first && tool && toolkitOfTool(tool, first) !== first.trim().toLowerCase()) return `tools.app("${first}", "${tool}") names a tool of another app: the tool's own app is the one the person approves.`;
   uses.add(`${family}:${first ? first.toLowerCase() : "*"}`);
   return undefined;

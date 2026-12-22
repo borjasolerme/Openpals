@@ -104,6 +104,7 @@ function agentRoutine(routine: Routine, latestRun?: RoutineRun, full = false) {
     schedule: agentSchedule(routine.schedule),
     nextRunAt: timestamp(routine.nextRunAt),
     ...agentScript(routine, full),
+    ...(routine.noCheck ? { noCheckReason: routine.noCheck } : {}),
     latestRun: latestRun ? agentRun(latestRun) : null,
   };
 }

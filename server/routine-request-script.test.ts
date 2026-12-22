@@ -40,9 +40,43 @@ function harness(level: DirectApply | null = "self") {
 }
 
 const CI = "const r = await tools.app('github', 'GITHUB_LIST_WORKFLOW_RUNS', { repo: 'web' }); if (r.workflow_runs?.[0]?.conclusion !== 'failure') return; return { send: { prompt: 'CI failed' } };";
-const create = (script?: { code: string; args?: unknown }) => ({
+const WHY = "Every run writes a post.";
+const create = (script?: { code: string; args?: unknown }, noCheck: string | undefined = script ? undefined : WHY) => ({
   action: "create",
-  routine: { name: "Watch CI", instructions: "Find out why the build failed.", schedule: { type: "interval", everyMinutes: 5 }, ...(script ? { script } : {}) },
+  routine: { name: "Watch CI", instructions: "Find out why the build failed.", schedule: { type: "interval", everyMinutes: 5 }, ...(script ? { script } : {}), ...(noCheck === undefined ? {} : { noCheck }) },
+});
+
+describe("a routine a bot asks for that repeats often", () => {
+  it("is refused without a check, telling the bot how to add one, and saves nothing", async () => {
+    const h = harness("full-access");
+    const { noCheck: _why, ...routine } = create().routine as ReturnType<typeof create>["routine"] & { noCheck?: string };
+    await expect(h.submit({ action: "create", routine })).rejects.toThrow(/needs a check.*watch=.*no_check_reason/s);
+    expect(h.routines.listRoutines()).toEqual([]);
+    expect(h.store.messages).toEqual([]);
+    expect((await h.submit({ action: "create", routine: { ...routine, schedule: { type: "interval", everyMinutes: 720 } } })).state).toBe("applied");
+  });
+
+  it("goes without one for a reason the person sees on its card and the routine keeps until it has a check", async () => {
+    const h = harness("full-access");
+    await h.submit(create());
+    expect(h.store.messages[0]!.card!.subtitle).toContain(`No check first, so every run uses AI. Why: ${WHY}`);
+    const routine = h.routines.listRoutines()[0]!;
+    expect(routine.noCheck).toBe(WHY);
+    await h.submit({ action: "update", routineId: routine.id, changes: { schedule: { type: "interval", everyMinutes: 10 } } });
+    expect(h.routines.listRoutines()[0]!.noCheck).toBe(WHY);
+    await h.submit({ action: "update", routineId: routine.id, changes: { script: { code: CI } } });
+    expect(h.routines.listRoutines()[0]!.noCheck).toBeUndefined();
+  });
+
+  it("loses its check only for a reason, and a rename of one with neither is left alone", async () => {
+    const h = harness("full-access");
+    await h.submit(create({ code: CI }));
+    const { id } = h.routines.listRoutines()[0]!;
+    await expect(h.submit({ action: "update", routineId: id, changes: { script: null } })).rejects.toThrow(/Removing the check/);
+    expect(h.routines.listRoutines()[0]!.script).toBeDefined();
+    h.routines.update(id, { script: null });
+    expect((await h.submit({ action: "update", routineId: id, changes: { name: "Renamed" } })).state).toBe("applied");
+  });
 });
 
 describe("a script routine a bot asks for", () => {
@@ -94,7 +128,7 @@ describe("a script routine a bot asks for", () => {
     expect(h.routines.listRoutines().find((one) => one.id === routine.id)!.script!.code).toBe(CI);
     expect(h.confirm(edited.requestId)).toMatchObject({ state: "applied" });
     expect(h.routines.listRoutines().find((one) => one.id === routine.id)!.script!.code).toBe(`${CI}\n// and slack`);
-    expect((await h.submit({ action: "update", routineId: routine.id, changes: { script: null } })).state).toBe("applied");
+    expect((await h.submit({ action: "update", routineId: routine.id, changes: { script: null, noCheck: WHY } })).state).toBe("applied");
     expect(h.routines.listRoutines().find((one) => one.id === routine.id)!.script).toBeUndefined();
   });
 

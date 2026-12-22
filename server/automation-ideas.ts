@@ -17,6 +17,7 @@ const FIRST_CHECK_MS = 2 * 60_000;
 const WEEK_MS = 7 * 24 * 60 * 60_000;
 const IDEAS_PER_BOT = 2;
 const IDEAS_PER_WEEK = 6;
+const CHECKS_PER_WEEK = 3;
 const MIN_EVIDENCE = 2;
 const DECLINED_KEPT = 200;
 const DECLINED_SHOWN_MS = 26 * WEEK_MS;
@@ -42,10 +43,22 @@ export interface IdeaRoutine {
   schedule: unknown;
   enabled: boolean;
   updatedAt: number;
+  hasCheck: boolean;
   runs: IdeaRoutineRun[];
 }
 
-export interface AutomationIdeasDeps {
+/** An automation whose week was mostly runs with nothing to tell, and the card that offers it a check. */
+export interface CheckIdea {
+  botId: string;
+  routineId: string;
+  title: string;
+  why: string;
+  meta: string;
+  /** What the person's yes sends to the bot. */
+  request: string;
+}
+
+export interface AutomationIdeasDeps<Person = unknown> {
   file: string;
   now?: () => number;
   enabled: () => boolean;
@@ -55,7 +68,9 @@ export interface AutomationIdeasDeps {
   manager: () => RoutineManager | null;
   engine: (botId: string) => SideJobText | null;
   busy: (botId: string) => boolean;
+  needChecks: () => CheckIdea[];
   submit: (botId: string, threadId: string, proposal: unknown) => Promise<void>;
+  ask: (person: Person, message: { ideaId: string; botId: string; threadId: string; text: string }) => Promise<void>;
   announce: (ideas: AutomationIdea[]) => void;
   changed: (state: AutomationIdeasState) => void;
   timeZone?: () => string;
@@ -81,7 +96,7 @@ const ideaReplySchema = z.object({
 const storedIdeaSchema = z.object({
   id: z.string(),
   botId: z.string(),
-  kind: z.enum(["new", "better"]),
+  kind: z.enum(["new", "better", "check"]),
   title: z.string(),
   why: z.string(),
   meta: z.string(),
@@ -89,12 +104,13 @@ const storedIdeaSchema = z.object({
   createdAt: z.number(),
   proposal: z.unknown(),
   routineUpdatedAt: z.number().optional(),
+  request: z.string().optional(),
 });
 type StoredIdea = z.infer<typeof storedIdeaSchema>;
 
 const declinedSchema = z.object({
   botId: z.string(),
-  kind: z.enum(["new", "better"]),
+  kind: z.enum(["new", "better", "check"]),
   title: z.string(),
   routineId: z.string().optional(),
   at: z.number(),
@@ -186,7 +202,7 @@ export function reviewPrompt(input: {
 }
 
 
-export function createAutomationIdeas(deps: AutomationIdeasDeps) {
+export function createAutomationIdeas<Person = unknown>(deps: AutomationIdeasDeps<Person>) {
   const now = deps.now ?? Date.now;
   const timeZone = deps.timeZone ?? (() => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
   let reviewing = false;
@@ -210,7 +226,7 @@ export function createAutomationIdeas(deps: AutomationIdeasDeps) {
   const write = (file: IdeasFile) => writeFileAtomic(deps.file, `${JSON.stringify(file, null, 2)}\n`);
 
   const visible = (idea: StoredIdea, bots: ReadonlySet<string>) => bots.has(idea.botId);
-  const wire = ({ proposal: _proposal, routineUpdatedAt: _revision, ...idea }: StoredIdea): AutomationIdea => idea;
+  const wire = ({ proposal: _proposal, routineUpdatedAt: _revision, request: _request, ...idea }: StoredIdea): AutomationIdea => idea;
 
   function state(): AutomationIdeasState {
     const file = read();
@@ -283,6 +299,12 @@ export function createAutomationIdeas(deps: AutomationIdeasDeps) {
     return kept;
   }
 
+  function checkIdeas(file: IdeasFile): StoredIdea[] {
+    const declined = new Set(file.declined.filter((entry) => entry.kind === "check" && now() - entry.at < DECLINED_SHOWN_MS).map((entry) => entry.routineId));
+    return deps.needChecks().filter((idea) => !declined.has(idea.routineId)).slice(0, CHECKS_PER_WEEK)
+      .map((idea) => ({ ...idea, id: randomUUID(), kind: "check" as const, createdAt: now(), proposal: null }));
+  }
+
   async function review(): Promise<number> {
     if (reviewing) return 0;
     reviewing = true;
@@ -292,11 +314,13 @@ export function createAutomationIdeas(deps: AutomationIdeasDeps) {
     try {
       const file = read();
       const since = Math.max(at - WEEK_MS, 0);
+      found = checkIdeas(file);
+      const checked = new Set(found.map((idea) => idea.routineId));
       for (const bot of deps.bots()) {
         if (found.length >= IDEAS_PER_WEEK) break;
         if (deps.busy(bot.id)) continue;
         try {
-          found = found.concat(await reviewBot(bot, file, since));
+          found = found.concat((await reviewBot(bot, file, since)).filter((idea) => !idea.routineId || !checked.has(idea.routineId)));
         } catch (error) {
           deps.log?.(`automation ideas: review of ${bot.id} failed: ${(error as Error).message}`);
         }
@@ -317,7 +341,7 @@ export function createAutomationIdeas(deps: AutomationIdeasDeps) {
     }
   }
 
-  async function decide(id: string, decision: AutomationIdeaDecision): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
+  async function decide(id: string, decision: AutomationIdeaDecision, person: Person): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
     const file = read();
     const idea = file.pending.find((candidate) => candidate.id === id);
     const bot = idea && deps.bots().find((candidate) => candidate.id === idea.botId);
@@ -337,13 +361,14 @@ export function createAutomationIdeas(deps: AutomationIdeasDeps) {
     }
     if (idea.routineId) {
       const current = deps.routines(idea.botId).find((routine) => routine.id === idea.routineId);
-      if (!current || current.updatedAt !== idea.routineUpdatedAt) {
+      if (!current || (idea.kind === "check" ? current.hasCheck : current.updatedAt !== idea.routineUpdatedAt)) {
         drop();
         return { ok: false, status: 409, error: "That automation changed since the review, so this suggestion no longer fits." };
       }
     }
     try {
-      await deps.submit(idea.botId, bot.threadId, idea.proposal);
+      if (idea.request) await deps.ask(person, { ideaId: idea.id, botId: idea.botId, threadId: bot.threadId, text: idea.request });
+      else await deps.submit(idea.botId, bot.threadId, idea.proposal);
     } catch (error) {
       return { ok: false, status: 422, error: error instanceof Error ? error.message : String(error) };
     }
@@ -382,4 +407,4 @@ export function createAutomationIdeas(deps: AutomationIdeasDeps) {
   };
 }
 
-export type AutomationIdeas = ReturnType<typeof createAutomationIdeas>;
+export type AutomationIdeas<Person = unknown> = ReturnType<typeof createAutomationIdeas<Person>>;

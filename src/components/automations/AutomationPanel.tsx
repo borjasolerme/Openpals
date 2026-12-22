@@ -9,7 +9,7 @@ import { loadWebhookCredentials, webhookCredentialStore } from "@/lib/webhook-cr
 import { useStore } from "@/state/store";
 import { useAutomationActions } from "./actions";
 import { FixButton, StatusMark } from "./parts";
-import { AutomationRuns, AutomationScript } from "./sections";
+import { AutomationCheckNeed, AutomationRuns, AutomationScript } from "./sections";
 import { Button } from "../ui/Button";
 import { IconButton } from "../ui/IconButton";
 import { ErrorLine } from "../ui/ErrorLine";
@@ -116,6 +116,7 @@ export function AutomationPanel({ automation, sentence, onClose, onEdit, onDelet
         {name && instructions && <p data-testid="automation-instructions" className="whitespace-pre-wrap break-words text-base leading-relaxed text-ink">{instructions}</p>}
 
         <AutomationScript automation={automation} />
+        <AutomationCheckNeed automation={automation} onAsk={() => actions.askForCheck(automation)} />
 
         <AutomationRuns automation={automation} />
         {actions.error && <ErrorLine>{actions.error}</ErrorLine>}

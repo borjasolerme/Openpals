@@ -2,10 +2,10 @@
 // POST /api/automation-ideas/<id> with {decision: "yes" | "no"}: the person's answer to one card.
 import type { AutomationIdeaDecision } from "../../shared/automation-ideas.ts";
 import type { AutomationIdeas } from "../automation-ideas.ts";
-import { ownerOrAdmin } from "../request-auth.ts";
+import { ownerOrAdmin, type RequestAuth } from "../request-auth.ts";
 import { PASS, type RouteHandler } from "./table.ts";
 
-export function createAutomationIdeaRoutes(ideas: AutomationIdeas): RouteHandler {
+export function createAutomationIdeaRoutes(ideas: AutomationIdeas<RequestAuth>): RouteHandler {
   return async ({ req, res, path, method, auth, json, readBody }) => {
     if (path !== "/api/automation-ideas" && !path.startsWith("/api/automation-ideas/")) return PASS;
     if (!ownerOrAdmin(auth)) return json(res, 403, { error: "Only the workspace's owner or an admin reviews automation ideas." });
@@ -22,7 +22,7 @@ export function createAutomationIdeaRoutes(ideas: AutomationIdeas): RouteHandler
     const body = await readBody(req, 4 * 1024);
     const decision = body?.decision;
     if (decision !== "yes" && decision !== "no") return json(res, 400, { error: "decision must be yes or no" });
-    const result = await ideas.decide(m[1]!, decision as AutomationIdeaDecision);
+    const result = await ideas.decide(m[1]!, decision as AutomationIdeaDecision, auth);
     return result.ok ? json(res, 200, ideas.state()) : json(res, result.status, { error: result.error });
   };
 }

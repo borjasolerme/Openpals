@@ -36,5 +36,6 @@ export function restorePatch(before: RoutineRequestSnapshot, now: number): Parti
     runOnStartup: before.runOnStartup === true,
     // A snapshot never holds a script, so Undo takes away one a bot added.
     script: null,
+    noCheck: before.noCheck ?? null,
   };
 }

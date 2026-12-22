@@ -58,6 +58,7 @@ const routineToolDefinitionSchema = z.object({
   overlap: z.enum(["skip", "queue"]).optional(),
   runOnStartup: z.boolean().optional(),
   script: toolScriptSchema.optional(),
+  noCheck: z.string().max(200).optional(),
 }).strict();
 
 const routineToolChangesSchema = routineToolDefinitionSchema
@@ -188,6 +189,7 @@ const storedDefinitionSchema = z.object({
   overlap: z.enum(["skip", "queue"]).optional(),
   runOnStartup: z.boolean().optional(),
   script: storedScriptSchema.optional(),
+  noCheck: z.string().trim().min(1).max(200).optional(),
 }).strict();
 const storedChangesSchema = storedDefinitionSchema
   .omit({ schedule: true, timeoutMinutes: true, script: true })

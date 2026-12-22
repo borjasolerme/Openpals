@@ -14,7 +14,7 @@ import { intervalAllowsOccurrence, intervalHasRestrictions, isSameLocalDay, late
 import { limitResetOccurrence, mergeScheduleUpdate, nextOccurrence, RoutineScheduleError, type RoutineSchedule, type RoutineScheduleInput } from "./routine-schedules.ts";
 import { runsOnce } from "../shared/limit-reset.ts"; import { limitResetRunOwed } from "./limit-reset-owed.ts";
 import {
-  ROUTINE_HANDOFF_WAIT, isRoutineProblemRun, type RoutineAccess, type RoutineCheck, type RoutineScript, type RoutineScriptRun, type RoutineScriptTest, type RoutineContextAttachment, type RoutineIntervalWindow, type RoutineRetryCause,
+  ROUTINE_HANDOFF_WAIT, isRoutineProblemRun, type IdleRuns, type RoutineAccess, type RoutineCheck, type RoutineScript, type RoutineScriptRun, type RoutineScriptTest, type RoutineContextAttachment, type RoutineIntervalWindow, type RoutineRetryCause,
   type RoutineHoldCause, type RoutineRunReport, type RoutineRunStatus, type RoutineRunTrigger,
 } from "../shared/routines.ts";
 import type { PartPair, RoutinePart } from "./package-parts.ts";
@@ -23,7 +23,7 @@ import {
   routineFailure, routineHostWarning, skipNeedsNotice, supersededBy,
 } from "./routine-execution.ts";
 import {
-  dispatchRefusal, engineFacts, loadOwnerNotices, nextScheduledRun, recoverRun, requeueOnce, weekRuns, type RoutineAlert, type RoutineFailureFacts, type RoutineOwnerNotice,
+  dispatchRefusal, engineFacts, loadOwnerNotices, nextScheduledRun, recoverRun, requeueOnce, weekFacts, type RoutineAlert, type RoutineFailureFacts, type RoutineOwnerNotice,
 } from "./routine-recovery.ts";
 import { activeMs, openAsk, settleAsk, waitingFor, type RoutineRunAsk } from "./routine-waits.ts";
 import { failsLikeLastOutcome, outcomesNewestFirst } from "./routine-outcomes.ts";
@@ -73,7 +73,7 @@ export interface Routine {
   skippedRuns?: number;
   lastSkippedAt?: number;
   failureStreak?: number;
-  weekRuns?: { ok: number; total: number };
+  weekRuns?: { ok: number; total: number }; idleRuns?: IdleRuns; noCheck?: string;
   warning?: string; eventTrouble?: string;
   heldFor?: RoutineHoldCause;
   sourceThreadId?: string;
@@ -157,7 +157,7 @@ export interface RoutineInput {
   modelSelection?: ModelSelection | null;
   overlap?: "skip" | "queue";
   runOnStartup?: boolean;
-  checks?: RoutineCheck[] | null; script?: RoutineScriptInput | null;
+  checks?: RoutineCheck[] | null; script?: RoutineScriptInput | null; noCheck?: string | null;
   access?: RoutineAccess | null;
   resultsThreadId?: string | null;
 }
@@ -342,8 +342,8 @@ export class RoutineManager {
     const success = outcomes.findIndex(run => run.status === "completed");
     const failures = success < 0 ? outcomes.length : success;
     const { installedPackage: _installedPackage, ...visible } = cloneRoutine(routine);
-    const warning = routineHostWarning(routine), week = weekRuns(this.runs, routine.id, this.now());
-    return { ...visible, ...(failures ? { failureStreak: failures } : {}), ...(week ? { weekRuns: week } : {}), ...(warning ? { warning } : {}) };
+    const warning = routineHostWarning(routine);
+    return { ...visible, ...(failures ? { failureStreak: failures } : {}), ...weekFacts(this.runs, routine, this.now()), ...(warning ? { warning } : {}) };
   }
 
   packageStamps(): Array<{ routineId: string; botId: string; enabled: boolean; stamp: RoutinePackageStamp }> {
@@ -534,7 +534,7 @@ export class RoutineManager {
       modelSelection: Object.hasOwn(patch, "modelSelection") ? patch.modelSelection : routine.modelSelection,
       overlap: Object.hasOwn(patch, "overlap") ? patch.overlap : routine.overlap,
       runOnStartup: patch.runOnStartup ?? routine.runOnStartup,
-      checks: Object.hasOwn(patch, "checks") ? patch.checks : routine.checks, script: Object.hasOwn(patch, "script") ? patch.script : undefined,
+      checks: Object.hasOwn(patch, "checks") ? patch.checks : routine.checks, script: Object.hasOwn(patch, "script") ? patch.script : undefined, noCheck: Object.hasOwn(patch, "noCheck") ? patch.noCheck : routine.noCheck,
       access: Object.hasOwn(patch, "access") ? patch.access : routine.access,
     }, now, Object.hasOwn(patch, "script") ? undefined : routine.script);
     clean.schedule = this.timedSchedule(clean.schedule, routine.id);
@@ -561,7 +561,7 @@ export class RoutineManager {
         updatedAt: Math.max(now, routine.updatedAt + 1),
       });
       if (patch.enabled !== undefined) delete routine.heldFor;
-      for (const key of ["continuity", "modelSelection", "overlap", "runOnStartup", "access"] as const) if (!clean[key]) delete routine[key];
+      for (const key of ["continuity", "modelSelection", "overlap", "runOnStartup", "access", "noCheck"] as const) if (!clean[key]) delete routine[key];
       if (!codeFirst(clean)) for (const key of ["checks", "checkedAt", "checkTrouble", "wakeAt"] as const) delete routine[key]; if (!clean.checks) delete routine.checks; if (!clean.script) delete routine.script; if (scriptChanged) { delete routine.scriptRun; delete routine.scriptTest; }
       if (Object.hasOwn(patch, "timeoutMinutes") && patch.timeoutMinutes == null) {
         delete routine.timeoutMinutes;

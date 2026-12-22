@@ -36,6 +36,7 @@ function setup(replies: string[], overrides: Partial<AutomationIdeasDeps> = {}) 
   const daily = manager.create({ name: "Daily mail", prompt: "Read the inbox. Read the inbox. Summarize it.", botId: "b1", schedule: { type: "daily", time: "08:00", weekdays: [1, 2, 3, 4, 5] } });
   const prompts: string[] = [];
   const submit = vi.fn(async () => {});
+  const ask = vi.fn(async () => {});
   const announce = vi.fn();
   const generateText = vi.fn(async (prompt: string) => {
     prompts.push(prompt);
@@ -48,6 +49,7 @@ function setup(replies: string[], overrides: Partial<AutomationIdeasDeps> = {}) 
     schedule: routine.schedule,
     enabled: routine.enabled,
     updatedAt: routine.updatedAt,
+    hasCheck: Boolean(routine.script),
     runs: [{ at: clock.now - 3_600_000, status: "failed", note: "timeout" }],
   }));
   const ideas = createAutomationIdeas({
@@ -61,12 +63,14 @@ function setup(replies: string[], overrides: Partial<AutomationIdeasDeps> = {}) 
     engine: () => ({ via: "engine", generateText }),
     busy: () => false,
     submit,
+    ask,
+    needChecks: () => [],
     announce,
     changed: () => {},
     timeZone: () => "UTC",
     ...overrides,
   });
-  return { clock, dir, manager, daily, ideas, prompts, submit, announce, generateText };
+  return { clock, dir, manager, daily, ideas, prompts, submit, ask, announce, generateText };
 }
 
 const newIdea = (title = "Investor summary every Monday", evidence = 3) => ({
@@ -167,7 +171,7 @@ describe("deciding", () => {
     const { ideas, submit } = setup([JSON.stringify({ ideas: [newIdea()] })]);
     await ideas.review();
     const [idea] = ideas.state().ideas;
-    expect(await ideas.decide(idea!.id, "yes")).toEqual({ ok: true });
+    expect(await ideas.decide(idea!.id, "yes", "ada")).toEqual({ ok: true });
     expect(submit).toHaveBeenCalledWith("b1", "t1", expect.objectContaining({ action: "create" }));
     expect(ideas.state().ideas).toEqual([]);
   });
@@ -176,7 +180,7 @@ describe("deciding", () => {
     const { ideas } = setup([JSON.stringify({ ideas: [newIdea()] })], { submit: async () => { throw new Error("Automations are paused"); } });
     await ideas.review();
     const [idea] = ideas.state().ideas;
-    expect(await ideas.decide(idea!.id, "yes")).toEqual({ ok: false, status: 422, error: "Automations are paused" });
+    expect(await ideas.decide(idea!.id, "yes", "ada")).toEqual({ ok: false, status: 422, error: "Automations are paused" });
     expect(ideas.state().ideas).toHaveLength(1);
   });
 
@@ -184,7 +188,7 @@ describe("deciding", () => {
     const { ideas, clock, prompts, dir } = setup([JSON.stringify({ ideas: [newIdea()] }), JSON.stringify({ ideas: [newIdea("investor summary every monday")] })]);
     await ideas.review();
     const [idea] = ideas.state().ideas;
-    await ideas.decide(idea!.id, "no");
+    await ideas.decide(idea!.id, "no", "ada");
     expect(JSON.parse(readFileSync(join(dir, "automation-ideas.json"), "utf8")).declined).toHaveLength(1);
     clock.now += 7 * 86_400_000;
     expect(await ideas.review()).toBe(0);
@@ -200,8 +204,38 @@ describe("deciding", () => {
     expect(idea?.routineId).toBe(daily.id);
     clock.now += 60_000;
     manager.update(daily.id, { name: "Daily mail, renamed" });
-    expect(await ideas.decide(idea!.id, "yes")).toMatchObject({ ok: false, status: 409 });
+    expect(await ideas.decide(idea!.id, "yes", "ada")).toMatchObject({ ok: false, status: 409 });
     expect(submit).not.toHaveBeenCalled();
     expect(ideas.state().ideas).toEqual([]);
+  });
+
+  describe("an automation that mostly finds nothing", () => {
+    const need = (routineId: string) => ({ botId: "b1", routineId, title: "Have “Daily mail” look first", why: "It ran 40 times and 38 found nothing.", meta: "Fewer AI runs", request: "Give “Daily mail” a check." });
+
+    it("gets a card before any AI review, whose yes sends the request to its bot as that person", async () => {
+      const needs: ReturnType<typeof need>[] = [];
+      const { ideas, daily, ask, submit, manager } = setup([], { needChecks: () => needs });
+      needs.push(need(daily.id));
+      expect(await ideas.review()).toBe(1);
+      const [idea] = ideas.state().ideas;
+      expect(idea).toMatchObject({ kind: "check", routineId: daily.id });
+      expect(idea).not.toHaveProperty("request");
+      manager.update(daily.id, { name: "Daily mail, renamed" });
+      expect(await ideas.decide(idea!.id, "yes", "ada")).toEqual({ ok: true });
+      expect(ask).toHaveBeenCalledWith("ada", { ideaId: idea!.id, botId: "b1", threadId: "t1", text: "Give “Daily mail” a check." });
+      expect(submit).not.toHaveBeenCalled();
+      expect(ideas.state().ideas).toEqual([]);
+    });
+
+    it("is not offered again after a no", async () => {
+      const needs: ReturnType<typeof need>[] = [];
+      const { ideas, daily, clock, ask } = setup([], { needChecks: () => needs });
+      needs.push(need(daily.id));
+      await ideas.review();
+      await ideas.decide(ideas.state().ideas[0]!.id, "no", "ada");
+      clock.now += 7 * 86_400_000;
+      expect(await ideas.review()).toBe(0);
+      expect(ask).not.toHaveBeenCalled();
+    });
   });
 });

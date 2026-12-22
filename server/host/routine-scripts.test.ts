@@ -37,6 +37,7 @@ function harness(options: { timeoutMs?: number; test?: boolean } = {}) {
         return { workflow_runs: [{ id: next.id, conclusion: next.conclusion, html_url: next.url }] };
       } finally { openCalls--; }
     },
+    mcp: async () => ({}),
     shell: async () => ({ ok: true, output: "" }),
     browser: async () => "",
     fetch: async () => ({ status: 200, headers: {}, body: "{}" }),

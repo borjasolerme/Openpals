@@ -1,4 +1,5 @@
 // A routine as a person, a bot or an import asked for it, checked and cleaned before RoutineManager keeps it.
+import { NO_CHECK_CHARS } from "./routine-check-need.ts";
 import { approvalModeFor, type ApprovalMode } from "../shared/approval-mode.ts";
 import { runsOnce } from "../shared/limit-reset.ts";
 import { cleanAttachments, cleanTimeoutMinutes } from "./routine-attachments.ts";
@@ -94,6 +95,7 @@ export function sanitizeInput(input: RoutineInput, after: number, kept?: Routine
   }
   if (input.access != null && input.access !== "read-and-draft") throw new Error("Choose read-and-draft access or none");
   const script = input.script == null ? kept : cleanScript(input.script);
+  const noCheck = script || checks ? "" : String(input.noCheck ?? "").trim().slice(0, NO_CHECK_CHARS);
   if (script && (target !== "bot" || checks || schedule.type === "limit_reset" || schedule.type === "app_event")) throw new Error("A script needs a bot routine on a time schedule, with no checks");
   return {
     name,
@@ -113,6 +115,7 @@ export function sanitizeInput(input: RoutineInput, after: number, kept?: Routine
     ...(input.runOnStartup === true && !runsOnce(schedule) ? { runOnStartup: true } : {}),
     ...(checks ? { checks } : {}),
     ...(script ? { script } : {}),
+    ...(noCheck ? { noCheck } : {}),
     ...(input.access === "read-and-draft" ? { access: "read-and-draft" as const } : {}),
   };
 }
