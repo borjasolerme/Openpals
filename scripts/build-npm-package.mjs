@@ -52,7 +52,7 @@ writeFileSync(
       files: ["cli.js", "dist-server", "dist", "skills", "LICENSE", "README.md"],
       engines: { node: ">=24" },
       repository: { type: "git", url: "https://github.com/borjasolerme/Openpals.git" },
-      homepage: "https://github.com/borjasolerme/Openpals#readme",
+      homepage: "https://openpals.si",
       keywords: ["openpals", "agents", "self-hosted", "server"],
     },
     null,
