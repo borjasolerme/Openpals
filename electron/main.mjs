@@ -39,7 +39,7 @@ import { createAllWindowsClosedQuit } from "./window-all-closed.mjs";
 import { createStartupScreen } from "./startup-screen.mjs";
 import { createSystemTray } from "./system-tray.mjs";
 import { createTodayPopover } from "./today-popover.mjs";
-import { createInboxTray } from "./inbox-tray.mjs";
+import { startInboxTray } from "./inbox-tray.mjs";
 import { installLending } from "./lending-main.mjs";
 import { parseLendLink } from "./computer-sharing.mjs";
 import { createHostScreenLease } from "./host-screen-lease.mjs";
@@ -149,14 +149,13 @@ function deliverPackageInstall(win = mainWindow) {
 
 let openWindowForLink = null;
 let todayPopover = null, inboxTray = null;
-/** The windows a person sees as the app; the menu bar's own window is not one. */
-const appWindows = () => BrowserWindow.getAllWindows().filter((win) => !todayPopover?.owns(win));
+const windowsWithoutMenuBar = () => BrowserWindow.getAllWindows().filter((win) => !todayPopover?.owns(win));
 const todayUrl = () => { const server = activeServer(placeState); return server ? `${server.origin}/today` : app.isPackaged ? (serverReady ? `http://127.0.0.1:${SERVER_PORT}/today` : null) : `${new URL(DEV_URL).origin}/today`; };
 
 /** macOS open-url does not fire activate, so a link that finds no window opens one. */
 function revealForLink() {
   if (desktopTray?.show()) return;
-  const appWindow = !startupScreen && mainWindow && !mainWindow.isDestroyed() ? [mainWindow] : appWindows();
+  const appWindow = !startupScreen && mainWindow && !mainWindow.isDestroyed() ? [mainWindow] : windowsWithoutMenuBar();
   if (activateExistingWindow(appWindow)) return;
   openWindowForLink?.();
 }
@@ -179,11 +178,8 @@ function queueChatLink(rawLink, origin) {
   return true;
 }
 
-const inboxActions = {
-  onOpenThread: (target, origin) => queueChatLink(threadLink(target), origin),
-  onOpenApp: () => { showHome(); revealForLink(); },
-  onQuit: () => app.quit(),
-};
+const openHome = () => { showHome(); revealForLink(); };
+const inboxActions = { onOpenThread: (target, origin) => queueChatLink(threadLink(target), origin), onOpenApp: openHome, onQuit: () => app.quit() };
 
 app.on("open-url", (event, url) => {
   if (!queuePackageInstall(url) && !queueChatLink(url)) return;
@@ -806,10 +802,6 @@ ipcMain.on("screen:preview-intent", localOnlySync("screen:preview-intent", (even
   event.returnValue = displayMediaGuard.begin(event.senderFrame);
 }));
 
-ipcMain.on("inbox:tray", (event, value) => {
-  if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) return;
-  inboxTray?.show(value, new URL(event.sender.getURL()).origin);
-});
 ipcMain.on("desktop:unread-count", (event, value) => {
   const sender = BrowserWindow.fromWebContents(event.sender);
   if (!sender || sender !== mainWindow || sender.isDestroyed()) return;
@@ -1813,14 +1805,10 @@ app.whenReady().then(async () => {
   if (process.platform === "darwin") {
     try {
       todayPopover = createTodayPopover({ Tray, Menu, nativeImage, BrowserWindow, screen, ipcMain, menuBarIconPath: MENU_BAR_ICON, preload: path.join(__dirname, "today-preload.cjs"), url: todayUrl,
-        ...inboxActions, onOpenIdeas: () => { inboxActions.onOpenApp(); mainWindow?.webContents.send("app:open-automation-ideas"); } });
+        ...inboxActions, onOpenIdeas: () => { openHome(); mainWindow?.webContents.send("app:open-automation-ideas"); } });
     } catch (error) { slog(`menu bar item unavailable: ${error?.message ?? error}`); }
   }
-  if (process.platform === "linux") {
-    try {
-      inboxTray = createInboxTray({ Tray, Menu, nativeImage, iconPath: APP_ICON, ...inboxActions });
-    } catch (error) { slog(`tray icon unavailable: ${error?.message ?? error}`); }
-  }
+  inboxTray = startInboxTray({ ipcMain, log: slog, isPage: (sender) => Boolean(mainWindow && !mainWindow.isDestroyed() && sender === mainWindow.webContents), Tray, Menu, nativeImage, iconPath: APP_ICON, ...inboxActions });
   androidDevice.registerIpc(ipcMain);
   desktopPrefs = createDesktopPrefs(jsonFile(path.join(app.getPath("userData"), "desktop-prefs.json")));
   registerDesktopPrefs({ ipcMain, prefs: desktopPrefs,
@@ -1861,7 +1849,7 @@ app.whenReady().then(async () => {
   powerMonitor.on("resume", () => updateSchedule.poke());
   app.on("activate", () => {
     if (desktopTray?.show()) return;
-    if (appWindows().length === 0) openWindowForLink();
+    if (windowsWithoutMenuBar().length === 0) openWindowForLink();
   });
 }).finally(() => allWindowsClosedQuit.settleStartup());
 

@@ -5,7 +5,7 @@
   --faint: #a9a8a3;
   --line: #ecebe8;
   --panel: #f4f3f0;
-  --accent: #3a6df0;
+  --accent: #116dd2;
   --outline: 0 0 0 1px rgb(0 0 0 / 6%), 0 1px 2px rgb(0 0 0 / 3%);
   --frame: 1240px;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -727,7 +727,7 @@ section {
   border-radius: 999px;
   background:
     linear-gradient(#fff, #fff) padding-box,
-    linear-gradient(90deg, #377fe6, #d84f8b, #e78531, #009957, #8057c8, #377fe6) border-box;
+    linear-gradient(90deg, #1680f3, #e52f8b, #ee620d, #10ab61, #8351e4, #1680f3) border-box;
   background-size:
     100% 100%,
     300% 100%;

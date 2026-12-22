@@ -15,7 +15,8 @@ describe("the landing page uses the app's palette", () => {
   });
 
   it("has the app's accent", () => {
-    const accent = accentIn(read("../../../src/styles.css"), "--color-accent");
+    expect(read("../../../src/styles.css")).toContain("--color-accent: var(--blue-fill);");
+    const accent = accentIn(read("../../../src/palette.css"), "--blue-fill");
     expect(accent).toBeDefined();
     expect(accentIn(read("../app/globals.css"), "--accent")).toBe(accent);
   });

@@ -53,3 +53,17 @@ export function createInboxTray({ Tray, Menu, nativeImage, iconPath, onOpenThrea
     destroy() { if (!tray.isDestroyed()) tray.destroy(); },
   };
 }
+
+/** Null where another surface shows the inbox, or where the desktop refuses a tray icon. `isPage` tells the app's own page
+ * from anything else that can send. */
+export function startInboxTray({ platform = process.platform, ipcMain, isPage, log, ...options }) {
+  if (platform !== "linux") return null;
+  try {
+    const tray = createInboxTray(options);
+    ipcMain.on("inbox:tray", ({ sender }, value) => { if (isPage(sender)) tray.show(value, new URL(sender.getURL()).origin); });
+    return tray;
+  } catch (error) {
+    log(`tray icon unavailable: ${error?.message ?? error}`);
+    return null;
+  }
+}

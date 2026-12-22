@@ -40,6 +40,8 @@ const LINES: Record<string, number> = {
   "src/components/ModelPicker.tsx": 1005,
   "src/components/AttachmentPreview.tsx": 1036,
   "server/host/group-member-turn.ts": 1163,
+  // One line per emoji: the Unicode names the picker searches.
+  "src/lib/emoji-names.ts": 1448,
 };
 
 function sourceFiles(): string[] {

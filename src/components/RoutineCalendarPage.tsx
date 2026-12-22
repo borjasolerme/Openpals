@@ -43,11 +43,7 @@ import { useModalDialog } from "@/hooks/use-modal-dialog";
 import type { CalendarCall, CalendarCallAttachment, CalendarCallInput } from "@/lib/calendar-calls";
 import { isDone } from "@/lib/automations";
 import { cn } from "@/lib/cn";
-import {
-  imageAttachmentFromFile,
-  intakeFiles,
-  type Attachment,
-} from "@/lib/composer-attachments";
+import { imageAttachmentFromFile, intakeFiles, type Attachment } from "@/lib/composer-attachments";
 import {
   addDays,
   atLocalTime,
@@ -1406,8 +1402,7 @@ export function EventDetails({
 
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
         {run && <div role="status" aria-live="polite" className="rounded-xl border border-hairline/40 bg-inset p-3"><div className="flex items-center gap-2 text-sm font-medium text-ink">{run.status === "running" && <Spinner size={13} className="text-accent" />}{routineRunLabel(run)}</div>{run.output && <div className="mt-2 max-h-48 overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed text-ink-secondary">{run.output}</div>}{run.error && <div className={cn("mt-2 text-sm", partlyDone(run) ? "text-warning" : "text-danger")}>{run.error}</div>}</div>}
-        {run?.attention && <Note className="whitespace-pre-wrap">{run.attention}</Note>}
-        {run?.status === "waiting" && !run.attention && <Note>This run is waiting.</Note>}
+        {(run?.attention || run?.status === "waiting") && <Note className="whitespace-pre-wrap">{run.attention || "This run is waiting."}</Note>}
 
         <DrawerField label={isCall ? t("routines.drawer.guests") : isRoomGoal ? t("routines.drawer.lead") : t("routines.drawer.bot")}>
           <div className="flex flex-wrap gap-1.5">
