@@ -56,6 +56,8 @@ import { TranscriptCues } from "./TranscriptCues";
 import { RoutineRunCard } from "./RoutineRunCard";
 import { GoalRunCard } from "./GoalRunCard";
 import { AttachmentGallery, MessageAttachmentGallery, replyAttachmentGroup } from "./AttachmentGallery";
+import { LinkCard } from "./LinkCard";
+import { soleLinkPreview } from "@/lib/link-previews";
 import { VoiceNoteBubble, type VoiceNoteAttachment } from "./VoiceNoteBubble";
 import { OptionCard } from "./OptionCard";
 import { personCardRow } from "./PersonCardRow";
@@ -186,10 +188,12 @@ function RoomTextMessage({
   const unframed = user && Boolean(attachments && (attachments.images.length || attachments.files.length));
   const target = m.replyToId ? transcript.find((candidate) => candidate.id === m.replyToId) : undefined;
   const glyphs = simple && !viewRaw ? messageGlyphs(display) : undefined;
-  const bare = glyphs === "emoji";
+  const plainLink = !viewRaw && !cited?.citations.length && !unframed && !m.attachments?.length && !isLiveReply(m);
+  const soleLink = useMemo(() => plainLink ? soleLinkPreview(display) : null, [plainLink, display]);
+  const bare = glyphs === "emoji" || soleLink !== null;
   const startReply = () => onReply(m);
   const gap = rowGap({ simple, room: true });
-  const replyFiles = replyGroup && <AttachmentGallery images={replyGroup.images} files={replyGroup.files} webLinks={replyGroup.webLinks} originals={replyGroup.originals} message={{ threadId: group.threadId, messageId: m.id }} eager={eager} beneath className={simple ? "mt-0" : undefined} />;
+  const replyFiles = replyGroup && <AttachmentGallery images={replyGroup.images} files={replyGroup.files} originals={replyGroup.originals} message={{ threadId: group.threadId, messageId: m.id }} eager={eager} beneath className={simple ? "mt-0" : undefined} />;
   const userBubbleClass = bare ? "chat-text text-ink" : cn("chat-text whitespace-pre-wrap [overflow-wrap:anywhere] text-ink", simple ? SIMPLE_USER_BUBBLE : "bg-bubble-user px-4 py-2.5 max-sm:px-3.5");
   const reactions = <ReactionChips threadId={group.threadId} message={m} bots={members} align={user ? "end" : "start"} />;
   const botActions = !user && (
@@ -236,7 +240,7 @@ function RoomTextMessage({
           {user ? (
             <>
               {attachments && <AttachmentGallery images={attachments.images} files={attachments.files} message={{ threadId: group.threadId, messageId: m.id }} eager={eager} align="end" className={!attachments.display ? "mb-0" : undefined} />}
-              {(!unframed || display) && <div
+              {soleLink ? <LinkCard link={soleLink} /> : (!unframed || display) && <div
                 className={cn(unframed && cn("w-fit text-start", userBubbleClass, !simple && "rounded-2xl"))}
                 data-citation-source={m.id}
                 data-citation-owner-type="group"
@@ -272,6 +276,8 @@ function RoomTextMessage({
               ) : tabled && blocks ? (
                 <ReplyBlocks blocks={blocks} tray={botActions} reactions={reactions} citation={{ messageId: m.id, ownerType: "group", ownerId: group.id, threadId: group.threadId }}
                   render={(block) => <ChatMarkdown text={block} mentionPeers={peers} everyone={!group.dm} mentionPerson={{ profileName: state.config?.profile?.name }} message={{ threadId: group.threadId, messageId: m.id }} delivered={replyGroup?.delivered} originals={replyGroup?.originals} />} />
+              ) : soleLink ? (
+                <LinkCard link={soleLink} />
               ) : botText ? (
                 <div data-citation-source={m.id} data-citation-owner-type="group" data-citation-owner={group.id} data-citation-thread={group.threadId}><ChatMarkdown text={botText} mentionPeers={peers} everyone={!group.dm} mentionPerson={{ profileName: state.config?.profile?.name }} message={{ threadId: group.threadId, messageId: m.id }} delivered={replyGroup?.delivered} originals={replyGroup?.originals} /></div>
               ) : null}

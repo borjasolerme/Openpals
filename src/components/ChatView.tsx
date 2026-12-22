@@ -76,6 +76,8 @@ import { personCardRow } from "./PersonCardRow";
 import { AutomationCaption, RoutineRunList } from "./RoutineRunCard";
 import { CallRecordRow } from "./CallRecordRow";
 import { AttachmentGallery, collectMessageFiles, replyAttachmentGroup, splitMessageAttachments } from "./AttachmentGallery";
+import { LinkCard } from "./LinkCard";
+import { soleLinkPreview } from "@/lib/link-previews";
 import { ScreenFrame } from "./ScreenFrame";
 import { ChatNotice } from "./ChatNotice";
 import { CompactionChip, DigestChip } from "./DigestChip";
@@ -338,7 +340,9 @@ const Bubble = memo(function Bubble({
   const sentGallery = Boolean(attachments && (attachments.images.length || attachments.files.length));
   const unframed = attachmentsOnly || (user && sentGallery);
   const glyphs = simple && !webhookView && !viewRaw ? messageGlyphs(visibleText) : undefined;
-  const bare = glyphs === "emoji";
+  const plainLink = !webhookView && !viewRaw && !hasAttachments && !message.attachments?.length && !isLiveReply(message);
+  const soleLink = useMemo(() => plainLink ? soleLinkPreview(visibleText) : null, [plainLink, visibleText]);
+  const bare = glyphs === "emoji" || soleLink !== null;
   const userBubbleClass = bare ? "text-ink" : cn("whitespace-pre-wrap [overflow-wrap:anywhere] text-ink", simple ? SIMPLE_USER_BUBBLE : "bg-bubble-user px-4 py-2.5 max-sm:px-3.5", ownBubbleStyle && "user-bubble-colored", simple && ownBubbleStyle && "antialiased");
 
   if (user && editing && !webhookView && !hasAttachments) {
@@ -360,7 +364,7 @@ const Bubble = memo(function Bubble({
   const gap = rowGap({ simple, joined: joinAbove });
   const apart = simple && !user && Boolean(text.trim());
   const replyFiles = !user && (group
-    ? <AttachmentGallery images={group.images} files={group.files} webLinks={group.webLinks} originals={group.originals} message={{ threadId, messageId: message.id }} eager={eagerAttachments} beneath className={apart ? "mt-0" : undefined} />
+    ? <AttachmentGallery images={group.images} files={group.files} originals={group.originals} message={{ threadId, messageId: message.id }} eager={eagerAttachments} beneath className={apart ? "mt-0" : undefined} />
     : <AttachmentGallery images={generatedPaths} files={linkedFiles} originals={attached.originals} message={{ threadId, messageId: message.id }} className={text ? undefined : "mb-0"} eager={eagerAttachments} />);
   const reactions = <ReactionChips threadId={threadId} message={message} bots={bots} align={user ? "end" : "start"} />;
   const botActions = !user && (
@@ -436,7 +440,7 @@ const Bubble = memo(function Bubble({
           ) : user ? (
             <>
               {attachments && <AttachmentGallery images={attachments.images} files={attachments.files} message={{ threadId, messageId: message.id }} eager={eagerAttachments} align="end" className={!visibleText ? "mb-0" : undefined} />}
-              {visibleText && (
+              {soleLink ? <LinkCard link={soleLink} /> : visibleText && (
                 <div
                   className={cn("chat-text", unframed && cn("w-fit text-start", userBubbleClass, !simple && "rounded-2xl"))}
                   style={unframed && !bare ? ownBubbleStyle : undefined}
@@ -482,6 +486,8 @@ const Bubble = memo(function Bubble({
                   render={(block) => <ChatMarkdown text={block} mentionPeers={mentionPeers} mentionPerson={mentionPerson} message={{ threadId, messageId: message.id }} delivered={group?.delivered} originals={group?.originals} />} />
               ) : viewRaw && text ? (
                 <div data-citation-source={message.id} data-citation-owner-type="bot" data-citation-owner={botId} data-citation-thread={threadId}><RawMarkdownView text={text} /></div>
+              ) : soleLink ? (
+                <LinkCard link={soleLink} />
               ) : text ? (
                 <div data-citation-source={message.id} data-citation-owner-type="bot" data-citation-owner={botId} data-citation-thread={threadId}><ChatMarkdown text={text} mentionPeers={mentionPeers} mentionPerson={mentionPerson} message={{ threadId, messageId: message.id }} delivered={group?.delivered} originals={group?.originals} /></div>
               ) : null}

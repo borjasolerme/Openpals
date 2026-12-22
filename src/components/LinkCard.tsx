@@ -63,12 +63,3 @@ export function LinkCard({ link, image, className }: { link: LinkPreview; image?
     </div>
   );
 }
-
-export function LinkCards({ links, className }: { links: readonly LinkPreview[]; className?: string }) {
-  if (!links.length) return null;
-  return (
-    <ul aria-label={t("links.cards")} className={cn("m-0 flex max-w-full list-none flex-wrap items-start gap-2 p-0 whitespace-normal", className)}>
-      {links.map((link) => <li key={link.url} className="min-w-0 max-w-full"><LinkCard link={link} /></li>)}
-    </ul>
-  );
-}

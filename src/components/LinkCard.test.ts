@@ -4,11 +4,10 @@ import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { collectLinkPreviews } from "@/lib/link-previews";
-import { AttachmentGallery } from "./AttachmentGallery";
-import { LinkCard, LinkCards } from "./LinkCard";
+import { soleLinkPreview } from "@/lib/link-previews";
+import { LinkCard } from "./LinkCard";
 
-const first = (text: string) => collectLinkPreviews(text)[0]!;
+const first = (text: string) => soleLinkPreview(text)!;
 
 describe("LinkCard", () => {
   it("shows the link's own words, its path and its host, and opens it in a new window", () => {
@@ -34,19 +33,6 @@ describe("LinkCard", () => {
     expect(html).toContain(">Pull request #42<");
     expect(html).toContain(">acme/app<");
     expect(html).toContain(">github.com<");
-  });
-
-  it("lists the cards under a name", () => {
-    const html = renderToStaticMarkup(createElement(LinkCards, { links: collectLinkPreviews("https://example.com/a\n\nhttps://example.com/b") }));
-    expect(html).toContain('aria-label="Links in this message"');
-    expect(html.match(/data-link-card/g)).toHaveLength(2);
-    expect(renderToStaticMarkup(createElement(LinkCards, { links: [] }))).toBe("");
-  });
-
-  it("is drawn under a reply that has no attachment", () => {
-    const html = renderToStaticMarkup(createElement(AttachmentGallery, { webLinks: collectLinkPreviews("https://example.com/a"), beneath: true }));
-    expect(html.match(/data-link-card/g)).toHaveLength(1);
-    expect(html).not.toContain("<section");
   });
 });
 

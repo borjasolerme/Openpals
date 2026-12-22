@@ -6,7 +6,6 @@ import { attachmentBasename, type TranscriptFileAttachment, type TranscriptImage
 import { cn } from "@/lib/cn";
 import { openFileStage } from "@/lib/file-stage";
 import { t } from "@/lib/i18n";
-import { collectLinkPreviews, type LinkPreview } from "@/lib/link-previews";
 import { windowsPathDestinations } from "../../shared/markdown-windows-paths";
 import { decodedLinkPath, localFilePath } from "./ChatMarkdown";
 import {
@@ -17,7 +16,6 @@ import {
   type PreviewImage,
 } from "./AttachmentPreview";
 import { FileCard } from "./FileCard";
-import { LinkCards } from "./LinkCard";
 import { AudioAttachment, VideoAttachment } from "./MessageMedia";
 import { PictureRow } from "./PictureRow";
 import { useRevealOriginalMenu } from "./RevealOriginalMenu";
@@ -98,7 +96,6 @@ export function replyAttachmentGroup(text: string, attachments: readonly Message
   files: GalleryFile[];
   delivered: Record<string, string>;
   originals: AttachmentOriginals;
-  webLinks: LinkPreview[];
 } {
   const attached = splitMessageAttachments(attachments);
   const links = collectMessageFiles(text);
@@ -116,7 +113,7 @@ export function replyAttachmentGroup(text: string, attachments: readonly Message
     if (Object.hasOwn(delivered, link.name) || taken.has(fileIdentity(link.path))) continue;
     if (isVideoAttachment(link.path) || isAudioAttachment(link.path)) files.push(link);
   }
-  return { images: attached.images, files, delivered, originals: attached.originals, webLinks: collectLinkPreviews(text) };
+  return { images: attached.images, files, delivered, originals: attached.originals };
 }
 
 export function MessageAttachmentGallery({ text, attachments = NO_GENERATED_ATTACHMENTS, message, eager, className }: {
@@ -143,12 +140,10 @@ type FileItem = Exclude<GalleryItem, PictureItem>;
 
 const FILE_LIMIT = 4;
 const FILE_LIMIT_BENEATH = 6;
-const NO_WEB_LINKS: readonly LinkPreview[] = [];
 
-export function AttachmentGallery({ images: imagePaths = [], files = [], webLinks = NO_WEB_LINKS, originals, message, eager = false, beneath = false, align = "start", className }: {
+export function AttachmentGallery({ images: imagePaths = [], files = [], originals, message, eager = false, beneath = false, align = "start", className }: {
   images?: Array<string | TranscriptImageAttachment>;
   files?: GalleryFile[];
-  webLinks?: readonly LinkPreview[];
   originals?: AttachmentOriginals;
   message?: MessageAttachmentContext;
   eager?: boolean;
@@ -183,8 +178,7 @@ export function AttachmentGallery({ images: imagePaths = [], files = [], webLink
     return result;
   }, [imagePaths, files, originals, message]);
   const reveal = useRevealOriginalMenu();
-  const linkCards = <LinkCards links={webLinks} className="mt-2.5" />;
-  if (!items.length) return linkCards;
+  if (!items.length) return null;
   const pictures = items.filter((item): item is PictureItem => item.kind === "image");
   const others = items.filter((item): item is FileItem => item.kind !== "image");
   const limit = beneath ? FILE_LIMIT_BENEATH : FILE_LIMIT;
@@ -201,24 +195,21 @@ export function AttachmentGallery({ images: imagePaths = [], files = [], webLink
   };
   const end = align === "end";
   return (
-    <>
-      <section aria-label={items.length === 1 ? t("attach.gallerySingle") : t("attach.galleryCount", { count: items.length })}
-        className={cn("flex max-w-full flex-col gap-1.5 whitespace-normal", beneath ? "mt-2.5" : "mb-1.5", end ? "items-end text-end" : "items-start text-start", className)}>
-        {pictures.length > 0 && (
-          <PictureRow pictures={pictures.map(({ key, image, source }) => ({ key, image, frameProps: reveal.targetProps(source) }))} onOpen={(index) => open(pictures[index]!)} eager={eager} align={align} />
-        )}
-        {shown.map((item) => (
-          <span key={`${message?.threadId}:${message?.messageId}:${item.key}`} className="contents" {...reveal.targetProps(item.source)}>{drawFile(item)}</span>
-        ))}
-        {others.length > limit && (
-          <Button variant="ghost" onClick={() => setExpanded(!expanded)} aria-expanded={expanded}>
-            {expanded ? t("attach.showLess") : t("attach.moreCount", { count: others.length - limit })}
-          </Button>
-        )}
-        {selected && <AttachmentPreviewDialog image={selected} onClose={() => setSelected(null)} />}
-        {reveal.menu}
-      </section>
-      {linkCards}
-    </>
+    <section aria-label={items.length === 1 ? t("attach.gallerySingle") : t("attach.galleryCount", { count: items.length })}
+      className={cn("flex max-w-full flex-col gap-1.5 whitespace-normal", beneath ? "mt-2.5" : "mb-1.5", end ? "items-end text-end" : "items-start text-start", className)}>
+      {pictures.length > 0 && (
+        <PictureRow pictures={pictures.map(({ key, image, source }) => ({ key, image, frameProps: reveal.targetProps(source) }))} onOpen={(index) => open(pictures[index]!)} eager={eager} align={align} />
+      )}
+      {shown.map((item) => (
+        <span key={`${message?.threadId}:${message?.messageId}:${item.key}`} className="contents" {...reveal.targetProps(item.source)}>{drawFile(item)}</span>
+      ))}
+      {others.length > limit && (
+        <Button variant="ghost" onClick={() => setExpanded(!expanded)} aria-expanded={expanded}>
+          {expanded ? t("attach.showLess") : t("attach.moreCount", { count: others.length - limit })}
+        </Button>
+      )}
+      {selected && <AttachmentPreviewDialog image={selected} onClose={() => setSelected(null)} />}
+      {reveal.menu}
+    </section>
   );
 }
