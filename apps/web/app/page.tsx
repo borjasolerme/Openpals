@@ -16,12 +16,12 @@ import { Stage } from "../components/Stage";
 import { Typewriter } from "../components/Typewriter";
 
 const FAQ = [
-  { q: "Is it free?", a: "Yes. Openpals is open source. Bots run on subscriptions you already pay for." },
-  { q: "Can I mix subscriptions?", a: "Yes. Sign in to several and pick one per bot. Switch when one hits its limit." },
-  { q: "Where does my data go?", a: "To your computer or a server you own. We have no cloud." },
-  { q: "What do I need?", a: "A Mac with Apple silicon or a Linux PC (beta), and one AI subscription." },
-  { q: "Can I use it on my phone?", a: "Yes. Move your bots to an always-on server, then open them on your phone." },
-  { q: "Can bots use my computer?", a: "Yes, if you allow it. They click, browse and install on a computer you pick." },
+  { q: "Is it free?", a: "Yes. Openpals is free and open source, with no plans to buy. Your bots run on the AI subscriptions you already pay for." },
+  { q: "Can I mix subscriptions?", a: "Yes. Sign in to as many as you like and pick one for each bot. Add a backup, and the bot moves to it when the first one hits its limit." },
+  { q: "Where does my data go?", a: "It stays on your computer, or on a server you own. We have no cloud and collect nothing. Your messages go only to the AI and the apps you connect." },
+  { q: "What do I need?", a: "A Mac with Apple silicon or a Linux PC (beta), and one AI subscription, like Claude Code or Codex. You can add more later." },
+  { q: "Can I use it on my phone?", a: "Yes. Move your bots to an always-on server, then open them in your phone's browser. They keep working while your computer is off." },
+  { q: "Can bots use my computer?", a: "Yes, if you allow it. They click, browse and install things on the computer you pick, and you can pause or stop them at any time." },
 ];
 
 /** A section opening: heading on the left, a two-tone line on the right. */
@@ -113,14 +113,14 @@ export default function Page() {
         </section>
 
         <section className="block" id="subscriptions">
-          <SectionHead title="Bring your own subscriptions." lead="Sign in to as many as you like." rest="Each bot uses the one you pick." />
+          <SectionHead title="Bring your own subscriptions." lead="Sign in to as many as you like." rest="Each bot uses the one you pick, and moves to a backup when it hits its limit." />
           <div data-reveal>
             <PlansScene />
           </div>
         </section>
 
         <section className="block" id="features">
-          <SectionHead title="Everything a teammate does." lead="Give each bot a job." rest="Add another when the work grows." />
+          <SectionHead title="Everything a teammate does." lead="Give each bot a job." rest="It remembers what you like and keeps going while you're away. Add another when the work grows." />
           <div className="features">
             <FeatureCard title="Takes initiative" text="Briefs you before you ask.">
               <BriefScene />
@@ -147,7 +147,7 @@ export default function Page() {
 
         <section className="private" id="private">
           <div className="private-inner">
-            <SectionHead title="Yours alone." lead="100% open source." rest="No cloud of ours. There isn't one." />
+            <SectionHead title="Yours alone." lead="100% open source." rest="Your bots and chats stay on machines you own. There is no cloud of ours." />
             <div className="private-cards">
               <article className="dark-card" data-reveal>
                 <h3>Your computers</h3>
@@ -169,7 +169,7 @@ export default function Page() {
         </section>
 
         <section className="block">
-          <SectionHead title="And there's more." lead="Files, phone, models." rest="Your bots, everywhere." />
+          <SectionHead title="And there's more." lead="Files, phone, models." rest="Open your bots from anywhere, on any AI, with the apps you already use." />
           <div className="bento">
             <article className="tile tile-wide" data-reveal>
               <h3>Files in the chat</h3>
