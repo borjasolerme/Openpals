@@ -807,6 +807,12 @@
   animation: hop-odd 0.7s var(--ease);
 }
 
+@media (max-width: 1000px) {
+  .plans {
+    --unit: 2.4px;
+  }
+}
+
 /* ---------- Phone ---------- */
 @media (max-width: 720px) {
   .say {

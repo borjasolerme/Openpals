@@ -64,7 +64,7 @@ export function GiftScene() {
         ) : null}
       </div>
       {GUESTS.map(({ bot, x, y }, index) => (
-        <span className={part("gift-guest", index < guests)} style={{ "--x": `${x}px`, "--y": `${y}px`, "--at": index } as CSSProperties} aria-hidden="true" key={bot}>
+        <span className={part("gift-guest", index < guests)} style={{ "--x": `calc(${x}px * var(--fit))`, "--y": `calc(${y}px * var(--fit))`, "--at": index } as CSSProperties} aria-hidden="true" key={bot}>
           <span className={everyoneIsOut ? "gift-cheer" : undefined} key={everyoneIsOut ? opened : 0}>
             <Pal name={bot} pose={{ lookX: -Math.sign(x) * 0.6, lookY: 0, tilt: 0, mood: index === guests - 1 || everyoneIsOut ? "happy" : "awake" }} blinkDelay={-index * 1.3} />
           </span>

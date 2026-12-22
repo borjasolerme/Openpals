@@ -36,7 +36,7 @@ const HOOKS: Record<string, { row: number; step: number }> = {
   "Google Calendar": { row: 1, step: 3 },
 };
 
-const HOOK_GAP = 48;
+const HOOK_GAP = "min(48px, 14%)";
 const HEADS = 112;
 const ICON_GAP = 40;
 const STACK_ROWS = 3;
@@ -58,7 +58,7 @@ export function spotOf(placed: Placed[], app: string): Spot {
   const home = placed.find((item) => item.app === app)!.home;
   if (home === FREE) {
     const { row, step } = HOOKS[app];
-    return { left: `calc(50% + ${step * HOOK_GAP}px)`, bottom: `calc(100% - ${54 + row * 46}px)` };
+    return { left: `calc(50% + ${step} * ${HOOK_GAP})`, bottom: `calc(100% - ${54 + row * 46}px)` };
   }
   const stack = placed.filter((item) => item.home === home).map((item) => item.app);
   const rows = Math.max(STACK_ROWS, Math.ceil(stack.length / STACK_COLUMNS));
