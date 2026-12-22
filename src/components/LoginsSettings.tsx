@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { KeyRound, Loader2, LockKeyhole, Plus, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
+import { KeyRound, LockKeyhole, Plus, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
 
 import { loginHeldBackFor, type LoginBots, type LoginSummary, type OnePasswordStatus, type OnePasswordVault } from "../../shared/logins";
 import { t } from "@/lib/i18n";
@@ -10,6 +10,8 @@ import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
 import { useStore } from "@/state/store";
 import { LoginBotPicker, LoginForm } from "./LoginForm";
 import { Button } from "./ui/Button";
+import { Checkbox } from "./ui/Checkbox";
+import { Spinner } from "./ui/Spinner";
 import { Card } from "./ui/Card";
 import { Input } from "./ui/Input";
 
@@ -132,7 +134,7 @@ export function LoginsSettings() {
                       }}>
                       {login.hasTotp && (
                         <label className="flex items-center gap-2 text-base text-ink">
-                          <input type="checkbox" checked={removeTotp} onChange={(event) => setRemoveTotp(event.target.checked)} />
+                          <Checkbox checked={removeTotp} onChange={(event) => setRemoveTotp(event.target.checked)} />
                           {t("settings.logins.removeTotp")}
                         </label>
                       )}
@@ -187,7 +189,7 @@ function signInHostsLine(login: LoginSummary): string | null {
 function ExactHostChoice({ checked, onChange, label }: { checked: boolean; onChange: (checked: boolean) => void; label: string }) {
   return (
     <label className="flex items-start gap-2 text-base leading-snug text-ink">
-      <input type="checkbox" name="exactHost" className="mt-0.5" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+      <Checkbox name="exactHost" className="mt-0.5" checked={checked} onChange={(event) => onChange(event.target.checked)} />
       {label}
     </label>
   );
@@ -275,7 +277,7 @@ function OnePasswordConnection({ status, disabled, bots, botNames, onChange }: {
           )}
           <div className="flex flex-wrap gap-2">
             <button type="button" className="ui-button" disabled={disabled || busy !== null} onClick={() => void run("refresh", refreshOnePassword)}>
-              {busy === "refresh" ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}{t("settings.logins.onePassword.refresh")}
+              {busy === "refresh" ? <Spinner size={13} /> : <RefreshCw size={13} />}{t("settings.logins.onePassword.refresh")}
             </button>
             <button type="button" className="ui-button" disabled={disabled || busy !== null} onClick={() => void run("disconnect", disconnectOnePassword)}>
               {t("settings.logins.onePassword.disconnect")}
@@ -291,7 +293,7 @@ function OnePasswordConnection({ status, disabled, bots, botNames, onChange }: {
               aria-label={t("settings.logins.onePassword.token")} placeholder={t("settings.logins.onePassword.token")}
               className="min-w-0 flex-1" />
             <button type="submit" className="ui-button ui-button-primary" disabled={disabled || busy !== null || !token.trim()}>
-              {busy === "connect" && <Loader2 size={13} className="animate-spin" />}{t("settings.logins.onePassword.connect")}
+              {busy === "connect" && <Spinner size={13} />}{t("settings.logins.onePassword.connect")}
             </button>
           </div>
         </form>

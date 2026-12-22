@@ -65,24 +65,24 @@ function Fixture() {
     <label><input type="checkbox" checked={delayReads} onChange={toggleDelay} /> Delay profile reads</label>
     <label className="ml-3">Read delay (ms) <Input size="sm" type="number" defaultValue={1500} min={0} className="w-24" onChange={(event) => { readDelayMs = Number(event.target.value); }} /></label>
     <div className="my-4 flex flex-wrap gap-3">
-      {state.bots.map((candidate, index) => <Button key={candidate.id} size="lg" onClick={() => dispatch({ type: "select", id: candidate.id })}>
+      {state.bots.map((candidate, index) => <Button key={candidate.id} onClick={() => dispatch({ type: "select", id: candidate.id })}>
         {index + 1}: {candidate.name}
       </Button>)}
     </div>
     {bot && <div className="flex flex-wrap gap-3">
-      <Button size="lg" onClick={() => dispatch({ type: "toggleSettings", open: true })}>Open settings</Button>
-      <Button size="lg" onClick={() => dispatch({ type: "duplicateBot", botId: bot.id })}>Duplicate selected bot</Button>
-      <Button size="lg" onClick={() => void api(`/__fixture/drift/${bot.id}`, { method: "POST" })}>Edit SOUL file outside app</Button>
-      <Button size="lg" onClick={() => void readSaved()}>Read saved profiles</Button>
+      <Button onClick={() => dispatch({ type: "toggleSettings", open: true })}>Open settings</Button>
+      <Button onClick={() => dispatch({ type: "duplicateBot", botId: bot.id })}>Duplicate selected bot</Button>
+      <Button onClick={() => void api(`/__fixture/drift/${bot.id}`, { method: "POST" })}>Edit SOUL file outside app</Button>
+      <Button onClick={() => void readSaved()}>Read saved profiles</Button>
     </div>}
     <p className="my-3">Selected: {bot?.name ?? "Loading…"}</p>
     <button onClick={() => dispatch({ type: "toggleAppSettings", open: true, section: "general" })}>Open app settings</button>
     {state.appSettingsOpen && <SettingsModal />}
     <DefaultBotSettings />
-    <Button size="lg" onClick={() => dispatch({ type: "newBot" })}>New bot</Button>
+    <Button onClick={() => dispatch({ type: "newBot" })}>New bot</Button>
     {state.error && <p role="alert" className="text-danger">{state.error}</p>}
     <pre aria-label="Saved profiles" className="my-4 whitespace-pre-wrap">{JSON.stringify(saved.map(({ id, name, description, soul }) => ({ id, name, description, soul })), null, 2)}</pre>
-    {state.settingsOpen && bot && <BotSettingsDialog key={bot.id} bot={bot} />}
+    {state.sidePanel === "settings" && bot && <BotSettingsDialog key={bot.id} bot={bot} onClose={() => dispatch({ type: "closeSidePanel" })} />}
   </main>;
 }
 

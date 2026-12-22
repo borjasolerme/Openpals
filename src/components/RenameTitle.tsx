@@ -12,6 +12,7 @@ export function RenameTitle({
   onEditingChange,
   onActivate,
   showEditButton = false,
+  passive = false,
   editRequest = 0,
   title,
   className,
@@ -23,6 +24,8 @@ export function RenameTitle({
   onEditingChange?: (editing: boolean) => void;
   onActivate?: () => void;
   showEditButton?: boolean;
+  /** Plain text until `editRequest`: what holds it starts the rename. */
+  passive?: boolean;
   editRequest?: number;
   title?: string;
   className?: string;
@@ -91,6 +94,8 @@ export function RenameTitle({
     setDraft(value);
     setMode(true);
   };
+
+  if (passive) return <span className={className} title={title}>{value}</span>;
 
   if (showEditButton) {
     return (

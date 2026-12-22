@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ArrowUpRight, CircleDot, GitCommitHorizontal, GitPullRequest, Github, Globe, Hash } from "lucide-react";
 import { t } from "@/lib/i18n";
@@ -81,7 +81,8 @@ export function LinkPreviewCard({ href, github }: { href: string; github?: Githu
   );
 }
 
-export function LinkHoverCard({ href, github, children }: { href: string; github?: GithubRef | null; children: (anchor: AnchorProps) => ReactNode }) {
+/** Shows `card` beside its anchor while the pointer rests on it, on keyboard focus, or after a long press. */
+export function HoverCard({ card, children, ...props }: Omit<HTMLAttributes<HTMLDivElement>, "children"> & { card: ReactNode; children: (anchor: AnchorProps) => ReactNode }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const anchorRef = useRef<HTMLElement | null>(null);
@@ -196,18 +197,22 @@ export function LinkHoverCard({ href, github, children }: { href: string; github
           ref={cardRef}
           id={id}
           role="tooltip"
-          data-link-preview=""
+          {...props}
           className="fixed z-50"
           style={{ left: 0, top: 0, visibility: "hidden" }}
           onPointerEnter={(event) => { if (event.pointerType !== "touch") clear(); }}
           onPointerLeave={(event) => { if (event.pointerType !== "touch") later(false, HOVER_CLOSE_GRACE_MS); }}
         >
-          <LinkPreviewCard href={href} github={github} />
+          {card}
         </div>,
         document.body,
       )}
     </>
   );
+}
+
+export function LinkHoverCard({ href, github, children }: { href: string; github?: GithubRef | null; children: (anchor: AnchorProps) => ReactNode }) {
+  return <HoverCard card={<LinkPreviewCard href={href} github={github} />} data-link-preview="">{children}</HoverCard>;
 }
 
 export type AnchorProps = {

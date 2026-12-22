@@ -1,12 +1,13 @@
-import { Loader2, Square, Volume2 } from "lucide-react";
+import { Square, Volume2 } from "lucide-react";
 
 import { speaker } from "@/lib/tts";
 import { useSpeech } from "@/lib/tts/useSpeech";
 import type { ConfigStatus } from "@/state/store";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
-import { ACTION_ICON } from "@/components/MessageActions";
+import { ACTION_ICON } from "@/components/message-action";
 import { IconButton } from "./ui/IconButton";
+import { Spinner } from "./ui/Spinner";
 
 type SpeakArgs = {
   text: string;
@@ -49,7 +50,7 @@ export function SpeakButton({ className, ...args }: SpeakArgs & { className?: st
         mine ? "opacity-100" : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 touch:opacity-100",
         className,
       )}
-      icon={preparing ? <Loader2 {...ACTION_ICON} className="animate-spin" /> : mine ? <Square {...ACTION_ICON} className="fill-current" /> : <Volume2 {...ACTION_ICON} />}
+      icon={preparing ? <Spinner /> : mine ? <Square {...ACTION_ICON} className="fill-current" /> : <Volume2 {...ACTION_ICON} />}
     />
   );
 }

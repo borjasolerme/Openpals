@@ -1,7 +1,7 @@
 // A routine's script: a JavaScript program run on each tick with no AI. It calls the bot's tools and returns nothing to
 // stay quiet, or { state?, done?, send?, remind? }: `state` is kept for the next run, `done: true` ends the routine,
-// `send: { prompt }` starts one ordinary AI run of the routine, and `remind: { text }` puts a reminder in the person's
-// Today list with no AI. Programs run in psychoscript's confined VM, in a worker
+// `send: { prompt }` starts one ordinary AI run of the routine, and `remind: { text }` has the
+// bot say one line in its chat with no AI. Programs run in psychoscript's confined VM, in a worker
 // thread of their own (routine-script.worker.ts), and reach only the globals given there.
 //
 // Security invariant: the tools a program calls are read from its code when it is saved (scanScript), shown to the
@@ -176,29 +176,20 @@ export function boundedOutput(value: string): string {
   return `${Buffer.from(value, "utf8").subarray(0, SCRIPT_OUTPUT_BYTES - 4).toString("utf8").replace(/�$/u, "")}…`;
 }
 
-/** A reminder a script leaves in the person's Today list: one line, and optionally a button that sends the bot `prompt`. */
+/** One line a script has its bot say in its chat, with no AI. */
 export interface ScriptReminder {
   text: string;
-  action?: string;
-  prompt?: string;
 }
 
-const REMINDER_LIMITS = { text: 160, action: 28, prompt: 800 } as const;
+const REMINDER_CHARS = 160;
 
 function readReminder(remind: Record<string, unknown>): ScriptReminder | string {
-  const extra = Object.keys(remind).find((key) => !(key in REMINDER_LIMITS));
-  if (extra) return `remind takes only text, action and prompt; it had ${extra}.`;
-  const out: Partial<ScriptReminder> = {};
-  for (const key of Object.keys(REMINDER_LIMITS) as Array<keyof ScriptReminder>) {
-    if (remind[key] === undefined) continue;
-    const value = text(remind[key])?.trim();
-    if (!value) return `remind.${key} must be a non-empty string.`;
-    if (value.length > REMINDER_LIMITS[key]) return `remind.${key} is at most ${REMINDER_LIMITS[key]} characters.`;
-    out[key] = value;
-  }
-  if (!out.text) return "remind needs text: the line the person reads.";
-  if (out.action && !out.prompt) return "remind.action needs a prompt: what the button sends the bot.";
-  return out as ScriptReminder;
+  const extra = Object.keys(remind).find((key) => key !== "text");
+  if (extra) return `remind takes only text; it had ${extra}.`;
+  if (remind.text === undefined) return "remind needs text: the line the person reads.";
+  const line = text(remind.text)?.trim();
+  if (!line) return "remind.text must be a non-empty string.";
+  return line.length > REMINDER_CHARS ? `remind.text is at most ${REMINDER_CHARS} characters.` : { text: line };
 }
 
 /** What a program returned, as the contract reads it; an error string for anything else. */

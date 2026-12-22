@@ -1,13 +1,15 @@
-import { Check, Download, Eye, LoaderCircle, RotateCcw } from "lucide-react";
+import { Check, Download, Eye, RotateCcw } from "lucide-react";
 
 import type { TranscriptFileAttachment } from "@/lib/composer-attachments";
 import { cn } from "@/lib/cn";
 import { fileExtension, fileKind, fileSizeLabel, type FileKind } from "@/lib/file-kind";
 import { t } from "@/lib/i18n";
+import { useAdvancedMode } from "@/lib/interface-mode";
 import type { LocaleKey } from "@/locales";
 import { OutsideWorkspaceFile, saveFailureText, useLocalFileSave, type MessageAttachmentContext } from "./AttachmentPreview";
 import { fileNameAction, filePreview } from "./file-preview";
 import { SaveIconButton } from "./HtmlFilePreview";
+import { Spinner } from "./ui/Spinner";
 
 const STRIPE: Record<FileKind, string> = {
   pdf: "text-danger",
@@ -80,7 +82,8 @@ export function fileCardDetail(name: string, bytes?: number): string {
   ].filter(Boolean).join(" · ");
 }
 
-const CARD = "chat-card w-72 max-w-full overflow-hidden text-start";
+const CARD = "chat-card w-88.5 max-w-full overflow-hidden text-start";
+const SMALL_PAGE = "h-10 w-auto";
 const NAME = "block truncate text-lg font-medium leading-5 text-ink [unicode-bidi:isolate]";
 const DETAIL = "mt-0.5 block truncate text-base text-ink-secondary";
 
@@ -95,10 +98,12 @@ export function FileCard({ file, message, linked = false, className }: {
   const preview = filePreview(file.path, file.name, message);
   const kind = fileKind(file.name);
   const failed = save.state === "failed";
+  const simple = !useAdvancedMode();
+  const card = cn(CARD, simple && "rounded-file", className);
   if (!message || (!file.private && !linked)) {
     return (
-      <div data-file-card={kind} title={t("attach.legacyFile", { name: file.name })} className={cn(CARD, "flex min-h-16 items-center gap-3 px-3 py-2.5", className)}>
-        <FileThumbnail kind={kind} className="opacity-60" />
+      <div data-file-card={kind} title={t("attach.legacyFile", { name: file.name })} className={cn(card, "flex min-h-16 items-center", simple ? "gap-2.5 p-4" : "gap-3 px-3 py-2.5")}>
+        <FileThumbnail kind={kind} className={cn("opacity-60", simple && SMALL_PAGE)} />
         <span className="min-w-0 flex-1">
           <span dir="auto" className={NAME}>{file.name}</span>
           <span className={DETAIL}>{t("attach.unavailable")}</span>
@@ -110,21 +115,22 @@ export function FileCard({ file, message, linked = false, className }: {
     <div
       data-file-card={kind}
       title={save.state === "saved" && save.savedTo ? t("attach.savedTo", { path: save.savedTo }) : file.name}
-      className={cn(CARD, className)}
+      className={card}
     >
-      <div className="flex items-center gap-0.5 p-1 pe-2">
+      <div className={cn("flex items-center", simple ? "group/file relative" : "gap-0.5 p-1 pe-2")}>
         <button
           type="button"
           {...fileNameAction(preview, save, file.name)}
-          className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-3xl px-2 py-1.5 text-start text-ink-secondary transition-colors hover:bg-fill-subtle hover:text-ink disabled:cursor-wait disabled:hover:bg-transparent"
+          className={cn("flex min-w-0 flex-1 items-center text-start text-ink-secondary transition-colors hover:bg-fill-subtle hover:text-ink disabled:cursor-wait disabled:hover:bg-transparent",
+            simple ? "gap-2.5 rounded-file p-4 touch:pe-14" : "min-h-14 gap-3 rounded-3xl px-2 py-1.5")}
         >
-          <FileThumbnail kind={kind} />
+          <FileThumbnail kind={kind} className={simple ? SMALL_PAGE : undefined} />
           <span className="min-w-0 flex-1">
             <span dir="auto" className={NAME}>{file.name}</span>
             <span className={DETAIL}>{fileCardDetail(file.name, save.bytes)}</span>
           </span>
-          {preview.opens ? <Eye size={15} className="shrink-0" aria-hidden="true" /> : save.state === "saving" ? (
-            <LoaderCircle size={15} className="shrink-0 animate-spin" aria-hidden="true" />
+          {simple && (preview.opens || save.state === "idle") ? null : preview.opens ? <Eye size={15} className="shrink-0" aria-hidden="true" /> : save.state === "saving" ? (
+            <Spinner size={15} />
           ) : save.state === "saved" ? (
             <Check size={15} className="shrink-0 text-success" aria-hidden="true" />
           ) : failed ? (
@@ -133,7 +139,12 @@ export function FileCard({ file, message, linked = false, className }: {
             <Download size={15} className="shrink-0" aria-hidden="true" />
           )}
         </button>
-        {preview.opens && <SaveIconButton name={file.name} save={save} retryable={save.retryable} />}
+        {simple ? (preview.opens || save.state === "idle") && (
+          <span className={cn("absolute end-4 rounded-full bg-composer transition-opacity duration-fast group-hover/file:opacity-100 focus-within:opacity-100 touch:opacity-100",
+            save.state === "idle" && "opacity-0", !preview.opens && "pointer-events-none p-1.5 text-ink-secondary")}>
+            {preview.opens ? <SaveIconButton name={file.name} save={save} retryable={save.retryable} /> : <Download size={15} aria-hidden="true" />}
+          </span>
+        ) : preview.opens && <SaveIconButton name={file.name} save={save} retryable={save.retryable} />}
       </div>
       {save.state !== "idle" && (
         <div

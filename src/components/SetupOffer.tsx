@@ -14,6 +14,7 @@ import { api, useStore } from "@/state/store";
 import type { Bot, Message } from "@/state/store-types";
 import { ChoiceLetter, choiceForLetter, moveChoiceFocus, returnFocusToComposer } from "./AskCard";
 import { IconButton } from "./ui/IconButton";
+import { Skeleton } from "./ui/Skeleton";
 
 const blank = (bot: Pick<Bot, "soul" | "description">): boolean => !bot.soul?.trim() && !bot.description?.trim();
 const FALLBACK_CHOICES: LocaleKey[] = [
@@ -116,7 +117,7 @@ export function SetupOffer({ botId, threadId, message, transcript }: { botId: st
       {pending ? <div data-setup-waiting="" className="mt-1.5 flex flex-col">
         {PLACEHOLDER_WIDTHS.map((width) => (
           <div key={width} className="flex min-h-10 items-center px-3 py-2">
-            <span className="h-4 rounded-md bg-fill motion-safe:animate-pulse" style={{ width }} />
+            <Skeleton className="h-4 rounded-md" style={{ width }} />
           </div>
         ))}
       </div> : <div key={choices.join("\n")} data-setup-updating={updating ? "" : undefined}

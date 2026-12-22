@@ -56,12 +56,12 @@ export function createTodayPopover({ Tray, Menu, nativeImage, BrowserWindow, scr
 
   const fromPopover = (handler) => (event, value) => {
     if (win.isDestroyed() || event.sender !== win.webContents) return;
-    handler(value);
+    handler(value, new URL(event.sender.getURL()).origin);
   };
   const channels = {
     "today:count": fromPopover((count) => { if (!tray.isDestroyed()) tray.setTitle(trayTitle(count)); }),
     "today:resize": fromPopover((next) => { height = next; if (win.isVisible()) place(); }),
-    "today:open-thread": fromPopover(({ botId, threadId }) => { hide(); onOpenThread(botId, threadId); }),
+    "today:open-thread": fromPopover((target, origin) => { hide(); onOpenThread(target, origin); }),
     "today:open-app": fromPopover(() => { hide(); onOpenApp(); }),
     "today:open-ideas": fromPopover(() => { hide(); onOpenIdeas(); }),
   };
@@ -69,6 +69,7 @@ export function createTodayPopover({ Tray, Menu, nativeImage, BrowserWindow, scr
   load();
 
   return {
+    owns: (candidate) => candidate === win,
     reload() { loaded = null; load(); },
     destroy() {
       for (const [channel, handler] of Object.entries(channels)) ipcMain.removeListener(channel, handler);

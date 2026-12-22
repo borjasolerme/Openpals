@@ -11,19 +11,21 @@ import { parseComputerHelp } from "@/lib/computer-control";
 import { Sidebar } from "@/components/Sidebar";
 import { ChatView } from "@/components/ChatView";
 import { GroupView } from "@/components/GroupView";
-import { FileStage, FileStageOverlay, type StageConversation } from "@/components/file-stage/FileStage";
-import { dropFileStage, useOpenStage } from "@/lib/file-stage";
-import { SIDEBAR_AND_PANEL_FIT, TWO_SIDE_PANELS_FIT, useMediaQuery } from "@/lib/use-media-query";
+import type { StageConversation } from "@/components/file-stage/conversation";
+import { FileStageSlot } from "@/components/file-stage/FileStage";
+import { dropFileStage } from "@/lib/file-stage";
+import { SIDEBAR_AND_PANEL_FIT, useMediaQuery } from "@/lib/use-media-query";
 import { preloadConnectedApps } from "@/lib/connected-apps";
 import {
   ActivityPanel, BotSettingsDialog, ComputerPanel, InspectorPanel, KeyboardShortcutsModal,
   NewBotWorkStep, PluginsPanel, preloadScreens, RoomPanel, SettingsModal, TriggersPage,
 } from "@/components/lazy-screens";
 import { useAdvancedMode } from "@/lib/interface-mode";
-import { useRoomPanelShown } from "@/lib/room-panel";
+import { rememberSidePanel, shownSidePanel } from "@/lib/side-panel";
+import type { SidePanelKind } from "@/state/store-types";
+import { SidePanelSlot } from "@/components/side-panel/SidePanelSlot";
 import { WorkspaceBackupRecovery } from "@/components/WorkspaceBackupSettings";
-import { NotificationRail, NotificationsPanel } from "@/components/NotificationsPanel";
-import { useNotificationFeed } from "@/lib/notification-preferences";
+import { NotificationsPanel } from "@/components/NotificationsPanel";
 import { AppNotices } from "@/components/AppNotices";
 import { AutomationIdeasDeck } from "@/components/AutomationIdeasDeck";
 import { LiveConnectionStrip } from "@/components/LiveConnectionStrip";
@@ -42,9 +44,11 @@ import { effectiveLanguage, useLanguageChoice, usePageLanguage } from "@/lib/lan
 import { botShowsUnread, showBrowserUnread } from "@/lib/bot-unread";
 import { phonePairingSettingsAction, takePhonePairingRequest } from "@/lib/phone-pairing";
 import { useExternalChatLinks } from "@/hooks/use-external-chat-links";
+import { InboxTray } from "@/components/InboxTray";
 import { useReadShownChatOnFocus } from "@/hooks/use-read-shown-chat";
 import { usePresence } from "@/hooks/use-presence";
-import { ChatNotice } from "@/components/ChatErrorBanner";
+import { ToastHost } from "@/components/ui/Toast";
+import { TooltipLayer } from "@/components/ui/Tooltip";
 import { loadingLine } from "@/lib/app-loading";
 import { useAiSwitchKeeper } from "@/lib/ai-switch";
 import { SESSION_ENDED_REASON, useSessionEnded } from "@/lib/session-ended";
@@ -60,7 +64,6 @@ function Shell({ viewer }: { viewer: WelcomeViewer | null }) {
   const unreadCount =
     state.bots.filter((bot) => !bot.hidden && botShowsUnread(bot)).length +
     state.groups.filter((group) => group.unread).length;
-  const twoSidePanelsFit = useMediaQuery(TWO_SIDE_PANELS_FIT, true);
   const sidebarAndPanelFit = useMediaQuery(SIDEBAR_AND_PANEL_FIT, true);
   useEffect(() => {
     const rest = takePhonePairingRequest(window.location.href);
@@ -81,20 +84,27 @@ function Shell({ viewer }: { viewer: WelcomeViewer | null }) {
   const loading = loadingLine({ connected: state.connected, hydrated: state.hydrated === true, developer: import.meta.env.DEV });
   const group = state.groups.find((g) => g.id === state.selectedId);
   const bot = group ? undefined : (state.bots.find((b) => b.id === state.selectedId) ?? state.bots[0]);
-  const notificationFeed = useNotificationFeed();
   const advanced = useAdvancedMode();
-  const roomPanelOpen = useRoomPanelShown({ group, state, simple: !advanced });
-  const sidePanelOpen = (Boolean(bot) && (state.settingsOpen || state.computerOpen || state.inspectorOpen || state.activityOpen)) || roomPanelOpen || (notificationFeed && state.notificationsOpen);
-  const collapseSidebar = sidePanelOpen && !sidebarAndPanelFit;
-  const staged = useOpenStage();
-  const stageConversation: StageConversation | null = state.activeView !== "chat" || staged?.overDialog ? null
+  const stageConversation: StageConversation | null = state.activeView !== "chat" ? null
     : group ? { ownerType: "group", ownerId: group.id, draftId: `group:${group.id}:${group.threadId}` }
     : bot ? { ownerType: "bot", ownerId: bot.id, draftId: `bot:${bot.id}:${bot.threadId}` } : null;
-  const dockedStage = staged && stageConversation
-    && <FileStage key={`${staged.message.threadId}:${staged.message.messageId}:${staged.path}`} file={staged} opener={staged.opener} conversation={stageConversation} />;
-  const stageDocked = Boolean(dockedStage);
   const calendarFocus = state.activeView === "routines" && state.routinesFocus.view === "calendar";
-  const notificationTray = notificationFeed && !calendarFocus;
+  const notificationTray = !calendarFocus;
+  const sidePanel = shownSidePanel({ state, bot, group, advanced, notifications: notificationTray });
+  const collapseSidebar = sidePanel !== null && !sidebarAndPanelFit;
+  useEffect(() => rememberSidePanel(state.sidePanel), [state.sidePanel]);
+  const closeSidePanel = useCallback(() => dispatch({ type: "closeSidePanel" }), [dispatch]);
+  const renderSidePanel = (kind: SidePanelKind) => {
+    if (kind === "notifications") return <NotificationsPanel onClose={closeSidePanel} />;
+    if (group) return <RoomPanel key={group.id} group={group} onClose={closeSidePanel} />;
+    if (!bot) return null;
+    switch (kind) {
+      case "settings": return <BotSettingsDialog key={bot.id} bot={bot} onClose={closeSidePanel} />;
+      case "computer": return <ComputerPanel key={bot.id} bot={bot} onClose={closeSidePanel} />;
+      case "inspector": return <InspectorPanel key={bot.threadId} bot={bot} onClose={closeSidePanel} />;
+      case "activity": return <ActivityPanel key={bot.id} bot={bot} onClose={closeSidePanel} />;
+    }
+  };
 
   const noEngines =
     state.connected &&
@@ -155,7 +165,7 @@ function Shell({ viewer }: { viewer: WelcomeViewer | null }) {
 
   useEffect(() => {
     setDrawerOpen(false);
-  }, [state.selectedId, bot?.threadId, group?.threadId, state.activeView, state.pluginsOpen, state.settingsOpen]);
+  }, [state.selectedId, bot?.threadId, group?.threadId, state.activeView, state.pluginsOpen, state.sidePanel]);
 
   useEffect(() => dropFileStage, [state.selectedId, bot?.threadId, group?.threadId, state.activeView]);
 
@@ -214,7 +224,8 @@ function Shell({ viewer }: { viewer: WelcomeViewer | null }) {
   </>;
   return (
     <div className={cn("flex h-full flex-col", framed && "bg-frame")}>
-      <WindowFrameBar notifications={notificationTray} />
+      <WindowFrameBar />
+      {window.ogb?.inboxTray && <InboxTray show={window.ogb.inboxTray} />}
       {!framed && strips}
       <div className="relative flex min-h-0 flex-1">
       {!calendarFocus && <div className="absolute left-3 top-3 z-30 rounded-full border border-hairline bg-card md:hidden">
@@ -240,12 +251,13 @@ function Shell({ viewer }: { viewer: WelcomeViewer | null }) {
       <div data-window-card={framed ? "" : undefined}
         className={framed ? "relative flex min-w-0 flex-1 flex-col overflow-hidden bg-app" : "contents"}>
       {framed && strips}
-      <div data-file-stage={stageDocked ? "" : undefined} className={framed ? "relative flex min-h-0 flex-1" : "contents"}>
-      {!calendarFocus && <div className={stageDocked ? "hidden" : sidebarHidden ? "contents md:hidden" : "contents"}><Sidebar
+      <div className={framed ? "relative flex min-h-0 flex-1" : "contents"}>
+      {!calendarFocus && <div className={sidebarHidden ? "contents md:hidden" : "contents"}><Sidebar
         collapseToIcons={collapseSidebar}
         open={drawerOpen}
         onClose={closeDrawer}
       /></div>}
+      <div className="relative flex min-w-0 flex-1" data-drop-pane="">
       {state.activeView === "web-panel" ? (
         <WebPanelPage />
       ) : state.activeView === "routines" ? (
@@ -259,7 +271,6 @@ function Shell({ viewer }: { viewer: WelcomeViewer | null }) {
       ) : (
         <main data-app-loading={loading.text} className="relative flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-3 bg-app text-ink-secondary">
           <WindowDragStrip />
-          <div className="w-full max-w-md"><ChatNotice notice={state.notice} /></div>
           {loading.busy && <Loader2 size={20} className="animate-spin" />}
           <div className="text-lg">{t(loading.text)}</div>
           {!loading.busy && <Button variant="primary" data-empty-new-bot="" onClick={() => dispatch({ type: "newBot" })}>{t("app.loading.createBot")}</Button>}
@@ -270,26 +281,11 @@ function Shell({ viewer }: { viewer: WelcomeViewer | null }) {
           )}
         </main>
       )}
-      {dockedStage}
-      {/* Sibling panels need distinct keys: two keyed `bot.id` collide in React's keyed reconciliation. */}
-      {!stageDocked && <>
-      {state.settingsOpen && bot && (
-        <BotSettingsDialog key={`settings:${bot.id}`} bot={bot} overlay={(state.inspectorOpen || state.computerOpen || (notificationFeed && state.notificationsOpen)) && !twoSidePanelsFit} />
-      )}
-      {state.computerOpen && bot && (
-        <ComputerPanel key={`computer:${bot.id}`} bot={bot} />
-      )}
-      {roomPanelOpen && group && (
-        <RoomPanel key={`room:${group.id}`} group={group} overlay={notificationFeed && state.notificationsOpen && !twoSidePanelsFit} />
-      )}
-      {state.inspectorOpen && bot && <InspectorPanel key={bot.threadId} bot={bot} />}
-      {state.activityOpen && bot && <ActivityPanel key={`activity:${bot.id}`} bot={bot} />}
-      {notificationTray && state.notificationsOpen && <NotificationsPanel />}
-      {notificationTray && !framed && <NotificationRail />}
-      </>}
+      <SidePanelSlot kind={sidePanel} render={renderSidePanel} onClose={closeSidePanel} />
+      <FileStageSlot conversation={stageConversation} />
       </div>
       </div>
-      {!stageDocked && <FileStageOverlay />}
+      </div>
       {state.appSettingsOpen && <SettingsModal />}
       {state.newBotStep && <NewBotWorkStep />}
       {state.pluginsOpen && <PluginsPanel />}
@@ -328,6 +324,8 @@ function Application() {
         <GuidedTour />
         <LiveCallHost />
         <FirstConversationTour quiet={spotlightsQuiet(viewer)} />
+        <ToastHost />
+        <TooltipLayer />
       </StoreProvider>
     </DesktopCapabilitiesProvider>
   );

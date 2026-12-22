@@ -1,10 +1,8 @@
 import { useRef, type ReactNode, type RefObject } from "react";
-import { AlertTriangle } from "lucide-react";
 
-import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { Button } from "./ui/Button";
-import { Dialog, DialogFooter, DialogPanel } from "./ui/Dialog";
+import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogPanel } from "./ui/Dialog";
 
 type ConfirmTone = "danger" | "neutral";
 
@@ -16,7 +14,6 @@ export interface ConfirmDialogProps {
   /** The way out, "Cancel" unless given. */
   cancelLabel?: string;
   tone?: ConfirmTone;
-  icon?: ReactNode;
   onCancel: () => void;
   onConfirm: () => void;
   /** A gentler way to the same end, offered beside the confirm button ("Archive instead"). */
@@ -43,7 +40,6 @@ export function ConfirmDialogCard({
   confirmLabel,
   cancelLabel = t("common.cancel"),
   tone = "danger",
-  icon,
   onCancel,
   onConfirm,
   alternative,
@@ -52,34 +48,21 @@ export function ConfirmDialogCard({
   ref?: React.Ref<HTMLDivElement>;
   cancelRef?: React.Ref<HTMLButtonElement>;
 }) {
-  const danger = tone === "danger";
   return (
     <DialogPanel
       ref={ref}
       role="alertdialog"
       aria-busy={pending}
-      aria-labelledby="confirm-dialog-title"
       aria-describedby="confirm-dialog-body"
     >
-      <div className="flex items-start gap-3">
-        <span className={cn("mt-0.5 shrink-0", danger ? "text-danger" : "text-warning")}>
-          {icon ?? <AlertTriangle size={18} />}
-        </span>
-        <div className="min-w-0">
-          <h2 id="confirm-dialog-title" className="text-lg font-semibold text-ink">
-            {title}
-          </h2>
-          <p id="confirm-dialog-body" className="mt-1 text-base text-ink-secondary">
-            {body}
-          </p>
-        </div>
-      </div>
+      <DialogHeader title={title} />
+      <DialogBody id="confirm-dialog-body" className="text-base text-pretty text-ink-secondary">{body}</DialogBody>
       <DialogFooter>
         <Button ref={cancelRef} onClick={onCancel} disabled={pending}>
           {cancelLabel}
         </Button>
         {alternative && <Button variant="primary" data-confirm-alternative onClick={alternative.onClick} disabled={pending}>{alternative.label}</Button>}
-        <Button variant={danger ? "danger" : "primary"} onClick={onConfirm} disabled={pending}>
+        <Button variant={tone === "danger" ? "destructive" : "primary"} onClick={onConfirm} pending={pending}>
           {confirmLabel}
         </Button>
       </DialogFooter>

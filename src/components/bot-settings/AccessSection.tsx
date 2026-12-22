@@ -31,6 +31,7 @@ import {
 } from "@/lib/connector-grants";
 import { inputCls } from "./field";
 import { Button } from "../ui/Button";
+import { Checkbox } from "../ui/Checkbox";
 import { Chip } from "../ui/Chip";
 import { openKeySettings } from "../keys/key-focus";
 import { KeysLink } from "../keys/KeysLink";
@@ -85,11 +86,11 @@ function WorkingFolder({ bot }: { bot: Bot }) {
           <div className="min-w-0 flex-1 truncate rounded-lg border border-hairline/40 bg-inset px-3 py-2 font-mono text-base text-ink" title={bot.cwd}>
             {bot.cwd ? shortPath(bot.cwd, home) : <span className="text-ink-secondary">{t("botAccess.folder.private")}</span>}
           </div>
-          <Button size="lg" onClick={() => void pick()} disabled={saving} className="shrink-0">
+          <Button onClick={() => void pick()} disabled={saving} className="shrink-0">
             <FolderOpen size={14} /> {t("botAccess.folder.choose")}
           </Button>
           {bot.cwd && (
-            <Button variant="ghost" size="lg" onClick={() => void save(null)} disabled={saving} className="shrink-0">
+            <Button variant="ghost" onClick={() => void save(null)} disabled={saving} className="shrink-0">
               {t("botAccess.folder.clear")}
             </Button>
           )}
@@ -109,7 +110,7 @@ function WorkingFolder({ bot }: { bot: Bot }) {
             value={draft ?? bot.cwd ?? ""}
             onChange={(e) => setDraft(e.target.value)}
           />
-          <Button type="submit" size="lg" disabled={saving || draft === null} className="shrink-0">
+          <Button type="submit" disabled={saving || draft === null} className="shrink-0">
             {t("botAccess.folder.save")}
           </Button>
         </form>
@@ -186,11 +187,11 @@ function McpServersCard({ bot, patch }: { bot: Bot; patch: (patch: { mcpServers:
       )}
       <ToolBudgetLine botId={bot.id} busy={!!bot.busy} />
       <div className="mt-3 flex items-center gap-2">
-        <Button size="lg" onClick={openPlugins}>
+        <Button onClick={openPlugins}>
           <Plus size={14} /> {t("botAccess.mcpAdd")}
         </Button>
         {!usesAll && servers && servers.length > 0 && (
-          <Button variant="ghost" size="lg" disabled={!!bot.busy || error} onClick={() => { if (!bot.busy && !error) patch({ mcpServers: null }); }}>
+          <Button variant="ghost" disabled={!!bot.busy || error} onClick={() => { if (!bot.busy && !error) patch({ mcpServers: null }); }}>
             {t("botAccess.mcpUseAll")}
           </Button>
         )}
@@ -431,12 +432,10 @@ function ConnectorToolsGrants({
                               const checked = isAll || selected.includes(tool.name);
                               return (
                                 <label key={tool.name} className="flex cursor-pointer items-start gap-2 rounded-md px-1.5 py-1 hover:bg-fill">
-                                  <input
-                                    type="checkbox"
+                                  <Checkbox
                                     checked={checked}
                                     disabled={isAll}
-                                    onChange={() => toggleTool(slug, tool.name)}
-                                    className="mt-0.5"
+                                    onChange={() => toggleTool(slug, tool.name)} className="mt-0.5"
                                   />
                                   <span className="min-w-0 flex-1">
                                     <span className="block truncate font-mono text-sm text-ink" title={tool.name}>{tool.name}</span>
@@ -571,7 +570,7 @@ function VpsAliasField({ bot }: { bot: Bot }) {
           aria-label={t("botAccess.cloud.server")}
           onChange={(e) => setDraft(e.target.value)}
         />
-        <Button type="submit" size="lg" disabled={saving || draft === null} className="shrink-0">
+        <Button type="submit" disabled={saving || draft === null} className="shrink-0">
           {t("botAccess.cloud.serverSave")}
         </Button>
       </form>
@@ -710,7 +709,6 @@ export function AccessSection({
         )}
         {connectedAppsEnabled && connectedAppsConfigured && (
           <Button
-            size="lg"
             onClick={() => {
               dispatch({ type: "toggleSettings", open: false });
               dispatch({ type: "togglePlugins", open: true, surface: "apps" });

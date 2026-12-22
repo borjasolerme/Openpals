@@ -1,12 +1,13 @@
-import { FileText, Loader2, Repeat2 } from "lucide-react";
+import { FileText, Repeat2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import type { Routine, RoutineRun } from "@/lib/routines";
 import { scheduleLabel } from "@/lib/schedule-label";
-import { latestRoutineRun, routineDateTime, routineFinished, routineHeldNote, routineNextLabel, routineRunLabel, routineRunTone, routineScheduleState } from "@/lib/routine-display";
+import { latestRoutineRun, routineDateTime, routineFinished, routineHeldNote, routineNextLabel, routineRunLabel, routineRunTone, routineScheduleState, routinesInOrder } from "@/lib/routine-display";
 import type { Bot } from "@/state/store-types";
 import { Switch } from "../SettingsPrimitives";
 import { Button } from "../ui/Button";
+import { Spinner } from "../ui/Spinner";
 
 export function RoutineList({ routines, runs, bots, loading, error, onOpen, onLogs, onToggle }: {
   routines: Routine[];
@@ -18,16 +19,16 @@ export function RoutineList({ routines, runs, bots, loading, error, onOpen, onLo
   onLogs: (routine: Routine) => void;
   onToggle?: (routine: Routine) => void;
 }) {
-  const sorted = [...routines].sort((a, b) => Number(b.enabled) - Number(a.enabled) || (a.nextRunAt ?? Infinity) - (b.nextRunAt ?? Infinity) || a.name.localeCompare(b.name));
+  const sorted = routinesInOrder(routines);
   return <div className="space-y-3" aria-label={t("routines.list")}>
     {error && <div role="alert" className="rounded-lg bg-danger/10 p-3 text-sm text-danger">{t("routines.loadError")}</div>}
-    {loading && <p role="status" className="flex items-center gap-2 p-3 text-sm text-ink-secondary"><Loader2 size={14} className="animate-spin" />{t("routines.loading")}</p>}
+    {loading && <p role="status" className="flex items-center gap-2 p-3 text-sm text-ink-secondary"><Spinner size={14} />{t("routines.loading")}</p>}
     {!loading && !error && sorted.length === 0 && <div className="rounded-xl border border-dashed border-hairline/50 p-5 text-center text-base text-ink-secondary"><Repeat2 size={20} className="mx-auto mb-2 opacity-60" />{t("routines.empty")}</div>}
     {sorted.map((routine) => {
       const latest = latestRoutineRun(routine.id, runs);
       const bot = bots?.find((candidate) => candidate.id === routine.botId);
       const switched = onToggle !== undefined && !routineFinished(routine);
-      return <article key={routine.id} className="rounded-xl border border-hairline/40 bg-card p-3.5" aria-label={routine.name}>
+      return <article key={routine.id} className="rounded-xl border-[0.5px] border-line-subtle bg-composer p-3.5" aria-label={routine.name}>
         <div className="flex items-start gap-2">
           <button type="button" onClick={() => onOpen(routine)} className="min-w-0 flex-1 text-left hover:text-accent">
             <span className="block truncate text-base font-semibold text-ink">{routine.name}</span>

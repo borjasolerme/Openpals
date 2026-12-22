@@ -8,6 +8,8 @@ of Linux desktop on your own server instead of this machine, see [byo-vps.md](by
 
 - The native Electron window and embedded Openpals server on GNOME Xorg and GNOME Wayland.
 - Local Claude, Codex, Grok, Gemini, and other configured agent CLIs.
+- The inbox in the tray icon's menu: who waits for you, then what is new; a row opens that message. Without a tray
+  (GNOME needs its AppIndicator extension, which Ubuntu ships) the inbox is still beside the chat.
 - Chat, streaming turns, approvals, bot-to-bot communication, and local data storage.
 - Composio connected apps and Boat cloud computers.
 - External documentation and OAuth links in the default browser.

@@ -1,6 +1,7 @@
 // What the harness tells GPT-Live about the bot's cards during a Live call.
 // English only (the voice speaks the user's language on its own), mirroring
 // src/locales/en.json approval.voice.* and approval.tool.*.
+import { formatQuestionAnswers } from "./ask-question.ts";
 import type { OptionCardData } from "./wire.ts";
 
 export type LiveCardKind = "approval" | "review" | "question";
@@ -17,6 +18,18 @@ export function liveCardKind(card: OptionCardData | undefined): LiveCardKind | n
     return "review";
   }
   return card.tool ? "approval" : "question";
+}
+
+/** An open question one line of words answers: one question, picked once. */
+export function answerableInWords(card: OptionCardData | undefined): card is OptionCardData & { requestId: string } {
+  if (liveCardKind(card) !== "question" || card!.fixedOptions) return false;
+  const questions = card!.questionRequest?.questions;
+  return !questions || (questions.length === 1 && !questions[0]!.multiSelect && questions[0]!.custom !== false);
+}
+
+export function typedAnswer(card: OptionCardData, text: string): string {
+  const questions = card.questionRequest?.questions;
+  return questions ? formatQuestionAnswers(questions, [[text]]) : text;
 }
 
 /** Why a decision made on a Live call must not reach this card, or null to

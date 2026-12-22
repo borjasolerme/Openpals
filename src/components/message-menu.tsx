@@ -3,7 +3,7 @@ import { copyText } from "@/lib/copy-text";
 import { t } from "@/lib/i18n";
 import type { ConfigStatus, useStore } from "@/state/store";
 import type { Group, Message } from "@/state/store-types";
-import { ACTION_ICON, type MessageMenuItem } from "@/components/MessageActions";
+import { ACTION_ICON, type MessageMenuItem } from "@/components/message-action";
 import { useSpeakAction } from "@/components/SpeakButton";
 
 export type PinAction = { pinned: boolean; onToggle: () => void; hint?: string };

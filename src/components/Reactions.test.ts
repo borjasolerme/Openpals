@@ -12,6 +12,7 @@ vi.mock("@/state/store", async (original) => {
 });
 const { setLocale } = await import("@/lib/i18n");
 const { ReactAction, ReactionChips } = await import("./Reactions");
+const { forgetEmojiPreferences } = await import("@/lib/emoji-preferences");
 
 const ASKED: Message = { id: "m1", at: 1, role: "bot", kind: "text", text: "Shall I send it?" };
 
@@ -32,6 +33,8 @@ const patched = () => fixture.dispatch.mock.calls.map(([action]) => action).filt
 
 beforeEach(() => {
   setLocale("en");
+  localStorage.clear();
+  forgetEmojiPreferences();
   vi.clearAllMocks();
   vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ kind: "loopback" }))));
   host = document.createElement("div");
@@ -46,7 +49,7 @@ afterEach(async () => {
 });
 
 describe("the react button on a bot's message", () => {
-  it("opens six reactions that say what they mean, focuses the first, and walks them with the arrow keys", async () => {
+  it("opens the quick reactions that say what they mean, focuses the first, and walks them with the arrow keys", async () => {
     await render(createElement(ReactAction, { threadId: "t1", message: ASKED }));
     expect(button().getAttribute("aria-expanded")).toBe("false");
     await click(button());
@@ -59,17 +62,18 @@ describe("the react button on a bot's message", () => {
       ["😂", "Laughing", "false"],
       ["🎉", "Celebrate", "false"],
       ["👀", "Eyes", "false"],
+      ["", "More emoji", null],
     ]);
     expect(document.activeElement).toBe(choices()[0]);
     await key(choices()[0]!, "ArrowRight");
     expect(document.activeElement).toBe(choices()[1]);
     await key(choices()[1]!, "End");
-    expect(document.activeElement).toBe(choices()[5]);
-    await key(choices()[5]!, "ArrowRight");
+    expect(document.activeElement).toBe(choices()[6]);
+    await key(choices()[6]!, "ArrowRight");
     expect(document.activeElement).toBe(choices()[0]);
     await key(choices()[0]!, "ArrowLeft");
-    expect(document.activeElement).toBe(choices()[5]);
-    await key(choices()[5]!, "Home");
+    expect(document.activeElement).toBe(choices()[6]);
+    await key(choices()[6]!, "Home");
     expect(document.activeElement).toBe(choices()[0]);
   });
 
@@ -111,7 +115,7 @@ describe("the react button on a bot's message", () => {
     fixture.api.mockResolvedValue({ message: ASKED, delivery: "none" });
     await render(createElement(ReactAction, { threadId: "t1", message: { ...ASKED, reactions: [{ emoji: "👎", by: "user" }, { emoji: "👍", by: "p_bob" }] } }));
     await click(button());
-    expect(choices().map((choice) => choice.getAttribute("aria-pressed"))).toEqual(["false", "true", "false", "false", "false", "false"]);
+    expect(choices().map((choice) => choice.getAttribute("aria-pressed"))).toEqual(["false", "true", "false", "false", "false", "false", null]);
     expect(document.activeElement).toBe(choices()[1]);
     await click(choices()[1]!);
     expect(fixture.api.mock.calls[0]![1]).toEqual({ method: "POST", body: JSON.stringify({ emoji: "👎", on: false }) });
@@ -169,7 +173,7 @@ describe("the react button on a bot's message", () => {
   });
 });
 
-describe("reaction chips under a message", () => {
+describe("reaction pills on a message", () => {
   const reacted: Message = { ...ASKED, reactions: [
     { emoji: "❤️", by: "p_bob", name: "Bob" },
     { emoji: "👍", by: "user" },
@@ -201,7 +205,24 @@ describe("reaction chips under a message", () => {
   it("pops in only a reaction made just now, not every reaction a transcript loads", async () => {
     const message: Message = { ...ASKED, reactions: [{ emoji: "👍", by: "p_bob", at: Date.now() }, { emoji: "❤️", by: "p_ada", at: 1 }, { emoji: "🎉", by: "p_cy" }] };
     await render(createElement(ReactionChips, { threadId: "t1", message }));
-    expect(chips().map((chip) => chip.classList.contains("animate-pop-in"))).toEqual([true, false, false]);
+    expect(chips().map((chip) => chip.classList.contains("animate-reaction-in"))).toEqual([true, false, false]);
+  });
+
+  it("stacks three, the viewer's own first, and keeps the rest for when the stack is opened", async () => {
+    const message: Message = { ...ASKED, reactions: [{ emoji: "👍", by: "p_a" }, { emoji: "👎", by: "p_b" }, { emoji: "🎉", by: "p_c" }, { emoji: "🦊", by: "user" }] };
+    await render(createElement(ReactionChips, { threadId: "t1", message }));
+    expect(chips().map((chip) => [chip.textContent, chip.classList.contains("hidden")])).toEqual([["🦊", false], ["👍", false], ["👎", false], ["🎉", true]]);
+    expect([...chips()[3]!.classList]).toEqual(expect.arrayContaining(["group-hover/pills:flex", "group-focus-within/pills:flex", "touch:flex"]));
+  });
+
+  it("lets a reaction taken away shrink out before it goes", async () => {
+    vi.useFakeTimers();
+    await render(createElement(ReactionChips, { threadId: "t1", message: { ...ASKED, reactions: [{ emoji: "👍", by: "p_a" }] } }));
+    await render(createElement(ReactionChips, { threadId: "t1", message: ASKED }));
+    expect(chips().map((chip) => chip.classList.contains("animate-reaction-out"))).toEqual([true]);
+    await act(async () => { vi.advanceTimersByTime(250); });
+    expect(host.innerHTML).toBe("");
+    vi.useRealTimers();
   });
 
   it("draws nothing for a message nobody reacted to", async () => {

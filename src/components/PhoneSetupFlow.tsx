@@ -11,7 +11,6 @@ import {
 import { t } from "@/lib/i18n";
 import {
   Check,
-  Loader2,
   QrCode,
   ShieldCheck,
   Smartphone,
@@ -55,6 +54,7 @@ import {
 } from "../lib/companion-state";
 import { ConnectionDetail } from "./ConnectionDetail";
 import { productName } from "../lib/brand";
+import { Spinner } from "./ui/Spinner";
 
 interface PhoneDevice {
   id: string;
@@ -571,7 +571,7 @@ export function PhoneSetupFlowView({ controller }: { controller: PhoneSetupContr
     return (
       <div className="flex flex-col items-center py-8 text-center">
         <div className="flex size-14 items-center justify-center rounded-2xl bg-accent/12 text-accent">
-          <Loader2 size={25} className="animate-spin" />
+          <Spinner size={25} />
         </div>
         <h2 className="mt-4 text-2xl font-semibold text-ink">
           {c.route === "tailscale" ? t("phone.verifying.tailscale") : t("phone.verifying.local")}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Check, Loader2, RefreshCw, TriangleAlert } from "lucide-react";
+import { Check, RefreshCw, TriangleAlert } from "lucide-react";
 
 import { api, useStore } from "@/state/store";
 import type { InstanceInfo } from "@/state/store-types";
@@ -19,6 +19,7 @@ import { Select } from "./Select";
 import { SettingsDisclosureRow, SettingsGroup, SettingsRows } from "./SettingsPrimitives";
 import { InstanceProviderMark } from "./ProviderIcons";
 import { Button } from "./ui/Button";
+import { Spinner } from "./ui/Spinner";
 import { Input } from "./ui/Input";
 
 interface ProbeResult {
@@ -117,7 +118,6 @@ function CustomPicker({ instance, cliDefault, onClose, onSaved }: {
         </Select>
       )}
       <Input
-        size="lg"
         type="text"
         value={manual}
         onChange={(e) => setManual(e.target.value)}
@@ -153,12 +153,12 @@ function CustomPicker({ instance, cliDefault, onClose, onSaved }: {
               {t("engines.editPath")}
             </Button>
             <Button onClick={() => persist()} disabled={busy} className="text-danger">
-              {saving ? <Loader2 size={13} className="animate-spin" /> : t("engines.saveAnyway")}
+              {saving ? <Spinner size={13} /> : t("engines.saveAnyway")}
             </Button>
           </>
         ) : (
           <Button onClick={save} disabled={busy || !value || !dirty} className="w-18">
-            {busy ? <Loader2 size={13} className="animate-spin" /> : <><Check size={13} />{t("common.save")}</>}
+            {busy ? <Spinner size={13} /> : <><Check size={13} />{t("common.save")}</>}
           </Button>
         )}
       </div>
@@ -227,7 +227,7 @@ function EngineAdvanced({ instance }: { instance: InstanceInfo }) {
 
   return (
       <details className="mt-4 border-t border-hairline/40 pt-3">
-        <summary className="cursor-pointer rounded-md py-1 text-sm font-medium text-ink-secondary outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-accent">{t("engines.library.advanced")}</summary>
+        <summary className="cursor-pointer rounded-md py-1 text-sm font-medium text-ink-secondary hover:text-ink">{t("engines.library.advanced")}</summary>
         <p className="mt-2 text-sm leading-relaxed text-ink-secondary">{t("engines.footer")}</p>
         <div className="mt-3 flex flex-wrap items-center gap-2 text-base">
           {instance.cli ? (
@@ -251,7 +251,7 @@ function EngineAdvanced({ instance }: { instance: InstanceInfo }) {
               disabled={switching || updating}
               className="flex shrink-0 items-center gap-1 text-sm text-ink-secondary hover:text-ink disabled:opacity-50"
             >
-              {updating ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />}
+              {updating ? <Spinner size={12} /> : <RefreshCw size={12} />}
               {updating ? t("engines.updating") : t("engines.updateClaude")}
             </button>
           )}
@@ -329,7 +329,7 @@ function AntigravityAccountAction({ instance, action }: { instance: InstanceInfo
   return <>
     <div className="flex flex-wrap items-center gap-2">
       <Button variant="ghost" disabled={running || usedBy > 0} onClick={() => setConfirming(true)} className={cn(remove && "text-danger")}>
-        {running ? <Loader2 size={13} className="animate-spin" /> : label}
+        {running ? <Spinner size={13} /> : label}
       </Button>
       {usedBy > 0 && <p className="text-xs text-ink-secondary">{t("accounts.inUse", { count: String(usedBy) })}</p>}
     </div>

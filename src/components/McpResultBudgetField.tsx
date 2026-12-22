@@ -47,7 +47,6 @@ export function McpResultBudgetField({ value, onChange }: { value: string; onCha
     <label className="block">
       <span className="text-sm font-medium text-ink-secondary">{t("mcp.field.resultBudget")}</span>
       <Input
-        size="lg"
         value={value}
         onChange={(event) => onChange(event.target.value)}
         inputMode="numeric"

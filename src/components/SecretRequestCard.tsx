@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { ExternalLink, KeyRound, Loader2, LockKeyhole, RefreshCw, X } from "lucide-react";
+import { ExternalLink, KeyRound, LockKeyhole, RefreshCw, X } from "lucide-react";
 
 import { CUSTOM_SECRET_TARGET, credentialResumeOutcome, credentialSaveRequest, desktopCredentialSlot, isConfigCredentialTarget } from "../../shared/credential-request";
 import { cn } from "@/lib/cn";
@@ -9,6 +9,7 @@ import type { Bot, Message } from "@/state/store-types";
 import { ASK_FIELD, askPrimary, ASK_QUIET_BUTTON, AskCard, AskSettledLine, returnFocusToComposer } from "./AskCard";
 import { productName } from "@/lib/brand";
 import { desktopStore } from "./keys/key-save";
+import { Spinner } from "./ui/Spinner";
 
 // Security: the value goes straight to the host's settings, never into the chat.
 
@@ -158,7 +159,7 @@ export function SecretRequestCard({
   if (provided || declined) {
     const retry = !secret.resumed && !stopped && error ? (
       <button type="button" onClick={() => void retryResume()} disabled={saving} className={cn(ASK_QUIET_BUTTON, "text-accent-text")}>
-        {saving ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
+        {saving ? <Spinner size={14} /> : <RefreshCw size={14} />}
         Try again
       </button>
     ) : undefined;
@@ -171,7 +172,7 @@ export function SecretRequestCard({
             ? <X size={13} className="text-danger" />
             : error
               ? <KeyRound size={13} />
-              : <Loader2 size={13} className="animate-spin" />}
+              : <Spinner size={13} />}
         action={retry}
         detail={error && <p role="alert" className="ms-[19px] mt-1 text-sm text-danger">{error}</p>}
       >
@@ -206,7 +207,7 @@ export function SecretRequestCard({
             className={cn(ASK_FIELD, "min-w-[10rem] flex-1")}
           />
           <button type="submit" disabled={saving || (!value.trim() && !savedLocally)} {...askPrimary(color)}>
-            {saving ? <Loader2 size={14} className="animate-spin" /> : <LockKeyhole size={14} />}
+            {saving ? <Spinner size={14} /> : <LockKeyhole size={14} />}
             {savedLocally ? "Continue task" : "Save securely"}
           </button>
         </div>

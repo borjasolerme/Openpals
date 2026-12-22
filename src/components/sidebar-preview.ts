@@ -9,6 +9,7 @@ import { sidebarConnectorPreview, sidebarGoalRunPreview } from "@/lib/sidebar-la
 import { citationPreviewText } from "@/lib/citations";
 import { plainPreviewText } from "@/lib/plain-preview";
 import { isClientCancellation, isStoppedTurnName } from "../../shared/client-cancel";
+import { liveCardKind } from "../../shared/live-approval";
 import { roomWorkingPreview } from "@/lib/room-threads";
 
 /** The newest message a preview can show. A receipt or a screen frame says nothing about the conversation on its own. */
@@ -16,8 +17,15 @@ export function lastPreviewable<T extends { kind: string }>(messages: readonly T
   return messages?.findLast((message) => !isReceipt(message) && message.kind !== "screen");
 }
 
+/** What a bot waiting for the person waits for: its newest card nobody settled, a question in its own words. */
+export function waitingPreview(visible: readonly Message[]): string {
+  const card = visible.findLast(({ kind, card }) => kind === "options" && card && !card.answered && !card.dismissed && !card.expired && !card.stopped)?.card;
+  const reason = (liveCardKind(card) === "question" && card?.subtitle ? plainPreviewText(card.subtitle) : card?.title)?.trim();
+  return reason ? t("sidebar.preview.waitingFor", { reason }) : t("sidebar.preview.waiting");
+}
+
 export function botPreview(bot: Bot, visible: Message[], instances: InstanceInfo[], advanced: boolean): string {
-  if (bot.activity === "waiting-on-you") return t("sidebar.preview.waiting");
+  if (bot.activity === "waiting-on-you") return waitingPreview(visible);
   if (bot.waitingForTeammates) return t("sidebar.preview.waitingOnTeammate");
   if (bot.busy) return t("sidebar.preview.working");
   return lastLine(bot, visible, instances, advanced);

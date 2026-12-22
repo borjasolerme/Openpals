@@ -9,7 +9,6 @@ import {
   mergeSectionOrder,
   moveSection,
   orderedSidebarSections,
-  partitionSidebarBots,
   partitionSidebarGroups,
   placeSection,
   sidebarConnectorPreview,
@@ -25,31 +24,6 @@ describe("the sidebar's lists", () => {
   it("labels the built-in sections", () => {
     expect(sidebarSectionLabel(CHANNELS_SECTION_ID)).toBe("Group chats");
     expect(sidebarSectionLabel(BOT_CHATS_SECTION_ID)).toBe("Bot threads");
-  });
-
-  it("is one flat list of bots: a section stored on an older bot changes nothing", () => {
-    const writer = { id: "writer", section: "Work", pinned: true };
-    const parts = partitionSidebarBots([
-      writer,
-      { id: "plain" },
-      { id: "filed", section: "Work" },
-      { id: "hidden", hidden: true, pinned: true },
-    ]);
-    expect(parts.pinnedBots).toEqual([writer]);
-    expect(parts.bots.map((candidate) => candidate.id)).toEqual(["plain", "filed"]);
-  });
-
-  it("lists the bots in the order they arrive, never by name", () => {
-    // The server owns this order (PUT /api/bots/order); a reorder made on a phone must show up here unchanged.
-    const parts = partitionSidebarBots([
-      { id: "zed", name: "Zed", pinned: true },
-      { id: "yak", name: "Yak" },
-      { id: "xon", name: "Xon" },
-      { id: "amy", name: "Amy", pinned: true },
-      { id: "cat", name: "Cat" },
-    ]);
-    expect(parts.pinnedBots.map((bot) => bot.id)).toEqual(["zed", "amy"]);
-    expect(parts.bots.map((bot) => bot.id)).toEqual(["yak", "xon", "cat"]);
   });
 
   it("splits group chats from bot threads, whatever section an older group chat stored", () => {
@@ -197,14 +171,9 @@ describe("Simple-mode section order", () => {
 });
 
 describe("active bots first", () => {
-  it("moves active bots up inside each list, keeps everyone's order, and touches nothing else", () => {
-    const parts = { pinnedBots: ["p1", "p2", "p3"], bots: ["a", "b", "c"], other: "kept" };
-    const active = new Set(["p3", "c", "b"]);
-    expect(activeBotsFirst(parts, (id) => active.has(id))).toEqual({
-      pinnedBots: ["p3", "p1", "p2"],
-      bots: ["b", "c", "a"],
-    });
-    expect(parts.bots).toEqual(["a", "b", "c"]);
-    expect(parts.pinnedBots).toEqual(["p1", "p2", "p3"]);
+  it("moves active bots up, keeps everyone's order, and leaves the saved list alone", () => {
+    const bots = ["a", "b", "c"];
+    expect(activeBotsFirst(bots, (id) => id !== "a")).toEqual(["b", "c", "a"]);
+    expect(bots).toEqual(["a", "b", "c"]);
   });
 });

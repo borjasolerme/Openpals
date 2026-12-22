@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, Check, Copy, Download, ExternalLink, KeyRound, Loader2, LogIn, TerminalSquare, X } from "lucide-react";
+import { AlertTriangle, Check, Copy, Download, ExternalLink, KeyRound, LogIn, TerminalSquare, X } from "lucide-react";
 import { api, useStore } from "@/state/store";
 import type { InstanceInfo } from "@/state/store-types";
 import { cn } from "@/lib/cn";
@@ -137,7 +137,6 @@ export function CommandRow({
         <>
           <Button
             variant="primary"
-            size="lg"
             onClick={() => void openTerminal()}
             className="mt-2 w-full whitespace-nowrap"
           >
@@ -149,7 +148,7 @@ export function CommandRow({
           </p>
         </>
       ) : (
-        <Button size="lg" onClick={() => void copy()} className="mt-2 w-full">
+        <Button onClick={() => void copy()} className="mt-2 w-full">
           {copyIcon(14)}
           {t(status === "copied" ? "engineSetup.commandCopied" : status === "failed" ? "common.copyFailed" : "engineSetup.copyCommand")}
         </Button>
@@ -193,12 +192,11 @@ function ServerEngineInstall({ instance, mode, command, quiet = false }: { insta
     <div className="mt-3 space-y-2">
       <Button
         variant={quiet ? "secondary" : "primary"}
-        size="lg"
-        disabled={busy}
+        pending={busy}
         onClick={() => void run()}
         className="w-full disabled:cursor-wait"
       >
-        {busy ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+        <Download size={14} />
         {busy
           ? t("engineSetup.serverInstalling")
           : t(mode === "update" ? "engineSetup.serverUpdate" : "engineSetup.serverInstall", { name: instance.displayName })}
@@ -340,12 +338,12 @@ function ManagedEngineSetup({ instance, signInOnly }: { instance: InstanceInfo; 
       <div className="mt-3">
         <Button
           variant="primary"
-          size="lg"
           disabled={busy !== null}
+          pending={busy === "install"}
           onClick={() => void install()}
           className="w-full disabled:cursor-wait"
         >
-          {busy === "install" ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+          <Download size={14} />
           {busy === "install" ? t("engineSetup.installing") : managed.label}
         </Button>
         <p className="mt-1.5 text-center text-xs text-ink-tertiary">
@@ -360,12 +358,12 @@ function ManagedEngineSetup({ instance, signInOnly }: { instance: InstanceInfo; 
     <div className="mt-3 space-y-2">
       <Button
         variant="primary"
-        size="lg"
         disabled={busy !== null}
+        pending={busy === "signin"}
         onClick={() => void signIn()}
         className="w-full disabled:cursor-wait"
       >
-        {busy === "signin" ? <Loader2 size={14} className="animate-spin" /> : <LogIn size={14} />}
+        <LogIn size={14} />
         {busy === "signin"
           ? t("engineSetup.startingGoogle")
           : flow
@@ -375,7 +373,7 @@ function ManagedEngineSetup({ instance, signInOnly }: { instance: InstanceInfo; 
       {busy === "signin" && <p role="status" className="text-sm text-ink-secondary">{t("engineSetup.antigravitySlow")}</p>}
       {flow && (
         <>
-          <Button size="lg" onClick={() => void check()} className="w-full">
+          <Button onClick={() => void check()} className="w-full">
             {busy === "check" ? t("common.checking") : t("engineSetup.finishedSignIn")}
           </Button>
           <details open={redirectPasteOpen()} className="rounded-lg border border-hairline/50 bg-app px-2.5 py-2 text-sm text-ink-secondary">

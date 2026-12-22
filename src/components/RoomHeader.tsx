@@ -8,10 +8,10 @@ import { effectiveDefaultResponder, jevRoomRoutingOn } from "@/lib/group-routing
 import { t } from "@/lib/i18n";
 import { normalizeState } from "@/lib/mascot";
 import { effectivePlace, placeLabelKey } from "@/lib/work-place";
-import { openRoomPanel } from "@/lib/room-panel";
 import { chosenResponder, responderChoice, responderTitle } from "@/lib/room-responder";
 import { roomSpeakerIds } from "@/lib/room-threads";
 import { useStore } from "@/state/store";
+import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import type { Bot, Group } from "@/state/store-types";
 import { BotAvatar } from "./Avatar";
 import { RoomContextBadge } from "./ContextWarning";
@@ -146,6 +146,8 @@ export function RoomHeader({
   onOpenMembers: () => void;
   membersTriggerRef: RefObject<HTMLButtonElement | null>;
 }) {
+  const dispatch = useStoreDispatch();
+  const panelOpen = useStoreSelector((state) => state.sidePanel === "settings");
   const { dragProps: headerDragProps, noDragStyle: headerNoDragStyle } = useCaptionChrome();
   const faces = memberMascots(group, members);
   const membersLabel = members.length === 1
@@ -160,10 +162,10 @@ export function RoomHeader({
             <button
               type="button"
               data-room-name
-              onClick={(event) => openRoomPanel(group.id, event.currentTarget)}
+              onClick={() => dispatch({ type: "toggleSettings" })}
               title={t("room.panel.open")}
               aria-label={t("room.panel.openAria", { name: group.name })}
-              aria-haspopup="dialog"
+              aria-expanded={panelOpen}
               style={headerNoDragStyle}
               className="group -mx-2 flex min-w-0 max-w-[calc(100%+1rem)] items-center gap-1 rounded-lg px-2 py-0.5 hover:bg-fill focus-visible:bg-fill"
             >

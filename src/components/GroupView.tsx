@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { formattedReplyWidth, isFormattedReply, splitReplyBlocks } from "@/lib/formatted-reply";
 import { activeLocale, t } from "@/lib/i18n";
-import { Check, ChevronDown, FolderOpen, Loader2, Pin, Square, X } from "lucide-react";
+import { Check, ChevronDown, FolderOpen, Loader2, Square } from "lucide-react";
 import {
   api,
   useStore,
@@ -10,7 +10,6 @@ import {
 import type { Bot, Group, GroupDefaultResponder, Message } from "@/state/store-types";
 import { BotAvatar } from "./Avatar";
 import { Button } from "./ui/Button";
-import { IconButton } from "./ui/IconButton";
 import { Input, TextArea } from "./ui/Input";
 import { ScreenFrame } from "./ScreenFrame";
 import { RoomHoldsBanner } from "./RoomHoldsBanner";
@@ -27,11 +26,13 @@ import { botTextShowsSpeaker, laterTextOwns, runShowsSpeaker } from "@/lib/room-
 import { defaultResponderName, groupResponseHint, jevRoomRoutingOn } from "@/lib/group-routing";
 import { ChatMarkdown } from "./ChatMarkdown";
 import { FailedTurnRow, MessageBoundary } from "./ChatView";
-import { BOT_BUBBLE_MAX, BUBBLE_MAX, MESSAGE_LINE, SIMPLE_BOT_BUBBLE, SIMPLE_BOT_BUBBLE_MAX, SIMPLE_BUBBLE_MAX, SIMPLE_BUBBLE_TEXT, SIMPLE_USER_BUBBLE } from "./chat-bubble";
-import { ReplyBlocks } from "./ReplyBlocks";
+import { BOT_BUBBLE_MAX, BUBBLE_MAX, MESSAGE_LINE, messageGlyphs, ROW_ENTRY, rowGap, SIMPLE_BOT_BUBBLE, SIMPLE_BOT_BUBBLE_MAX, SIMPLE_BUBBLE_MAX, SIMPLE_BUBBLE_TEXT, SIMPLE_USER_BUBBLE } from "./chat-bubble";
+import { ReplyBlocks, UnderBubble } from "./ReplyBlocks";
 import { useAdvancedMode } from "@/lib/interface-mode";
-import { CopyButton, MESSAGE_ROW, MessageActions, messageActionClass, ReplyAction } from "./MessageActions";
-import { ReactAction, ReactionChips } from "./Reactions";
+import { CopyButton, MessageActions, ReplyAction } from "./MessageActions";
+import { MESSAGE_ROW, messageActionClass } from "./message-action";
+import { replyAndCopy } from "./MessageContextMenu";
+import { ReactAction, reactedClass, ReactionChips } from "./Reactions";
 import { Composer } from "./Composer";
 import { ClusterLabel } from "./RoomClusterLabel";
 import { roomPin, useBotMessageMenu, userMessageMenu } from "./message-menu";
@@ -43,11 +44,16 @@ import { isCancelledTranscriptRow } from "../../shared/client-cancel";
 import { roomRetryRequest } from "@/lib/room-retry";
 import { botEngine, failedTurnCause } from "@/lib/failed-turn";
 import { CitationSelectionToolbar, SentCitations } from "./CitationUI";
-import { ChatErrorBanner, ChatNotice } from "./ChatErrorBanner";
+import { ChatErrorBanner } from "./ChatErrorBanner";
 import { RoomContextWarnings } from "./ContextWarning";
 import { ChatFindBar } from "./ChatFindBar";
 import { isPureLeakedSystemHarnessMessage, stripLeakedSystemHarnessMessages } from "../../shared/system-message-guard.ts";
+import { MessageFold } from "./MessageFold";
+import { PinnedBanner } from "./ChatPinnedBanner";
 import { ReplyQuote } from "./ReplyQuote";
+import { FailedSends, SendingBar } from "./SendState";
+import { SwipeCues } from "./SwipeCues";
+import { TranscriptCues } from "./TranscriptCues";
 import { RoutineRunCard } from "./RoutineRunCard";
 import { GoalRunCard } from "./GoalRunCard";
 import { AttachmentGallery, MessageAttachmentGallery, replyAttachmentGroup } from "./AttachmentGallery";
@@ -73,10 +79,13 @@ import { turnNowPhrases } from "@/lib/live-activity"; import { useTurnLive } fro
 import { splitTranscriptAttachments } from "@/lib/composer-attachments";
 import { useTranscriptViewport } from "@/hooks/use-transcript-viewport"; import { staysInView } from "../../shared/person-wait";
 import { useUnreadDivider } from "@/hooks/use-unread-divider";
+import { messageRowKey, useArrivals } from "@/hooks/use-arrivals";
+import { useTranscriptSwipe } from "@/hooks/use-transcript-swipe";
 import { unreadMessageIds } from "@/lib/unread-divider";
 import { NewMessagesDivider } from "./NewMessagesDivider";
-import { appendDraftAttachments, useReplyDraft } from "@/lib/drafts";
-import { citationPreviewText, splitTranscriptCitations, type CitationAttachment } from "@/lib/citations";
+import { appendDraftAttachments } from "@/lib/drafts";
+import { useReplyDraft } from "@/hooks/use-reply-draft";
+import { splitTranscriptCitations, type CitationAttachment } from "@/lib/citations";
 import { highlightCitationSource } from "@/lib/citations-dom";
 import { latestFailure, latestReply, type TranscriptSnapshot } from "@/lib/transcript-announcer";
 import { pendingApprovals } from "./PendingApproval";
@@ -85,7 +94,6 @@ import { TranscriptAnnouncer } from "./TranscriptAnnouncer";
 import { dayLabel, localDay } from "@/lib/transcript-derivations";
 import { roomThreadSpeakerId, roomThreadWorking } from "@/lib/room-threads";
 import { RoomQueueList, RoutedByLine } from "./RoomQueueList";
-import { JumpToLatestButton } from "./JumpToLatestButton";
 import { HandoffChip } from "./HandoffReply";
 import { RoomWorkingFolder } from "./RoomWorkingFolder";
 import { RoomBulletin } from "./RoomBulletin";
@@ -127,15 +135,12 @@ export function RoomToolChip({ message, roomId, threadId, live = false }: { mess
   );
 }
 
-const USER_COLLAPSE_CHARS = 600;
-const USER_COLLAPSE_LINES = 8;
-
 function RoomTextMessage({
   group,
   message: m,
   members,
   transcript,
-  emerging,
+  fresh,
   eager,
   onReply,
 }: {
@@ -143,7 +148,8 @@ function RoomTextMessage({
   message: Message;
   members: Bot[];
   transcript: Message[];
-  emerging: boolean;
+  /** It arrived while the room was open, so it plays in. */
+  fresh: boolean;
   eager: boolean;
   onReply: (message: Message) => void;
 }) {
@@ -153,14 +159,12 @@ function RoomTextMessage({
   const cited = user && m.text ? splitTranscriptCitations(m.text) : null;
   const attachments = user && m.text ? splitTranscriptAttachments(cited?.display ?? m.text) : null;
   const display = attachments?.display ?? rawText;
-  const [expanded, setExpanded] = useState(false);
+  const [entering] = useState(fresh);
   const [viewRaw, setViewRaw] = useState(false);
   const speech = useSpeech();
   const speaking = speech.messageId === m.id && speech.status !== "idle";
   const focus = state.focusMessage;
   const focusedSearch = focus?.messageId === m.id && Boolean(focus.matchText) && focus.threadId === group.threadId;
-  const collapsible = user && !expanded && (display.length > USER_COLLAPSE_CHARS || display.split("\n").length > USER_COLLAPSE_LINES);
-  useEffect(() => { if (focusedSearch && collapsible) setExpanded(true); }, [focusedSearch, collapsible, focus?.nonce]);
   const simple = !useAdvancedMode();
   const speakerBot = members.find((member) => member.id === m.from?.botId);
   const botText = rawText; const peers = members;
@@ -179,35 +183,47 @@ function RoomTextMessage({
   const replyGroup = useMemo(() => !user && !isLiveReply(m) && botText.trim() ? replyAttachmentGroup(botText, m.attachments) : null, [user, m, botText]);
   const blocks = useMemo(() => simple && !user && !viewRaw && botText.trim() ? splitReplyBlocks(botText) : null, [simple, user, viewRaw, botText]);
   const tabled = Boolean(blocks?.some((block) => block.kind === "table"));
-  const unframed = user && !m.replyToId && Boolean(attachments && (attachments.images.length || attachments.files.length));
-  const userBubbleClass = cn("chat-text whitespace-pre-wrap [overflow-wrap:anywhere] text-ink", simple ? SIMPLE_USER_BUBBLE : "bg-bubble-user px-4 py-2.5 max-sm:px-3.5");
+  const unframed = user && Boolean(attachments && (attachments.images.length || attachments.files.length));
+  const target = m.replyToId ? transcript.find((candidate) => candidate.id === m.replyToId) : undefined;
+  const glyphs = simple && !viewRaw ? messageGlyphs(display) : undefined;
+  const bare = glyphs === "emoji";
+  const startReply = () => onReply(m);
+  const gap = rowGap({ simple, room: true });
+  const replyFiles = replyGroup && <AttachmentGallery images={replyGroup.images} files={replyGroup.files} webLinks={replyGroup.webLinks} originals={replyGroup.originals} message={{ threadId: group.threadId, messageId: m.id }} eager={eager} beneath className={simple ? "mt-0" : undefined} />;
+  const userBubbleClass = bare ? "chat-text text-ink" : cn("chat-text whitespace-pre-wrap [overflow-wrap:anywhere] text-ink", simple ? SIMPLE_USER_BUBBLE : "bg-bubble-user px-4 py-2.5 max-sm:px-3.5");
+  const reactions = <ReactionChips threadId={group.threadId} message={m} bots={members} align={user ? "end" : "start"} />;
   const botActions = !user && (
-    <MessageActions side="bot" forceOpen={viewRaw || speaking} menu={botMenu}>
-      <ReplyAction onReply={() => onReply(m)} />
+    <MessageActions side="bot" forceOpen={viewRaw || speaking} menu={simple ? [...replyAndCopy(startReply, botText), ...botMenu] : botMenu}
+      basics={{ threadId: group.threadId, message: m, text: botText, reactable: Boolean(m.from), onReply: startReply }}>
+      <ReplyAction onReply={startReply} />
       {m.from && <ReactAction threadId={group.threadId} message={m} />}
-      {botText && <CopyButton text={botText} className={messageActionClass} />}
+      {!simple && botText && <CopyButton text={botText} />}
       {botText && viewRaw && <RawToggleAction active onToggle={() => setViewRaw(false)} className={messageActionClass} />}
       {botText && speaking && <SpeakButton text={botText} botId={speakerBot?.id} messageId={m.id} voiceId={speakerBot?.voice} tts={state.config?.tts} className={cn(messageActionClass, "text-accent")} />}
     </MessageActions>
   );
   return (
-    <div {...{ [MESSAGE_ROW]: "" }} className={cn("group flex w-full flex-col", user ? "items-end" : "items-start")}>
-      <div className={cn(MESSAGE_LINE, "items-end", user ? "justify-end" : "justify-start")}>
+    <div {...{ [MESSAGE_ROW]: "" }} className={cn("group relative flex w-full flex-col", user ? "items-end" : "items-start", entering && !streamedReply(m.id) && ROW_ENTRY)}>
+      <SwipeCues at={m.at} />
+      {target && <ReplyQuote message={target} fallbackName={t("room.fallbackBot")} gap={gap} onJump={() => dispatch({ type: "focusMessage", threadId: group.threadId, messageId: target.id })} />}
+      <div className={cn(MESSAGE_LINE, "items-end", reactedClass(m, target && gap ? 4 : gap), user ? "justify-end" : "justify-start")}>
         {user && (
-          <MessageActions side="user" menu={userMessageMenu({ messageId: m.id, pin })}>
-            <ReplyAction onReply={() => onReply(m)} />
-            {Boolean(display.trim()) && <CopyButton text={display} className={messageActionClass} />}
+          <MessageActions side="user" menu={[...(simple ? replyAndCopy(startReply, display) : []), ...userMessageMenu({ messageId: m.id, pin })]}
+            basics={{ threadId: group.threadId, message: m, text: display, reactable: false, onReply: startReply }}>
+            <ReplyAction onReply={startReply} />
+            {!simple && Boolean(display.trim()) && <CopyButton text={display} />}
           </MessageActions>
         )}
         <div
           data-chat-bubble={simple ? "simple" : ""}
+          data-glyphs={glyphs}
           className={cn(
+            "relative",
             tabled ? "w-full" : "w-fit",
             simple ? cn(!tabled && (user ? SIMPLE_BUBBLE_MAX : SIMPLE_BOT_BUBBLE_MAX), SIMPLE_BUBBLE_TEXT) : cn(user ? BUBBLE_MAX : BOT_BUBBLE_MAX, "rounded-2xl text-lg leading-relaxed"),
-            !user && emerging && !streamedReply(m.id) && "turn-answer",
             unframed
               ? "flex flex-col items-end text-right text-ink"
-              : tabled || (!user && !m.text?.trim() && !m.replyToId && m.attachments?.length)
+              : tabled || (bare && !user) || (!user && !m.text?.trim() && m.attachments?.length)
               ? "text-ink"
               : !simple && !user && isFormattedReply(m.text ?? "")
                 ? cn(formattedReplyWidth(m.text ?? ""), "px-1 text-ink")
@@ -217,35 +233,17 @@ function RoomTextMessage({
           )}
           title={new Date(m.at).toLocaleString()}
         >
-          {m.replyToId && (() => {
-            const target = transcript.find((candidate) => candidate.id === m.replyToId);
-            return target ? (
-              <div className="mb-2">
-                <ReplyQuote
-                  message={target}
-                  fallbackName={t("room.fallbackBot")}
-                  compact
-                  onJump={() =>
-                    dispatch({ type: "focusMessage", threadId: group.threadId, messageId: target.id })
-                  }
-                />
-              </div>
-            ) : null;
-          })()}
           {user ? (
             <>
               {attachments && <AttachmentGallery images={attachments.images} files={attachments.files} message={{ threadId: group.threadId, messageId: m.id }} eager={eager} align="end" className={!attachments.display ? "mb-0" : undefined} />}
               {(!unframed || display) && <div
-                className={cn(
-                  unframed && cn("w-fit text-start", userBubbleClass, !simple && "rounded-2xl"),
-                  collapsible && "max-h-40 overflow-hidden [mask-image:linear-gradient(to_bottom,black_60%,transparent)]",
-                )}
+                className={cn(unframed && cn("w-fit text-start", userBubbleClass, !simple && "rounded-2xl"))}
                 data-citation-source={m.id}
                 data-citation-owner-type="group"
                 data-citation-owner={group.id}
                 data-citation-thread={group.threadId}
               >
-                <MentionText text={display} peers={peers} everyone={!group.dm} />
+                <MessageFold reveal={focusedSearch ? focus.nonce : undefined}><MentionText text={display} peers={peers} everyone={!group.dm} /></MessageFold>
               </div>}
               {cited && <SentCitations
                 citations={cited.citations}
@@ -257,16 +255,6 @@ function RoomTextMessage({
               />}
               {m.via === "api" && (
                 <div className="mt-1 text-xs text-ink-secondary">Sent through the API, not typed here</div>
-              )}
-              {collapsible && (
-                <button type="button" onClick={() => setExpanded(true)} className="mt-1 text-base text-ink-secondary hover:text-ink">
-                  {t("chat.showFull")}
-                </button>
-              )}
-              {expanded && (
-                <button type="button" onClick={() => setExpanded(false)} className="mt-1 text-base text-ink-secondary hover:text-ink">
-                  {t("chat.showLess")}
-                </button>
               )}
             </>
           ) : (
@@ -282,21 +270,23 @@ function RoomTextMessage({
               {viewRaw && botText ? (
                 <div data-citation-source={m.id} data-citation-owner-type="group" data-citation-owner={group.id} data-citation-thread={group.threadId}><RawMarkdownView text={botText} /></div>
               ) : tabled && blocks ? (
-                <ReplyBlocks blocks={blocks} tray={botActions} citation={{ messageId: m.id, ownerType: "group", ownerId: group.id, threadId: group.threadId }}
+                <ReplyBlocks blocks={blocks} tray={botActions} reactions={reactions} citation={{ messageId: m.id, ownerType: "group", ownerId: group.id, threadId: group.threadId }}
                   render={(block) => <ChatMarkdown text={block} mentionPeers={peers} everyone={!group.dm} mentionPerson={{ profileName: state.config?.profile?.name }} message={{ threadId: group.threadId, messageId: m.id }} delivered={replyGroup?.delivered} originals={replyGroup?.originals} />} />
               ) : botText ? (
                 <div data-citation-source={m.id} data-citation-owner-type="group" data-citation-owner={group.id} data-citation-thread={group.threadId}><ChatMarkdown text={botText} mentionPeers={peers} everyone={!group.dm} mentionPerson={{ profileName: state.config?.profile?.name }} message={{ threadId: group.threadId, messageId: m.id }} delivered={replyGroup?.delivered} originals={replyGroup?.originals} /></div>
               ) : null}
-              {replyGroup && <AttachmentGallery images={replyGroup.images} files={replyGroup.files} webLinks={replyGroup.webLinks} originals={replyGroup.originals} message={{ threadId: group.threadId, messageId: m.id }} eager={eager} beneath />}
+              {!simple && replyFiles}
             </MessageBoundary>
           )}
+          {user && m.id.startsWith("optimistic-") && <SendingBar since={m.at} />}
+          {!tabled && reactions}
         </div>
         {!tabled && botActions}
-        <span className="self-end pb-1 text-xs tabular-nums text-ink-tertiary opacity-0 transition-opacity group-hover:opacity-100">
+        {!simple && <span className="self-end pb-1 text-xs tabular-nums text-ink-tertiary opacity-0 transition-opacity group-hover:opacity-100">
           {formatTime(m.at)}
-        </span>
+        </span>}
       </div>
-      <ReactionChips threadId={group.threadId} message={m} bots={members} align={user ? "end" : "start"} />
+      {simple && replyFiles && <UnderBubble>{replyFiles}</UnderBubble>}
       {!user && m.routedBy && <RoutedByLine routedBy={m.routedBy} />}
     </div>
   );
@@ -308,7 +298,6 @@ export const Transcript = memo(function Transcript({
   locale,
   messages: saved,
   transcript,
-  emergingId,
   unreadDividerId = null,
   unreadDividerFading = false,
   onReply,
@@ -318,7 +307,6 @@ export const Transcript = memo(function Transcript({
   locale: string;
   messages: Message[];
   transcript: Message[];
-  emergingId?: string | null;
   unreadDividerId?: string | null;
   unreadDividerFading?: boolean;
   onReply: (message: Message) => void;
@@ -326,6 +314,7 @@ export const Transcript = memo(function Transcript({
   const { state, dispatch } = useStore();
   const showToolCalls = showToolCallsEnabled(state.config);
   const memberOf = (id?: string) => members.find((b) => b.id === id); const messages = useLiveTranscript(group.threadId, saved, transcript, members, roomThreadSpeakerId(group, group.threadId));
+  const arrived = useArrivals(group.threadId, transcript);
   const folds = useMemo(() => roomTurnFolds(messages), [messages, locale]);
   const items = useMemo(() => groupActivityRuns(messages.filter(message =>
     !folds.hiddenIds.has(message.id) &&
@@ -451,7 +440,7 @@ export const Transcript = memo(function Transcript({
                 message={m}
                 members={members}
                 transcript={transcript}
-                emerging={m.id === emergingId}
+                fresh={arrived.has(messageRowKey(m))}
                 eager={m.id === newestMessageId || m.id === newestUserMessageId}
                 onReply={onReply}
               />
@@ -460,7 +449,7 @@ export const Transcript = memo(function Transcript({
         if (!row) return divider && <div key={m.id} className="contents">{divider}</div>;
         const fold = folds.byTerminalId.get(m.id);
         return (
-          <div key={m.id} className="contents" data-mid={m.id}>
+          <div key={messageRowKey(m)} className="contents" data-mid={m.id}>
             {newDay && (
               <div className="py-3 text-center text-base text-ink-secondary">
                 {dayLabel(m.at)} {formatTime(m.at)}
@@ -485,7 +474,7 @@ export const Transcript = memo(function Transcript({
                       message={note}
                       members={members}
                       transcript={transcript}
-                      emerging={false}
+                      fresh={false}
                       eager={false}
                       onReply={onReply}
                     />
@@ -617,7 +606,6 @@ function RoomSetup({ group, members }: { group: Group; members: Bot[] }) {
           <span className="mt-1 block text-sm text-ink-secondary">{t("room.setup.folderDetail")}</span>
           <div className="mt-2 flex gap-2">
             <Input
-              size="lg"
               value={folder}
               onChange={(event) => setFolder(event.target.value)}
               placeholder={t("room.folder.own")}
@@ -625,7 +613,6 @@ function RoomSetup({ group, members }: { group: Group; members: Bot[] }) {
             />
             {window.ogb?.pickFolder && (
               <Button
-                size="lg"
                 onClick={() => void pickFolder()}
                 disabled={saving}
                 className="shrink-0"
@@ -838,7 +825,6 @@ function RoomSetup({ group, members }: { group: Group; members: Bot[] }) {
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
           <Button
             variant="ghost"
-            size="lg"
             onClick={() => void finish("skip")}
             disabled={saving}
           >
@@ -847,7 +833,6 @@ function RoomSetup({ group, members }: { group: Group; members: Bot[] }) {
           <Button
             type="submit"
             variant="primary"
-            size="lg"
             disabled={saving}
           >
             {saving && <Loader2 size={14} className="animate-spin" />}
@@ -865,11 +850,7 @@ export function GroupView({ group }: { group: Group }) {
   const [folderOpen, setFolderOpen] = useState(false);
   const [membersOpen, setMembersOpen] = useState(false);
   const [findOpen, setFindOpen] = useState(false);
-  const { replyTo, selectReply, clearReply, consumeReply, restoreReply } = useReplyDraft(
-    group.threadId,
-    `group:${group.id}:${group.threadId}`,
-    group.messages,
-  );
+  const { replyTo, selectReply, clearReply } = useReplyDraft(group.threadId, group.messages);
   const membersTriggerRef = useRef<HTMLButtonElement>(null);
   const closeMembers = useCallback(() => setMembersOpen(false), []);
   useEffect(() => setFindOpen(false), [group.threadId]);
@@ -976,6 +957,11 @@ export function GroupView({ group }: { group: Group }) {
   });
   const unreadDivider = useUnreadDivider({ threadId: group.threadId, messages: group.messages, following });
 
+  useTranscriptSwipe(scrollRef, (messageId) => {
+    const message = group.messages.find((candidate) => candidate.id === messageId);
+    if (message) selectReply(message);
+  });
+
   useEffect(() => setFolderOpen(false), [group.id]);
   useEffect(() => setMembersOpen(false), [group.id]);
 
@@ -1000,9 +986,7 @@ export function GroupView({ group }: { group: Group }) {
         membersTriggerRef={membersTriggerRef}
       />
 
-      {findOpen && <ChatFindBar threadId={group.threadId} onClose={() => setFindOpen(false)} />}
       <ChatErrorBanner message={state.error} onDismiss={() => dispatch({ type: "error", message: null })} />
-      <ChatNotice notice={state.notice} />
       {!setupPending && <RoomContextWarnings group={group} members={members} />}
 
       {!setupPending && !group.dm && state.config && group.defaultResponder.kind === "auto" && !jevRoomRoutingOn(state.config) && (
@@ -1032,36 +1016,15 @@ export function GroupView({ group }: { group: Group }) {
         </div>
       )}
 
-      {(() => {
-        const pinned = group.messages.find((m) => m.id === group.pinnedMessageId && m.kind === "text");
-        const text = pinned ? citationPreviewText(pinned.text ?? "").replace(/\s+/g, " ").trim() : "";
-        if (!pinned || !text) return null;
-        const sender = pinned.role === "user" ? t("chat.you") : (pinned.from?.name ?? t("room.aBot"));
-        return (
-          <div className="chat-gutter w-full">
-            <div className="mb-2 flex items-center gap-2 rounded-lg border border-accent/25 bg-accent/7 px-3 py-1.5">
-              <Pin size={12} className="shrink-0 text-accent" />
-              <button
-                onClick={() => dispatch({ type: "focusMessage", threadId: group.threadId, messageId: pinned.id })}
-                className="flex min-w-0 flex-1 items-baseline gap-2 text-left"
-                title={t("chat.pinnedJump")}
-              >
-                <span className="shrink-0 text-sm font-medium text-accent">{sender}</span>
-                <span dir="auto" className="truncate text-base text-ink-secondary">{text}</span>
-              </button>
-              <IconButton
-                size="sm"
-                onClick={() => dispatch({ type: "patchGroup", groupId: group.id, patch: { pinnedMessageId: "" } })}
-                label={t("chat.unpinMessage")}
-                title={t("chat.unpin")}
-                className="shrink-0"
-                icon={<X size={13} />}
-              />
-            </div>
-          </div>
-        );
-      })()}
+      <PinnedBanner
+        fallbackName={t("room.aBot")}
+        pinnedId={group.pinnedMessageId}
+        messages={group.messages}
+        onJump={(messageId) => dispatch({ type: "focusMessage", threadId: group.threadId, messageId })}
+        onUnpin={() => dispatch({ type: "patchGroup", groupId: group.id, patch: { pinnedMessageId: "" } })}
+      />
       </GlassBar>
+      {findOpen && <ChatFindBar threadId={group.threadId} transcriptRef={transcriptRef} onClose={() => setFindOpen(false)} />}
 
       <div
         ref={scrollRef}
@@ -1116,7 +1079,6 @@ export function GroupView({ group }: { group: Group }) {
             locale={activeLocale()}
             messages={windowedMessages}
             transcript={group.messages}
-            emergingId={popping?.id}
             unreadDividerId={unreadDivider.messageId}
             unreadDividerFading={unreadDivider.fading}
             onReply={selectReply}
@@ -1132,18 +1094,20 @@ export function GroupView({ group }: { group: Group }) {
               </button>
             </div>
           )}
+          <FailedSends draftId={`group:${group.id}:${group.threadId}`} messages={group.messages} simple={!advancedMode} fallbackName={t("room.fallbackBot")} />
           {(speaker || presenceVisible) && (
             <TurnPresence
               avatar={
                 <BotAvatar
                   bot={presenceSpeaker ?? { color: "green" }}
                   state={toolInFlight && !awaited ? "working" : "thinking"}
-                  size={36}
+                  size={advancedMode ? 36 : 22}
                   forward={false}
                   lookAround={1}
                   trackPointer={false}
                 />
               }
+              simple={!advancedMode}
               visible={presenceVisible}
               phrases={activity?.phrases}
               phase={activity?.phase}
@@ -1174,11 +1138,10 @@ export function GroupView({ group }: { group: Group }) {
 
       <TranscriptAnnouncer threadKey={transcriptKey} snapshot={announcement} />
 
-      {showJumpToLatest && (
-        <JumpToLatestButton onClick={jumpToLatest} style={{ bottom: composerDock.height }} />
-      )}
+      {!setupPending && <TranscriptCues conversation={transcriptKey} threadId={group.threadId} messages={group.messages} scrollRef={scrollRef} unreadId={unreadDivider.messageId}
+        following={following} showJump={showJumpToLatest} onJump={jumpToLatest} dockHeight={composerDock.height} />}
 
-      <div ref={composerDockRef} className="absolute inset-x-0 bottom-0 z-[2] chat-column-dock">
+      <div ref={composerDockRef} data-composer-dock="" className="absolute inset-x-0 bottom-0 z-[2] chat-column-dock">
       <Composer
         key={group.threadId}
         group={group}
@@ -1186,8 +1149,6 @@ export function GroupView({ group }: { group: Group }) {
         locked={setupPending}
         replyTo={replyTo}
         onClearReply={clearReply}
-        onConsumeReply={consumeReply}
-        onRestoreReply={restoreReply}
       />
       <CitationSelectionToolbar
         key={`${group.id}:${group.threadId}`}

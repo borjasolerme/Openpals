@@ -61,7 +61,7 @@ const engine = {
 let root: Root;
 let value: Parameters<typeof BotEditorStore>[0]["value"];
 const render = (shown: Bot) => {
-  flushSync(() => root.render(createElement(BotEditorStore, { value, children: createElement(ComputerPanel, { bot: shown }) })));
+  flushSync(() => root.render(createElement(BotEditorStore, { value, children: createElement(ComputerPanel, { onClose: () => {}, bot: shown }) })));
 };
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 const settle = async () => {

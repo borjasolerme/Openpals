@@ -1,14 +1,18 @@
-import type { AppState, Action } from "../store-types";
-import { withMascotMotion } from "./state-edits";
+import type { AppState, Action, SidePanelKind } from "../store-types";
+import { withMascotMotion, withoutPanel } from "./state-edits";
 
 type PanelAction = Extract<Action, {
   type:
     | "showRoutines" | "showChat" | "showWebPanel" | "error" | "toggleSettings" | "togglePlugins"
-    | "notice" | "revealThread" | "focusMessage" | "focusMessageConsumed" | "unreadDividerDone"
+    | "revealThread" | "focusMessage" | "focusMessageConsumed" | "unreadDividerDone"
     | "dataResultFocusConsumed" | "signInFocusConsumed" | "toggleComputer" | "toggleInspector"
     | "toggleActivity" | "toggleNotifications" | "toggleNotificationsPinned" | "toggleAppSettings"
-    | "toggleShortcuts" | "toggleTour" | "toggleWelcome" | "dataView"
+    | "closeSidePanel" | "toggleShortcuts" | "toggleTour" | "toggleWelcome" | "dataView"
 }>;
+
+function toggleSidePanel(state: AppState, kind: SidePanelKind, open = state.sidePanel !== kind): AppState {
+  return open ? { ...state, sidePanel: kind, appSettingsOpen: false } : withoutPanel(state, kind);
+}
 
 export function reducePanels(state: AppState, action: PanelAction): AppState {
   switch (action.type) {
@@ -17,11 +21,7 @@ export function reducePanels(state: AppState, action: PanelAction): AppState {
         ...state,
         activeView: "routines",
         routinesFocus: { section: action.section, view: action.view, botId: action.botId, routineId: action.routineId, runStatus: action.runStatus, nonce: state.routinesFocus.nonce + 1 },
-        settingsOpen: false,
-        computerOpen: false,
-        inspectorOpen: false,
-        activityOpen: false,
-        notificationsOpen: false,
+        sidePanel: null,
         appSettingsOpen: false,
         pluginsOpen: false,
       };
@@ -32,7 +32,7 @@ export function reducePanels(state: AppState, action: PanelAction): AppState {
         ...state,
         activeView: "web-panel",
         webPanelId: action.id,
-        settingsOpen: false, computerOpen: false, inspectorOpen: false, activityOpen: false, appSettingsOpen: false, pluginsOpen: false,
+        sidePanel: state.sidePanel === "notifications" ? "notifications" : null, appSettingsOpen: false, pluginsOpen: false,
       };
     case "error":
       return {
@@ -44,32 +44,27 @@ export function reducePanels(state: AppState, action: PanelAction): AppState {
     case "toggleSettings": {
       if (action.botId !== undefined && !state.bots.some((bot) => bot.id === action.botId && !bot.hidden)) return state;
       const selectedId = action.botId ?? state.selectedId;
-      const open = action.open ?? (action.botId !== undefined || !state.settingsOpen);
-      const freshOpen = open && !state.settingsOpen;
+      const shown = state.sidePanel === "settings";
+      const open = action.open ?? (action.botId !== undefined || !shown);
+      const freshOpen = open && !shown;
       const named = action.section !== undefined;
       return {
-        ...state,
+        ...toggleSidePanel(state, "settings", open),
         selectedId,
-        settingsOpen: open,
-        activityOpen: open ? false : state.activityOpen,
         botSettingsSection: action.section ?? state.botSettingsSection,
         botSettingsExpandAccordion: open ? named || (freshOpen && state.botSettingsSectionStored) : false,
         botSettingsExpandRemembered: open ? !named && freshOpen && state.botSettingsSectionStored : false,
         botSettingsSectionStored: named || state.botSettingsSectionStored,
-        appSettingsOpen: open ? false : state.appSettingsOpen,
       };
     }
     case "togglePlugins": {
       const open = action.open ?? !state.pluginsOpen;
       return {
-        ...state,
+        ...(open ? { ...withoutPanel(state, "settings"), appSettingsOpen: false, shortcutsOpen: false } : state),
         pluginsOpen: open,
         pluginsSurface: action.surface ?? state.pluginsSurface,
-        ...(open ? { settingsOpen: false, appSettingsOpen: false, shortcutsOpen: false } : {}),
       };
     }
-    case "notice":
-      return { ...state, notice: action.notice };
     case "revealThread":
       return { ...state, revealThread: { threadId: action.threadId, nonce: (state.revealThread?.nonce ?? 0) + 1 } };
     case "focusMessage":
@@ -94,69 +89,28 @@ export function reducePanels(state: AppState, action: PanelAction): AppState {
     case "signInFocusConsumed":
       return state.signInFocus?.requestId === action.requestId
         ? { ...state, signInFocus: { ...state.signInFocus, consumed: true } } : state;
-    case "toggleComputer": {
-      const open = action.open ?? !state.computerOpen;
+    case "toggleComputer":
       return {
-        ...state, selectedId: action.botId !== undefined && state.bots.some((bot) => bot.id === action.botId) ? action.botId : state.selectedId,
-        computerOpen: open,
-        settingsOpen: open ? false : state.settingsOpen,
-        inspectorOpen: open ? false : state.inspectorOpen,
-        activityOpen: open ? false : state.activityOpen,
-        appSettingsOpen: open ? false : state.appSettingsOpen,
-        notificationsOpen: open && !state.notificationsPinned ? false : state.notificationsOpen,
+        ...toggleSidePanel(state, "computer", action.open),
+        selectedId: action.botId !== undefined && state.bots.some((bot) => bot.id === action.botId) ? action.botId : state.selectedId,
       };
-    }
-    case "toggleInspector": {
-      const open = action.open ?? !state.inspectorOpen;
-      return {
-        ...state,
-        inspectorOpen: open,
-        settingsOpen: open ? false : state.settingsOpen,
-        computerOpen: open ? false : state.computerOpen,
-        activityOpen: open ? false : state.activityOpen,
-        appSettingsOpen: open ? false : state.appSettingsOpen,
-        notificationsOpen: open && !state.notificationsPinned ? false : state.notificationsOpen,
-      };
-    }
-    case "toggleActivity": {
-      const open = action.open ?? !state.activityOpen;
-      return {
-        ...state,
-        activityOpen: open,
-        settingsOpen: open ? false : state.settingsOpen,
-        computerOpen: open ? false : state.computerOpen,
-        inspectorOpen: open ? false : state.inspectorOpen,
-        appSettingsOpen: open ? false : state.appSettingsOpen,
-        notificationsOpen: open && !state.notificationsPinned ? false : state.notificationsOpen,
-      };
-    }
-    case "toggleNotifications": {
-      const open = action.open ?? !state.notificationsOpen;
-      return {
-        ...state,
-        notificationsOpen: open,
-        settingsOpen: open ? false : state.settingsOpen,
-        computerOpen: open ? false : state.computerOpen,
-        inspectorOpen: open ? false : state.inspectorOpen,
-        activityOpen: open ? false : state.activityOpen,
-        appSettingsOpen: open ? false : state.appSettingsOpen,
-      };
-    }
+    case "toggleInspector":
+      return toggleSidePanel(state, "inspector", action.open);
+    case "toggleActivity":
+      return toggleSidePanel(state, "activity", action.open);
+    case "toggleNotifications":
+      return toggleSidePanel(state, "notifications", action.open);
+    case "closeSidePanel":
+      return state.sidePanel === "settings" ? reducePanels(state, { type: "toggleSettings", open: false }) : { ...state, sidePanel: null };
     case "toggleNotificationsPinned":
       return { ...state, notificationsPinned: action.pinned ?? !state.notificationsPinned };
     case "toggleAppSettings": {
       const open = action.open ?? !state.appSettingsOpen;
       return {
-        ...state,
+        ...(open ? { ...state, sidePanel: state.sidePanel === "notifications" && state.notificationsPinned ? "notifications" : null, pluginsOpen: false } : state),
         appSettingsOpen: open,
-        activityOpen: open ? false : state.activityOpen,
         appSettingsSection: action.section ?? state.appSettingsSection,
         appSettingsPhonePairing: action.phonePairing && open ? state.appSettingsPhonePairing + 1 : 0,
-        settingsOpen: open ? false : state.settingsOpen,
-        computerOpen: open ? false : state.computerOpen,
-        inspectorOpen: open ? false : state.inspectorOpen,
-        pluginsOpen: open ? false : state.pluginsOpen,
-        notificationsOpen: open && !state.notificationsPinned ? false : state.notificationsOpen,
       };
     }
     case "toggleShortcuts": {

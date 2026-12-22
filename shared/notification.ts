@@ -32,7 +32,7 @@ export type NotifyKind =
   | "notice"
   /** The weekly review left automation ideas waiting for a yes or a no. */
   | "ideas"
-  /** A bot's own reminder for today, from its memory and recent conversations. */
+  /** A reminder an automation's script left in the bot's chat. */
   | "nudge";
 
 export interface Notification {
@@ -56,4 +56,6 @@ export interface NotificationLogEntry extends Notification {
   id: string;
   at: number;
   read: boolean;
+  /** The message it quotes, when the conversation holds it. */
+  messageId?: string;
 }

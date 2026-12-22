@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { CheckCircle2, ChevronRight, Loader2, Phone, X } from "lucide-react";
+import { CheckCircle2, ChevronRight, Phone, X } from "lucide-react";
 
 import { glassPopupFrameStyle } from "@/lib/glass-popup";
 import { t } from "@/lib/i18n";
@@ -11,6 +11,7 @@ import { VoiceSettings } from "./VoiceSettings";
 import { useBotSettingsDerived } from "./bot-settings/useBotSettingsDerived";
 import { openBotSettings } from "./bot-panel/panel-link";
 import { Button } from "./ui/Button";
+import { Spinner } from "./ui/Spinner";
 import { IconButton } from "./ui/IconButton";
 
 const FOCUSABLE =
@@ -110,7 +111,7 @@ export function VoiceSetupDialog({
         aria-describedby={subtitleId}
         tabIndex={-1}
         data-voice-setup-dialog={bot.id}
-        className="glass-surface animate-pop-in relative flex max-h-full w-[min(560px,100%)] flex-col overflow-hidden rounded-2xl outline-none"
+        className="glass-surface animate-dialog-in relative flex max-h-full w-[min(560px,100%)] flex-col overflow-hidden rounded-2xl outline-none"
       >
         <header className="flex items-start justify-between gap-4 px-6 pb-4 pt-6 sm:px-7">
           <div className="flex min-w-0 items-center gap-3.5">
@@ -132,7 +133,7 @@ export function VoiceSetupDialog({
             <VoiceSettings bot={bot} onPatch={patch} />
           ) : (
             <div className="flex items-center justify-center gap-2 py-12 text-base text-ink-secondary">
-              <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+              <Spinner size={14} />
               {t("call.voiceSetup.loading")}
             </div>
           )}
@@ -146,7 +147,7 @@ export function VoiceSetupDialog({
               <span className="min-w-0 flex-1 text-base font-medium text-ink">
                 {t("call.voiceSetup.ready", { name: callName })}
               </span>
-              <Button variant="primary" size="lg" data-voice-setup-start onClick={onStartCall} className="shrink-0">
+              <Button variant="primary" data-voice-setup-start onClick={onStartCall} className="shrink-0">
                 <Phone size={14} aria-hidden="true" />
                 {t("call.voiceSetup.startCall")}
               </Button>

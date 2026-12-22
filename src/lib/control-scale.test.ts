@@ -16,7 +16,7 @@ const src = join(dirname(fileURLToPath(import.meta.url)), "..");
 const css = readFileSync(join(src, "styles.css"), "utf8").replace(/\r\n/g, "\n");
 
 function rule(selector: string): Record<string, string> {
-  const start = css.indexOf(`  ${selector} {`);
+  const start = css.search(new RegExp(`(?<!,\\n)^  ${selector.replaceAll(".", "\\.")} \\{`, "m"));
   expect(start, selector).toBeGreaterThanOrEqual(0);
   const body = css.slice(css.indexOf("{", start) + 1, css.indexOf("}", start)).replace(/\/\*[\s\S]*?\*\//g, "");
   return Object.fromEntries(body.split(";").map((line) => line.trim()).filter(Boolean)
@@ -24,14 +24,22 @@ function rule(selector: string): Record<string, string> {
 }
 
 describe("control scale", () => {
-  it("steps buttons 24, 28 and 32px on the control tokens with a centered regular label, primary and danger in medium", () => {
-    const base = rule(".ui-button,\n  .ui-icon-button");
-    expect(base).toMatchObject({ "min-height": "var(--spacing-control)", "font-size": "var(--text-base)", "font-weight": "400", "line-height": "var(--text-base--line-height)", "align-items": "center" });
-    expect(rule(".ui-button-sm,\n  .ui-icon-button-sm")).toMatchObject({ "min-height": "var(--spacing-control-sm)", "font-size": "var(--text-sm)" });
-    expect(rule(".ui-button-lg,\n  .ui-icon-button-lg")).toMatchObject({ "min-height": "var(--spacing-control-lg)" });
-    expect(rule(".ui-button-primary")).toMatchObject({ background: "var(--color-accent)", color: "var(--color-accent-ink)", "font-weight": "500" });
-    expect(rule(".ui-button-danger")).toMatchObject({ background: "var(--color-danger)", color: "var(--color-danger-ink)", "font-weight": "500" });
-    expect(css).toMatch(/--spacing-control-sm: 24px;\s+--spacing-control: 28px;\s+--spacing-control-lg: 32px;/);
+  it("steps buttons 24, 32 and 36px and icon buttons 24, 28 and 32px on the control tokens", () => {
+    expect(rule(".ui-button,\n  .ui-icon-button")).toMatchObject({ "font-weight": "400", "align-items": "center", "border-radius": "9999px" });
+    expect(rule(".ui-button")).toMatchObject({ "min-height": "var(--spacing-control-lg)", "font-size": "var(--text-lg)" });
+    expect(rule(".ui-button-sm")).toMatchObject({ "min-height": "var(--spacing-control-sm)", "font-size": "var(--text-sm)" });
+    expect(rule(".ui-button-lg")).toMatchObject({ "min-height": "var(--spacing-control-xl)" });
+    expect(rule(".ui-icon-button")).toMatchObject({ width: "var(--spacing-control)", "min-height": "var(--spacing-control)" });
+    expect(rule(".ui-icon-button-sm")).toMatchObject({ width: "var(--spacing-control-sm)", "min-height": "var(--spacing-control-sm)" });
+    expect(rule(".ui-icon-button-lg")).toMatchObject({ width: "var(--spacing-control-lg)", "min-height": "var(--spacing-control-lg)" });
+    expect(css).toMatch(/--spacing-control-sm: 24px;\s+--spacing-control: 28px;\s+--spacing-control-lg: 32px;\s+--spacing-control-xl: 36px;/);
+  });
+
+  it("fills the primary button with the skin's primary and tints the danger one", () => {
+    expect(rule(".ui-button-primary,\n  .ui-icon-button-primary")).toMatchObject({ background: "var(--color-primary)", color: "var(--color-primary-ink)" });
+    expect(rule(".ui-button-danger,\n  .ui-icon-button-danger")).toMatchObject({ color: "var(--color-danger-text)" });
+    expect(rule(".ui-button-danger").background).toContain("var(--color-danger)");
+    expect(rule(".ui-button-destructive").background).toBe("var(--color-danger-fill)");
   });
 
   it("grows every control to a 44px target on a touch screen", () => {
@@ -43,13 +51,13 @@ describe("control scale", () => {
   it("gives pills, chips, fields and code one size each", () => {
     expect(rule(".ui-chip")).toMatchObject({ "min-height": "var(--spacing-control)", "border-radius": "9999px", "font-size": "var(--text-base)", background: "var(--color-fill)" });
     expect(rule(".ui-pill")).toMatchObject({ "min-height": "var(--spacing-control)", "border-radius": "9999px", "font-size": "var(--text-base)", "font-weight": "400", "align-items": "center" });
-    expect(rule(".ui-field")).toMatchObject({ "min-height": "var(--spacing-control)", "border-radius": "var(--radius-lg)", "font-size": "var(--text-base)" });
+    expect(rule(".ui-field")).toMatchObject({ "min-height": "var(--spacing-control-lg)", "border-radius": "var(--radius-lg)", "font-size": "var(--text-base)" });
     expect(rule(".ui-code-chip")).toMatchObject({ "box-decoration-break": "clone", "font-family": "var(--font-mono)", "font-size": "0.86em", "line-height": "1" });
   });
 
   it("keeps every step on tokens", () => {
-    for (const selector of [".ui-button", ".ui-button-primary", ".ui-button-danger", ".ui-button-ghost", ".ui-pill", ".ui-field", ".ui-code-chip"]) {
-      expect(Object.values(rule(selector)).join(" "), selector).not.toMatch(/#[0-9a-f]{3,8}\b|\b(?!9999px)(?:[2-9]|\d{2,})px\b/i);
+    for (const selector of [".ui-button", ".ui-button-primary,\n  .ui-icon-button-primary", ".ui-button-danger", ".ui-button-ghost", ".ui-pill", ".ui-field", ".ui-code-chip"]) {
+      expect(Object.values(rule(selector)).join(" "), selector).not.toMatch(/#[0-9a-f]{3,8}\b|(?<!0\.)\b(?!9999px)(?:[2-9]|\d{2,})px\b/i);
     }
   });
 

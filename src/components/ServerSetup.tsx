@@ -1,11 +1,12 @@
 import { lazy, Suspense, useId, useState, type FormEvent, type ReactNode } from "react";
-import { Check, ChevronDown, Copy, ExternalLink, Loader2 } from "lucide-react";
+import { Check, ChevronDown, Copy, ExternalLink } from "lucide-react";
 import { openExternalLink } from "@/lib/app-links";
 import { cn } from "@/lib/cn";
 import { useCopyFeedback } from "@/lib/copy-text";
 import { t } from "@/lib/i18n";
 import { connectServer, isServerPairingLink } from "@/lib/place";
 import { Button } from "./ui/Button";
+import { Spinner } from "./ui/Spinner";
 import { IconButton } from "./ui/IconButton";
 import { Input } from "./ui/Input";
 import { INSTALL_COMMAND, serverSetupAvailable, useServerSetup, type ServerSetupProgress, type ServerSetupRequest } from "@/lib/server-setup";
@@ -61,9 +62,9 @@ function SetupOption({ kind, title, badge, hint, label, placeholder, secret = fa
       </div>
       <label htmlFor={id} className="sr-only">{label}</label>
       <div className="flex gap-2 max-sm:flex-col">
-        <Input size="lg" id={id} type={secret ? "password" : "text"} value={value} onChange={(event) => setValue(event.target.value)}
+        <Input id={id} type={secret ? "password" : "text"} value={value} onChange={(event) => setValue(event.target.value)}
           placeholder={placeholder ?? label} {...TEXT_INPUT} />
-        <Button type="submit" variant="primary" size="lg" disabled={!value.trim()} className="shrink-0">{t("serverSetup.start")}</Button>
+        <Button type="submit" variant="primary" disabled={!value.trim()} className="shrink-0">{t("serverSetup.start")}</Button>
       </div>
       {footer}
     </form>
@@ -79,7 +80,7 @@ const STEP_TEXT = {
 function SetupProgress({ progress }: { progress: ServerSetupProgress }) {
   return (
     <div data-server-setup-progress={progress.step} role="status" className={cn(OPTION, "flex-row items-start gap-3")}>
-      <Loader2 size={16} aria-hidden="true" className="mt-0.5 shrink-0 animate-spin text-ink-secondary" />
+      <Spinner size={16} className="mt-0.5 shrink-0 text-ink-secondary" />
       <div className="flex min-w-0 flex-col gap-1">
         <span className="text-base font-medium leading-5 text-ink">{t(STEP_TEXT[progress.step])}</span>
         {progress.detail && <span className="truncate font-mono text-sm text-ink-secondary">{progress.detail}</span>}
@@ -119,10 +120,9 @@ function PairingLinkForm() {
     <form data-pairing-form="" className="flex flex-col gap-1.5" onSubmit={(event) => void connect(event)}>
       <label htmlFor={id} className="text-sm text-ink-secondary">{t("serverSetup.paste")}</label>
       <div className="flex gap-2 max-sm:flex-col">
-        <Input size="lg" id={id} data-pairing-link="" value={link} onChange={(event) => { setLink(event.target.value); setError(null); }}
+        <Input id={id} data-pairing-link="" value={link} onChange={(event) => { setLink(event.target.value); setError(null); }}
           placeholder="https://…/pair#code=…" disabled={busy} {...TEXT_INPUT} />
-        <Button type="submit" variant="primary" size="lg" disabled={busy || !link.trim()} className="shrink-0">
-          {busy && <Loader2 size={14} aria-hidden="true" className="animate-spin" />}
+        <Button type="submit" variant="primary" disabled={busy || !link.trim()} className="shrink-0" pending={busy}>
           {t("serverSetup.connect")}
         </Button>
       </div>
@@ -160,7 +160,7 @@ function MacHomeOption() {
         </span>
         <ChevronDown size={16} aria-hidden="true" className={cn("mt-0.5 shrink-0 text-ink-secondary transition-transform duration-base", open && "rotate-180")} />
       </button>
-      {open && <div id={id}><Suspense fallback={<Loader2 size={16} className="animate-spin text-ink-secondary" />}><MacHomeGuide /></Suspense></div>}
+      {open && <div id={id}><Suspense fallback={<Spinner size={16} className="text-ink-secondary" />}><MacHomeGuide /></Suspense></div>}
     </div>
   );
 }

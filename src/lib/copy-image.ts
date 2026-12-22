@@ -37,15 +37,19 @@ async function imageAsPng(source: string, toPng: (blob: Blob) => Promise<Blob>):
 }
 
 /** The PNG goes in as a promise so Safari keeps the click's permission while the image loads. */
-export async function copyImage(
-  source: string,
-  toPng: (blob: Blob) => Promise<Blob> = drawAsPng,
-): Promise<CopyResult> {
+export async function copyPng(png: Promise<Blob>): Promise<CopyResult> {
   if (!canCopyImage()) return "failed";
   try {
-    await navigator.clipboard.write([new ClipboardItem({ "image/png": imageAsPng(source, toPng) })]);
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
     return "copied";
   } catch {
     return "failed";
   }
+}
+
+export async function copyImage(
+  source: string,
+  toPng: (blob: Blob) => Promise<Blob> = drawAsPng,
+): Promise<CopyResult> {
+  return canCopyImage() ? copyPng(imageAsPng(source, toPng)) : "failed";
 }

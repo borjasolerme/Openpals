@@ -153,7 +153,7 @@ describe("RoutineRunList", () => {
 
     expect(markup).toMatch(/rounded-full bg-danger"><\/span><h3[^>]*>Morning brief/);
     expect(markup).toMatch(/rounded-full bg-success"><\/span><h3[^>]*>Stock watch/);
-    expect(markup).toMatch(/animate-spin[^>]*>(?:<path[^>]*><\/path>)*<\/svg><h3[^>]*>Board upkeep/);
+    expect(markup).toMatch(/ui-spinner[^>]*><\/span><h3[^>]*>Board upkeep/);
   });
 
   it("anchors every line after the first to its own message, so a jump to it lands on the line", () => {

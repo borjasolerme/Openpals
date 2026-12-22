@@ -85,10 +85,6 @@ export function savedStepsEnabled(config: FeatureFlagConfig | null | undefined):
   return config?.features?.savedSteps !== false;
 }
 
-export function nudgesEnabled(config: FeatureFlagConfig | null | undefined): boolean {
-  return config?.features?.nudges !== false;
-}
-
 export function automationIdeasEnabled(config: FeatureFlagConfig | null | undefined): boolean {
   return config?.features?.automationIdeas !== false;
 }

@@ -24,7 +24,7 @@ import type { QuestionRequestCardData } from "./ask-question.ts";
 import type { AutomationLine, RoutineRunCardData } from "./routine-run.ts";
 import type { WidgetPayload } from "./widget.ts";
 import type { AppFromRef, AppPayload, AppPointedRef } from "./app.ts";
-import type { GroupGoalRunCardData } from "./group-goal-run.ts"; import type { AutomationIdeasState } from "./automation-ideas.ts"; import type { NudgesState } from "./nudges.ts";
+import type { GroupGoalRunCardData } from "./group-goal-run.ts"; import type { AutomationIdeasState } from "./automation-ideas.ts";
 import type { RuntimeEvent } from "./runtime-events.ts";
 import type { NotificationLogEntry } from "./notification.ts";
 import type { Routine, RoutineRun } from "./routines.ts";
@@ -335,6 +335,8 @@ export interface WireBot {
   /** true after an edit/branch-switch rewound the visible conversation. */
   rewound?: boolean;
   pinned?: boolean;
+  /** Where a pinned bot stands among everything pinned, bots and rooms alike, lowest first. Means nothing while unpinned. */
+  pinRank?: number;
   hidden?: boolean;
   /** the one message pinned to the top of this bot's active thread */
   pinnedMessageId?: string;
@@ -562,7 +564,7 @@ export interface WireMessage extends SetupCardFields, WaitLineField {
    * Team incidents report or Team escalations notice about that bot's thread
    * in `threadId`, not its words; `notified`: the person was already buzzed. */
   peerAsk?: { botId: string; name: string; unattended?: boolean; incident?: { threadId: string; notified?: boolean } };
-  /** One reaction per person (shared/reactions.ts REACTIONS). `by` is "user"
+  /** One reaction per person, any single emoji. `by` is "user"
    * on a workspace one person uses, otherwise that person's opaque key, the
    * one GET /api/auth/session returns as `reactor`. `name` is attribution
    * only; `at` is when they chose it. */
@@ -823,6 +825,9 @@ export interface WireGroup {
    * null = explicitly cleared, so a client's shallow merge drops a stale value. */
   description?: string | null;
   unread: boolean;
+  /** Pinned among the bots, at `pinRank` (see WireBot). */
+  pinned?: boolean;
+  pinRank?: number;
   /** The newest message on screen the last time the person read this
    * conversation. The New divider goes after it. */
   lastReadMessageId?: string;
@@ -919,7 +924,6 @@ export type ServerFrame =
   | { kind: "notify"; notification: NotificationLogEntry }
   | { kind: "notifications.read"; threadId: string; ids: string[] }
   | { kind: "automation-ideas"; state: AutomationIdeasState }
-  | { kind: "nudges"; state: NudgesState }
   | { kind: "group.deleted"; groupId: string }
   | { kind: "routine"; routine: Routine }
   | { kind: "routine.deleted"; routineId: string }

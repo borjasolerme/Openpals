@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Bot, Group, Message } from "@/state/store-types";
-import { botPreview, groupPreview, lastPreviewable } from "./sidebar-preview";
+import { botPreview, groupPreview, lastPreviewable, waitingPreview } from "./sidebar-preview";
 
 let at = 0;
 const message = (fields: Partial<Message>): Message => ({ id: `m${++at}`, at, role: "bot", kind: "text", ...fields }) as Message;
@@ -46,5 +46,16 @@ describe("sidebar previews", () => {
   it("skips screen frames in a group chat's preview too", () => {
     const group = { id: "g", name: "Room", messages: [message({ text: "Done.", from: { botId: "ada", name: "Ada", color: "green" } }), screen()] } as unknown as Group;
     expect(groupPreview(group, [bot], [], false)).toBe("Ada: Done.");
+  });
+});
+
+describe("waitingPreview", () => {
+  const card = { title: "Your bot has a question", subtitle: "Shall I **book** it?", options: [], requestId: "r1" };
+  const message = (over: object) => ({ id: "m", at: 1, role: "bot", kind: "options", card: { ...card, ...over } }) as Message;
+
+  it("quotes the open question, and names any other card by its title", () => {
+    expect(waitingPreview([message({})])).toBe("Waiting for you: Shall I book it?");
+    expect(waitingPreview([message({ title: "Run a command", tool: "Bash" })])).toBe("Waiting for you: Run a command");
+    expect(waitingPreview([message({ answered: "answer" })])).toBe("Waiting for you…");
   });
 });

@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { Settings, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { Settings } from "lucide-react";
 
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import type { Bot, BotSettingsSection } from "@/state/store-types";
 import { ChatShareMenu } from "@/components/ChatMoreMenu";
-import { useCaptionChrome } from "../DesktopCapabilities";
 import type { useBotSettingsDerived } from "../bot-settings/useBotSettingsDerived";
 import { AvatarEditorCard } from "./AvatarEditorCard";
 import { ComputerTab } from "./ComputerTab";
@@ -15,8 +14,12 @@ import { PANEL_TABS, PAGES, TAB_LABEL, type PanelTab, type PanelTarget, type Sim
 import { PageBody, pageSurfaceCls } from "./pages";
 import { linkTarget, usePanelLink, type PanelLink } from "./panel-link";
 import { PanelHero } from "./PanelHero";
-import { PageHeader, roundButtonCls } from "./rows";
-import { Chip } from "../ui/Chip";
+import { SidePanelHeader } from "../side-panel/SidePanel";
+import { RoundButton, roundButtonClass } from "../ui/RoundButton";
+import { tabPanelProps, Tabs } from "../ui/Tabs";
+
+/** The tab each bot's panel was last on, for as long as the window is open. */
+const lastTabs = new Map<string, PanelTab>();
 
 function initialTarget(section: BotSettingsSection | null, link: PanelLink | null): PanelTarget {
   return section ? linkTarget(section, link) : { tab: "details" };
@@ -28,9 +31,8 @@ export function BotPanel({ bot, derived, linkedSection, onClose }: {
   linkedSection: BotSettingsSection | null;
   onClose: () => void;
 }) {
-  const { dragProps } = useCaptionChrome();
   const link = usePanelLink();
-  const [tab, setTab] = useState<PanelTab>(() => initialTarget(linkedSection, link).tab);
+  const [tab, setTab] = useState<PanelTab>(() => linkedSection ? initialTarget(linkedSection, link).tab : lastTabs.get(bot.id) ?? "details");
   const [stack, setStack] = useState<SimplePageId[]>(() => {
     const page = initialTarget(linkedSection, link).page;
     return page ? [page] : [];
@@ -40,19 +42,32 @@ export function BotPanel({ bot, derived, linkedSection, onClose }: {
   const [editingInstructions, setEditingInstructions] = useState(() => Boolean(initialTarget(linkedSection, link).editInstructions));
   const bodyRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<HTMLDivElement>(null);
+  const tabsRef = useRef<HTMLDivElement>(null);
   const page = stack.at(-1) ?? null;
+
+  // Where each page under the shown one was left: its scroll position and the row that opened the next.
+  const places = useRef<Array<{ top: number; row: string | null }>>([]);
+  const returning = useRef<{ top: number; row: string | null } | null>(null);
 
   const scrollTop = () => bodyRef.current?.scrollTo({ top: 0 });
   const go = (target: PanelTarget) => {
     setTab(target.tab);
+    lastTabs.set(bot.id, target.tab);
+    places.current = [];
     setStack(target.page ? [target.page] : []);
     setAnchor(target.anchor ?? null);
     setEditorOpen(false);
     setEditingInstructions(Boolean(target.editInstructions));
     scrollTop();
   };
-  const openTab = (next: PanelTab) => go({ tab: next });
+  const openTab = (next: PanelTab) => {
+    const strip = tabsRef.current;
+    const stuckAt = strip ? Math.min(bodyRef.current?.scrollTop ?? 0, strip.offsetTop) : 0;
+    go({ tab: next });
+    requestAnimationFrame(() => bodyRef.current?.scrollTo({ top: stuckAt }));
+  };
   const openPage = (next: SimplePageId) => {
+    places.current.push({ top: bodyRef.current?.scrollTop ?? 0, row: next });
     setStack((current) => [...current, next]);
     setEditorOpen(false);
     scrollTop();
@@ -63,9 +78,17 @@ export function BotPanel({ bot, derived, linkedSection, onClose }: {
     editorRef.current?.querySelector<HTMLElement>("[data-panel-avatar]")?.focus();
   };
   const back = () => {
+    returning.current = places.current.pop() ?? { top: 0, row: null };
     setStack((current) => current.slice(0, -1));
-    scrollTop();
+    setEditingInstructions(false);
   };
+  useLayoutEffect(() => {
+    const place = returning.current;
+    if (!place) return;
+    returning.current = null;
+    bodyRef.current?.scrollTo({ top: place.top });
+    if (place.row) bodyRef.current?.querySelector<HTMLElement>(`[data-panel-page="${place.row}"]`)?.focus({ preventScroll: true });
+  }, [page]);
 
   // A new link re-runs this even when it names the section already linked, so a repeated link lands there again.
   useEffect(() => {
@@ -97,28 +120,18 @@ export function BotPanel({ bot, derived, linkedSection, onClose }: {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" onKeyDown={onKeyDown}>
-      <div {...dragProps} className="flex h-12.5 shrink-0 items-start justify-end gap-2.5 px-[13px] pt-[13px]">
-        <ChatShareMenu bot={bot} className={roundButtonCls} />
-        <button
-          type="button"
-          data-panel-gear
-          aria-label={t("botPanel.page.settings")}
-          title={t("botPanel.page.settings")}
-          aria-current={page === "settings" ? "page" : undefined}
-          onClick={() => go({ tab: "details", page: "settings" })}
-          className={roundButtonCls}
-        >
-          <Settings size={16} className="pointer-events-none" />
-        </button>
-        <button type="button" onClick={onClose} aria-label={t("botSettings.simple.close")} className={roundButtonCls}>
-          <X size={16} className="pointer-events-none" />
-        </button>
-      </div>
+      {page === null
+        ? <SidePanelHeader closeLabel={t("botSettings.simple.close")} onClose={onClose} actions={<>
+            <ChatShareMenu bot={bot} className={roundButtonClass} />
+            <RoundButton data-panel-gear label={t("botPanel.page.settings")} icon={<Settings size={18} />} onClick={() => openPage("settings")} />
+          </>} />
+        : <SidePanelHeader title={t(PAGES[page].title, { name: bot.name })} back={{ label: backLabel, onBack: back }}
+            closeLabel={t("botSettings.simple.close")} onClose={onClose} />}
 
-      <div ref={bodyRef} className="@container relative min-h-0 flex-1 overflow-y-auto px-4 pb-7">
+      <div ref={bodyRef} className="[container-type:size] relative min-h-0 flex-1 overflow-y-auto px-4 pb-7">
         {page === null ? (
           <>
-            <div className="relative mt-3.5" ref={editorRef}>
+            <div className="relative" ref={editorRef}>
               <PanelHero
                 bot={bot}
                 activeState={derived.activeState}
@@ -133,25 +146,11 @@ export function BotPanel({ bot, derived, linkedSection, onClose }: {
                 </>
               )}
             </div>
-            <div
-              role="tablist"
-              aria-label={t("botSettings.simple.tabs")}
-              className="sticky top-0 z-[1] -mx-4 mt-[15px] flex justify-center gap-0.5 bg-app px-4 pb-2.5 pt-1 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-3 after:bg-linear-to-b after:from-app after:to-transparent"
-            >
-              {PANEL_TABS.map((id) => (
-                <Chip
-                  key={id}
-                  role="tab"
-                  aria-selected={tab === id}
-                  data-panel-tab={id}
-                  onClick={() => openTab(id)}
-                  className="min-w-0 shrink truncate"
-                >
-                  {t(TAB_LABEL[id])}
-                </Chip>
-              ))}
+            <div ref={tabsRef} className="sticky top-0 z-[1] -mx-4 mt-3.5 bg-app px-4 pb-2.5 pt-1 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-3 after:bg-linear-to-b after:from-app after:to-transparent">
+              <Tabs id="bot-panel" label={t("botSettings.simple.tabs")} value={tab} onChange={openTab} className="[justify-content:safe_center]"
+                options={PANEL_TABS.map((id) => ({ value: id, label: t(TAB_LABEL[id]), attrs: { "data-panel-tab": id } }))} />
             </div>
-            <div role="tabpanel">
+            <div {...tabPanelProps("bot-panel", tab)} className="min-h-[calc(100cqh-3.5rem)]">
               {tab === "details" && <DetailsTab bot={bot} derived={derived} onOpen={openPage} />}
               {tab === "library" && <LibraryTab bot={bot} onOpen={openPage} />}
               {tab === "computer" && <ComputerTab bot={bot} derived={derived} onOpen={openPage} />}
@@ -160,12 +159,7 @@ export function BotPanel({ bot, derived, linkedSection, onClose }: {
         ) : (
           <div data-panel-page-view={page}>
             <span id="bot-settings-title" className="sr-only">{bot.name}</span>
-            <PageHeader
-              back={backLabel}
-              title={t(PAGES[page].title, { name: bot.name })}
-              intro={PAGES[page].intro ? t(PAGES[page].intro, { name: bot.name }) : undefined}
-              onBack={back}
-            />
+            {PAGES[page].intro && <p className="mx-1 text-base leading-normal text-ink-secondary">{t(PAGES[page].intro, { name: bot.name })}</p>}
             <div className={cn("mt-4", pageSurfaceCls)}>
               <PageBody
                 page={page}

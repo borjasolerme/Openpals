@@ -1,7 +1,7 @@
 // Half-duplex like CallView: the native recognizer has no echo cancellation. Replies are queued so a fast second member
 // never cuts off the first.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, PhoneOff, X } from "lucide-react";
+import { PhoneOff, X } from "lucide-react";
 
 import { currentCall, deferCallCleanup, endCall, useOnCall } from "@/lib/call";
 import { routeSpokenGroupMessage } from "@/lib/group-call";
@@ -17,6 +17,7 @@ import { CallTargetButton, type CallButtonPlacement } from "./CallView";
 import { useAdvancedMode } from "@/lib/interface-mode";
 import { useDesktopCapabilities } from "./DesktopCapabilities";
 import { Button } from "./ui/Button";
+import { Spinner } from "./ui/Spinner";
 import { IconButton } from "./ui/IconButton";
 import { isRoutineApproval, isSkillApproval, pendingApprovals, spokenApprovalPrompt } from "./PendingApproval";
 
@@ -513,7 +514,7 @@ function GroupCall({ group, members }: { group: Group; members: Bot[] }) {
       <div className="flex flex-col items-center gap-1.5 text-center">
         <div className="text-2xl font-medium text-ink">{group.name}</div>
         <div className="flex items-center gap-2 text-lg text-ink-secondary">
-          {(phase === "working" || phase === "sending") && <Loader2 size={13} className="animate-spin" />}
+          {(phase === "working" || phase === "sending") && <Spinner size={13} />}
           {status}
         </div>
       </div>
@@ -546,11 +547,11 @@ function GroupCall({ group, members }: { group: Group; members: Bot[] }) {
 
       <div className="flex items-center gap-3">
         {speaker.isSpeaking() && (
-          <Button size="lg" pill onClick={interruptSpeech}>
+          <Button onClick={interruptSpeech}>
             Interrupt
           </Button>
         )}
-        <Button variant="danger" size="lg" pill onClick={() => endCall(group.id)}>
+        <Button variant="danger" onClick={() => endCall(group.id)}>
           <PhoneOff size={16} /> Hang up
         </Button>
       </div>

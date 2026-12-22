@@ -67,6 +67,11 @@ const eyePaths = () => [...host.querySelectorAll("svg")].map((svg) => svg.queryS
 const toPath = (ring: Array<[number, number]>) => "M" + ring.map((p) => p[0].toFixed(2) + " " + p[1].toFixed(2)).join("L") + "Z";
 
 describe("CursorAvatar on the shared clock", () => {
+  it("leaves presses to the button around it, whose click survives a redraw of the pressed shape", () => {
+    render([{}]);
+    expect(host.querySelector("svg")!.getAttribute("pointer-events")).toBe("none");
+  });
+
   it("draws every animated mascot from one animation frame", () => {
     render(Array.from({ length: 12 }, () => ({ state: "working" as const, size: 96 })));
     run(100);
@@ -87,7 +92,7 @@ describe("CursorAvatar on the shared clock", () => {
   });
 
   it("paints a still mascot with its state's face and then asks for nothing", () => {
-    render([{ state: "sleeping", animated: false, size: 24 }]);
+    render([{ state: "sleeping", animated: false, size: 24, lookAround: 0 }]);
     run(100);
     expect(eyePaths()[0]).toBe(toPath(EXPRESSIONS[POOLS.sleeping[0]][0]));
     frameRequests = 0;
@@ -110,10 +115,10 @@ describe("CursorAvatar on the shared clock", () => {
   it("lets a small idle mascot settle to no frames, and wakes it for a blink", () => {
     const ref = createRef<MascotAvatarHandle>();
     render([{ state: "idle", size: 24, ref }]);
-    run(3000);
+    run(2500);
     expect(mascotClock().pending()).toBe(0);
     frameRequests = 0;
-    run(2000);
+    run(900);
     expect(frameRequests).toBe(0);
     act(() => ref.current!.blink());
     run(500);

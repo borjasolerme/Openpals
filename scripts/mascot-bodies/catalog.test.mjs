@@ -21,7 +21,7 @@ describe("the generated catalog", () => {
     for (const id of MASCOT_BODY_IDS) {
       const entry = MASCOT_BODIES[id];
       expect(entry.body, id).toMatch(
-        /^(<path fill="\{\{GRADIENT\}\}" d="M[^"]+"\/>(<path fill="#(fff|000)" fill-opacity="\.\d+" d="M[^"]+"\/>)?)+$/
+        /^(<path fill="\{\{FILL\}\}" d="M[^"]+"\/>(<path fill="#(fff|000)" fill-opacity="\.\d+" d="M[^"]+"\/>)?)+$/
       );
       expect(entry.clip, id).not.toContain("fill=");
       expect(entry.fit, id).toMatch(/^translate\(/);

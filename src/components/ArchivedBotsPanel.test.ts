@@ -8,7 +8,7 @@ vi.mock("./DesktopCapabilities", () => ({
   useDesktopCapabilities: () => ({}),
 }));
 
-import { ArchivedBotRow, archivedDeleteAllCopy } from "./Sidebar";
+import { ArchivedBotRow, archivedDeleteAllCopy } from "./ArchivedBotsPanel";
 
 const waffle = (): Bot => ({
   id: "waffle",
@@ -60,7 +60,7 @@ describe("ArchivedBotRow", () => {
     }));
 
     expect(markup.match(/disabled=""/g)?.length).toBeGreaterThanOrEqual(2);
-    expect(markup).toContain("animate-spin");
+    expect(markup).toContain('aria-busy="true"');
     expect(markup).toContain(">Restore</button>");
     expect(markup).toContain(">Delete</button>");
   });

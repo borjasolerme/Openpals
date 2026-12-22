@@ -4,24 +4,29 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MarkablePicture } from "./ImageMarkup";
+import { StageContext, type StageControls } from "./file-stage/stage-context";
 import { setLocale } from "@/lib/i18n";
-import { initialState } from "@/state/store";
-import { StoreContext, type StoreValue } from "@/state/store-context";
 import type { Bot } from "@/state/store-types";
+import { withStore } from "@/testing/with-store";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const SIDE = 400;
 const bot = { id: "b1", name: "Mochi", color: "green" } as Bot;
+const close = vi.fn();
+let stageKey: ((event: KeyboardEvent) => boolean) | null = null;
 let host: HTMLDivElement, actions: HTMLDivElement, root: Root;
 
 function render() {
-  const store = { state: { ...initialState, bots: [bot] }, dispatch: () => {} } as unknown as StoreValue;
   const picture = createElement(MarkablePicture, {
-    source: "blob:picture", picture: new Blob(), name: "cat.png", zoom: "fit", actions, onUnreadable: () => {},
+    source: "blob:picture", picture: new Blob(), name: "cat.png", onUnreadable: () => {},
     target: { conversation: { ownerType: "bot", ownerId: bot.id, draftId: "bot:b1:t1" }, done: () => {} },
   });
-  act(() => root.render(createElement(StoreContext.Provider, { value: store }, picture)));
+  const stage: StageControls = {
+    zoom: 1, query: "", match: 0, commenting: false, setCommenting: () => {}, save: {} as StageControls["save"], actions: null, markupSlot: actions, bottomRoom: 0,
+    showZoom: () => {}, showMatches: () => {}, showPages: () => {}, offerComment: () => {}, onKeys: (listener) => { stageKey = listener; }, joinFrame: () => () => {}, close, takeFocus: () => {}, holdPicture: () => {}, jump: null, land: () => {},
+  };
+  act(() => root.render(withStore({ bots: [bot] }, createElement(StageContext.Provider, { value: stage }, picture))));
 }
 
 const find = <T extends Element = HTMLElement>(selector: string) => host.querySelector<T & HTMLElement>(selector);
@@ -51,7 +56,7 @@ const pinAt = (number: number) => {
 };
 
 function type(text: string) {
-  const field = find<HTMLTextAreaElement>("[data-markup-note] textarea")!;
+  const field = find<HTMLTextAreaElement>("[data-comment-box] textarea")!;
   act(() => {
     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(field, text);
     field.dispatchEvent(new Event("input", { bubbles: true }));
@@ -59,7 +64,7 @@ function type(text: string) {
 }
 
 function enter() {
-  const field = find("[data-markup-note] textarea")!;
+  const field = find("[data-comment-box] textarea")!;
   act(() => { field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
 }
 
@@ -82,7 +87,7 @@ beforeEach(() => {
   document.body.append(host, actions);
   root = createRoot(host);
   render();
-  click([...actions.querySelectorAll("button")].find((button) => button.textContent === "Mark up")!);
+  click(actions.querySelector("button[aria-label='Mark up']"));
 });
 
 afterEach(() => {
@@ -98,19 +103,17 @@ describe("the comment box on a marked-up picture", () => {
     pressAt(200, 200);
     expect(byLabel("Add a comment")?.getAttribute("role")).toBe("dialog");
     expect(byLabel("Sends to Mochi")).not.toBeNull();
-    expect(find("[data-markup-note] textarea")?.getAttribute("placeholder")).toBe("Add a comment");
+    expect(find("[data-comment-box] textarea")?.getAttribute("placeholder")).toBe("Add a comment");
     expect(byLabel("Remove comment")).toBeNull();
     expect(byLabel("Save comment")?.hasAttribute("disabled")).toBe(true);
-    expect(find("[data-markup-note] kbd")).toBeNull();
   });
 
-  it("offers Enter and saving once there is text, and Enter leaves a numbered pin", () => {
+  it("offers saving once there is text, and Enter leaves a numbered pin", () => {
     pressAt(200, 200);
     type("Make the sky pink");
-    expect(find("[data-markup-note] kbd")?.textContent).toBe("↵");
     expect(byLabel("Save comment")?.hasAttribute("disabled")).toBe(false);
     enter();
-    expect(find("[data-markup-note]")).toBeNull();
+    expect(find("[data-comment-box]")).toBeNull();
     const pin = find("[data-markup-badge='1']")!;
     expect(pin.getAttribute("aria-label")).toBe("Comment 1: Make the sky pink");
     expect(pin.querySelector("svg path")).not.toBeNull();
@@ -141,14 +144,14 @@ describe("the comment box on a marked-up picture", () => {
 
   it("removes an empty comment with Backspace in its box, and a saved one with Delete on its pin", () => {
     pressAt(200, 200);
-    keyOn(find("[data-markup-note] textarea"), "Backspace");
-    expect(find("[data-markup-note]")).toBeNull();
+    keyOn(find("[data-comment-box] textarea"), "Backspace");
+    expect(find("[data-comment-box]")).toBeNull();
     expect(find("[data-markup-badge]")).toBeNull();
 
     comment(200, 200, "Make the sky pink");
     pressAt(60, 300);
     type("x");
-    keyOn(find("[data-markup-note] textarea"), "Backspace");
+    keyOn(find("[data-comment-box] textarea"), "Backspace");
     expect(find("[data-markup-badge='2']")).not.toBeNull();
     keyOn(find("[data-markup-badge='1']"), "Delete");
     expect([...host.querySelectorAll("[data-markup-badge]")].map((pin) => pin.getAttribute("aria-label"))).toEqual(["Comment 1: x"]);
@@ -159,10 +162,31 @@ describe("the comment box on a marked-up picture", () => {
     const before = pinAt(1);
     dragPin(1, { x: 205, y: 190 }, { x: 255, y: 150 });
     expect(pinAt(1)).toEqual({ left: before.left + 50, top: before.top - 40 });
-    expect(find("[data-markup-note]")).toBeNull();
+    expect(find("[data-comment-box]")).toBeNull();
     keyOn(find("[data-markup-badge='1']"), "ArrowRight", { shiftKey: true });
     expect(pinAt(1).left).toBeCloseTo(before.left + 60);
     click(find("[data-markup-badge='1']"));
     expect(byLabel("Edit comment")).not.toBeNull();
+  });
+});
+
+describe("leaving mark-up", () => {
+  const escape = () => { let used = false; act(() => { used = stageKey!(new KeyboardEvent("keydown", { key: "Escape" })); }); return used; };
+
+  it("puts the pencil down on Escape, keeps the marks, and leaves the next Escape to the file", () => {
+    comment(200, 200, "Make the sky pink");
+    expect(escape()).toBe(true);
+    expect(find("[data-markup-layer]")?.dataset.markupLayer).toBe("idle");
+    expect(find("[data-markup-badge='1']")).not.toBeNull();
+    expect(escape()).toBe(false);
+  });
+
+  it("closes the file on a click beside the picture only while nothing is being marked", () => {
+    const around = byLabel("Preview of cat.png");
+    click(around);
+    expect(close).not.toHaveBeenCalled();
+    escape();
+    click(around);
+    expect(close).toHaveBeenCalledOnce();
   });
 });

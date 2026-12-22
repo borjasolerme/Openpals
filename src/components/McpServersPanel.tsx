@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   FlaskConical,
   Globe,
-  Loader2,
   LogIn,
   LogOut,
   Pencil,
@@ -36,6 +35,7 @@ import { POSTIZ_SERVER } from "../../shared/postiz";
 import { CHAT_TOOL_LIMIT, chatToolBudgetFit } from "../../shared/tool-budget";
 import { openBotSettings } from "./bot-panel/panel-link";
 import { EmptyState } from "./ui/EmptyState";
+import { Spinner } from "./ui/Spinner";
 import { Button } from "./ui/Button";
 import { IconButton } from "./ui/IconButton";
 import { Input } from "./ui/Input";
@@ -438,12 +438,11 @@ export function McpServersPanel({ embedded = false, hostedCards, hideHosted = fa
     return (
       <>
         <label className="mt-3 block" htmlFor={`mcp-callback-${server.name}`}>{t("mcp.auth.callbackUrl")}</label>
-        <Input size="lg" id={`mcp-callback-${server.name}`} type="text" value={callbackUrl} disabled={completingSignIn} onChange={(event) => setCallbackUrl(event.target.value)}
+        <Input id={`mcp-callback-${server.name}`} type="text" value={callbackUrl} disabled={completingSignIn} onChange={(event) => setCallbackUrl(event.target.value)}
           autoComplete="off" spellCheck={false} placeholder="http://127.0.0.1:…/mcp-oauth/callback?…"
           className="mt-1" />
-        <Button variant="primary" size="lg" disabled={!callbackUrl.trim() || completingSignIn} aria-busy={completingSignIn} onClick={() => void completeSignIn()}
+        <Button variant="primary" disabled={!callbackUrl.trim() || completingSignIn} pending={completingSignIn} onClick={() => void completeSignIn()}
           className="mt-2">
-          {completingSignIn && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}
           {t(completingSignIn ? "mcp.auth.completing" : "mcp.auth.complete")}
         </Button>
       </>
@@ -455,7 +454,7 @@ export function McpServersPanel({ embedded = false, hostedCards, hideHosted = fa
     return signingIn === server.name && (
       <div className="mt-3 space-y-3 rounded-lg bg-raised px-3 py-3 text-sm text-ink-secondary">
         <div role="status" className="flex items-center gap-2">
-          <Loader2 size={13} className="animate-spin" /> {signInFlow?.phase !== "succeeded" ? t("mcp.auth.waiting") : hosted ? t("hostedMcp.loadingTools", { service: hosted.label }) : t("mcp.auth.loadingTools")}
+          <Spinner size={13} /> {signInFlow?.phase !== "succeeded" ? t("mcp.auth.waiting") : hosted ? t("hostedMcp.loadingTools", { service: hosted.label }) : t("mcp.auth.loadingTools")}
         </div>
         {signInFlow?.authorizationUrl && mcpSignInLink(signInFlow.authorizationUrl) && (
           <button type="button" onClick={() => { setCallbackError(null); void openExternalLink(signInFlow.authorizationUrl!).catch(() => setCallbackError(t("mcp.auth.openFailed"))); }} className="text-accent hover:underline">
@@ -499,7 +498,7 @@ export function McpServersPanel({ embedded = false, hostedCards, hideHosted = fa
             disabled={pending}
             onClick={() => void (servers === null ? load() : connected && server ? signOut(server, app) : connectHosted(app))}
             className="min-w-16 shrink-0">
-            {pending && (mine || busy === "load") ? <Loader2 size={14} className="animate-spin" /> : servers === null ? t("connectors.action.retry") : t(connected ? "connectors.disconnect" : "connectors.action.connect")}
+            {pending && (mine || busy === "load") ? <Spinner size={14} /> : servers === null ? t("connectors.action.retry") : t(connected ? "connectors.disconnect" : "connectors.action.connect")}
           </Button>}
       </div>
       <div className="ps-13">
@@ -545,7 +544,6 @@ export function McpServersPanel({ embedded = false, hostedCards, hideHosted = fa
             />
             <Button
               variant="primary"
-              size="lg"
               disabled={busy !== null}
               onClick={() => openEditor("new")}
             >
@@ -570,7 +568,7 @@ export function McpServersPanel({ embedded = false, hostedCards, hideHosted = fa
         </div>
 
         {servers === null ? (
-          <div className="flex items-center justify-center gap-2 py-24 text-base text-ink-secondary"><Loader2 size={14} className="animate-spin" /><span>{t("mcp.loading")}</span></div>
+          <div className="flex items-center justify-center gap-2 py-24 text-base text-ink-secondary"><Spinner size={14} /><span>{t("mcp.loading")}</span></div>
         ) : visibleServers?.length === 0 && !editing ? (
           <EmptyState kind="inset" className="mt-5" icon={<ServerCog />} title={t("mcp.empty.title")} description={t("mcp.empty.desc")} />
         ) : (
@@ -605,24 +603,24 @@ export function McpServersPanel({ embedded = false, hostedCards, hideHosted = fa
                     <div data-mcp-row-actions className="ml-auto flex flex-wrap items-center justify-end gap-1">
                       {signingIn === server.name ? (
                         <Button variant="ghost" onClick={() => signInAbort.current?.abort()}>
-                          <Loader2 size={14} className="animate-spin" /> {t("mcp.auth.cancel")}
+                          <Spinner size={14} /> {t("mcp.auth.cancel")}
                         </Button>
                       ) : canSignIn ? (
                         <Button variant="primary" disabled={busy !== null || signingIn !== null} onClick={() => void signIn(server)}>
                           <LogIn size={14} /> {hosted ? t("hostedMcp.connect", { service: hosted.label }) : t("mcp.auth.signIn")}
                         </Button>
                       ) : auth === "signed-in" ? (
-                        <Button variant="ghost" disabled={busy !== null || signingIn !== null} onClick={() => void signOut(server)}>
-                          {busy === `signout:${server.name}` ? <Loader2 size={14} className="animate-spin" /> : <LogOut size={14} />} {hosted ? t("hostedMcp.disconnect", { service: hosted.label }) : t("mcp.auth.signOut")}
+                        <Button variant="ghost" disabled={busy !== null || signingIn !== null} pending={busy === `signout:${server.name}`} onClick={() => void signOut(server)}>
+                          <LogOut size={14} /> {hosted ? t("hostedMcp.disconnect", { service: hosted.label }) : t("mcp.auth.signOut")}
                         </Button>
                       ) : null}
-                      <Button variant="ghost" disabled={busy !== null || signingIn !== null} onClick={() => void test(server)}>
-                        {busy === `test:${server.name}` ? <Loader2 size={14} className="animate-spin" /> : <FlaskConical size={14} />} {t("mcp.test")}
+                      <Button variant="ghost" disabled={busy !== null || signingIn !== null} pending={busy === `test:${server.name}`} onClick={() => void test(server)}>
+                        <FlaskConical size={14} /> {t("mcp.test")}
                       </Button>
                       <IconButton disabled={busy !== null || signingIn !== null} onClick={() => openEditor(server.name)} label={t("mcp.editAria", { name: server.name })} icon={<Pencil size={14} />} />
                       <IconButton disabled={busy !== null || signingIn !== null} onClick={() => void remove(server)} className="enabled:hover:bg-danger/10 enabled:hover:text-danger" label={t("mcp.removeAria", { name: server.name })} icon={<Trash2 size={14} />} />
                       <span className="ml-1 flex items-center">
-                        {busy === `toggle:${server.name}` && <Loader2 size={13} className="mr-1.5 animate-spin text-ink-secondary" />}
+                        {busy === `toggle:${server.name}` && <Spinner size={13} className="mr-1.5 text-ink-secondary" />}
                         <Switch
                           checked={server.enabled}
                           disabled={busy !== null || signingIn !== null}
@@ -647,7 +645,7 @@ export function McpServersPanel({ embedded = false, hostedCards, hideHosted = fa
                   <McpAppsSwitch<McpServerListing> server={server} disabled={busy !== null || signingIn !== null} onSaved={(next) => { loadGeneration.current += 1; listed(next); }} />{renderSignIn(server)}
                   {connecting === server.name && !server.enabled && !result && (
                     <div role="status" data-mcp-testing className="mt-3 flex items-center gap-2 rounded-lg bg-raised px-3 py-2 text-sm text-ink-secondary">
-                      <Loader2 size={13} className="animate-spin" aria-hidden="true" /> {t("mcp.check.testingOff")}
+                      <Spinner size={13} /> {t("mcp.check.testingOff")}
                     </div>
                   )}
                   {result && signingIn !== server.name && (

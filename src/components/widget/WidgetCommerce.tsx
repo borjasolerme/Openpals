@@ -4,6 +4,7 @@ import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { RECEIPT_SUMS, type ReceiptItem } from "../../../shared/widget-commerce";
 import { widgetNumber, widgetString, type WidgetNode } from "../../../shared/widget";
+import { ScrollRow } from "../ScrollRow";
 import { WidgetBadge, WidgetImage } from "./WidgetContent";
 import { useWidgetForm, widgetActionUrl, widgetCanPress, WidgetButton } from "./WidgetControls";
 import type { WidgetWhere } from "./WidgetNodes";
@@ -11,7 +12,8 @@ import type { WidgetWhere } from "./WidgetNodes";
 const TILE_PAD = 6;
 const TILE = "min-w-0 rounded-2xl p-1.5 text-start";
 const TILE_LINK = "cursor-pointer transition-colors hover:bg-fill-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
-const TILE_WIDTH: Record<string, string> = { Product: "basis-44 max-w-60", Place: "basis-48 max-w-72" };
+const TILE_WIDTH = "basis-50 max-w-72";
+const TILE_STEP = 212;
 
 function Rating({ node, className }: { node: WidgetNode; className?: string }) {
   const rating = widgetNumber(node, "rating");
@@ -148,13 +150,13 @@ export function WidgetTileRow({ nodes, where }: { nodes: WidgetNode[]; where: Wi
   const [left, right] = [Math.max(where.card?.left ?? 0, TILE_PAD), Math.max(where.card?.right ?? 0, TILE_PAD)];
   const style: CSSProperties = { marginLeft: -left, marginRight: -right, paddingLeft: left - TILE_PAD, paddingRight: right - TILE_PAD, scrollPaddingInline: left - TILE_PAD };
   return (
-    <div role="list" data-widget-tiles="" className="-my-1.5 flex min-w-0 snap-x items-stretch overflow-x-auto py-1.5" style={style}>
+    <ScrollRow step={TILE_STEP} role="list" data-widget-tiles="" className="-my-1.5 flex min-w-0 snap-x items-stretch py-1.5" style={style}>
       {nodes.map((node, index) => (
-        <div role="listitem" key={node.id ?? index} className={cn("flex min-w-0 shrink-0 grow snap-start", TILE_WIDTH[node.type])}>
+        <div role="listitem" key={node.id ?? index} className={cn("flex min-w-0 shrink-0 grow snap-start", TILE_WIDTH)}>
           {node.type === "Place" ? <PlaceTile node={node} media={media} className="w-full" /> : <ProductTile node={node} media={media} className="w-full" />}
         </div>
       ))}
-    </div>
+    </ScrollRow>
   );
 }
 

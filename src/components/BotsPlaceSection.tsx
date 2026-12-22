@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Laptop, Loader2, Server, Unplug } from "lucide-react";
+import { Laptop, Server, Unplug } from "lucide-react";
 import { t } from "@/lib/i18n";
 import { disconnectServer, placeAvailable, useBotsPlace } from "@/lib/place";
 import { useServerSetup } from "@/lib/server-setup";
 import { AddServerPanel } from "./ServerSetup";
 import { Card } from "./ui/Card";
+import { Spinner } from "./ui/Spinner";
 
 /** Settings → Where your bots live, in the desktop app: this computer, or the server it is paired with. Connect to a
  * server opens the first run's own Add a server panel. */
@@ -43,7 +44,7 @@ export function BotsPlaceSection() {
             </div>
             {server ? (
               <button type="button" disabled={busy} onClick={() => void disconnect()} className="ui-button shrink-0">
-                {busy ? <Loader2 size={14} aria-hidden="true" className="animate-spin" /> : <Unplug size={14} aria-hidden="true" />}
+                {busy ? <Spinner size={14} /> : <Unplug size={14} aria-hidden="true" />}
                 {t("botsHome.disconnect")}
               </button>
             ) : !setup && (

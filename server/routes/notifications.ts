@@ -1,4 +1,4 @@
-import { markNotificationLogRead, markThreadNotificationLogRead, recentNotificationLog } from "../message-db.ts";
+import { markNotificationLogRead, markThreadNotificationLogRead, recentNotificationLog } from "../notification-log.ts";
 import type { NotificationLogEntry } from "../../shared/notification.ts";
 import { ownerOrAdmin, type RequestAuth } from "../request-auth.ts";
 import { PASS, type RouteHandler } from "./table.ts";
@@ -9,17 +9,21 @@ export function readThreadNotifications(threadId: string, broadcast: (payload: R
   if (ids.length) broadcast({ kind: "notifications.read", threadId, ids });
 }
 
-/** `shown`: a conversation this session may not see keeps its notifications from it, an admin's list included. */
+/** A conversation this session may not see keeps its notifications from it, an admin's list included. */
+export type ShownThreads = (auth: RequestAuth) => (threadId: string) => boolean;
+
+export function visibleNotifications(auth: RequestAuth, entries: NotificationLogEntry[], shown: ShownThreads): NotificationLogEntry[] {
+  const seen = shown(auth);
+  const admin = ownerOrAdmin(auth);
+  return entries.filter((entry) => (entry.kind !== "spend" || admin) && (!entry.threadId || seen(entry.threadId)));
+}
+
 export function createNotificationRoutes(deps = {
   recent: recentNotificationLog,
   markRead: markNotificationLogRead,
-}, shown: (auth: RequestAuth) => (threadId: string) => boolean = () => () => true,
+}, shown: ShownThreads = () => () => true,
   reaches: (auth: RequestAuth, entry: NotificationLogEntry) => boolean = () => true): RouteHandler {
-  const visible = (auth: RequestAuth) => {
-    const seen = shown(auth);
-    const admin = ownerOrAdmin(auth);
-    return deps.recent().filter((entry) => (entry.kind !== "spend" || admin) && (!entry.threadId || seen(entry.threadId)) && reaches(auth, entry));
-  };
+  const visible = (auth: RequestAuth) => visibleNotifications(auth, deps.recent(), shown).filter((entry) => reaches(auth, entry));
   return async ({ res, path, method, auth, json }) => {
     if (method === "GET" && path === "/api/notifications") {
       return json(res, 200, { notifications: visible(auth) });

@@ -28,10 +28,17 @@ export function declarations(body) {
  * redefine one of these still ships it, so it is measured. */
 function parseBase(source) {
   const base = {};
-  for (const [, body] of source.matchAll(/(?:@theme|:root)\s*\{([^}]*)\}/g)) {
+  for (const [, body] of source.matchAll(/^(?:@theme|:root(?:,\s*\[data-skin\])?)\s*\{([^}]*)\}/gm)) {
     Object.assign(base, declarations(body));
   }
   return base;
+}
+
+/** What a rule for several skins at once, `:is([data-skin="x"], [data-skin="y"]) { … }`, gives this one. */
+function sharedTokens(source, id) {
+  return Object.assign({}, ...[...source.matchAll(/^:is\((\[data-skin=[^{}]*)\)\s*\{([^}]*)\}/gm)]
+    .filter(([, selector]) => selector.includes(`"${id}"`))
+    .map(([, , body]) => declarations(body)));
 }
 
 /** Every `[data-skin="x"] { … }` block, as id → {token: value}, over the
@@ -41,7 +48,7 @@ export function parseSkins(source) {
   const base = parseBase(desktop);
   const skins = new Map();
   for (const [, id, body] of desktop.matchAll(/\[data-skin="([a-z-]+)"\]\s*\{([^}]*)\}/g)) {
-    skins.set(id, { ...base, ...paletteOf(id), ...declarations(body) });
+    skins.set(id, { ...base, ...paletteOf(id), ...sharedTokens(desktop, id), ...declarations(body) });
   }
   // The phone block re-declares some tokens of a skin under a width query, so
   // that skin is measured twice: as it renders on desktop and as "<id> (phone)".
@@ -107,19 +114,24 @@ function fromOklab([L, A, B]) {
     b: gamma(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s), a: 1 };
 }
 
+// A mix may hold mixes, two levels deep.
+const FLAT = String.raw`[^,()]+?`;
+const NESTED = String.raw`(?:${FLAT}|color-mix\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))`;
+const MIX = new RegExp(String.raw`^color-mix\(\s*in (?:oklab|srgb)\s*,\s*(${NESTED})(?:\s+([\d.]+)%)?\s*,\s*(${NESTED})(?:\s+([\d.]+)%)?\s*\)$`, "i");
+
 /** An opaque or translucent hex, a named colour, or color-mix() of two of them in oklab or srgb, as CSS mixes it. */
 export function parseColor(value) {
   const text = value.trim();
   const named = NAMED[text.toLowerCase()];
   if (named) return parseHex(named);
-  const mix = /^color-mix\(\s*in (?:oklab|srgb)\s*,\s*([^,]+?)(?:\s+([\d.]+)%)?\s*,\s*([^,]+?)(?:\s+([\d.]+)%)?\s*\)$/i.exec(text);
+  const mix = MIX.exec(text);
   if (!mix) return parseHex(text);
   const first = parseColor(mix[1]);
   const p2 = mix[4] !== undefined ? Number(mix[4]) / 100 : mix[2] !== undefined ? 1 - Number(mix[2]) / 100 : 0.5;
   if (first && mix[3] === "transparent") return { ...first, a: first.a * (1 - p2) };
   const second = parseColor(mix[3]);
   if (!first || !second || first.a !== 1 || second.a !== 1) return null;
-  if (/in srgb/.test(text)) return flatten({ ...first, a: 1 - p2 }, second);
+  if (/^color-mix\(\s*in srgb/i.test(text)) return flatten({ ...first, a: 1 - p2 }, second);
   const [a, b] = [toOklab(first), toOklab(second)];
   return fromOklab(a.map((value, i) => value * (1 - p2) + b[i] * p2));
 }

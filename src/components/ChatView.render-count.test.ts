@@ -8,11 +8,14 @@ import type { ServerFrame } from "../../shared/wire";
 import type { Action, BotAnnouncement, InstanceInfo, Message } from "@/state/store-types";
 
 const renders = vi.hoisted(() => ({ chat: 0, composer: 0, header: 0 }));
+vi.mock("@/hooks/use-reply-draft", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/hooks/use-reply-draft")>();
+  return { useReplyDraft: (...args: Parameters<typeof original.useReplyDraft>) => { renders.chat++; return original.useReplyDraft(...args); } };
+});
 vi.mock("@/lib/drafts", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/lib/drafts")>();
   return {
     ...original,
-    useReplyDraft: (...args: Parameters<typeof original.useReplyDraft>) => { renders.chat++; return original.useReplyDraft(...args); },
     useComposerDraft: (...args: Parameters<typeof original.useComposerDraft>) => { renders.composer++; return original.useComposerDraft(...args); },
   };
 });

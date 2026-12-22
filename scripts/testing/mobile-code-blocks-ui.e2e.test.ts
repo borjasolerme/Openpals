@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { expect, it } from "vitest";
 import { launchVerificationServer, runControlOpenpals, type VerificationServer } from "../control-openpals.ts";
 import { waitForExit } from "../../server/testing/cleanup.ts";
-import { ensureUiBrowser } from "./control-openpals-ui.ts";
+import { ensureUiBrowser, FINISHED_FIRST_RUN } from "./control-openpals-ui.ts";
 import { fixtureApi, mountPreview, type MountedPreview } from "./preview-fixture.ts";
 import { NOTICES } from "../../src/lib/notices.ts";
 
@@ -79,7 +79,7 @@ async function connect(url: string) {
     mkdirSync(evidence, { recursive: true });
     const save = () => writeFileSync(join(evidence!, "receipt.json"), JSON.stringify(receipts, null, 2));
     const api = fixtureApi(fixture.info.url);
-    await api("PATCH", "/api/config", { language: "en" });
+    await api("PATCH", "/api/config", { language: "en", onboarding: FINISHED_FIRST_RUN });
     const created = await runControlOpenpals(["new-bot", "--name", "Pepper", "--url", fixture.info.url]) as { bot: { id: string; activeTaskId: string } };
     preview = await mountPreview(fixture, { entry: "/scripts/testing/threads-preview.tsx", route: "/__mobile-blocks.html", title: "Isolated mobile code blocks", logLevel: "warn" });
     const profile = join(fixture.info.dataDir, "chrome");
@@ -135,11 +135,11 @@ async function connect(url: string) {
     })()`);
     const tap = async (index: number, kind: "copy" | "wrap", touch = true) => {
       const selector = kind === "copy" ? `button[aria-label*="clipboard"],button[title="Could not copy"]` : "button[aria-pressed]";
-      let position: { x: number; y: number; hit: boolean };
+      let position: { x: number; y: number; stable: boolean; covering: string };
       await expect.poll(async () => {
-        position = await evaluate(`(async () => { const card=${blocks}[${index}]; const button=card.querySelector(${JSON.stringify(selector)}); if(!button) throw new Error('Missing ${kind} control'); button.scrollIntoView({behavior:'instant',block:'center',inline:'nearest'}); await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))); const before=button.getBoundingClientRect(); await new Promise(requestAnimationFrame); const r=button.getBoundingClientRect(); const x=r.left+r.width/2,y=r.top+r.height/2; const stable=Math.abs(before.x-r.x)<0.25&&Math.abs(before.y-r.y)<0.25; return {x,y,hit:stable&&button.contains(document.elementFromPoint(x,y))}; })()`);
-        return position.hit;
-      }, { timeout: 10_000 }).toBe(true);
+        position = await evaluate(`(async () => { const card=${blocks}[${index}]; const button=card.querySelector(${JSON.stringify(selector)}); if(!button) throw new Error('Missing ${kind} control'); button.scrollIntoView({behavior:'instant',block:'center',inline:'nearest'}); await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))); const before=button.getBoundingClientRect(); await new Promise(requestAnimationFrame); const r=button.getBoundingClientRect(); const x=r.left+r.width/2,y=r.top+r.height/2; const stable=Math.abs(before.x-r.x)<0.25&&Math.abs(before.y-r.y)<0.25; const top=document.elementFromPoint(x,y); return {x,y,stable,covering:button.contains(top)?'':top?.outerHTML.slice(0,200)??'outside the page'}; })()`);
+        return { stable: position.stable, covering: position.covering };
+      }, { timeout: 10_000 }).toEqual({ stable: true, covering: "" });
       if (touch) {
         await request("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: position!.x, y: position!.y }] });
         await request("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });

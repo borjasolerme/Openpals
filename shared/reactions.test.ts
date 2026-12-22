@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { normalizeReaction, reactionAnswer, REACTIONS } from "./reactions.ts";
+import { isSingleEmoji, normalizeReaction, reactionAnswer, REACTIONS } from "./reactions.ts";
 
 describe("reactions", () => {
   it("reads 👍 as yes and 👎 as no, and nothing else as an answer", () => {
@@ -34,8 +34,16 @@ describe("reactions", () => {
     expect(normalizeReaction("eyes")).toBe("👀");
   });
 
-  it("refuses anything outside the set", () => {
-    for (const raw of ["🔥", "👍👍", "yes", "white_check_mark", "", "__proto__", "constructor", "toString", 1, null, undefined, {}, "👍".repeat(40)]) {
+  it("takes any other single emoji, sequences and flags included", () => {
+    for (const emoji of ["🔥", "👩‍💻", "🇪🇸", "1️⃣", "🏴‍☠️", "🙏🏽"]) {
+      expect(isSingleEmoji(emoji), emoji).toBe(true);
+      expect(normalizeReaction(emoji), emoji).toBe(emoji);
+    }
+    expect(normalizeReaction("✈")).toBe("✈️");
+  });
+
+  it("refuses anything that is not one emoji", () => {
+    for (const raw of ["🔥🔥", "🔥 now", "👍👍", "yes", "white_check_mark", "", "__proto__", "constructor", "toString", 1, null, undefined, {}, "👍".repeat(40)]) {
       expect(normalizeReaction(raw), String(raw)).toBeNull();
     }
   });

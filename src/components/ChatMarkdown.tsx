@@ -1,14 +1,11 @@
 // Security: model output never reaches the DOM as raw HTML (no rehype-raw); Shiki's output is generator-escaped.
-import { createContext, Fragment, memo, use, useContext, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { createContext, Fragment, memo, use, useContext, useEffect, useMemo, useState, type ComponentProps, type ReactNode } from "react";
 import Markdown, { defaultUrlTransform, type Components, type ExtraProps, type Options as MarkdownOptions } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import { fromMarkdown, type Options as MarkdownParseOptions } from "mdast-util-from-markdown";
-import { Check, Copy, Download, Eye, LoaderCircle, RotateCcw, WrapText, X } from "lucide-react";
-import { useCopyFeedback } from "@/lib/copy-text";
+import { Check, Download, Eye, LoaderCircle, RotateCcw } from "lucide-react";
 import { t } from "@/lib/i18n";
-import { cn } from "@/lib/cn";
-import { useAdvancedMode } from "@/lib/interface-mode";
 import { remarkMentions, sameMentionPerson, type MentionPeer, type MentionPerson } from "@/lib/mentions";
 import { createMarkdownRenderCache } from "@/lib/markdown-render-cache";
 import { closedFence, openFence, splitMarkdownBlocks } from "@/lib/markdown-stream-blocks";
@@ -26,19 +23,12 @@ import { githubRefFromProps, remarkGithubRefs } from "@/lib/github-refs";
 import { GITHUB_REF_ICONS, LinkHoverCard } from "@/components/LinkHoverCard";
 import { MarkdownImagePreview, MessageFolderFiles, OutsideWorkspaceFile, saveFailureText, useLocalFileSave, type MessageAttachmentContext } from "./AttachmentPreview";
 import { MarkdownTable } from "./MarkdownTable";
-import { CodeBlock, CodePlate, codeHash } from "./CodeBlock";
+import { CodeBlock } from "./CodeBlock";
+import { MermaidDiagram } from "./MermaidDiagram";
 export { CodeBlock, HIGHLIGHT_CACHE_MAX, HIGHLIGHT_CACHE_MAX_CHARS, HIGHLIGHT_MAX_CHARS } from "./CodeBlock";
 import { filePreview, FilePreviewButton } from "./file-preview";
 import { SaveIconButton } from "./HtmlFilePreview";
 import { useRevealOriginalMenu } from "./RevealOriginalMenu";
-import { Button } from "./ui/Button";
-import { Chip } from "./ui/Chip";
-
-const mermaidCache = new Map<string, string>();
-const MERMAID_CACHE_MAX = 50;
-// mermaid.render() needs an id no earlier call used, failed calls included (they can leave an orphan element).
-let mermaidRenderId = 0;
-const mermaidKey = (scheme: "dark" | "light", code: string) => `${scheme}:${codeHash(code)}`;
 
 const WINDOWS_PATH = /^[a-zA-Z]:[\\/]/;
 const absolutePath = (value: string): string | null => {
@@ -102,7 +92,7 @@ const gfmParseData: {
   micromarkExtensions?: MarkdownParseOptions["extensions"];
   fromMarkdownExtensions?: MarkdownParseOptions["mdastExtensions"];
 } = {};
-// A spoiler is "~~text~~" only: a lone "~" in a range such as "77~82" must not hide what follows it.
+// Struck text is "~~text~~" only: a lone "~" in a range such as "77~82" must not strike what follows it.
 const GFM_OPTIONS = { singleTilde: false };
 remarkGfm.call({ data: () => gfmParseData }, GFM_OPTIONS);
 const normalizationParseOptions: MarkdownParseOptions = {
@@ -198,154 +188,6 @@ interface BlockProps {
   children?: ReactNode;
 }
 
-function mermaidScheme(element: HTMLElement | null): "dark" | "light" {
-  if (!element || typeof window === "undefined" || typeof window.getComputedStyle !== "function") return "dark";
-  try {
-    return window.getComputedStyle(element).getPropertyValue("--code-color-scheme").trim() === "light"
-      ? "light"
-      : "dark";
-  } catch {
-    return "dark";
-  }
-}
-
-interface MermaidDiagramProps {
-  code: string;
-}
-
-const MERMAID_FONT = '"Inter", -apple-system, BlinkMacSystemFont, "SF UI Text", "Segoe UI", system-ui, sans-serif';
-
-/** Security: the only HTML injected is the SVG mermaid.render() returns under securityLevel "strict". */
-function MermaidDiagram({ code }: MermaidDiagramProps) {
-  const frame = useRef<HTMLDivElement | null>(null);
-  const [skinEpoch, setSkinEpoch] = useState(0);
-  const [svg, setSvg] = useState<string | null>(() =>
-    mermaidCache.get(mermaidKey(mermaidScheme(typeof document === "undefined" ? null : document.documentElement), code)) ?? null);
-  const markup = useMemo(() => (svg ? { __html: svg } : null), [svg]);
-  const [error, setError] = useState<string | null>(null);
-  const [showSource, setShowSource] = useState(false);
-  const { state: copied, copy } = useCopyFeedback(code);
-  const simple = !useAdvancedMode();
-
-  useEffect(() => {
-    if (typeof MutationObserver === "undefined" || typeof document === "undefined") return;
-    const observer = new MutationObserver(() => setSkinEpoch((epoch) => epoch + 1));
-    observer.observe(document.documentElement, { subtree: true, attributeFilter: ["data-skin"] });
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const scheme = mermaidScheme(frame.current);
-    const key = mermaidKey(scheme, code);
-    const cached = mermaidCache.get(key);
-    if (cached) {
-      setSvg(cached);
-      setError(null);
-      return;
-    }
-    let alive = true;
-    import("mermaid")
-      .then((module) => {
-        mermaidRenderId += 1;
-        module.default.initialize({
-          startOnLoad: false,
-          securityLevel: "strict",
-          suppressErrorRendering: true,
-          theme: scheme === "light" ? "default" : "dark",
-          fontFamily: MERMAID_FONT,
-        });
-        return module.default.render(`openpals-mermaid-${mermaidRenderId}`, code);
-      })
-      .then((out) => {
-        if (!alive) return;
-        if (mermaidCache.size >= MERMAID_CACHE_MAX) {
-          const first = mermaidCache.keys().next().value;
-          if (first) mermaidCache.delete(first);
-        }
-        mermaidCache.set(key, out.svg);
-        setSvg(out.svg);
-        setError(null);
-      })
-      .catch((cause: unknown) => {
-        if (!alive) return;
-        const message = cause instanceof Error ? cause.message : String(cause);
-        setError(message.length > 300 ? `${message.slice(0, 300)}…` : message);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [code, skinEpoch]);
-
-  const diagram = <>
-    {error && (
-      <p role="alert" className="px-3 pt-2 text-sm text-danger">
-        Diagram could not be rendered: {error}
-      </p>
-    )}
-    {markup && <div className="overflow-x-auto p-3 [&_svg]:!max-w-full" dangerouslySetInnerHTML={markup} />}
-    {(showSource || !svg || error) && (
-      <pre className={cn("overflow-x-auto text-base", simple ? "px-3 py-2 leading-5 text-ink-secondary" : "p-3 leading-relaxed text-ink")}>{code}</pre>
-    )}
-  </>;
-  if (simple) {
-    return (
-      <div ref={frame} dir="ltr" className="group/code relative my-2.5 overflow-hidden rounded-lg bg-fill-subtle">
-        <CodePlate copied={copied} onCopy={copy} copyLabel={t("code.copySource")} items={[
-          { key: "source", label: t(showSource ? "code.hideSource" : "code.showSource"), icon: <WrapText size={14} aria-hidden="true" />, active: showSource, onSelect: () => setShowSource((shown) => !shown) },
-          { key: "about", label: t("code.mermaid"), disabled: true, separatorBefore: true, onSelect: () => {} },
-        ]} />
-        {diagram}
-      </div>
-    );
-  }
-  return (
-    <div ref={frame} dir="ltr" className="my-2 overflow-hidden rounded-lg border border-hairline/40 bg-inset">
-      <div className="flex items-center justify-between gap-2 border-b border-hairline/30 bg-raised/30 px-3 py-1.5 text-sm">
-        <span title="Mermaid diagram" className="min-w-0 truncate rounded border border-hairline/40 bg-raised px-1.5 py-0.5 text-xs font-medium tracking-wide text-ink select-none">
-          Mermaid diagram
-        </span>
-        <div className="flex shrink-0 items-center gap-1 whitespace-nowrap">
-          <Chip
-            size="sm"
-            selected={showSource}
-            onClick={() => setShowSource((visible) => !visible)}
-            title={showSource ? "Hide diagram source" : "Show diagram source"}
-            aria-label={showSource ? "Hide diagram source" : "Show diagram source"}
-          >
-            <WrapText size={12} aria-hidden="true" />
-            <span className="hidden sm:inline">{showSource ? "Hide source" : "Show source"}</span>
-          </Chip>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={copy}
-            title={copied === "copied" ? "Copied to clipboard" : copied === "failed" ? t("common.copyFailed") : "Copy diagram source"}
-            aria-label={copied === "copied" ? "Diagram source copied to clipboard" : copied === "failed" ? t("common.copyFailed") : "Copy diagram source to clipboard"}
-          >
-            {copied === "failed" ? (
-              <>
-                <X size={12} className="text-danger" aria-hidden="true" />
-                <span className="text-danger font-medium hidden sm:inline">{t("common.copyFailed")}</span>
-              </>
-            ) : copied === "copied" ? (
-              <>
-                <Check size={12} className="text-success" aria-hidden="true" />
-                <span className="text-success font-medium hidden sm:inline">Copied!</span>
-              </>
-            ) : (
-              <>
-                <Copy size={12} aria-hidden="true" />
-                <span className="hidden sm:inline">Copy</span>
-              </>
-            )}
-          </Button>
-        </div>
-      </div>
-      {diagram}
-    </div>
-  );
-}
-
 /** A link in a reply opens an HTML page in the stage; any other file is saved, with its own button to open it. */
 function linkPreview(path: string, name: string, message?: MessageAttachmentContext) {
   const preview = filePreview(path, name, message);
@@ -411,43 +253,6 @@ function LocalFileLink({ filePath, shownPath, name, source, children, message }:
         </span>
       )}
       {save.folder && <MessageFolderFiles folderPath={filePath} listing={save.folder} message={message} />}
-    </span>
-  );
-}
-
-function Spoiler({ children }: { children?: ReactNode }) {
-  const [revealed, setRevealed] = useState(false);
-  if (!revealed) {
-    return (
-      <span className="relative mx-px inline-block rounded bg-raised px-1 py-px">
-        <span
-          aria-hidden="true"
-          className="pointer-events-none select-none text-transparent [&_*]:!text-transparent [&_a]:!no-underline"
-        >
-          {children}
-        </span>
-        <button
-          type="button"
-          aria-label="Reveal spoiler"
-          title="Reveal spoiler"
-          onClick={() => setRevealed(true)}
-          className="absolute inset-0 rounded"
-        />
-      </span>
-    );
-  }
-  return (
-    <span className="mx-px inline rounded px-1 py-px text-base leading-relaxed text-ink underline decoration-dotted decoration-hairline underline-offset-2">
-      {children}
-      <button
-        type="button"
-        aria-label="Hide spoiler"
-        title="Hide spoiler"
-        onClick={() => setRevealed(false)}
-        className="ms-1 rounded px-0.5 text-xs text-ink-secondary hover:text-ink"
-      >
-        Hide
-      </button>
     </span>
   );
 }
@@ -704,10 +509,10 @@ const MARKDOWN_COMPONENTS: Components = {
     return <p dir={blockDirection(node)}>{children}</p>;
   },
   ul({ node, children }: BlockProps) {
-    return <ul dir={blockDirection(node)} className="list-disc space-y-1 ps-5">{children}</ul>;
+    return <ul dir={blockDirection(node)} className="list-disc space-y-1 ps-5 marker:text-ink-tertiary">{children}</ul>;
   },
   ol({ node, children, start }: BlockProps & { start?: number }) {
-    return <ol dir={blockDirection(node)} className="list-decimal space-y-1 ps-5" start={start}>{children}</ol>;
+    return <ol dir={blockDirection(node)} className="list-decimal space-y-1 ps-5 marker:text-ink-tertiary" start={start}>{children}</ol>;
   },
   h1({ node, children }: BlockProps) {
     return <div dir={blockDirection(node)} className="mt-3 text-2xl font-semibold">{children}</div>;
@@ -729,11 +534,11 @@ const MARKDOWN_COMPONENTS: Components = {
   },
   blockquote({ node, children }: BlockProps) {
     return (
-      <blockquote dir={blockDirection(node)} className="border-s-2 border-hairline ps-3 text-ink-secondary">{children}</blockquote>
+      <blockquote dir={blockDirection(node)} className="relative ps-3 before:absolute before:inset-y-0 before:start-0 before:w-0.5 before:rounded-full before:bg-line-strong">{children}</blockquote>
     );
   },
   del({ children }: { children?: ReactNode }) {
-    return <Spoiler>{children}</Spoiler>;
+    return <del className="text-ink-tertiary">{children}</del>;
   },
   hr() {
     return <hr className="border-hairline/40" />;

@@ -1,109 +1,36 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, AtSign, Bell, CheckCircle2, CircleHelp, HandHelping, Info, KeyRound, LogIn, Pin, RotateCcw, Sparkles, Wallet, X, type LucideIcon } from "lucide-react";
-import { api, useStore, openNotificationTarget } from "@/state/store";
+import { CheckCheck, Pin } from "lucide-react";
+import type { InboxItem } from "../../shared/inbox";
+import { api, useStore } from "@/state/store";
 import type { Action } from "@/state/store-types";
-import { cn } from "@/lib/cn";
+import { openMessage } from "@/lib/open-message";
 import { t } from "@/lib/i18n";
+import { doneInInbox, refreshInbox, useInbox } from "@/lib/inbox";
 import { setNotificationTrayPinned } from "@/lib/notification-preferences";
-import { openAutomationIdeas } from "@/lib/automation-ideas";
-import type { LocaleKey } from "@/locales";
-import { BotAvatar, type BotAvatarProps } from "./Avatar";
-import { threadUpdatedLabel } from "./SidebarThreadRow";
-import type { NotificationLogEntry, NotifyKind } from "../../shared/notification";
-import { plainPreviewText } from "../../shared/plain-preview";
-import { Select } from "./Select";
-import { Button } from "./ui/Button";
-import { IconButton, iconButtonClass } from "./ui/IconButton";
-import { SidePanelHandle, useSidePanelResize } from "./SidePanelResize";
+import { InboxList, InboxSection } from "./InboxList";
+import type { NotificationLogEntry } from "../../shared/notification";
+import { RoundButton } from "./ui/RoundButton";
+import { SidePanel, SidePanelHeader } from "./side-panel/SidePanel";
 
-const KIND_LOOK: Record<NotifyKind, { Icon: LucideIcon; className: string; status: LocaleKey }> = {
-  done: { Icon: CheckCircle2, className: "text-success", status: "notifications.status.done" },
-  "delegation-settled": { Icon: CheckCircle2, className: "text-success", status: "notifications.status.done" },
-  approval: { Icon: HandHelping, className: "text-warning", status: "notifications.status.approval" },
-  question: { Icon: CircleHelp, className: "text-warning", status: "notifications.status.question" },
-  "sign-in": { Icon: LogIn, className: "text-warning", status: "notifications.status.signIn" },
-  secret: { Icon: KeyRound, className: "text-warning", status: "notifications.status.secret" },
-  mention: { Icon: AtSign, className: "text-accent", status: "notifications.status.mention" },
-  incident: { Icon: AlertTriangle, className: "text-danger", status: "notifications.status.problem" },
-  "turn-failed": { Icon: AlertTriangle, className: "text-danger", status: "notifications.status.failed" },
-  "routine-failed": { Icon: AlertTriangle, className: "text-danger", status: "notifications.status.failed" },
-  "routine-deferred": { Icon: RotateCcw, className: "text-accent", status: "notifications.status.deferred" },
-  spend: { Icon: Wallet, className: "text-accent", status: "notifications.status.spend" },
-  wait: { Icon: CheckCircle2, className: "text-success", status: "notifications.status.done" },
-  notice: { Icon: Info, className: "text-accent", status: "notifications.status.notice" },
-  ideas: { Icon: Sparkles, className: "text-accent", status: "notifications.status.ideas" },
-  nudge: { Icon: Bell, className: "text-accent", status: "notifications.status.nudge" },
-};
+const EARLIER_LIMIT = 50;
 
-interface TitledThread { threadId: string; title: string }
-interface ThreadLookupState {
-  bots: Array<{ id: string; threadId: string; tasks?: TitledThread[] }>;
-  groups: Array<{ threadId: string; name: string; tasks?: TitledThread[] }>;
-}
+interface RoomThreads { threadId: string; name: string; tasks?: ReadonlyArray<{ threadId: string }> }
 
-export function notificationBotForAvatar<T extends { id: string }>(entry: { botId: string }, bots: T[]): T | null {
-  return bots.find((bot) => bot.id === entry.botId) ?? null;
-}
-
-/** Null for an unknown or deleted thread, so the row falls back to the stored title. */
-export function notificationThreadName(entry: { botId: string; threadId: string }, state: ThreadLookupState): string | null {
-  const group = state.groups.find(
-    (candidate) => candidate.threadId === entry.threadId || (candidate.tasks ?? []).some((task) => task.threadId === entry.threadId),
-  );
-  if (group) {
-    const task = (group.tasks ?? []).find((candidate) => candidate.threadId === entry.threadId);
-    return task?.title || group.name || null;
+/** What the person already read, as inbox rows: the latest of each conversation that is not in the inbox now. */
+export function earlierItems(entries: readonly NotificationLogEntry[], current: readonly InboxItem[], rooms: readonly RoomThreads[]): InboxItem[] {
+  const shown = new Set(current.map((item) => item.threadId));
+  const rows: InboxItem[] = [];
+  for (const entry of entries) {
+    if (rows.length >= EARLIER_LIMIT) break;
+    if (!entry.read || !entry.threadId || shown.has(entry.threadId)) continue;
+    shown.add(entry.threadId);
+    const room = rooms.find((candidate) => candidate.threadId === entry.threadId || candidate.tasks?.some((task) => task.threadId === entry.threadId));
+    rows.push({
+      id: entry.id, at: entry.at, reason: "message", needsYou: false, botId: entry.botId, botName: entry.botName, threadId: entry.threadId,
+      text: entry.body || entry.title, ...(entry.messageId ? { messageId: entry.messageId } : {}), ...(room ? { roomName: room.name } : {}),
+    });
   }
-  const bot = state.bots.find((candidate) => candidate.threadId === entry.threadId || candidate.tasks?.some((task) => task.threadId === entry.threadId));
-  const task = bot?.tasks?.find((candidate) => candidate.threadId === entry.threadId);
-  return task?.title || null;
-}
-
-export const ALL_BOTS = "all";
-
-export function notificationBots(entries: Array<{ botId: string; botName: string }>): Array<{ id: string; name: string }> {
-  const seen = new Map<string, string>();
-  for (const entry of entries) if (!seen.has(entry.botId)) seen.set(entry.botId, entry.botName);
-  return [...seen].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
-}
-
-export function filterNotifications<T extends { botId: string }>(entries: T[], botId: string): T[] {
-  return botId === ALL_BOTS ? entries : entries.filter((entry) => entry.botId === botId);
-}
-
-/** `bar` is the top bar's button class, which also selects the top-bar layout. */
-export function NotificationBell({ bar }: { bar?: string }) {
-  const { state, dispatch } = useStore();
-  const unread = state.notifications.reduce((count, n) => count + (n.read ? 0 : 1), 0);
-  return (
-    <button
-      type="button"
-      data-notification-bell
-      onClick={() => dispatch({ type: "toggleNotifications" })}
-      aria-label={unread > 0 ? t("notifications.railUnread", { count: unread }) : t("notifications.title")}
-      title={t("notifications.title")}
-      aria-pressed={state.notificationsOpen}
-      className={cn("relative", bar ?? iconButtonClass("lg"), bar && state.notificationsOpen && "text-accent hover:text-accent")}
-    >
-      <Bell size={bar ? 15 : 17} strokeWidth={bar ? 1.75 : undefined} aria-hidden="true" />
-      {unread > 0 && (
-        <span className={cn("absolute flex items-center justify-center rounded-full bg-accent font-semibold text-accent-ink", bar ? "-right-1 -top-0.5 h-3.5 min-w-3.5 px-0.5 text-xs leading-none" : "-right-0.5 -top-0.5 h-4 min-w-4 px-1 text-xs")}>
-          {unread > 99 ? "99+" : unread}
-        </span>
-      )}
-    </button>
-  );
-}
-
-/** The bell on the window's right edge, for windows without the top bar (a browser, or the frame turned off). */
-export function NotificationRail() {
-  const { state } = useStore();
-  if (state.notificationsOpen) return null;
-  return (
-    <aside aria-label={t("notifications.title")} className="absolute right-0 top-1/2 z-20 -translate-y-1/2 rounded-l-lg border border-r-0 border-hairline/40 bg-panel p-1 shadow-sm">
-      <NotificationBell />
-    </aside>
-  );
+  return rows;
 }
 
 /** Marks entries read on the server; if that fails, reloads the feed so the UI shows what the server has. */
@@ -122,131 +49,46 @@ export async function postNotificationRead(path: string, dispatch: (action: Acti
   }
 }
 
-export function NotificationsPanel() {
+/** The inbox beside the chat: what rests on the person, what is new, and the notifications already read. */
+export function NotificationsPanel({ onClose }: { onClose: () => void }) {
   const { state, dispatch } = useStore();
-  const resize = useSidePanelResize("notifications");
+  const { items, error } = useInbox(state.notifications);
   const [now, setNow] = useState(() => Date.now());
-  const [botFilter, setBotFilter] = useState(ALL_BOTS);
-  const bots = notificationBots(state.notifications);
-  const activeFilter = botFilter === ALL_BOTS || bots.some((bot) => bot.id === botFilter) ? botFilter : ALL_BOTS;
-  const visible = filterNotifications(state.notifications, activeFilter);
-  const unreadCount = state.notifications.reduce((count, n) => count + (n.read ? 0 : 1), 0);
+  const earlier = earlierItems(state.notifications, items ?? [], state.groups);
+  const anyUnread = state.notifications.some((entry) => !entry.read);
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(timer);
   }, []);
 
-  const openRow = (entry: NotificationLogEntry) => {
-    if (!entry.read) {
-      dispatch({ type: "notificationRead", id: entry.id });
-      void postNotificationRead(`/api/notifications/${entry.id}/read`, dispatch);
-    }
-    if (entry.kind === "ideas") openAutomationIdeas();
-    else openNotificationTarget(dispatch, { botId: entry.botId, threadId: entry.threadId }, state);
-    if (!state.notificationsPinned) dispatch({ type: "toggleNotifications", open: false });
+  const leave = () => { if (!state.notificationsPinned) onClose(); };
+  const openItem = (item: InboxItem) => {
+    void openMessage(item, state, dispatch);
+    leave();
   };
-
   const togglePinned = () => {
     const pinned = !state.notificationsPinned;
     dispatch({ type: "toggleNotificationsPinned", pinned });
     setNotificationTrayPinned(pinned);
   };
-
   const markAllRead = () => {
     dispatch({ type: "notificationsMarkAllRead" });
-    void postNotificationRead("/api/notifications/read-all", dispatch);
+    void postNotificationRead("/api/notifications/read-all", dispatch).then(refreshInbox);
   };
 
   return (
-    <aside
-      {...resize.panel}
-      aria-label={t("notifications.title")}
-      className="animate-panel-in flex h-full w-75 max-w-full shrink-0 flex-col border-l border-hairline/40 bg-panel max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:z-30"
-    >
-      <div className="flex items-center gap-1.5 border-b border-hairline/40 px-3.5 py-2.5">
-        <span className="flex-1 text-base font-medium text-ink">
-          {t("notifications.title")}
-          {unreadCount > 0 && <span className="ml-1.5 text-sm font-normal text-accent">· {t("notifications.unread", { count: unreadCount })}</span>}
-        </span>
-        {unreadCount > 0 && (
-          <Button size="sm" pill variant="ghost" onClick={markAllRead} className="shrink-0 whitespace-nowrap text-ink-secondary">
-            {t("notifications.markAllRead")}
-          </Button>
-        )}
-        <IconButton
-          onClick={togglePinned}
-          label={state.notificationsPinned ? t("notifications.unpin") : t("notifications.pin")}
-          aria-pressed={state.notificationsPinned}
-          active={state.notificationsPinned}
-          icon={<Pin size={14} />}
-          className="shrink-0"
-        />
-        <IconButton
-          onClick={() => dispatch({ type: "toggleNotifications", open: false })}
-          label={t("notifications.close")}
-          icon={<X size={14} />}
-          className="shrink-0"
-        />
+    <SidePanel aria-label={t("inbox.title")}>
+      <SidePanelHeader closeLabel={t("inbox.close")} onClose={onClose} title={t("inbox.title")}
+        actions={<>
+          {anyUnread && <RoundButton label={t("notifications.markAllRead")} icon={<CheckCheck size={16} />} onClick={markAllRead} />}
+          <RoundButton label={state.notificationsPinned ? t("notifications.unpin") : t("notifications.pin")} aria-pressed={state.notificationsPinned}
+            icon={<Pin size={16} fill={state.notificationsPinned ? "currentColor" : "none"} />} onClick={togglePinned} />
+        </>} />
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-1.5 pb-3">
+        {!items?.length && <p className="px-2.5 py-2 text-base text-ink-secondary">{error ? t("inbox.error") : items ? t("inbox.empty") : t("inbox.loading")}</p>}
+        {items && <InboxList items={items} bots={state.bots} now={now} onOpen={openItem} onDone={(item) => void doneInInbox(item)} />}
+        {earlier.length > 0 && <InboxSection title={t("inbox.earlier")} items={earlier} bots={state.bots} now={now} onOpen={openItem} />}
       </div>
-      <div className="border-b border-hairline/40 px-3.5 py-2">
-        <Select size="sm" className="w-full"
-          aria-label={t("notifications.filter")}
-          value={activeFilter}
-          onChange={(event) => setBotFilter(event.target.value)}
-        >
-          <option value={ALL_BOTS}>{t("notifications.allBots")}</option>
-          {bots.map((bot) => (
-            <option key={bot.id} value={bot.id}>{bot.name}</option>
-          ))}
-        </Select>
-      </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-1.5">
-        {visible.length === 0 && (
-          <div className="px-2 py-6 text-base text-ink-secondary">{state.notifications.length === 0 ? t("notifications.empty") : t("notifications.emptyForBot")}</div>
-        )}
-        {visible.map((entry) => (
-          <NotificationRow key={entry.id} entry={entry} now={now} bot={notificationBotForAvatar(entry, state.bots)} threadName={notificationThreadName(entry, state)} onOpen={() => openRow(entry)} />
-        ))}
-      </div>
-      <div className="border-t border-hairline/40 px-3.5 py-2 text-center text-sm text-ink-tertiary">
-        {t("notifications.retention")}
-      </div>
-      <SidePanelHandle handle={resize.handle} />
-    </aside>
-  );
-}
-
-function NotificationRow({ entry, now, bot, threadName, onOpen }: { entry: NotificationLogEntry; now: number; bot: BotAvatarProps["bot"] | null; threadName: string | null; onOpen: () => void }) {
-  const { Icon, className, status } = KIND_LOOK[entry.kind] ?? KIND_LOOK.done;
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      title={entry.title}
-      className="flex w-full shrink-0 gap-2.5 rounded-xl px-2.5 py-2 text-left hover:bg-fill"
-    >
-      {bot ? (
-        <span className="mt-px shrink-0" aria-hidden="true"><BotAvatar bot={bot} state="happy" size={24} animated={false} /></span>
-      ) : (
-        <Icon size={16} aria-hidden="true" className={cn("mt-0.5 shrink-0", className)} />
-      )}
-      <span className="min-w-0 flex-1">
-        <span className="flex items-baseline gap-1.5 text-base font-medium text-ink">
-          {!entry.read && <span className="size-2 shrink-0 self-center rounded-full bg-accent" aria-hidden="true" />}
-          {threadName ? (
-            <>
-              <span className="shrink-0 max-w-[45%] truncate">{entry.botName}</span>
-              <span className="shrink-0 text-ink-tertiary" aria-hidden="true">·</span>
-              <span className="min-w-0 flex-1 truncate font-normal">{threadName}</span>
-            </>
-          ) : (
-            <span className="min-w-0 flex-1 truncate">{entry.title}</span>
-          )}
-          <span className={cn("shrink-0 text-xs font-medium", className)}>{t(status)}</span>
-        </span>
-        {entry.body && <span className="mt-0.5 block truncate text-sm text-ink-secondary">{plainPreviewText(entry.body)}</span>}
-        <span className="mt-0.5 block text-xs text-ink-tertiary">{threadUpdatedLabel(entry.at, now)}</span>
-      </span>
-    </button>
+    </SidePanel>
   );
 }

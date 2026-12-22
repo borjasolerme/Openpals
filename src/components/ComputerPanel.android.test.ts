@@ -86,7 +86,7 @@ const open = async (bot: Bot) => {
     document.body.append(container);
     root = createRoot(container);
   }
-  flushSync(() => root!.render(createElement(BotEditorStore, { value: value(), children: createElement(ComputerPanel, { bot }) })));
+  flushSync(() => root!.render(createElement(BotEditorStore, { value: value(), children: createElement(ComputerPanel, { onClose: () => {}, bot }) })));
   await settle();
 };
 /** Drops the panel, so the next case starts from a fresh mount. */
@@ -185,7 +185,7 @@ describe("Computer panel Android tab", () => {
     await act(async () => {
       const focused = value();
       focused.state = { ...focused.state, dataResultFocus: { botId: bot.id, id: "card", requestId: 1, consumed: false } };
-      root!.render(createElement(BotEditorStore, { value: focused, children: createElement(ComputerPanel, { bot }) }));
+      root!.render(createElement(BotEditorStore, { value: focused, children: createElement(ComputerPanel, { onClose: () => {}, bot }) }));
       resolveScan({ available: true, devices: [] });
     });
     expect(panelViewStore.current).toBe("data");

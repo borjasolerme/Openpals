@@ -38,8 +38,8 @@ async function chooseRoot(): Promise<React.ReactNode> {
   forgetEndedSession();
   if (session.kind === "loopback" && session.trust === "service") return <PairPage initialCode={null} reason={SERVICE_TRUST_REASON} />;
   if (location.pathname === "/today") {
-    const { TodayPage } = await import("./components/TodayPage");
-    return <TodayPage />;
+    const { InboxPage } = await import("./components/InboxPage");
+    return <InboxPage />;
   }
   if (location.pathname === "/desktop-viewer") {
     const { DesktopViewer } = await import("./components/DesktopViewer");

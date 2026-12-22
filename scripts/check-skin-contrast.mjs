@@ -8,6 +8,8 @@ import { contrast, css, declarations, parseSkins, resolve } from "./skin-tokens.
 // Pairs taken from what the components render.
 // The frame carries the sidebar's names, previews and times in a framed window.
 const SURFACES = ["--color-app", "--color-panel", "--color-frame", "--color-raised", "--color-raised-hover", "--color-card", "--color-inset", "--color-composer", "--color-menu"];
+const DANGER_SURFACES = ["--color-app", "--color-panel", "--color-card", "--color-menu"];
+const dangerFill = (percent, surface) => `color-mix(in srgb, var(--color-danger) ${percent}%, var(${surface}))`;
 const PAIRS = [
   ...SURFACES.map((s) => ["--color-ink", s, 4.5]),
   ...SURFACES.map((s) => ["--color-ink-secondary", s, 4.5]),
@@ -17,6 +19,10 @@ const PAIRS = [
   ["--color-accent-ink", "--color-accent", 4.5],
   ["--color-danger-ink", "--color-danger", 4.5],
   ["--color-success-ink", "--color-success", 4.5],
+  ["--color-primary-ink", "--color-primary", 4.5],
+  ["--color-primary-ink", "--color-primary-hover", 4.5],
+  // A danger button's red words on a tint of that red.
+  ...DANGER_SURFACES.flatMap((s) => [["--color-danger-text", dangerFill(9, s), 4.5], ["--color-danger-text", dangerFill(16, s), 4.5]]),
   ["--color-accent-text", "--color-app", 4.5],
   ["--color-accent-text", "--color-panel", 4.5],
   ["--color-accent-text", "--color-card", 4.5],
@@ -27,7 +33,7 @@ const PAIRS = [
   ["--color-hairline", "--color-app", 1.5],
   ["--color-accent", "--color-app", 3],
   ["--color-scrollbar", "--color-app", 1.5],
-  // The focus ring sits outside the control (outline-offset: 2px), on whatever
+  // The focus ring sits outside the control (outline-offset: 1px), on whatever
   // surface is behind it. WCAG 1.4.11 asks 3:1 of a non-text indicator.
   ["--color-focus", "--color-app", 3],
   ["--color-focus", "--color-panel", 3],
@@ -91,13 +97,14 @@ for (const [id, tokens] of skins) {
   let measured = 0;
   for (const [fg, bg, min] of id.endsWith(MORE_CONTRAST) ? [...PAIRS, ...MORE_CONTRAST_PAIRS] : PAIRS) {
     // A pair we cannot measure is reported, never skipped.
-    if (!tokens[fg] || !tokens[bg]) {
-      missing.push(!tokens[fg] ? fg : bg);
+    const [fgValue, bgValue] = [fg, bg].map((color) => (color.startsWith("--") ? tokens[color] : color));
+    if (!fgValue || !bgValue) {
+      missing.push(!fgValue ? fg : bg);
       continue;
     }
-    const ratio = contrast(resolve(tokens[fg], tokens), resolve(tokens[bg], tokens));
+    const ratio = contrast(resolve(fgValue, tokens), resolve(bgValue, tokens));
     if (ratio === null) {
-      unmeasurable.push({ fg, bg, fgValue: tokens[fg], bgValue: tokens[bg] });
+      unmeasurable.push({ fg, bg, fgValue, bgValue });
       continue;
     }
     measured++;

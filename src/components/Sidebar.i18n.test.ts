@@ -11,7 +11,9 @@ vi.mock("./DesktopCapabilities", () => ({
 }));
 
 import { ConfirmDialogCard } from "./ConfirmDialog";
-import { BotListItem, botConfirmCopy, botRowProps, roomDeleteCopy } from "./Sidebar";
+import { BotListItem, botRowProps } from "./SidebarBotRow";
+import { botConfirmCopy } from "./ArchivedBotsPanel";
+import { roomDeleteCopy } from "./room-delete-copy";
 
 const bot = (overrides: Partial<Bot> = {}): Bot => ({
   id: "atlas",
@@ -97,7 +99,7 @@ describe("room delete confirmation copy", () => {
     expect(markup).toContain('role="alertdialog"');
     expect(markup).toContain("Delete Launch plan?");
     expect(markup.indexOf(">Cancel</button>")).toBeLessThan(markup.indexOf(">Delete group chat</button>"));
-    expect(markup).toContain("ui-button-danger");
+    expect(markup).toContain("ui-button-destructive");
   });
 
   it("offers a gentler way beside the destructive one when there is one, after Cancel", () => {

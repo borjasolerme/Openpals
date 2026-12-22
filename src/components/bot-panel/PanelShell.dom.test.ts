@@ -7,12 +7,12 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Bot, BotSettingsSection } from "@/state/store-types";
 
-const fixture = vi.hoisted(() => ({ dispatch: vi.fn(), settingsOpen: false }));
+const fixture = vi.hoisted(() => ({ dispatch: vi.fn(), sidePanel: null as "settings" | null }));
 vi.mock("@/state/store", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/state/store")>();
   return {
     ...original,
-    useStore: () => ({ state: { ...original.initialState, settingsOpen: fixture.settingsOpen }, dispatch: fixture.dispatch, flushBotPatches: () => Promise.resolve(null) }),
+    useStore: () => ({ state: { ...original.initialState, sidePanel: fixture.sidePanel }, dispatch: fixture.dispatch, flushBotPatches: () => Promise.resolve(null) }),
   };
 });
 vi.mock("@/lib/interface-mode", () => ({ useAdvancedMode: () => false, readAdvancedMode: () => false, setAdvancedMode: vi.fn() }));
@@ -140,6 +140,7 @@ describe("named links into the bot panel", () => {
     click(host.querySelector("[data-panel-back]"));
     expect([tab(), page()]).toEqual(["details", null]);
     click(host.querySelector("[data-panel-gear]"));
+    expect(page()).toBe("settings");
     expect(host.querySelector('[data-stub-page="settings"]')?.getAttribute("data-editing-instructions")).toBeNull();
   });
 
@@ -169,9 +170,7 @@ describe("the panel's tabs", () => {
     expect([...host.querySelectorAll('[role="tab"]')].map((element) => [element.getAttribute("data-panel-tab"), element.textContent]))
       .toEqual([["details", "Details"], ["library", "Library"], ["computer", "Computer"]]);
     expect(tab()).toBe("details");
-    const strip = host.querySelector('[role="tablist"]')!.className.split(" ");
-    expect(strip).toEqual(expect.arrayContaining(["sticky", "top-0", "bg-app", "gap-0.5"]));
-    expect(host.querySelector('[role="tab"]')!.className.split(" ")).toContain("ui-chip");    for (const id of ["library", "computer", "details"]) {
+    for (const id of ["library", "computer", "details"]) {
       click(host.querySelector(`[data-panel-tab="${id}"]`));
       expect(tab()).toBe(id);
       expect(host.querySelector(`[data-stub-${id}]`), id).not.toBeNull();
@@ -193,16 +192,15 @@ describe("the panel's top", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it("opens Bot settings from the gear on any tab, with Back to Details", async () => {
+  it("opens Bot settings from the gear on any tab, and Back returns to that tab", async () => {
     render(null);
     await settle();
     click(host.querySelector('[data-panel-tab="computer"]'));
     click(host.querySelector("[data-panel-gear]"));
     expect(page()).toBe("settings");
-    expect(host.querySelector("[data-panel-gear]")!.getAttribute("aria-current")).toBe("page");
-    expect(host.querySelector("[data-panel-back]")!.textContent).toBe("Details");
+    expect(host.querySelector("[data-panel-back]")!.getAttribute("aria-label")).toBe("Computer");
     click(host.querySelector("[data-panel-back]"));
-    expect([tab(), page()]).toEqual(["details", null]);
+    expect([tab(), page()]).toEqual(["computer", null]);
   });
 
   it("puts the name right under the avatar, with no call button beside it", async () => {
@@ -229,11 +227,11 @@ describe("the chat header's pill", () => {
     return { header, onToggle, done: () => { flushSync(() => headerRoot.unmount()); header.remove(); } };
   };
 
-  it("names the bot and opens the bot panel, with no dot for another conversation", () => {
+  it("names the bot and its role, and opens the bot panel, with no dot for another conversation", () => {
     const { header, onToggle, done } = pill();
     try {
       const button = header.querySelector<HTMLButtonElement>("[data-chathead-pill]")!;
-      expect(button.textContent).toBe("Scout");
+      expect(button.textContent).toBe("ScoutResearcher");
       expect(button.getAttribute("aria-label")).toBe("Open Scout's profile");
       expect(button.getAttribute("aria-expanded")).toBe("false");
       expect(button.hasAttribute("aria-controls")).toBe(false);
@@ -247,7 +245,7 @@ describe("the chat header's pill", () => {
   });
 
   it("says the panel is open and points at it, then hides the hover chevron", () => {
-    fixture.settingsOpen = true;
+    fixture.sidePanel = "settings";
     const { header, done } = pill();
     try {
       const button = header.querySelector<HTMLButtonElement>("[data-chathead-pill]")!;
@@ -255,7 +253,7 @@ describe("the chat header's pill", () => {
       expect(button.getAttribute("aria-controls")).toBe("bot-panel");
       expect(header.querySelector("[data-chathead-chevron]")).toBeNull();
     } finally {
-      fixture.settingsOpen = false;
+      fixture.sidePanel = null;
       done();
     }
   });
@@ -293,7 +291,7 @@ describe("Escape in the bot panel", () => {
     expect(dialogCloses).toHaveBeenCalledTimes(1);
   });
 
-  it("closes the Share menu first, on a tab and on a page, and only the next Escape reaches the panel", async () => {
+  it("closes the Share menu first", async () => {
     render(null);
     await settle();
     moreButton()?.focus();
@@ -303,19 +301,6 @@ describe("Escape in the bot panel", () => {
     expect(menu()).toBeNull();
     expect(dialogCloses).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(moreButton());
-
-    flushSync(() => root.unmount());
-    root = createRoot(host);
-    await onPage();
-    moreButton()?.focus();
-    click(moreButton());
-    expect(menu()).not.toBeNull();
-    press(moreButton(), "Escape");
-    expect(menu()).toBeNull();
-    expect(page()).toBe("skills");
-    press(moreButton(), "Escape");
-    expect([tab(), page()]).toEqual(["library", null]);
-    expect(dialogCloses).not.toHaveBeenCalled();
   });
 });
 

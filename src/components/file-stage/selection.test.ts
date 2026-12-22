@@ -2,10 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { watchSelection } from "./selection";
-import type { StageSelection } from "./stage-context";
+import type { StageTarget } from "./stage-context";
 
 let root: HTMLElement, outside: HTMLElement;
-const offer = vi.fn<(selection: StageSelection | null) => void>();
+const offer = vi.fn<(target: StageTarget | null) => void>();
 
 function selectIn(element: HTMLElement, start: number, end: number) {
   const range = document.createRange();
@@ -42,12 +42,13 @@ describe("watchSelection", () => {
     stop();
   });
 
-  it("places the Comment button by the frame's corner for a selection inside a frame", () => {
+  it("places the selection by the frame's corner for a selection inside a frame", () => {
     const stop = watchSelection({ document, root, origin: () => ({ left: 300, top: 80 }), offer });
     selectIn(root.querySelector("p")!, 0, 7);
-    const { anchor } = offer.mock.calls[0]![0]!;
-    expect(anchor.left).toBeGreaterThanOrEqual(300);
-    expect(anchor.top).toBeGreaterThanOrEqual(80);
+    for (const rect of offer.mock.calls[0]![0]!.rects()) {
+      expect(rect.left).toBeGreaterThanOrEqual(300);
+      expect(rect.top).toBeGreaterThanOrEqual(80);
+    }
     stop();
   });
 

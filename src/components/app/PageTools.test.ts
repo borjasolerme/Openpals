@@ -160,16 +160,14 @@ describe("a bot's page in the chat", () => {
 describe("pointed chips", () => {
   const chip = (selector: string) => ({ appId: "a1", rev: 0, title: "Pricing", tag: "div", role: "", text: selector, selector, html: "<div></div>" });
 
-  it("keep one chip per part, the newest few, and go with one send or come back when it fails", () => {
+  it("keep one chip per part, the newest few, and go with one send", () => {
     for (const selector of ["a", "b", "a"]) addPointedChip("t1", chip(selector));
     expect(takePointedChips("t2")).toBeNull();
     const taken = takePointedChips("t1")!;
-    expect(taken.pointed.map((element) => element.selector)).toEqual(["b", "a"]);
-    expect(taken.pointed[0]).not.toHaveProperty("title");
+    expect(taken.map((element) => element.selector)).toEqual(["b", "a"]);
+    expect(taken[0]).not.toHaveProperty("title");
     expect(takePointedChips("t1")).toBeNull();
-    taken.restore();
-    expect(takePointedChips("t1")!.pointed).toHaveLength(2);
     for (let n = 0; n < POINT_LIMITS.perMessage + 2; n += 1) addPointedChip("t1", chip(`s${n}`));
-    expect(takePointedChips("t1")!.pointed.map((element) => element.selector)).toEqual(["s2", "s3", "s4", "s5", "s6"]);
+    expect(takePointedChips("t1")!.map((element) => element.selector)).toEqual(["s2", "s3", "s4", "s5", "s6"]);
   });
 });

@@ -6,44 +6,19 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   AttachedFileChips,
-  AttachedImageGallery,
+  AttachmentThumbnail,
   AttachmentPreviewDialog,
   MarkdownImagePreview,
   OutsideWorkspaceFile,
   canonicalDownloadFilename,
   contentDispositionFilename,
-  imageGalleryLayout,
   isExternalImageSource,
   messageImagePreviewUrl,
   previewImage,
-  previewKeyAction,
   requestMessageFile,
   safeDownloadFilename,
   saveFailureText,
-  wrappedImageIndex,
 } from "./AttachmentPreview";
-
-describe("attachment image navigation", () => {
-  it("wraps previous and next navigation", () => {
-    expect(wrappedImageIndex(0, -1, 3)).toBe(2);
-    expect(wrappedImageIndex(2, 1, 3)).toBe(0);
-    expect(wrappedImageIndex(0, 1, 0)).toBe(0);
-  });
-
-  it("maps preview keys only when the action is available", () => {
-    expect(previewKeyAction("Escape", 1)).toBe("close");
-    expect(previewKeyAction("ArrowLeft", 3)).toBe("previous");
-    expect(previewKeyAction("ArrowRight", 3)).toBe("next");
-    expect(previewKeyAction("ArrowRight", 1)).toBeNull();
-    expect(previewKeyAction("Enter", 3)).toBeNull();
-  });
-
-  it("uses compact responsive grids for one, two, and many images", () => {
-    expect(imageGalleryLayout(1)).toContain("grid-cols-1");
-    expect(imageGalleryLayout(2)).toContain("grid-cols-2");
-    expect(imageGalleryLayout(3)).toContain("sm:grid-cols-3");
-  });
-});
 
 describe("attachment download filenames", () => {
   it("prefers the UTF-8 server filename and makes it portable", () => {
@@ -93,12 +68,9 @@ describe("external image privacy", () => {
 
 describe("attachment preview surfaces", () => {
   it("keeps a stable loading tile and the original image name", () => {
-    const html = renderToStaticMarkup(createElement(AttachedImageGallery, {
-      paths: [{
-        path: "/store/123e4567-e89b-12d3-a456-426614174000.png",
-        name: "Launch artwork.png",
-        private: true,
-      }],
+    const html = renderToStaticMarkup(createElement(AttachmentThumbnail, {
+      image: previewImage("/store/123e4567-e89b-12d3-a456-426614174000.png", "Launch artwork.png")!,
+      onPreview: () => undefined,
     }));
 
     expect(html).toContain("aspect-[4/3]");
@@ -110,8 +82,9 @@ describe("attachment preview surfaces", () => {
   });
 
   it("can prioritize a newly sent image without making old galleries eager", () => {
-    const html = renderToStaticMarkup(createElement(AttachedImageGallery, {
-      paths: ["/store/123e4567-e89b-12d3-a456-426614174000.png"],
+    const html = renderToStaticMarkup(createElement(AttachmentThumbnail, {
+      image: previewImage("/store/123e4567-e89b-12d3-a456-426614174000.png")!,
+      onPreview: () => undefined,
       eager: true,
     }));
 

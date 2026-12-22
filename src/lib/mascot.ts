@@ -21,7 +21,7 @@ export const BOT_COLORS = {
   teal: "#10a693",
   coral: "#E5634E",
   silver: "#A8ADB4",
-  chrome: "#B3BAC4",
+  chrome: "#C3CBD5",
 } satisfies Record<BotColor, string>;
 
 export const BOT_COLOR_LABEL = {
@@ -31,14 +31,7 @@ export const BOT_COLOR_LABEL = {
   chrome: "mascotColor.chrome",
 } as const satisfies Record<BotColor, LocaleKey>;
 
-export const CHROME_GRADIENT: [string, string, string] = ["#F1F4F7", "#AEB8C3", "#66717E"];
 export const CHROME_EYES = "#1E2833";
-
-export function colorSwatch(color: BotColor): string {
-  if (color !== "chrome") return BOT_COLORS[color];
-  const [light, mid, edge] = CHROME_GRADIENT;
-  return `radial-gradient(circle at 34% 26%, #ffffff 0%, ${light} 20%, ${mid} 55%, ${edge} 100%)`;
-}
 
 const MASCOT_MOTIONS = [
   "arrive",

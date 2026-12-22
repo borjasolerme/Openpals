@@ -2,7 +2,7 @@ import { Children, isValidElement, type ReactElement, type ReactNode } from "rea
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SkillsLibrarySkillWire } from "../../shared/wire";
 
-const fixture = vi.hoisted(() => ({ values: [] as unknown[], index: 0, modal: vi.fn(), request: vi.fn() }));
+const fixture = vi.hoisted(() => ({ values: [] as unknown[], index: 0, request: vi.fn() }));
 vi.mock("react", async (original) => ({
   ...await original<typeof import("react")>(),
   useState: (initial: unknown) => {
@@ -18,13 +18,13 @@ vi.mock("react", async (original) => ({
   useMemo: (compute: () => unknown) => compute(),
   useEffect: () => {},
 }));
-vi.mock("@/hooks/use-modal-dialog", () => ({ useModalDialog: fixture.modal }));
 vi.mock("@/state/store", () => ({ useStore: () => ({ state: { bots: [{ id: "bot", name: "Pepper" }], config: { features: { skillsLibrary: true } } } }) }));
 vi.mock("./bot-settings/BotEditorContext", () => ({ useBotEditor: () => ({ request: fixture.request }) }));
 
 import { SkillsSection } from "./SkillsSection";
 import { SkillsSection as BotSkillsSection } from "./bot-settings/SkillsSection";
 import { Button } from "./ui/Button";
+import type { DialogProps } from "./ui/Dialog";
 import type { Bot } from "@/state/store-types";
 
 type Props = { children?: ReactNode; onClick?: () => void; disabled?: boolean; [key: string]: unknown };
@@ -44,7 +44,6 @@ const flush = async () => { for (let i = 0; i < 12; i++) await Promise.resolve()
 
 beforeEach(() => {
   fixture.values = [[skill()], false, "", "", null, null, "", "", false, "", "bot"];
-  fixture.modal.mockClear();
   fixture.request.mockReset();
   vi.stubGlobal("fetch", vi.fn(async (url: string, options?: RequestInit) => response(options?.method === "PATCH" ? {} : url.endsWith("order-audit") ? { text: source } : { skills: [skill()] })));
 });
@@ -56,9 +55,9 @@ describe("Skills library review and assignment controls", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(fetch).toHaveBeenCalledWith("/api/skills-library/order-audit");
     const viewer = render().find((node) => typeof node.type === "function" && node.type.name === "SkillSourceDialog")!;
-    const dialog = nodes((viewer.type as (props: Props) => ReactNode)(viewer.props));
+    const { children } = (viewer.type as (props: Props) => ReactElement<{ children: DialogProps["children"] }>)(viewer.props).props;
+    const dialog = nodes(children({ current: null }, () => undefined));
     expect(dialog.find((node) => node.type === "pre")!.props.children).toBe(source);
-    expect(fixture.modal).toHaveBeenCalledOnce();
     expect(button(dialog, "Enable reviewed skill")).toBeDefined();
     button(dialog, "Enable reviewed skill").props.onClick!();
     await flush();

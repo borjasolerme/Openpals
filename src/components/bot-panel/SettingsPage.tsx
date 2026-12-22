@@ -20,7 +20,8 @@ import type { useBotSettingsDerived } from "../bot-settings/useBotSettingsDerive
 import { useThreadApproval } from "../thread-approval";
 import { BackupAis } from "./BackupAis";
 import type { SimplePageId } from "./page-registry";
-import { buttonCls, Card, ColRow, NavRow, RowIcon, rowCls, RowText, Segmented, type SegmentOption } from "./rows";
+import { buttonCls, Card, ColRow, NavRow, RowIcon, rowCls, RowText } from "./rows";
+import { SegmentedControl, type Segment } from "../ui/SegmentedControl";
 
 type Derived = ReturnType<typeof useBotSettingsDerived>;
 
@@ -55,12 +56,12 @@ export function SettingsPage({ bot, derived, onOpen, editingInstructions = false
 
   // Antigravity's old Auto still executes as Ask: show that without changing the saved mode or granting Full.
   const displayedMode: ApprovalMode = engine?.driverKind === "antigravityAgent" && approvalMode === "auto" ? "ask" : approvalMode;
-  const actsOptions: SegmentOption<ApprovalMode>[] = [
-    { value: "ask", label: ACTS_LABEL.ask(), tooltip: t("botSettings.simple.askHint") },
-    { value: "full", label: ACTS_LABEL.full(), tooltip: t("botSettings.simple.fullHint") },
+  const actsOptions: Segment<ApprovalMode>[] = [
+    { value: "ask", label: ACTS_LABEL.ask(), title: t("botSettings.simple.askHint") },
+    { value: "full", label: ACTS_LABEL.full(), title: t("botSettings.simple.fullHint") },
     ...(displayedMode === "ask" || displayedMode === "full"
       ? []
-      : [{ value: displayedMode, label: ACTS_LABEL[displayedMode](), disabled: true, tooltip: displayedMode === "custom" ? t("botPanel.acts.customHint") : undefined }]),
+      : [{ value: displayedMode, label: ACTS_LABEL[displayedMode](), disabled: true, title: displayedMode === "custom" ? t("botPanel.acts.customHint") : undefined }]),
   ];
   const chooseActs = (mode: ApprovalMode) => {
     if (mode === approvalMode || (mode !== "ask" && mode !== "full")) return;
@@ -71,11 +72,11 @@ export function SettingsPage({ bot, derived, onOpen, editingInstructions = false
   const turnsHere = !ready || capabilities.dictation.available;
   const callMode = effectiveCallMode(storedCallMode, { turnsHere, canLive: true });
   const turnsHelp = turnsHere ? null : callCapabilityHelp(capabilities, Boolean(window.ogb?.speechStart));
-  const callOptions: SegmentOption<CallMode>[] = CALL_MODES.map((entry) => ({
+  const callOptions: Segment<CallMode>[] = CALL_MODES.map((entry) => ({
     value: entry.id,
     label: t(entry.label),
     disabled: entry.id === "turns" && turnsHelp !== null,
-    tooltip: entry.id === "turns" && turnsHelp ? `${turnsHelp.label}. ${turnsHelp.reason}` : t(entry.id === "live" ? "call.mode.liveHint" : "call.mode.turnsHint"),
+    title: entry.id === "turns" && turnsHelp ? `${turnsHelp.label}. ${turnsHelp.reason}` : t(entry.id === "live" ? "call.mode.liveHint" : "call.mode.turnsHint"),
   }));
 
   const soulOpen = editingInstructions || Boolean(bot.soulDrift);
@@ -130,7 +131,8 @@ export function SettingsPage({ bot, derived, onOpen, editingInstructions = false
             <RowText title={t("botSettings.simple.beforeActs", { name })} hint={bot.busy ? t("approvalMode.whileWorking") : undefined} />
           </div>
           <div className="pl-9.5">
-            <Segmented
+            <SegmentedControl
+              fill
               attr="data-approval-choice"
               label={t("botSettings.simple.beforeActs", { name })}
               value={displayedMode}
@@ -158,7 +160,7 @@ export function SettingsPage({ bot, derived, onOpen, editingInstructions = false
             <RowText title={t("call.mode.menu")} />
           </div>
           <div className="pl-9.5">
-            <Segmented attr="data-call-mode" label={t("call.mode.menu")} value={callMode} onChange={setCallMode} options={callOptions} />
+            <SegmentedControl fill attr="data-call-mode" label={t("call.mode.menu")} value={callMode} onChange={setCallMode} options={callOptions} />
           </div>
         </ColRow>
       </Card>

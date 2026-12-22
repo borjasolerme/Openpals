@@ -29,7 +29,7 @@ export type { Ring }
 interface CursorSilhouette {
   name: string
   fit: string
-  /** SVG markup for the body. The token {{GRADIENT}} is replaced with the instance gradient. */
+  /** SVG markup for the body. The token {{FILL}} is replaced with the mascot's colour. */
   body: string
   clip: string
   anchor: { x: number; y: number; scale: number }
@@ -38,7 +38,7 @@ interface CursorSilhouette {
 const { id: _planetBodyId, ...planetSilhouette } = MASCOT_BODIES.planet;
 const DEFAULT_SILHOUETTE: CursorSilhouette = planetSilhouette;
 
-const DEFAULT_GRADIENT: [string, string, string] = ["#9FE6B5","#3FAE6E","#1C7A4C"]
+const DEFAULT_FILL = "#10ab61"
 
 const VIEW_BOX = `-15 -15 ${VIEW_SPAN} ${VIEW_SPAN}`
 const SPHERE_C = 114.2705
@@ -84,13 +84,13 @@ export interface StateEffects {
 interface EffectsByState extends Partial<Record<CursorState, StateEffects>> {}
 
 const GLYPH_BANG =
-  '<path fill="{{GRADIENT}}" d="M99 58 Q99 43 114.3 43 Q129.6 43 129.6 58 L123 150 Q122 161 114.3 161 Q106.6 161 105.6 150 Z"/>' +
-  '<circle fill="{{GRADIENT}}" cx="114.3" cy="188" r="15"/>'
+  '<path fill="{{FILL}}" d="M99 58 Q99 43 114.3 43 Q129.6 43 129.6 58 L123 150 Q122 161 114.3 161 Q106.6 161 105.6 150 Z"/>' +
+  '<circle fill="{{FILL}}" cx="114.3" cy="188" r="15"/>'
 
 const GLYPH_QUERY =
-  '<path fill="none" stroke="{{GRADIENT}}" stroke-width="19" stroke-linecap="round" ' +
+  '<path fill="none" stroke="{{FILL}}" stroke-width="19" stroke-linecap="round" ' +
   'd="M88 76 A27 27 0 1 1 114.3 112 L114.3 132"/>' +
-  '<circle fill="{{GRADIENT}}" cx="114.3" cy="170" r="13"/>'
+  '<circle fill="{{FILL}}" cx="114.3" cy="170" r="13"/>'
 
 export const EFFECTS: EffectsByState = {
   // Bounded by the viewBox's 15-unit margin: a piece thrown much past ~130 from centre is clipped mid-flight.
@@ -219,7 +219,7 @@ export interface EffectFrame {
   state: CursorState
   elapsed: number
   strength: number
-  paint: string
+  fill: string
   showEffects: boolean
   showGlyphs: boolean
 }
@@ -248,7 +248,7 @@ function updateEffects(frame: EffectFrame) {
   if (frame.glyph && frame.bodyContent) {
     if (spec?.glyph && frame.showGlyphs) {
       const amount = glyphAmount(spec.glyph, frame.elapsed)
-      const markup = spec.glyph.markup.replace(/\{\{GRADIENT\}\}/g, frame.paint)
+      const markup = spec.glyph.markup.replaceAll("{{FILL}}", frame.fill)
       if (frame.glyph.getAttribute('data-glyph') !== markup) {
         frame.glyph.setAttribute('data-glyph', markup)
         frame.glyph.innerHTML = markup
@@ -313,6 +313,9 @@ export type CursorState =
   | "dragging"
   | "powering-down"
 
+/** The faces of a bot with nothing to say: awake and smiling. */
+const RESTING_FACES = [19, 11, 24, 10, 17]
+
 export const POOLS = {
   sleeping: [
     22,
@@ -322,11 +325,7 @@ export const POOLS = {
   waking: [
     13
   ],
-  idle: [
-    6,
-    0,
-    8
-  ],
+  idle: RESTING_FACES,
   listening: [
     1,
     10,
@@ -435,45 +434,21 @@ export const POOLS = {
     8,
     17
   ],
-  orbit: [
-    6,
-    0,
-    8
-  ],
-  radar: [
-    6,
-    0,
-    8
-  ],
-  progress: [
-    6,
-    0,
-    8
-  ],
+  orbit: RESTING_FACES,
+  radar: RESTING_FACES,
+  progress: RESTING_FACES,
   spawning: [
     3,
     0
   ],
-  humming: [
-    6,
-    0,
-    8
-  ],
-  loading: [
-    6,
-    0,
-    8
-  ],
+  humming: RESTING_FACES,
+  loading: RESTING_FACES,
   dictating: [
     1,
     10,
     19
   ],
-  sending: [
-    6,
-    0,
-    8
-  ],
+  sending: RESTING_FACES,
   receiving: [
     19,
     0,
@@ -522,8 +497,8 @@ const EXPR_CADENCE = {
     800
   ],
   idle: [
-    9000,
-    16000
+    5000,
+    10000
   ],
   listening: [
     2800,
@@ -675,8 +650,8 @@ const BLINK = {
   sleeping: null,
   waking: null,
   idle: [
-    6000,
-    14000
+    3500,
+    8000
   ],
   listening: [
     3000,
@@ -817,7 +792,7 @@ export interface CursorAvatarProps {
   autoExpression?: boolean
   paused?: boolean
   silhouette?: CursorSilhouette
-  gradient?: [string, string, string]
+  fill?: string
   eyeColor?: string
   title?: string | null
   className?: string
@@ -841,7 +816,7 @@ export const CursorAvatar = React.forwardRef<CursorAvatarHandle, CursorAvatarPro
       lookAround = 0.5,
       flip = false,
       spring = 7,
-      eyeScale = 1,
+      eyeScale = 1.15,
       showMouth = true,
       mouthStroke = MOUTH_STROKE,
       motion,
@@ -851,7 +826,7 @@ export const CursorAvatar = React.forwardRef<CursorAvatarHandle, CursorAvatarPro
       autoExpression = true,
       paused = false,
       silhouette = DEFAULT_SILHOUETTE,
-      gradient = DEFAULT_GRADIENT,
+      fill = DEFAULT_FILL,
       eyeColor = "#ffffff",
       title,
       className,
@@ -875,7 +850,6 @@ export const CursorAvatar = React.forwardRef<CursorAvatarHandle, CursorAvatarPro
 
     const reduced = usePrefersReducedMotion()
     const motionStrength = motion ?? (reduced ? 0 : 1)
-    const paint = `url(#${uid}-grad)`
     const props = {
       state,
       expression,
@@ -889,7 +863,7 @@ export const CursorAvatar = React.forwardRef<CursorAvatarHandle, CursorAvatarPro
       motionStrength,
       effects,
       glyphs,
-      paint,
+      fill,
       sizePx: typeof size === 'number' ? size : 160,
     }
 
@@ -998,7 +972,7 @@ export const CursorAvatar = React.forwardRef<CursorAvatarHandle, CursorAvatarPro
     useEffect(() => {
       engine.current.faceStale = true
       wake()
-    }, [state, expression, gaze?.x, gaze?.y, turn, eyeScale, lookAround, paused, reduced, motionStrength, effects, glyphs, paint, showMouth, size])
+    }, [state, expression, gaze?.x, gaze?.y, turn, eyeScale, lookAround, paused, reduced, motionStrength, effects, glyphs, fill, showMouth, size])
 
     useEffect(() => {
       const drawFace = (e: typeof engine.current, now: number, spinTurn: number) => {
@@ -1067,7 +1041,7 @@ export const CursorAvatar = React.forwardRef<CursorAvatarHandle, CursorAvatarPro
         }
         const bodyEl = bodyGroup.current
         if (bodyEl) {
-          const transform = bodyTransform(MOTION[p.state] ?? {}, now - e.stateStart, p.motionStrength ?? 1)
+          const transform = bodyTransform(MOTION[p.state] ?? {}, now - e.stateStart, p.paused ? 0 : p.motionStrength ?? 1)
           if (transform !== e.lastBodyTransform) {
             e.lastBodyTransform = transform
             if (transform) bodyEl.setAttribute('transform', transform)
@@ -1076,7 +1050,7 @@ export const CursorAvatar = React.forwardRef<CursorAvatarHandle, CursorAvatarPro
         }
         const spec = EFFECTS[p.state]
         const glyph = spec?.glyph && showGlyphs ? glyphAmount(spec.glyph, now - e.stateStart) : 0
-        const still = `${p.state}|${showEffects}|${showGlyphs}|${glyph}|${p.paint}`
+        const still = `${p.state}|${showEffects}|${showGlyphs}|${glyph}|${p.fill}`
         if (!spec?.confetti && !spec?.trails && e.effectsStill === still) return
         e.effectsStill = still
         updateEffects({
@@ -1087,7 +1061,7 @@ export const CursorAvatar = React.forwardRef<CursorAvatarHandle, CursorAvatarPro
           state: p.state,
           elapsed: now - e.stateStart,
           strength: p.motionStrength ?? 1,
-          paint: p.paint,
+          fill: p.fill,
           showEffects,
           showGlyphs,
         })
@@ -1153,11 +1127,12 @@ export const CursorAvatar = React.forwardRef<CursorAvatarHandle, CursorAvatarPro
 
     const dimension = typeof size === 'number' ? `${size}px` : size
     const label = title === undefined ? `${silhouette.name} mascot` : title
-    const body = silhouette.body.replace(/\{\{GRADIENT\}\}/g, `url(#${uid}-grad)`)
+    const body = silhouette.body.replaceAll("{{FILL}}", fill)
 
     return (
       <svg
         ref={svg}
+        pointerEvents="none"
         viewBox={VIEW_BOX}
         width={dimension}
         height={dimension}
@@ -1168,11 +1143,6 @@ export const CursorAvatar = React.forwardRef<CursorAvatarHandle, CursorAvatarPro
         aria-hidden={label ? undefined : true}
       >
         <defs>
-          <linearGradient id={`${uid}-grad`} x1="1" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={gradient[0]} />
-            <stop offset="55%" stopColor={gradient[1]} />
-            <stop offset="100%" stopColor={gradient[2]} />
-          </linearGradient>
           {/* The fit goes on the clipPath itself: browsers ignore a <g> inside one, which is also why silhouette.clip is pre-flattened. */}
           <clipPath
             id={`${uid}-clip`}

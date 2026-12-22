@@ -1,5 +1,5 @@
 import { useId, useState, type ReactNode } from "react";
-import { Loader2, Mail, Pencil, Send, Trash2 } from "lucide-react";
+import { Mail, Pencil, Send, Trash2 } from "lucide-react";
 import { EMAIL_DRAFT_BUSY, EMAIL_DRAFT_BUSY_STATE, EMAIL_DRAFT_STALE_MS, type EmailDraftAction, type EmailDraftCardData } from "../../shared/email-draft";
 import { cn } from "@/lib/cn";
 import { bodyText, draftAudience, typedAddresses } from "@/lib/email-draft-view";
@@ -9,6 +9,7 @@ import type { BotColor } from "@/lib/mascot";
 import { api, ApiError } from "@/state/store";
 import type { Message } from "@/state/store-types";
 import { fieldClass } from "./ui/Input";
+import { Spinner } from "./ui/Spinner";
 import { EMAIL_BODY_STYLE, EmailHtmlEditor, EmailHtmlView, EmailTextView } from "./EmailBody";
 import { ASK_QUIET_ANSWER, ASK_SECONDARY_BUTTON, AskCard, AskError, AskSettledLine, askPrimary } from "./AskCard";
 
@@ -96,7 +97,7 @@ export function EmailDraftCard({ threadId, message, color }: { threadId: string;
     }
   };
   const running = (action: EmailDraftAction) => pending === action || (busyElsewhere && card.state === EMAIL_DRAFT_BUSY_STATE[action]);
-  const spinner = (action: EmailDraftAction) => running(action) ? <Loader2 size={14} className="animate-spin" /> : null;
+  const spinner = (action: EmailDraftAction) => running(action) ? <Spinner size={14} /> : null;
   const shown = bodyText(card);
   const long = shown.split("\n").length > LONG_BODY_LINES || shown.length > LONG_BODY_CHARS;
   const error = failure?.text ?? card.error;

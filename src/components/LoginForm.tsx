@@ -1,11 +1,12 @@
 import { useId, useState, type FormEvent, type ReactNode } from "react";
-import { Loader2, LockKeyhole } from "lucide-react";
+import { LockKeyhole } from "lucide-react";
 
 import type { LoginBots } from "../../shared/logins";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import type { LoginFieldsInput } from "@/lib/logins";
 import { Button } from "./ui/Button";
+import { Checkbox, Radio } from "./ui/Checkbox";
 import { Input } from "./ui/Input";
 
 // Security: the browser is asked not to fill or remember these fields, what was typed is dropped once saved, and a
@@ -61,7 +62,7 @@ export function LoginForm({
       {site && (
         <label className={LABEL}>
           {t("logins.site")}
-          <Input size="lg" name="site" type="text" inputMode="url" autoComplete="off" spellCheck={false} required maxLength={2048}
+          <Input name="site" type="text" inputMode="url" autoComplete="off" spellCheck={false} required maxLength={2048}
             placeholder={t("logins.sitePlaceholder")} value={site.value} onChange={(event) => site.onChange(event.target.value)}
             disabled={pending} autoFocus={autoFocus} aria-describedby={`${id}-site`} />
           <span id={`${id}-site`} className="text-sm font-normal leading-snug text-ink-tertiary">{t("logins.siteHint")}</span>
@@ -70,19 +71,19 @@ export function LoginForm({
       {username && (
         <label className={LABEL}>
           {t("logins.username")}
-          <Input size="lg" name="username" type="text" autoComplete="off" spellCheck={false} maxLength={512} value={user}
+          <Input name="username" type="text" autoComplete="off" spellCheck={false} maxLength={512} value={user}
             onChange={(event) => setUser(event.target.value)} disabled={pending} autoFocus={autoFocus && !site} />
         </label>
       )}
       <label className={LABEL}>
         {t(replacing ? "logins.passwordKeep" : "logins.password")}
-        <Input size="lg" name="password" type="password" autoComplete="new-password" spellCheck={false} maxLength={512} value={password}
+        <Input name="password" type="password" autoComplete="new-password" spellCheck={false} maxLength={512} value={password}
           required={!replacing} placeholder="••••••••" onChange={(event) => setPassword(event.target.value)} disabled={pending}
           autoFocus={autoFocus && !site && !username} />
       </label>
       <label className={LABEL}>
         {t(replacing ? "logins.totpKeep" : "logins.totp")}
-        <Input size="lg" name="totp" type="password" autoComplete="off" spellCheck={false} maxLength={2048} value={totp}
+        <Input name="totp" type="password" autoComplete="off" spellCheck={false} maxLength={2048} value={totp}
           onChange={(event) => setTotp(event.target.value)} disabled={pending} aria-describedby={`${id}-totp`} />
         <span id={`${id}-totp`} className="text-sm font-normal leading-snug text-ink-tertiary">{t("logins.totpHint")}</span>
       </label>
@@ -95,8 +96,8 @@ export function LoginForm({
         {onCancel && (
           <Button onClick={onCancel} disabled={pending}>{t("logins.cancel")}</Button>
         )}
-        <Button type="submit" variant="primary" disabled={pending}>
-          {pending && <Loader2 size={13} className="animate-spin" />}{submitLabel}
+        <Button type="submit" variant="primary" pending={pending}>
+          {submitLabel}
         </Button>
       </div>
     </form>
@@ -115,18 +116,18 @@ export function LoginBotPicker({ value, onChange, bots, disabled = false }: {
     <fieldset className="flex flex-col gap-1.5" disabled={disabled}>
       <legend className="mb-1 text-sm font-medium text-ink-secondary">{t("settings.logins.whoCanUse")}</legend>
       <label className="flex items-center gap-2 text-base text-ink">
-        <input type="radio" name={name} checked={value === "all"} onChange={() => onChange("all")} />
+        <Radio name={name} checked={value === "all"} onChange={() => onChange("all")} />
         {t("settings.logins.allBots")}
       </label>
       <label className="flex items-center gap-2 text-base text-ink">
-        <input type="radio" name={name} checked={value !== "all"} onChange={() => onChange(chosen)} />
+        <Radio name={name} checked={value !== "all"} onChange={() => onChange(chosen)} />
         {t("settings.logins.onlyThese")}
       </label>
       {value !== "all" && (
         <div className={cn("ms-6 flex flex-col gap-1", bots.length > 6 && "max-h-40 overflow-y-auto")}>
           {bots.map((bot) => (
             <label key={bot.id} className="flex items-center gap-2 text-base text-ink">
-              <input type="checkbox" checked={chosen.includes(bot.id)}
+              <Checkbox checked={chosen.includes(bot.id)}
                 onChange={(event) => onChange(event.target.checked ? [...chosen, bot.id] : chosen.filter((id) => id !== bot.id))} />
               <span className="truncate">{bot.name}</span>
             </label>

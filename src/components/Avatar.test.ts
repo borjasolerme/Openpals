@@ -43,12 +43,11 @@ describe("MascotAvatar body", () => {
     expect(renderBot({ mascotBody: "hexagon" as never })).toContain(MASCOT_BODIES.sun.fit);
   });
 
-  it("paints the body with the per-bot gradient, never a flat black fill", () => {
+  it("paints the body in the bot's one flat colour", () => {
     const markup = render({ bodyId: "comet", color: "blue" });
-    expect(markup).not.toContain('fill="#000000"');
-    expect(markup).not.toContain("{{GRADIENT}}");
-    expect(markup).toContain("url(#");
-    expect(markup).toContain('stop-color="#1680f3"');
+    expect(markup).toContain('fill="#1680f3"');
+    expect(markup).not.toContain("{{FILL}}");
+    expect(markup).not.toContain("Gradient");
   });
 });
 
@@ -91,7 +90,7 @@ describe("BotAvatar's two avatar outcomes", () => {
     expect(markup).toContain("border-radius:50%");
   });
 
-  it("renders a flat cropped image for circle/rounded/square, with no mascot at all", () => {
+  it("renders a image cropped image for circle/rounded/square, with no mascot at all", () => {
     const markup = renderBot({ avatarUrl: "/api/attachments/cat.webp", avatarCrop: "circle" });
     expect(markup).toContain("<img");
     expect(markup).not.toContain("<svg");
@@ -105,13 +104,13 @@ describe("BotAvatar's two avatar outcomes", () => {
     expect(markup).not.toContain("radialGradient");
   });
 
-  it("renders the gradient mascot when the crop is mascot, image or not", () => {
+  it("renders the mascot when the crop is mascot, image or not", () => {
     const markup = renderBot({ avatarUrl: "/api/attachments/cat.webp", avatarCrop: "mascot" });
     expect(markup).not.toContain("<img");
     expect(markup).toContain("<svg");
   });
 
-  it("falls back to the gradient mascot when a flat crop has no valid image", () => {
+  it("falls back to the mascot when a image crop has no valid image", () => {
     const markup = renderBot({ avatarUrl: undefined, avatarCrop: "circle" });
     expect(markup).not.toContain("<img");
     expect(markup).toContain("<svg");
@@ -121,27 +120,27 @@ describe("BotAvatar's two avatar outcomes", () => {
 describe("resolveBotAvatarOutcome", () => {
   // imageFailed is set by the <img>'s onError, which renderToStaticMarkup never fires, so the decision is a pure
   // function.
-  it("falls back to the gradient mascot for an image that failed to load", () => {
+  it("falls back to the mascot for an image that failed to load", () => {
     expect(
       resolveBotAvatarOutcome({ avatarCrop: "circle", hasUrl: true, imageFailed: true }),
-    ).toBe("gradientMascot");
+    ).toBe("mascot");
   });
 
   it("renders a good flat image flat", () => {
     expect(
       resolveBotAvatarOutcome({ avatarCrop: "rounded", hasUrl: true, imageFailed: false }),
-    ).toBe("flatImage");
+    ).toBe("image");
   });
 
-  it("keeps the mascot crop on the gradient mascot even with a loaded image", () => {
+  it("keeps the mascot crop on the mascot even with a loaded image", () => {
     expect(
       resolveBotAvatarOutcome({ avatarCrop: "mascot", hasUrl: true, imageFailed: false }),
-    ).toBe("gradientMascot");
+    ).toBe("mascot");
   });
 
-  it("falls back to the gradient mascot when there is no image at all", () => {
+  it("falls back to the mascot when there is no image at all", () => {
     expect(
       resolveBotAvatarOutcome({ avatarCrop: "square", hasUrl: false, imageFailed: false }),
-    ).toBe("gradientMascot");
+    ).toBe("mascot");
   });
 });

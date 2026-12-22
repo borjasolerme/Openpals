@@ -76,6 +76,7 @@ describe("additive template imports in the real renderer", () => {
         await evaluate(`(() => { const input = document.querySelector('[role=dialog] input[type=file]'); const transfer = new DataTransfer(); transfer.items.add(new File([JSON.stringify(window.templateFixture)], 'sales.openpals-team.json', { type: 'application/json' })); input.files = transfer.files; input.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
       }
       await expect.poll(snapshot, { timeout: 10_000 }).toContain("Adds the bots of Sales crew as new copies");
+      await expect.poll(() => evaluate("document.querySelector('[data-toast]') === null"), { timeout: 10_000 }).toBe(true);
       await click("Add team");
       const copies = source === "library" ? 1 : 2;
       await expect.poll(async () => (await api("/api/bots")).bots.filter((bot: { name: string }) => bot.name.startsWith("Lead finder")).length, { timeout: 10_000 }).toBe(copies);

@@ -1,4 +1,4 @@
-import { ArrowUpRight, KeyRound, Loader2, RefreshCw } from "lucide-react";
+import { ArrowUpRight, KeyRound, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { useStore } from "@/state/store";
 import { EngineGroupLabel } from "@/components/EngineGroupLabel";
@@ -84,8 +84,8 @@ export function NoEngines() {
           })()}
         </div>
 
-        <Button size="lg" onClick={recheck} disabled={rechecking} className="mt-6">
-          {rechecking ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
+        <Button pending={rechecking} onClick={recheck} className="mt-6">
+          <RefreshCw size={14} />
           {rechecking ? t("common.checking") : t("common.checkAgain")}
         </Button>
       </div>

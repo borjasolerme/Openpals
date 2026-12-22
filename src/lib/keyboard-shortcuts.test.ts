@@ -9,12 +9,14 @@ import {
   shortcutGroupsFor,
   shouldOpenKeyboardShortcuts,
   shortcutKeysForPlatform,
+  type ShortcutItem,
 } from "./keyboard-shortcuts";
+import { t } from "./i18n";
 
 describe("keyboard-shortcuts", () => {
   it("lists ⌘\\ or Ctrl+\\ for collapsing the sidebar, and matches only that chord", () => {
     const item = SHORTCUT_GROUPS.flatMap((group) => group.items).find((entry) => entry.id === "toggle-sidebar")!;
-    expect(item).toMatchObject({ description: "Collapse or expand the sidebar", macKeys: ["⌘", "\\"], winKeys: ["Ctrl", "\\"] });
+    expect(item).toMatchObject({ labelKey: "shortcuts.toggleSidebar", macKeys: ["⌘", "\\"], winKeys: ["Ctrl", "\\"] });
     const chord = { key: "\\", metaKey: true, ctrlKey: false, shiftKey: false, altKey: false, defaultPrevented: false };
     expect(isSidebarToggle(chord)).toBe(true);
     expect(isSidebarToggle({ ...chord, metaKey: false, ctrlKey: true })).toBe(true);
@@ -39,14 +41,14 @@ describe("keyboard-shortcuts", () => {
     const ids = new Set<string>();
 
     for (const group of SHORTCUT_GROUPS) {
-      expect(group.category.length).toBeGreaterThan(0);
+      expect(t(group.labelKey).length).toBeGreaterThan(0);
       expect(group.items.length).toBeGreaterThan(0);
 
       for (const item of group.items) {
         expect(ids.has(item.id)).toBe(false);
         ids.add(item.id);
 
-        expect(item.description.length).toBeGreaterThan(0);
+        expect(t(item.labelKey).length).toBeGreaterThan(0);
         expect(item.macKeys.length).toBeGreaterThan(0);
         expect(item.winKeys.length).toBeGreaterThan(0);
       }
@@ -54,9 +56,9 @@ describe("keyboard-shortcuts", () => {
   });
 
   it("resolves correct keys for Mac and Windows", () => {
-    const sampleItem = {
+    const sampleItem: ShortcutItem = {
       id: "test",
-      description: "Test shortcut",
+      labelKey: "shortcuts.commandPalette",
       macKeys: ["⌘", "K"],
       winKeys: ["Ctrl", "K"],
     };
@@ -69,7 +71,7 @@ describe("keyboard-shortcuts", () => {
     const all = filterShortcutGroups(SHORTCUT_GROUPS, "");
     expect(all.length).toBe(SHORTCUT_GROUPS.length);
 
-    const nav = filterShortcutGroups(SHORTCUT_GROUPS, "palette");
+    const nav = filterShortcutGroups(SHORTCUT_GROUPS, "chats and commands");
     expect(nav.length).toBe(1);
     expect(nav[0]?.items[0]?.id).toBe("command-palette");
 
@@ -103,7 +105,7 @@ describe("keyboard-shortcuts", () => {
     expect(row(mod, "send-follow-up")).toMatchObject({ macKeys: ["⌘", "⇧", "Return"], winKeys: ["Ctrl", "Shift", "Enter"] });
     for (const groups of [shift, mod]) {
       expect(row(groups, "save-bulletin")).toBe(row(SHORTCUT_GROUPS, "save-bulletin"));
-      expect(row(groups, "send-message").description).toBe("Send message");
+      expect(row(groups, "send-message").labelKey).toBe(row(SHORTCUT_GROUPS, "send-message").labelKey);
       expect(groups.map((group) => group.items.map((item) => item.id))).toEqual(SHORTCUT_GROUPS.map((group) => group.items.map((item) => item.id)));
     }
   });

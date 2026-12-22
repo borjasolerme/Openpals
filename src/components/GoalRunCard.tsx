@@ -1,11 +1,12 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
-import { Check, Loader2, Target } from "lucide-react";
+import { Check, Target } from "lucide-react";
 
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
 import type { Message } from "@/state/store-types";
 import type { GoalRunStep, GroupGoalRunCardData } from "../../shared/group-goal-run";
+import { Spinner } from "./ui/Spinner";
 
 const DETAIL_LIMIT = 280;
 const STEPS_WHILE_WORKING = 4;
@@ -34,7 +35,7 @@ function StepRow({ number, running = false, children }: { number: number; runnin
     <li className="flex items-start gap-2 text-base leading-snug">
       <span className="flex h-5 w-4 shrink-0 items-center justify-center">
         {running
-          ? <Loader2 aria-hidden="true" className="size-3.5 animate-spin text-accent" />
+          ? <Spinner className="size-3.5 text-accent" />
           : <Check aria-hidden="true" className="size-3.5 text-ink-tertiary" />}
       </span>
       <span className="w-4 shrink-0 text-end text-sm/5 text-ink-tertiary tabular-nums">{number}</span>
@@ -102,7 +103,7 @@ export function GoalRunCard({ message, solo = false }: { message: Message; solo?
         <Target aria-hidden="true" className="size-4 shrink-0 text-ink-tertiary" />
         <h3 id={titleId} className="text-base font-medium text-ink">{t(solo ? "goalRun.title" : "goalRun.teamTitle")}</h3>
         <span role="status" className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-sm font-medium", status.pill)}>
-          {working && <Loader2 aria-hidden="true" className="size-3 animate-spin" />}
+          {working && <Spinner className="size-3" />}
           {label}
         </span>
       </div>

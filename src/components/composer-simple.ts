@@ -4,14 +4,20 @@ import { t } from "@/lib/i18n";
 import { BOT_BUTTON, botButtonStyle, botButtonTone, type BotButton } from "@/lib/bot-button";
 
 /** Simple mode's composer pill on a wider screen: the field, the mic and the round button in one shell. */
-export const SIMPLE_COMPOSER = "bg-composer p-2 ring-[0.5px] ring-line hover:ring-ink/22 focus-within:ring-ink/22 shadow-composer [transition:border-radius_300ms,box-shadow_150ms]";
+export const SIMPLE_COMPOSER = "bg-composer p-2 ring-[0.5px] ring-ink/12 hover:ring-ink/24 focus-within:ring-ink/24 shadow-composer [transition:border-radius_300ms_var(--ease-glide),box-shadow_150ms]";
 
 export function simplePillRadius(tall: boolean): string {
-  return tall ? "rounded-4xl" : "rounded-full";
+  return tall ? "rounded-4xl" : "rounded-composer";
 }
 
 /** Simple mode's small round controls in the composer: the +, the mic and Stop beside the round button. */
-export const SIMPLE_CONTROL = "size-7 rounded-full bg-fill ring-[0.5px] ring-inset ring-line text-ink-tertiary hover:bg-fill-strong hover:text-ink";
+export const SIMPLE_CONTROL = "size-7 rounded-full bg-fill text-ink-secondary ring-[0.5px] ring-inset ring-ink/8 transition-colors duration-fast hover:bg-fill-strong hover:text-ink disabled:bg-fill-subtle disabled:text-ink-quaternary";
+
+/** The composer's edge while files are dragged over its pane. */
+export const TAKING_DROP = "ring-1 ring-accent hover:ring-accent focus-within:ring-accent";
+
+/** The call button beside the round one, in the look of the other small controls. */
+export const QUIET_CALL = { fill: "var(--color-fill)", ink: "var(--color-ink-secondary)" };
 
 const ROOM_FILL = { fill: "var(--color-accent)", ink: "var(--color-accent-ink)" };
 
@@ -25,7 +31,7 @@ export function slotColors(color: Bot["color"] | undefined, room: boolean): { fi
   return { fill: tone.fill, ink: tone.ink, button: { className: BOT_BUTTON, style: botButtonStyle(own) } };
 }
 
-export function composerPlaceholder({ simple, locked, approval, attaching, listening, replying, busy, canSteer, queued, busyName, sendLabel, group, members, jevOn, goal, botName, setupHint }: {
+export function composerPlaceholder({ simple, locked, approval, attaching, listening, replying, busy, canSteer, queued, busyName, sendLabel, group, members, jevOn, goal, botName, setupHint, aboutFile = false }: {
   simple: boolean;
   locked: boolean;
   approval: boolean;
@@ -43,12 +49,15 @@ export function composerPlaceholder({ simple, locked, approval, attaching, liste
   goal: boolean;
   botName: string;
   setupHint: string | null | undefined;
+  /** A file is open over the conversation. */
+  aboutFile?: boolean;
 }): string {
   if (locked) return t("composer.placeholder.locked");
   if (approval) return t("composer.placeholder.approval");
   if (attaching) return t("composer.placeholder.attaching");
   if (listening) return t("composer.placeholder.listening");
   if (replying && !busy) return t("composer.placeholder.reply");
+  if (aboutFile) return t("stage.ask");
   if (simple) {
     if (!busy && goal) return group ? t("composer.placeholder.goal", { name: group.name }) : t("composer.placeholder.goalSolo", { name: botName });
     if (!busy && !group && setupHint) return setupHint;

@@ -29,6 +29,9 @@ import {
 } from "./store";
 import { currentTaskBot } from "./current-task-bot";
 import type { AppState, Bot, BotAnnouncement, Group, Message, Action } from "./store-types";
+import { chatNoticeText } from "@/lib/chat-notice";
+import { currentToasts, dismissToast } from "@/lib/toast";
+
 import { LAST_CONVERSATION_KEY } from "@/lib/last-conversation";
 import { cacheDesktopCapabilities, desktopCapabilitiesNow } from "@/lib/desktop";
 import { LAST_BOT_SECTION_KEY } from "@/lib/last-bot-section";
@@ -878,10 +881,7 @@ describe("notification routing", () => {
       ]);
     });
 
-    it("stores the notice and bumps the reveal nonce so the same thread can be revealed twice", () => {
-      const noticed = reducer(initialState, { type: "notice", notice: { kind: "thread-gone", botName: "Scout" } });
-      expect(noticed.notice).toEqual({ kind: "thread-gone", botName: "Scout" });
-      expect(reducer(noticed, { type: "notice", notice: null }).notice).toBeNull();
+    it("bumps the reveal nonce so the same thread can be revealed twice", () => {
       const once = reducer(initialState, { type: "revealThread", threadId: "t" });
       const twice = reducer(once, { type: "revealThread", threadId: "t" });
       expect(once.revealThread).toEqual({ threadId: "t", nonce: 1 });
@@ -2154,24 +2154,21 @@ describe("bot settings section", () => {
       open: true,
       section: "identity",
     });
-    expect(next.settingsOpen).toBe(true);
+    expect(next.sidePanel).toBe("settings");
     expect(next.botSettingsSection).toBe("identity");
     expect(next.botSettingsExpandAccordion).toBe(true);
   });
 
-  it("toggleSettings leaves the computer panel and inspector open, closes app settings", () => {
-    const withPanels = { ...initialState, computerOpen: true, inspectorOpen: true, appSettingsOpen: true };
-    const next = reducer(withPanels, { type: "toggleSettings", open: true });
-    expect(next.settingsOpen).toBe(true);
-    expect(next.computerOpen).toBe(true);
-    expect(next.inspectorOpen).toBe(true);
+  it("toggleSettings takes the open panel's place and closes app settings", () => {
+    const next = reducer({ ...initialState, sidePanel: "computer", appSettingsOpen: true }, { type: "toggleSettings", open: true });
+    expect(next.sidePanel).toBe("settings");
     expect(next.appSettingsOpen).toBe(false);
   });
 
   it("reopens the same section after a collapse without remounting settings", () => {
     const opened = reducer(initialState, { type: "toggleSettings", open: true, section: "usage" });
     const collapsed = reducer(opened, { type: "toggleSettings", open: true });
-    expect(collapsed.settingsOpen).toBe(true);
+    expect(collapsed.sidePanel).toBe("settings");
     expect(collapsed.botSettingsExpandAccordion).toBe(false);
     const reopened = reducer(collapsed, { type: "toggleSettings", open: true, section: "usage" });
     expect(reopened.botSettingsSection).toBe("usage");
@@ -2204,7 +2201,7 @@ describe("bot settings section", () => {
     const next = reducer(state, { type: "toggleSettings", botId: bot.id, section });
     expect(next.selectedId).toBe(bot.id);
     expect(next.activeView).toBe("web-panel");
-    expect(next.settingsOpen).toBe(true);
+    expect(next.sidePanel).toBe("settings");
     expect(next.botSettingsSection).toBe(section);
     expect(next.botSettingsExpandAccordion).toBe(true);
     expect(next.bots).toBe(state.bots);
@@ -2218,24 +2215,24 @@ describe("bot settings section", () => {
       activeView: "web-panel" as const,
       selectedId: bot.id,
       bots: [bot, other],
-      settingsOpen: true,
+      sidePanel: "settings" as const,
       botSettingsSection: "soul" as const,
       botSettingsExpandAccordion: true,
     };
     const next = reducer(state, { type: "toggleSettings", botId: other.id });
     expect(next.selectedId).toBe(other.id);
     expect(next.activeView).toBe("web-panel");
-    expect(next.settingsOpen).toBe(true);
+    expect(next.sidePanel).toBe("settings");
     expect(next.botSettingsSection).toBe("soul");
     expect(next.botSettingsExpandAccordion).toBe(false);
 
     const model = reducer(next, { type: "toggleSettings", botId: bot.id, section: "model" });
-    expect(model.settingsOpen).toBe(true);
+    expect(model.sidePanel).toBe("settings");
     expect(model.botSettingsSection).toBe("model");
     expect(model.botSettingsExpandAccordion).toBe(true);
-    expect(reducer(model, { type: "toggleSettings", botId: bot.id }).settingsOpen).toBe(true);
-    expect(reducer(model, { type: "toggleSettings", botId: bot.id, open: false }).settingsOpen).toBe(false);
-    expect(reducer(model, { type: "toggleSettings" }).settingsOpen).toBe(false);
+    expect(reducer(model, { type: "toggleSettings", botId: bot.id }).sidePanel).toBe("settings");
+    expect(reducer(model, { type: "toggleSettings", botId: bot.id, open: false }).sidePanel).not.toBe("settings");
+    expect(reducer(model, { type: "toggleSettings" }).sidePanel).not.toBe("settings");
   });
 
   it.each(["missing-bot", "hidden-bot", "room"])("ignores unavailable settings target %s", (botId) => {
@@ -2245,7 +2242,7 @@ describe("bot settings section", () => {
       selectedId: bot.id,
       bots: [bot, { ...bot, id: "hidden-bot", hidden: true }],
       groups: [{ id: "room" } as Group],
-      settingsOpen: true,
+      sidePanel: "settings" as const,
     };
     expect(reducer(state, { type: "toggleSettings", botId, section: "identity" })).toBe(state);
   });
@@ -2260,7 +2257,7 @@ describe("bot settings section", () => {
   it("a fresh bare open with a stored choice expands the remembered section", () => {
     const stored = { ...initialState, botSettingsSection: "model" as const, botSettingsSectionStored: true };
     const next = reducer(stored, { type: "toggleSettings", open: true });
-    expect(next.settingsOpen).toBe(true);
+    expect(next.sidePanel).toBe("settings");
     expect(next.botSettingsSection).toBe("model");
     expect(next.botSettingsExpandAccordion).toBe(true);
     expect(next.botSettingsExpandRemembered).toBe(true);
@@ -2269,14 +2266,14 @@ describe("bot settings section", () => {
   it("a bare open while the panel is open collapses the rail", () => {
     const remembered = {
       ...initialState,
-      settingsOpen: true,
+      sidePanel: "settings" as const,
       botSettingsSection: "model" as const,
       botSettingsExpandAccordion: true,
       botSettingsExpandRemembered: true,
       botSettingsSectionStored: true,
     };
     const collapsed = reducer(remembered, { type: "toggleSettings", open: true });
-    expect(collapsed.settingsOpen).toBe(true);
+    expect(collapsed.sidePanel).toBe("settings");
     expect(collapsed.botSettingsSection).toBe("model");
     expect(collapsed.botSettingsExpandAccordion).toBe(false);
     expect(collapsed.botSettingsExpandRemembered).toBe(false);
@@ -2289,7 +2286,7 @@ describe("bot settings section", () => {
     expect(initialState.botSettingsExpandRemembered).toBe(false);
     expect(initialState.botSettingsSectionStored).toBe(false);
     const next = reducer(initialState, { type: "toggleSettings", open: true });
-    expect(next.settingsOpen).toBe(true);
+    expect(next.sidePanel).toBe("settings");
     expect(next.botSettingsSection).toBe("overview");
     expect(next.botSettingsExpandAccordion).toBe(false);
     expect(next.botSettingsExpandRemembered).toBe(false);
@@ -2302,13 +2299,13 @@ describe("bot settings section", () => {
       ...initialState,
       selectedId: bot.id,
       bots: [bot, other],
-      settingsOpen: true,
+      sidePanel: "settings" as const,
       botSettingsSection: "soul" as const,
       botSettingsExpandAccordion: true,
       botSettingsSectionStored: true,
     };
     const next = reducer(state, { type: "toggleSettings", botId: other.id });
-    expect(next.settingsOpen).toBe(true);
+    expect(next.sidePanel).toBe("settings");
     expect(next.botSettingsSection).toBe("soul");
   });
 
@@ -2328,7 +2325,7 @@ describe("bot settings section", () => {
     state = {
       ...state,
       groups: [room],
-      settingsOpen: true,
+      sidePanel: "settings" as const,
       botSettingsSection: "model" as const,
       botSettingsExpandAccordion: true,
       botSettingsExpandRemembered: true,
@@ -2347,42 +2344,38 @@ describe("bot settings section", () => {
 
 describe("activity panel", () => {
   it("starts closed", () => {
-    expect(initialState.activityOpen).toBe(false);
+    expect(initialState.sidePanel).not.toBe("activity");
   });
 
   it("toggleActivity opens it and closes the other side panels", () => {
-    const withPanels = { ...initialState, computerOpen: true, inspectorOpen: true, appSettingsOpen: true };
-    const next = reducer(withPanels, { type: "toggleActivity" });
-    expect(next.activityOpen).toBe(true);
-    expect(next.computerOpen).toBe(false);
-    expect(next.inspectorOpen).toBe(false);
+    const next = reducer({ ...initialState, sidePanel: "computer", appSettingsOpen: true }, { type: "toggleActivity" });
+    expect(next.sidePanel).toBe("activity");
     expect(next.appSettingsOpen).toBe(false);
-    expect(reducer(next, { type: "toggleActivity" }).activityOpen).toBe(false);
+    expect(reducer(next, { type: "toggleActivity" }).sidePanel).not.toBe("activity");
   });
 
   it("opening the inspector or the computer closes the activity panel", () => {
-    const open = { ...initialState, activityOpen: true };
-    expect(reducer(open, { type: "toggleInspector", open: true }).activityOpen).toBe(false);
-    expect(reducer(open, { type: "toggleComputer", open: true }).activityOpen).toBe(false);
+    const open = { ...initialState, sidePanel: "activity" as const };
+    expect(reducer(open, { type: "toggleInspector", open: true }).sidePanel).not.toBe("activity");
+    expect(reducer(open, { type: "toggleComputer", open: true }).sidePanel).not.toBe("activity");
   });
 
-  it("opening bot settings closes activity without changing the other panels", () => {
-    const open = { ...initialState, activityOpen: true, computerOpen: true };
-    const next = reducer(open, { type: "toggleSettings", open: true });
-    expect(next.activityOpen).toBe(false);
-    expect(next.computerOpen).toBe(true);
+  it("closing a panel that is not the open one leaves the open one alone", () => {
+    const open = { ...initialState, sidePanel: "computer" as const };
+    expect(reducer(open, { type: "toggleSettings", open: false }).sidePanel).toBe("computer");
+    expect(reducer(open, { type: "toggleActivity", open: false }).sidePanel).toBe("computer");
   });
 
   it("switching to routines or a web panel closes the activity panel", () => {
-    const open = { ...initialState, activityOpen: true };
-    expect(reducer(open, { type: "showRoutines" }).activityOpen).toBe(false);
-    expect(reducer(open, { type: "showWebPanel", id: "panel-1" }).activityOpen).toBe(false);
+    const open = { ...initialState, sidePanel: "activity" as const };
+    expect(reducer(open, { type: "showRoutines" }).sidePanel).not.toBe("activity");
+    expect(reducer(open, { type: "showWebPanel", id: "panel-1" }).sidePanel).not.toBe("activity");
   });
 
   it("a pinned web panel replaces the main view, and chat comes back", () => {
-    const open = { ...initialState, activityOpen: true, computerOpen: true, settingsOpen: true };
+    const open = { ...initialState, sidePanel: "computer" as const };
     const panel = reducer(open, { type: "showWebPanel", id: "panel-1" });
-    expect(panel).toMatchObject({ activeView: "web-panel", webPanelId: "panel-1", activityOpen: false, computerOpen: false, settingsOpen: false });
+    expect(panel).toMatchObject({ activeView: "web-panel", webPanelId: "panel-1", sidePanel: null });
     expect(reducer(panel, { type: "showChat" }).activeView).toBe("chat");
   });
 });
@@ -2786,28 +2779,31 @@ describe("restoring the open conversation", () => {
       };
       vi.stubGlobal("fetch", (path: string) => Promise.resolve(new Response(JSON.stringify(answers[path.replace(/\?since=[^&]*$/, "")] ?? {}))));
 
+      const clearToasts = () => { for (const { id } of currentToasts()) dismissToast(id); };
+      const lastToast = () => currentToasts().at(-1)?.text;
+      clearToasts();
       const settled = vi.fn();
       flushSync(() => dispatch({ type: "steerQueued", botId: "bot-1", queueId: "q-plain", onSettled: settled }));
       await settle();
       expect(settled).toHaveBeenCalledTimes(1);
-      expect(seen.notice).toBeNull();
+      expect(lastToast()).toBeUndefined();
 
       flushSync(() => dispatch({ type: "steerQueued", botId: "bot-1", queueId: "q-image", onSettled: settled }));
       await settle();
       expect(settled).toHaveBeenCalledTimes(2);
-      expect(seen.notice).toEqual({ kind: "steer-images", botName: null });
+      expect(lastToast()).toBe(chatNoticeText({ kind: "steer-images", botName: null }));
 
-      flushSync(() => dispatch({ type: "notice", notice: null }));
+      clearToasts();
       flushSync(() => dispatch({ type: "steerGroupQueued", groupId: "room-1", queueId: "q-room", onSettled: settled }));
       await settle();
       expect(settled).toHaveBeenCalledTimes(3);
-      expect(seen.notice).toEqual({ kind: "steer-images", botName: null });
+      expect(lastToast()).toBe(chatNoticeText({ kind: "steer-images", botName: null }));
 
-      flushSync(() => dispatch({ type: "notice", notice: null }));
+      clearToasts();
       flushSync(() => dispatch({ type: "steerGroupQueued", groupId: "room-1", queueId: "q-room-plain", onSettled: settled }));
       await settle();
       expect(settled).toHaveBeenCalledTimes(4);
-      expect(seen.notice).toMatchObject({ kind: "note", text: expect.stringContaining("Nothing was stopped") });
+      expect(lastToast()).toContain("Nothing was stopped");
     });
 
     it("the provider restores the conversation remembered on this device", async () => {
@@ -2887,7 +2883,7 @@ describe("restoring the open conversation", () => {
 
       flushSync(() => dispatch({ type: "toggleSettings", open: true }));
       await settle();
-      expect(seen.settingsOpen).toBe(true);
+      expect(seen.sidePanel).toBe("settings");
       expect(seen.botSettingsSection).toBe("overview");
       expect(seen.botSettingsExpandAccordion).toBe(false);
       expect(seen.botSettingsExpandRemembered).toBe(false);
@@ -2925,7 +2921,7 @@ describe("notifications feed", () => {
 
   it("showRoutines closes the feed so its rail is reachable again", () => {
     const open = reducer(initialState, { type: "toggleNotifications", open: true });
-    expect(reducer(open, { type: "showRoutines" }).notificationsOpen).toBe(false);
+    expect(reducer(open, { type: "showRoutines" }).sidePanel).not.toBe("notifications");
   });
 
   it("marks one or all read without touching the rest", () => {
@@ -2951,16 +2947,16 @@ describe("notifications feed", () => {
 
   it("toggleNotifications closes the other docked panels, and vice versa", () => {
     let state = reducer(initialState, { type: "toggleComputer", open: true });
-    expect(state.computerOpen).toBe(true);
+    expect(state.sidePanel).toBe("computer");
     state = reducer(state, { type: "toggleNotifications", open: true });
-    expect(state).toMatchObject({ notificationsOpen: true, computerOpen: false });
+    expect(state).toMatchObject({ sidePanel: "notifications" });
     state = reducer(state, { type: "toggleActivity", open: true });
-    expect(state).toMatchObject({ activityOpen: true, notificationsOpen: false });
+    expect(state).toMatchObject({ sidePanel: "activity" });
   });
 
-  it("toggleNotificationsPinned flips independently of notificationsOpen", () => {
+  it("toggleNotificationsPinned does not open the tray", () => {
     const state = reducer(initialState, { type: "toggleNotificationsPinned" });
-    expect(state).toMatchObject({ notificationsPinned: true, notificationsOpen: false });
+    expect(state).toMatchObject({ notificationsPinned: true, sidePanel: null });
   });
 
   it("unpinned, switching chats closes it; pinned, it stays open (email 1a1a4fb0)", () => {
@@ -2969,83 +2965,77 @@ describe("notifications feed", () => {
       { type: "select", id: "other-bot" } as const,
       { type: "switchTask", botId: "other-bot", threadId: "other-thread" } as const,
     ];
-    for (const action of switches) expect(reducer(open, action).notificationsOpen).toBe(false);
+    for (const action of switches) expect(reducer(open, action).sidePanel).not.toBe("notifications");
     const pinned = reducer(open, { type: "toggleNotificationsPinned" });
-    for (const action of switches) expect(reducer(pinned, action).notificationsOpen).toBe(true);
+    for (const action of switches) expect(reducer(pinned, action).sidePanel).toBe("notifications");
     const inRoom = { ...open, selectedId: "room-1", groups: [{ id: "room-1", threadId: "room-t" }] as AppState["groups"] };
     const roomSwitch = { type: "switchGroupTask", groupId: "room-1", threadId: "room-thread" } as const;
-    expect(reducer(inRoom, roomSwitch).notificationsOpen).toBe(false);
-    expect(reducer({ ...inRoom, notificationsPinned: true }, roomSwitch).notificationsOpen).toBe(true);
+    expect(reducer(inRoom, roomSwitch).sidePanel).not.toBe("notifications");
+    expect(reducer({ ...inRoom, notificationsPinned: true }, roomSwitch).sidePanel).toBe("notifications");
   });
 
   it("unpinned, a new thread in the room on screen closes it; a background room leaves it", () => {
     const open = { ...reducer(initialState, { type: "toggleNotifications", open: true }), selectedId: "room-1",
       groups: [{ id: "room-1", threadId: "room-t" }] as AppState["groups"] };
     const action = { type: "newGroupTask", groupId: "room-1" } as const;
-    expect(reducer(open, action).notificationsOpen).toBe(false);
-    expect(reducer({ ...open, notificationsPinned: true }, action).notificationsOpen).toBe(true);
-    expect(reducer({ ...open, selectedId: "bot-1" }, action).notificationsOpen).toBe(true);
-    expect(reducer({ ...open, activeView: "routines" as const }, action).notificationsOpen).toBe(true);
+    expect(reducer(open, action).sidePanel).not.toBe("notifications");
+    expect(reducer({ ...open, notificationsPinned: true }, action).sidePanel).toBe("notifications");
+    expect(reducer({ ...open, selectedId: "bot-1" }, action).sidePanel).toBe("notifications");
+    expect(reducer({ ...open, activeView: "routines" as const }, action).sidePanel).toBe("notifications");
   });
 
   it("a thread switch in a room that is not on screen leaves the tray as it is", () => {
     const open = { ...reducer(initialState, { type: "toggleNotifications", open: true }), selectedId: "bot-1",
       groups: [{ id: "room-1", threadId: "room-t" }] as AppState["groups"] };
-    expect(reducer(open, { type: "switchGroupTask", groupId: "room-1", threadId: "room-thread" }).notificationsOpen).toBe(true);
+    expect(reducer(open, { type: "switchGroupTask", groupId: "room-1", threadId: "room-thread" }).sidePanel).toBe("notifications");
   });
 
   it("re-selecting a thread the bot is already switching to leaves the tray as it is", () => {
     const open = { ...reducer(initialState, { type: "toggleNotifications", open: true }), selectedId: "bot-1",
       bots: [{ id: "bot-1", threadId: "t-1", switchingTo: "t-2" }] as AppState["bots"] };
-    expect(reducer(open, { type: "switchTask", botId: "bot-1", threadId: "t-2" }).notificationsOpen).toBe(true);
-    expect(reducer(open, { type: "switchTask", botId: "bot-1", threadId: "t-3" }).notificationsOpen).toBe(false);
+    expect(reducer(open, { type: "switchTask", botId: "bot-1", threadId: "t-2" }).sidePanel).toBe("notifications");
+    expect(reducer(open, { type: "switchTask", botId: "bot-1", threadId: "t-3" }).sidePanel).not.toBe("notifications");
   });
 
   it("re-selecting the open chat or its open thread leaves the tray as it is", () => {
     const open = { ...reducer(initialState, { type: "toggleNotifications", open: true }), selectedId: "bot-1",
       bots: [{ id: "bot-1", threadId: "t-1" }] as AppState["bots"], groups: [{ id: "room-1", threadId: "room-t" }] as AppState["groups"] };
-    expect(reducer(open, { type: "select", id: "bot-1" }).notificationsOpen).toBe(true);
-    expect(reducer(open, { type: "switchTask", botId: "bot-1", threadId: "t-1" }).notificationsOpen).toBe(true);
-    expect(reducer({ ...open, selectedId: "room-1" }, { type: "switchGroupTask", groupId: "room-1", threadId: "room-t" }).notificationsOpen).toBe(true);
-    expect(reducer(open, { type: "switchTask", botId: "bot-1", threadId: "t-2" }).notificationsOpen).toBe(false);
+    expect(reducer(open, { type: "select", id: "bot-1" }).sidePanel).toBe("notifications");
+    expect(reducer(open, { type: "switchTask", botId: "bot-1", threadId: "t-1" }).sidePanel).toBe("notifications");
+    expect(reducer({ ...open, selectedId: "room-1" }, { type: "switchGroupTask", groupId: "room-1", threadId: "room-t" }).sidePanel).toBe("notifications");
+    expect(reducer(open, { type: "switchTask", botId: "bot-1", threadId: "t-2" }).sidePanel).not.toBe("notifications");
   });
 
   it("unpinned, re-selecting the open chat from another view closes it", () => {
     const open = { ...reducer(initialState, { type: "toggleNotifications", open: true }), selectedId: "bot-1", activeView: "routines" as const,
       bots: [{ id: "bot-1", threadId: "t-1" }] as AppState["bots"], groups: [{ id: "room-1", threadId: "room-t" }] as AppState["groups"] };
-    expect(reducer(open, { type: "select", id: "bot-1" }).notificationsOpen).toBe(false);
-    expect(reducer({ ...open, selectedId: "room-1" }, { type: "select", id: "room-1" }).notificationsOpen).toBe(false);
-    expect(reducer(open, { type: "switchTask", botId: "bot-1", threadId: "t-1" }).notificationsOpen).toBe(false);
-    expect(reducer({ ...open, notificationsPinned: true }, { type: "select", id: "bot-1" }).notificationsOpen).toBe(true);
+    expect(reducer(open, { type: "select", id: "bot-1" }).sidePanel).not.toBe("notifications");
+    expect(reducer({ ...open, selectedId: "room-1" }, { type: "select", id: "room-1" }).sidePanel).not.toBe("notifications");
+    expect(reducer(open, { type: "switchTask", botId: "bot-1", threadId: "t-1" }).sidePanel).not.toBe("notifications");
+    expect(reducer({ ...open, notificationsPinned: true }, { type: "select", id: "bot-1" }).sidePanel).toBe("notifications");
   });
 
   it("unpinned, starting a new chat closes it", () => {
     const open = reducer(initialState, { type: "toggleNotifications", open: true });
-    expect(reducer(open, { type: "newTask", botId: "bot-1" }).notificationsOpen).toBe(false);
+    expect(reducer(open, { type: "newTask", botId: "bot-1" }).sidePanel).not.toBe("notifications");
   });
 
   it("unpinned, adding a bot that takes the chat closes it; a background add keeps it", () => {
     const open = reducer(initialState, { type: "toggleNotifications", open: true });
     const bot = { id: "bot-new", threadId: "thread-new", name: "New", messages: [] } as never as Bot;
-    expect(reducer(open, { type: "botAdded", bot }).notificationsOpen).toBe(false);
-    expect(reducer(open, { type: "botAdded", bot, preserveSelection: true }).notificationsOpen).toBe(true);
+    expect(reducer(open, { type: "botAdded", bot }).sidePanel).not.toBe("notifications");
+    expect(reducer(open, { type: "botAdded", bot, preserveSelection: true }).sidePanel).toBe("notifications");
     const pinned = { ...open, notificationsPinned: true };
-    expect(reducer(pinned, { type: "botAdded", bot }).notificationsOpen).toBe(true);
+    expect(reducer(pinned, { type: "botAdded", bot }).sidePanel).toBe("notifications");
   });
 
-  it("pinned, the feed survives Computer/Inspector/Activity/AppSettings opening", () => {
+  it("pinned, the feed stays behind the app settings and still makes way for another panel", () => {
     const open = { ...reducer(initialState, { type: "toggleNotifications", open: true }), notificationsPinned: true };
-    for (const action of [
-      { type: "toggleComputer", open: true } as const,
-      { type: "toggleInspector", open: true } as const,
-      { type: "toggleActivity", open: true } as const,
-      { type: "toggleAppSettings", open: true } as const,
-    ]) {
-      expect(reducer(open, action).notificationsOpen).toBe(true);
-    }
+    expect(reducer(open, { type: "toggleAppSettings", open: true }).sidePanel).toBe("notifications");
+    expect(reducer(open, { type: "toggleComputer", open: true }).sidePanel).toBe("computer");
   });
 
-  it("unpinned, the same four still close it exactly as before (regression guard)", () => {
+  it("unpinned, another panel or the app settings close it", () => {
     const open = reducer(initialState, { type: "toggleNotifications", open: true });
     expect(open.notificationsPinned).toBe(false);
     for (const action of [
@@ -3054,7 +3044,7 @@ describe("notifications feed", () => {
       { type: "toggleActivity", open: true } as const,
       { type: "toggleAppSettings", open: true } as const,
     ]) {
-      expect(reducer(open, action).notificationsOpen).toBe(false);
+      expect(reducer(open, action).sidePanel).not.toBe("notifications");
     }
   });
 });

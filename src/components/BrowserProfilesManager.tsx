@@ -180,8 +180,8 @@ export function BrowserProfilesManager({ bot, onProfileChanged, disabled = false
         <div className="mt-3 flex flex-col gap-3">
           <form className="flex flex-wrap gap-2" onSubmit={(event) => { event.preventDefault(); void create(); }}>
             <label htmlFor={`${fieldId}-new`} className="sr-only">{t("settings.profiles.newName")}</label>
-            <Input size="lg" id={`${fieldId}-new`} value={name} onChange={(event) => setName(event.target.value)} maxLength={40} required disabled={locked || profiles.length >= 20} placeholder={t("settings.profiles.newName")} className="flex-1" />
-            <Button type="submit" size="lg" disabled={locked || !name.trim() || profiles.length >= 20} className="shrink-0"><Plus size={13} />{t("settings.profiles.create")}</Button>
+            <Input id={`${fieldId}-new`} value={name} onChange={(event) => setName(event.target.value)} maxLength={40} required disabled={locked || profiles.length >= 20} placeholder={t("settings.profiles.newName")} className="flex-1" />
+            <Button type="submit" disabled={locked || !name.trim() || profiles.length >= 20} className="shrink-0"><Plus size={13} />{t("settings.profiles.create")}</Button>
           </form>
           {profiles.length >= 20 && <p className="text-xs text-ink-secondary">{t("settings.profiles.limit")}</p>}
           {!myChrome && profiles.length > 0 && <p className="text-xs leading-relaxed text-ink-secondary">{t("settings.profiles.myChromeUnavailable")}</p>}
@@ -197,9 +197,9 @@ export function BrowserProfilesManager({ bot, onProfileChanged, disabled = false
                     <Globe size={14} className="shrink-0 text-ink-secondary" />
                     {renaming?.id === profile.id ? (
                       <form className="flex min-w-0 flex-1 flex-wrap gap-2" onSubmit={(event) => { event.preventDefault(); void rename(); }}>
-                        <Input size="lg" autoFocus value={renaming.name} onChange={(event) => setRenaming({ id: profile.id, name: event.target.value })} maxLength={40} required disabled={locked} className="flex-1" aria-label={t("settings.profiles.nameAria")} />
-                        <Button type="submit" size="lg" disabled={locked || !renaming.name.trim()} className="shrink-0">{t("common.save")}</Button>
-                        <Button size="lg" disabled={busy} onClick={() => setRenaming(null)} className="shrink-0">{t("common.cancel")}</Button>
+                        <Input autoFocus value={renaming.name} onChange={(event) => setRenaming({ id: profile.id, name: event.target.value })} maxLength={40} required disabled={locked} className="flex-1" aria-label={t("settings.profiles.nameAria")} />
+                        <Button type="submit" disabled={locked || !renaming.name.trim()} className="shrink-0">{t("common.save")}</Button>
+                        <Button disabled={busy} onClick={() => setRenaming(null)} className="shrink-0">{t("common.cancel")}</Button>
                       </form>
                     ) : (
                       <>

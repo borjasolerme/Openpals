@@ -1,4 +1,5 @@
 import { reorderStable } from "../../../shared/bot-order";
+import { pinChanges } from "../../../shared/pins";
 import { mergeTaskStamps } from "../thread-stamps";
 import { closeTrayUnlessShown, closeUnpinnedTray } from "../thread-navigation";
 import { patchGroupTask } from "../thread-edits";
@@ -7,12 +8,12 @@ import { keepBotNavigation, keepGroupNavigation, navigatedSince, visibleMessages
 import { placeUnreadDivider, threadOpensUnread, threadReadCursor } from "@/lib/unread-divider";
 import { reconcileSnapshotQueues, replaceBotQueues } from "../queue-receipts";
 import type { Bot, AppState, Action } from "../store-types";
-import { taskPatchFields, openedUnreadDivider, reconcileModelVariantSessions, bumpTranscriptGeneration, updateBot, withMascotMotion } from "./state-edits";
+import { taskPatchFields, openedUnreadDivider, reconcileModelVariantSessions, bumpTranscriptGeneration, updateBot, withMascotMotion, withoutPanel } from "./state-edits";
 import { currentTaskBot } from "../current-task-bot";
 
 type ConversationAction = Extract<Action, {
   type:
-    | "hydrate" | "botsOrdered" | "groupPatched" | "groupDeleted" | "select" | "botAdded" | "deleteBot"
+    | "hydrate" | "botsOrdered" | "pinsArranged" | "groupPatched" | "groupDeleted" | "select" | "botAdded" | "deleteBot"
     | "botDeletionPending" | "markUnread" | "computerStart" | "computerControl" | "modelVariantRuntime"
     | "updateTask" | "botCreationPending" | "newBotStep" | "updateBot" | "patchGroup" | "switchGroupTask"
     | "newGroupTask" | "newTask" | "switchTask" | "switchTaskFailed" | "renameGroupTask" | "pinGroupTask"
@@ -61,6 +62,12 @@ export function reduceConversations(state: AppState, action: ConversationAction)
       // The server's fleet order (PUT /api/bots/order): a stable partial reorder, so the sidebar shows what a phone just did.
       const bots = reorderStable(state.bots, action.botIds);
       return bots.every((bot, index) => bot === state.bots[index]) ? state : { ...state, bots };
+    }
+    case "pinsArranged": {
+      const changes = pinChanges([...state.bots, ...state.groups], action.pinned, action.unpinned);
+      if (!changes.size) return state;
+      const changed = <T extends { id: string }>(item: T): T => (changes.has(item.id) ? { ...item, ...changes.get(item.id) } : item);
+      return { ...state, bots: state.bots.map(changed), groups: state.groups.map(changed) };
     }
     case "groupPatched": {
       const fenced = action.group.messages ? bumpTranscriptGeneration(state, action.group.threadId) : state;
@@ -229,6 +236,6 @@ export function reduceConversations(state: AppState, action: ConversationAction)
       if (!action.dm) return patchGroupTask(state, action.groupId, action.threadId, { turnTimeoutMinutes: action.minutes ?? undefined });
       return { ...state, groups: state.groups.map((group) => group.id === action.groupId ? { ...group, turnTimeoutMinutes: action.minutes ?? undefined } : group) };
     case "newBot":
-      return action.preserveSelection ? state : { ...state, settingsOpen: false, appSettingsOpen: false, pluginsOpen: false, shortcutsOpen: false };
+      return action.preserveSelection ? state : { ...withoutPanel(state, "settings"), appSettingsOpen: false, pluginsOpen: false, shortcutsOpen: false };
   }
 }

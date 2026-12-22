@@ -1,248 +1,203 @@
-import { useEffect, useRef, useState } from "react";
-import { Bot as BotIcon, MessageSquare, Search, Users } from "lucide-react";
-import { api, openBot, useStore } from "@/state/store";
-import type { Bot, Group } from "@/state/store-types";
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { Search } from "lucide-react";
+import { useMessageSearch } from "@/hooks/use-message-search";
+import { useModifierHeld } from "@/hooks/use-modifier-held";
+import { landOnSearchHit } from "@/lib/open-message";
 import { t } from "@/lib/i18n";
-import { rankByName } from "@/lib/palette-rank";
-import { cn } from "@/lib/cn";
-import type { SearchHit } from "@/lib/search-hit";
-import { landOnSearchHit } from "@/lib/focus-message";
+import { useAdvancedMode } from "@/lib/interface-mode";
+import { isMacPlatform } from "@/lib/keyboard-shortcuts";
+import { searchWords } from "@/lib/search-text";
 import { imeComposing } from "@/lib/send-key";
+import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
+import { windowRequest } from "@/lib/window-request";
+import { useStore } from "@/state/store";
+import { PaletteRow, paletteRowId, type PaletteLine } from "./PaletteRow";
+import { paletteEntries } from "./palette-entries";
+import { settingsPlaces } from "./settings-sections";
+import { Skeleton } from "./ui/Skeleton";
 
-type PaletteEntry =
-  | { kind: "bot"; bot: Bot }
-  | { kind: "room"; group: Group }
-  | { kind: "message"; hit: SearchHit };
+const openRequest = windowRequest("open-command-palette");
+export const openCommandPalette = openRequest.send;
 
-const OPEN_EVENT = "openpals:open-command-palette";
-
-export function openCommandPalette() {
-  window.dispatchEvent(new Event(OPEN_EVENT));
-}
+const MESSAGE_DELAY_MS = 150;
+const FEW_MESSAGES = 3;
+const FIRST_SEARCH = 12;
+const FULL_SEARCH = 50;
+const SHOW_LOADING_MS = 500;
+const LIST_ID = "command-palette-list";
+const QUOTED = /^["“”«](.+?)["“”»]?$/u;
 
 export function CommandPalette({ onOpenChange }: { onOpenChange?: (open: boolean) => void }) {
-  const { state, dispatch } = useStore();
   const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const [messageHits, setMessageHits] = useState<SearchHit[]>([]);
-  const [cursor, setCursor] = useState(0);
-  const selectedRef = useRef<HTMLButtonElement>(null);
-
+  const opener = useRef<HTMLElement | null>(null);
+  openRequest.useOn(() => setOpen(true));
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && !e.shiftKey && !e.altKey) {
-        e.preventDefault();
-        setOpen((o) => !o);
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k" && !event.shiftKey && !event.altKey) {
+        event.preventDefault();
+        setOpen((shown) => !shown);
       }
     };
-    const onOpen = () => setOpen(true);
     window.addEventListener("keydown", onKey);
-    window.addEventListener(OPEN_EVENT, onOpen);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener(OPEN_EVENT, onOpen);
-    };
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    setQuery("");
-    setMessageHits([]);
-    setCursor(0);
-  }, [open]);
-
   useEffect(() => {
     onOpenChange?.(open);
   }, [onOpenChange, open]);
-
-  const q = query.trim().toLowerCase();
-
-  useEffect(() => {
-    if (!open || !q) {
-      setMessageHits([]);
-      return;
-    }
-    setMessageHits([]);
-    let alive = true;
-    const timer = setTimeout(() => {
-      api(`/api/search?q=${encodeURIComponent(q)}&limit=12`)
-        .then((result: { hits?: SearchHit[] }) => alive && setMessageHits(result.hits ?? []))
-        .catch(() => alive && setMessageHits([]));
-    }, 150);
-    return () => {
-      alive = false;
-      clearTimeout(timer);
-    };
-  }, [open, q]);
-
-  useEffect(() => setCursor(0), [q]);
-
-  useEffect(() => {
-    selectedRef.current?.scrollIntoView({ block: "nearest" });
-  }, [cursor, messageHits]);
-
   if (!open) return null;
+  return <PaletteWindow opener={opener} onClose={() => setOpen(false)} />;
+}
 
-  const bots = rankByName(state.bots.filter((b) => !b.hidden), q);
-  const rooms = rankByName(state.groups, q);
-  const entries: PaletteEntry[] = [
-    ...bots.map((bot): PaletteEntry => ({ kind: "bot", bot })),
-    ...rooms.map((group): PaletteEntry => ({ kind: "room", group })),
-    ...(q ? messageHits.map((hit): PaletteEntry => ({ kind: "message", hit })) : []),
+/** True once `waiting` has lasted long enough to be worth showing. */
+function useSlow(waiting: boolean): boolean {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(() => setSlow(true), SHOW_LOADING_MS);
+    return () => {
+      clearTimeout(timer);
+      setSlow(false);
+    };
+  }, [waiting]);
+  return slow;
+}
+
+function PaletteWindow({ opener, onClose }: { opener: { current: HTMLElement | null }; onClose: () => void }) {
+  const { state, dispatch } = useStore();
+  const advanced = useAdvancedMode();
+  const ownerOrAdmin = useOwnerOrAdmin();
+  const [query, setQuery] = useState("");
+  const [cursor, setCursor] = useState(0);
+  const [allMessages, setAllMessages] = useState(false);
+  const [now] = useState(Date.now);
+  const shortcutsShown = useModifierHeld();
+  const typed = query.trim();
+  const quoted = QUOTED.exec(typed)?.[1]?.trim();
+  const { hits, settled, failed } = useMessageSearch(quoted ?? typed, allMessages ? FULL_SEARCH : FIRST_SEARCH, MESSAGE_DELAY_MS);
+  const slow = useSlow(!settled);
+
+  useEffect(() => {
+    const before = opener;
+    before.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+  }, [opener]);
+  const dismiss = () => {
+    onClose();
+    opener.current?.focus();
+  };
+
+  const words = searchWords(typed);
+  const entries = quoted ? [] : typed && !words.length ? [] : paletteEntries({ state, dispatch, words, settings: settingsPlaces(state.config, ownerOrAdmin, advanced) });
+  const everyMessage = allMessages || entries.length === 0;
+  const shownHits = everyMessage ? hits : hits.slice(0, FEW_MESSAGES);
+  const more = hits.length > shownHits.length || (!allMessages && hits.length >= FIRST_SEARCH);
+  const lines: PaletteLine[] = [
+    ...entries,
+    ...shownHits.map((hit): PaletteLine => ({
+      kind: "message", key: `message:${hit.threadId}:${hit.messageId}`, hit, open: () => landOnSearchHit(hit, state, dispatch),
+    })),
+    ...(more ? [{ kind: "more", key: "more", open: () => setAllMessages(true) } satisfies PaletteLine] : []),
   ];
-  const selected = entries.length ? Math.min(cursor, entries.length - 1) : 0;
+  const selected = Math.max(0, Math.min(cursor, lines.length - 1));
+  const selectedKey = lines[selected]?.key;
 
-  const activate = async (entry: PaletteEntry) => {
-    if (entry.kind === "message") {
-      const hit = entry.hit;
-      try {
-        await landOnSearchHit(hit, state, dispatch);
-      } catch (error) {
-        dispatch({ type: "error", message: error instanceof Error ? error.message : String(error) });
-      }
-    } else if (entry.kind === "bot") {
-      openBot(dispatch, entry.bot);
-    } else {
-      dispatch({ type: "select", id: entry.group.id });
-    }
-    setOpen(false);
-  };
+  useEffect(() => {
+    if (selectedKey) document.getElementById(paletteRowId(selectedKey))?.scrollIntoView?.({ block: "nearest" });
+  }, [selectedKey]);
 
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (imeComposing(e.nativeEvent)) { e.stopPropagation(); return; }
-    if (e.key === "Escape") {
-      e.preventDefault();
-      e.stopPropagation();
-      setOpen(false);
-    } else if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setCursor(entries.length ? (selected + 1) % entries.length : 0);
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setCursor(entries.length ? (selected - 1 + entries.length) % entries.length : 0);
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      const entry = entries[selected];
-      if (entry) void activate(entry);
+  const pick = async (line: PaletteLine | undefined) => {
+    if (!line) return;
+    if (line.kind === "more") return line.open();
+    onClose();
+    try {
+      await line.open();
+    } catch (error) {
+      dispatch({ type: "error", message: error instanceof Error ? error.message : String(error) });
     }
   };
+  const move = (step: 1 | -1) => setCursor(lines.length ? (selected + step + lines.length) % lines.length : 0);
 
-  const roomOffset = bots.length;
-  const messageOffset = bots.length + rooms.length;
-
-  const row = (key: string, index: number, onPick: () => void, children: React.ReactNode, twoLine = false) => (
-    <button
-      key={key}
-      ref={index === selected ? selectedRef : undefined}
-      onClick={onPick}
-      // mousemove, not mouseenter: rows shifting under a resting pointer must not steal the keyboard selection.
-      onMouseMove={() => setCursor(index)}
-      className={cn(
-        "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left",
-        twoLine && "flex-col items-stretch gap-0.5",
-        index === selected ? "bg-fill-strong" : "hover:bg-fill",
-      )}
-    >
-      {children}
-    </button>
-  );
+  const onKeyDown = (event: ReactKeyboardEvent) => {
+    if (imeComposing(event.nativeEvent)) { event.stopPropagation(); return; }
+    const readline = isMacPlatform() && event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey;
+    const numbered = (event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && /^[1-9]$/.test(event.key);
+    const act = event.key === "Escape" ? dismiss
+      : event.key === "Tab" ? () => {}
+        : event.key === "ArrowDown" || (readline && event.key === "n") ? () => move(1)
+          : event.key === "ArrowUp" || (readline && event.key === "p") ? () => move(-1)
+            : event.key === "Enter" ? () => void pick(lines[selected])
+              : numbered ? () => void pick(lines[Number(event.key) - 1]) : null;
+    if (!act) return;
+    event.preventDefault();
+    if (event.key === "Escape") event.stopPropagation();
+    act();
+  };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 p-6 pt-[14vh]"
-      onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-[14vh]"
+      onMouseDown={(event) => event.target === event.currentTarget && dismiss()}
       onKeyDown={onKeyDown}
     >
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Command palette"
-        className="popover-surface flex max-h-[min(480px,70vh)] w-full max-w-140 flex-col overflow-hidden rounded-xl border border-hairline/50 bg-card shadow-lg shadow-black/60"
+        aria-label={t("commandPalette.title")}
+        className="popover-surface flex h-[min(453px,72vh)] w-full max-w-140 flex-col overflow-hidden rounded-4xl border-[0.5px] border-line shadow-popup"
       >
-        <div className="flex items-center gap-3 border-b border-hairline/40 px-4 py-3">
-          <Search size={16} className="shrink-0 text-ink-secondary" />
+        <div className="flex h-12.75 shrink-0 items-center gap-2.5 px-4">
+          <Search size={16} aria-hidden="true" className="shrink-0 text-ink-secondary" />
           <input
             autoFocus
+            role="combobox"
+            aria-expanded="true"
+            aria-controls={LIST_ID}
+            aria-activedescendant={selectedKey && paletteRowId(selectedKey)}
+            aria-autocomplete="list"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(event) => { setQuery(event.target.value); setCursor(0); setAllMessages(false); }}
             aria-label={t("commandPalette.searchLabel")}
             placeholder={t("commandPalette.searchPlaceholder")}
-            className="w-full bg-transparent text-lg text-ink placeholder:text-ink-secondary focus:outline-none"
+            className="w-full bg-transparent text-message text-ink placeholder:text-ink-tertiary focus:outline-none"
           />
-          <kbd className="shrink-0 rounded-md border border-hairline/40 px-1.5 py-0.5 text-xs text-ink-secondary">
-            esc
-          </kbd>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto p-2">
-          {entries.length === 0 && (
-            <div className="px-3 py-6 text-center text-base text-ink-secondary">
-              {q ? `Nothing matches “${query}”` : "Nothing to switch to yet"}
-            </div>
-          )}
-          {bots.length > 0 && (
-            <div className="px-3 pb-1 pt-1.5 text-xs font-medium uppercase tracking-caps text-ink-secondary">
-              Bots
-            </div>
-          )}
-          {bots.map((bot, i) =>
-            row(
-              `bot:${bot.id}`,
-              i,
-              () => void activate({ kind: "bot", bot }),
-              <>
-                <BotIcon size={16} className="shrink-0 text-ink-secondary" />
-                <span className="truncate text-lg text-ink">{bot.name}</span>
-                {bot.title && (
-                  <span className="min-w-0 truncate text-base text-ink-secondary">{bot.title}</span>
-                )}
-              </>,
-            ),
-          )}
-          {rooms.length > 0 && (
-            <div className="px-3 pb-1 pt-2 text-xs font-medium uppercase tracking-caps text-ink-secondary">
-              Groups
-            </div>
-          )}
-          {rooms.map((group, i) =>
-            row(
-              `room:${group.id}`,
-              roomOffset + i,
-              () => void activate({ kind: "room", group }),
-              <>
-                <Users size={16} className="shrink-0 text-ink-secondary" />
-                <span className="truncate text-lg text-ink">{group.name}</span>
-              </>,
-            ),
-          )}
-          {q && messageHits.length > 0 && (
-            <div className="px-3 pb-1 pt-2 text-xs font-medium uppercase tracking-caps text-ink-secondary">
-              Messages
-            </div>
-          )}
-          {q &&
-            messageHits.map((hit, i) => {
-              const before = hit.snippet.slice(0, hit.matchStart);
-              const match = hit.snippet.slice(hit.matchStart, hit.matchStart + hit.matchLength);
-              const after = hit.snippet.slice(hit.matchStart + hit.matchLength);
-              return row(
-                `msg:${hit.threadId}:${hit.messageId}`,
-                messageOffset + i,
-                () => void activate({ kind: "message", hit }),
-                <>
-                  <span className="flex items-center gap-2 truncate text-base font-medium text-ink">
-                    <MessageSquare size={13} className="shrink-0 text-ink-secondary" />
-                    {hit.name}
-                    {hit.task ? <span className="font-normal text-ink-secondary"> · {hit.task}</span> : null}
-                  </span>
-                  <span className="line-clamp-2 text-base text-ink-secondary">
-                    {before}<mark className="rounded-sm bg-accent/25 px-0.5 text-ink">{match}</mark>{after}
-                  </span>
-                </>,
-                true,
-              );
-            })}
+        <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
+          <div id={LIST_ID} role="listbox" aria-label={t("commandPalette.title")} className="flex flex-col gap-0.5">
+            {lines.map((line, index) => (
+              <PaletteRow
+                key={line.key}
+                line={line}
+                state={state}
+                advanced={advanced}
+                now={now}
+                selected={index === selected}
+                shortcut={shortcutsShown && index < 9 ? index + 1 : undefined}
+                onPick={() => void pick(line)}
+                onPoint={() => setCursor(index)}
+              />
+            ))}
+          </div>
+          {slow && hits.length === 0 && <LoadingRows />}
+          <div role="status">
+            {failed && <p className="px-2.5 py-3 text-base text-ink-secondary">{t("commandPalette.searchFailed")}</p>}
+            {!lines.length && settled && !failed && (
+              <p className="px-3 py-6 text-center text-base text-ink-secondary">{typed ? t("commandPalette.noMatch", { query: typed }) : t("commandPalette.empty")}</p>
+            )}
+          </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+function LoadingRows() {
+  return (
+    <div data-palette-loading="" className="flex animate-fade-in flex-col gap-0.5 motion-reduce:animate-none">
+      {[0, 1, 2].map((row) => (
+        <div key={row} className="flex h-12.25 items-center gap-2.5 px-2.5">
+          <Skeleton className="size-6 rounded-full" />
+          <span className="flex flex-1 flex-col gap-1.5"><Skeleton className="h-3 w-2/5" /><Skeleton className="h-2.5 w-3/5" /></span>
+        </div>
+      ))}
     </div>
   );
 }

@@ -3,7 +3,7 @@ import { canWorkOnCloud } from "../../shared/cloud-computer";
 import { Switch } from "./SettingsPrimitives";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
-import { CalendarClock, ChevronRight, Globe, Hand, Loader2, Maximize2, Monitor, Moon, Power, Settings, X } from "lucide-react";
+import { CalendarClock, ChevronRight, Globe, Hand, Loader2, Maximize2, Monitor, Moon, Power, Settings } from "lucide-react";
 import { api, ApiError, useStore, type ConfigStatus } from "@/state/store";
 import { currentTaskBot } from "@/state/current-task-bot";
 import type { Bot } from "@/state/store-types";
@@ -14,7 +14,6 @@ import type { CloudBackend } from "../../shared/wire";
 import { KeyRow } from "./keys/KeyRow"; import { openKeySettings } from "./keys/key-focus";
 import { cn } from "@/lib/cn";
 import { LentComputerScreen } from "./work-computer/LentComputerScreen";
-import { useCaptionChrome } from "@/components/DesktopCapabilities";
 import { usePageVisible } from "@/lib/page-visible";
 import { listenLiveFrames } from "@/lib/live-events";
 import { CloudScreenPreview } from "./CloudScreenPreview";
@@ -38,9 +37,11 @@ import { LocalScreenPreview } from "./LocalScreenPreview";
 import { LinuxLocalControl } from "./LinuxLocalControl";
 import { MacLocalControl } from "./MacLocalControl"; import { WindowsLocalControl } from "./WindowsLocalControl";
 import { busyBoatView, instanceSupportsLocalComputer, localComputerDisabledReason, localComputerSelectable, pageOnRemoteServer, persistedComputerSelectionMatches, isReadyBoatState, resolveBoatPanelAction, shouldPollCloudPreview } from "@/lib/local-computer";
-import { moveBetweenTabs, PANEL_TABS, panelTabProps, scrollTabsWithWheel, TAB_PANEL_FOCUS, tabPanelProps, useAndroidTabFallback } from "./computer-panel-tabs";
-import { releaseComputerPanelFocus, useComputerPanelEntry } from "@/lib/computer-panel-focus";
-import { SidePanelHandle, useSidePanelResize } from "./SidePanelResize";
+import { PANEL_TABS, PANEL_TABS_ID, TAB_PANEL_FOCUS, tabPanelProps, useAndroidTabFallback } from "./computer-panel-tabs";
+import { useComputerPanelEntry } from "@/lib/computer-panel-focus";
+import { SidePanel, SidePanelHeader } from "./side-panel/SidePanel";
+import { RoundButton } from "./ui/RoundButton";
+import { Tabs } from "./ui/Tabs";
 import {
   computerPanelTabs,
   readComputerPanelView,
@@ -53,7 +54,6 @@ import { workChoiceLabel, workChoiceOf } from "@/lib/work-computers";
 import { cloudRefusal, type PlaceActionId, type PlaceFacts, type PlaceView } from "../../shared/place-view";
 import { t } from "@/lib/i18n";
 import { Button, buttonClass } from "./ui/Button";
-import { IconButton } from "./ui/IconButton";
 import { LocalizedPanelError, panelErrorText } from "@/lib/computer-messages";
 
 interface VpsComputerStatus {
@@ -93,9 +93,7 @@ const computerControlSnapshotSchema = z.object({
   owned: z.boolean().optional(),
 }).passthrough();
 
-export function ComputerPanel({ bot: profileBot }: { bot: Bot }) {
-  const { dragProps } = useCaptionChrome();
-  const resize = useSidePanelResize("computer");
+export function ComputerPanel({ bot: profileBot, onClose }: { bot: Bot; onClose: () => void }) {
   const { state, dispatch, flushBotPatches } = useStore();
   const liveTask = profileBot.tasks?.find((task) => task.threadId === profileBot.threadId);
   const livePlace = effectivePlace(profileBot, liveTask);
@@ -899,11 +897,6 @@ export function ComputerPanel({ bot: profileBot }: { bot: Bot }) {
   };
   const heldPin = livePin && profileBot.computer !== "off" && livePin !== profileBot.computer ? livePin : undefined;
 
-  const tabClass = (active: boolean) => cn(
-    "flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-base transition-colors @max-[28rem]/paneltabs:[&>svg]:hidden @max-[22rem]/paneltabs:px-2",
-    active ? "bg-raised text-ink shadow-sm" : "text-ink-secondary hover:text-ink",
-  );
-
   const chooseTab = (view: ComputerPanelView) => {
     if (view === "browser") setError(null);
     selectPanelView(view);
@@ -930,57 +923,32 @@ export function ComputerPanel({ bot: profileBot }: { bot: Bot }) {
   } satisfies Record<Exclude<Phase, "ready" | "local">, string>;
 
   return (
-    <>
-    <aside
-      className={cn(
-        "animate-panel-in relative flex h-full w-100 shrink-0 flex-col border-l border-hairline/40 bg-panel",
-        "max-md:absolute max-md:inset-0 max-md:z-40 max-md:w-full!",
-      )}
-      ref={panelRef}
-      data-computer-panel
-      {...resize.panel}
-    >
-      {/* ml-1.5 keeps the drag region clear of the resize handle: a later drag region in the DOM wins. */}
-      <div {...dragProps} className="@container/paneltabs ml-1.5 py-3 pl-2.5 pr-4">
-        <div className="relative flex min-h-7 items-center justify-center">
-          {advanced && (
-            <IconButton
-              onClick={() => {
-                releaseComputerPanelFocus(panelRef.current, bot.id);
-                dispatch({ type: "toggleComputer", open: false });
-                dispatch({ type: "toggleSettings", open: true, section: "access" });
-              }}
-              className="absolute left-0 top-1/2 -translate-y-1/2"
-              label={t("computer.botSettings")}
-              icon={<Settings size={18} />}
-            />
-          )}
-          <div className="mx-9 flex min-w-0 touch-pan-x gap-0.5 overflow-x-auto whitespace-nowrap rounded-full bg-inset p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-tour="computer-tabs" data-testid="computer-tabs" role="tablist" aria-label={t("computer.tabsAria")} onWheel={scrollTabsWithWheel} onKeyDown={(event) => moveBetweenTabs(event, panelTabs, chooseTab)}>
-            {panelTabs.map((view) => {
-              const { Icon, label, tour } = PANEL_TABS[view];
-              const live = !placeLive ? undefined
-                : view === "computer" && isComputerPlace(livePlace) ? "computer-tab-live"
-                : view === "browser" && livePlace === "browser" ? "browser-tab-live" : undefined;
-              return (
-                <button key={view} type="button" data-tour={tour} {...panelTabProps(view, view === panelView)} title={t(label)} onClick={() => chooseTab(view)} className={tabClass(view === panelView)}>
-                  <Icon size={13} /> {t(label)}
-                  {live && <span className="size-1.5 animate-pulse rounded-full bg-success" role="img" aria-label={t("place.live")} data-testid={live} />}
-                </button>
-              );
-            })}
-          </div>
-          <IconButton
-            data-computer-panel-close
-            onClick={() => {
-              releaseComputerPanelFocus(panelRef.current, bot.id);
-              dispatch({ type: "toggleComputer", open: false });
-            }}
-            className="absolute right-0 top-1/2 -translate-y-1/2"
-            label={t("computer.close")}
-            icon={<X size={18} />}
-          />
-        </div>
-      </div>
+    <SidePanel ref={panelRef} aria-label={t("computer.tabsAria")}>
+      <SidePanelHeader
+        title={t("computer.tab.computer")}
+        back={advanced ? undefined : { label: bot.name, onBack: () => dispatch({ type: "toggleSettings", open: true }) }}
+        actions={advanced && <RoundButton label={t("computer.botSettings")} icon={<Settings size={18} />}
+          onClick={() => dispatch({ type: "toggleSettings", open: true, section: "access" })} />}
+        closeLabel={t("computer.close")}
+        onClose={onClose}
+      />
+      <Tabs id={PANEL_TABS_ID} label={t("computer.tabsAria")} value={panelView} onChange={chooseTab}
+        data-tour="computer-tabs" data-testid="computer-tabs" className="shrink-0 px-4 pb-3 [justify-content:safe_center]"
+        options={panelTabs.map((view) => {
+          const { Icon, label, tour } = PANEL_TABS[view];
+          const live = !placeLive ? undefined
+            : view === "computer" && isComputerPlace(livePlace) ? "computer-tab-live"
+            : view === "browser" && livePlace === "browser" ? "browser-tab-live" : undefined;
+          return {
+            value: view,
+            attrs: { "data-tour": tour },
+            label: <>
+              <Icon size={14} aria-hidden="true" /> {t(label)}
+              {live && <span className="size-1.5 animate-pulse rounded-full bg-success" role="img" aria-label={t("place.live")} data-testid={live} />}
+            </>,
+          };
+        })}
+      />
 
       {panelView === "routines" ? (
         <div {...tabPanelProps("routines")} className={cn("min-h-0 flex-1 overflow-y-auto px-4 pb-4", TAB_PANEL_FOCUS)}>
@@ -1214,7 +1182,6 @@ export function ComputerPanel({ bot: profileBot }: { bot: Bot }) {
               {t("computer.vpsAliasHint")}
             </div>
             <Button
-              size="lg"
               onClick={openConnectionSettings}
             >
               {t("computer.openVpsSettings")}
@@ -1233,7 +1200,6 @@ export function ComputerPanel({ bot: profileBot }: { bot: Bot }) {
             </div>
             <Button
               variant="primary"
-              size="lg"
               onClick={() => void handBack()}
               disabled={controlPending || takeover.handingBack}
               className="mt-2 w-full"
@@ -1248,7 +1214,6 @@ export function ComputerPanel({ bot: profileBot }: { bot: Bot }) {
             {!control.held && !bannerTakesControl && (
               <Button
                 variant="primary"
-                size="lg"
                 onClick={() => void takeControl()}
                 disabled={controlPending || takeBlocked}
                 className="flex-auto whitespace-nowrap"
@@ -1264,7 +1229,6 @@ export function ComputerPanel({ bot: profileBot }: { bot: Bot }) {
             />
             {cloudPreviewReady && canManageCloud && (cloudBackend === "vps" || boatState !== "archived") && (
               <Button
-                size="lg"
                 onClick={() => run("sleep")}
                 disabled={pending === "sleep" || profileBot.busy}
                 className="flex-auto whitespace-nowrap"
@@ -1280,7 +1244,6 @@ export function ComputerPanel({ bot: profileBot }: { bot: Bot }) {
           <div className="mt-3 flex gap-2">
             {!control.held && !bannerTakesControl && (
               <Button
-                size="lg"
                 onClick={() => void takeControl()}
                 disabled={controlPending || pending === "join"}
                 className="flex-auto whitespace-nowrap"
@@ -1292,7 +1255,6 @@ export function ComputerPanel({ bot: profileBot }: { bot: Bot }) {
             )}
             {control.held && (
               <Button
-                size="lg"
                 onClick={() => void takeControl(true)}
                 disabled={pending === "join"}
                 className="flex-auto whitespace-nowrap"
@@ -1303,7 +1265,6 @@ export function ComputerPanel({ bot: profileBot }: { bot: Bot }) {
             )}
             {canManageCloud && (cloudBackend === "vps" || boatState !== "archived") && (
               <Button
-                size="lg"
                 onClick={() => run("sleep")}
                 disabled={pending === "sleep" || profileBot.busy}
                 className="flex-auto whitespace-nowrap"
@@ -1371,9 +1332,6 @@ export function ComputerPanel({ bot: profileBot }: { bot: Bot }) {
 
       </div>
       )}
-
-      <SidePanelHandle handle={resize.handle} />
-    </aside>
-    </>
+    </SidePanel>
   );
 }

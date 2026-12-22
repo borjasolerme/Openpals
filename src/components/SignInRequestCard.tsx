@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, Hand, KeyRound, Loader2, LockKeyhole, LogIn, RefreshCw, X } from "lucide-react";
+import { Check, Hand, KeyRound, LockKeyhole, LogIn, RefreshCw, X } from "lucide-react";
 
 import type { ComputerHelpRef } from "../../shared/wire";
 import { browserMatesOf } from "../../shared/logins";
@@ -13,6 +13,8 @@ import type { Bot, Message } from "@/state/store-types";
 import { ASK_CHIP, ASK_CHIP_IDLE, askPrimary, ASK_QUIET_BUTTON, AskCard, AskSettledLine, returnFocusToComposer } from "./AskCard";
 import { LoginForm } from "./LoginForm";
 import { Button } from "./ui/Button";
+import { Checkbox } from "./ui/Checkbox";
+import { Spinner } from "./ui/Spinner";
 
 // Security: a saved login is encrypted on the server and filled by fill_login; neither the bot nor any screen ever gets
 // it back.
@@ -98,14 +100,14 @@ export function SignInRequestCard({
     const retry = !card.resumed && !stopped && error ? (
       <button type="button" onClick={() => void answer(outcome === "done" ? "done" : "cancel")} disabled={pending !== null}
         className={cn(ASK_QUIET_BUTTON, "text-accent-text")}>
-        {pending ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
+        {pending ? <Spinner size={14} /> : <RefreshCw size={14} />}
         {t("signIn.retry")}
       </button>
     ) : undefined;
     return (
       <AskSettledLine
         ariaLabel={t("signIn.title")}
-        icon={outcome === "cancelled" ? <X size={13} className="text-ink-tertiary" /> : card.resumed || stopped ? undefined : error ? <LogIn size={13} /> : <Loader2 size={13} className="animate-spin" />}
+        icon={outcome === "cancelled" ? <X size={13} className="text-ink-tertiary" /> : card.resumed || stopped ? undefined : error ? <LogIn size={13} /> : <Spinner size={13} />}
         action={retry}
         detail={error && <p role="alert" className="ms-[19px] mt-1 text-sm text-danger">{error}</p>}
       >
@@ -134,7 +136,7 @@ export function SignInRequestCard({
       stays
       footer={saving ? undefined : <>
         <button type="button" onClick={() => void answer("cancel")} disabled={pending !== null} className={cn(ASK_CHIP, ASK_CHIP_IDLE)}>
-          {pending === "cancel" ? <Loader2 size={14} className="animate-spin" /> : <X size={14} />}
+          {pending === "cancel" ? <Spinner size={14} /> : <X size={14} />}
           {t("signIn.cancel")}
         </button>
         <button type="button" onClick={open} disabled={pending !== null} className={cn(ASK_CHIP, ASK_CHIP_IDLE)}>
@@ -148,7 +150,7 @@ export function SignInRequestCard({
           </button>
         )}
         <button type="button" onClick={() => void answer("done")} disabled={pending !== null} {...askPrimary(color)}>
-          {pending === "done" ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
+          {pending === "done" ? <Spinner size={14} /> : <Check size={14} />}
           {t("signIn.done")}
         </button>
       </>}
@@ -172,7 +174,7 @@ export function SignInRequestCard({
             }}>
             {target?.signInHost && (
               <label className="flex items-start gap-2 text-base leading-snug text-ink" data-testid="sign-in-save-elsewhere">
-                <input type="checkbox" name="signInHost" className="mt-0.5" checked={alsoThere} onChange={(event) => setAlsoThere(event.target.checked)} />
+                <Checkbox name="signInHost" className="mt-0.5" checked={alsoThere} onChange={(event) => setAlsoThere(event.target.checked)} />
                 <span dir="auto">{t("signIn.save.elsewhere", { host: target.signInHost })}</span>
               </label>
             )}
@@ -224,22 +226,22 @@ export function SignInBanner({
       )}
       <div className="mt-2 flex gap-2">
         {takeControl && (
-          <Button variant="primary" size="lg" onClick={takeControl.onClick} disabled={takeControl.disabled} className="flex-1">
-            {takeControl.pending ? <Loader2 size={14} className="animate-spin" /> : <Hand size={14} />}
+          <Button variant="primary" pending={takeControl.pending} onClick={takeControl.onClick} disabled={takeControl.disabled} className="flex-1">
+            <Hand size={14} />
             {t("computer.takeControl")}
           </Button>
         )}
         <Button
           variant={takeControl ? "secondary" : "primary"}
-          size="lg"
+          pending={pending === "done"}
           onClick={() => void answer("done")}
           disabled={pending !== null}
           className={cn(!takeControl && "flex-1")}
         >
-          {pending === "done" ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
+          <Check size={14} />
           {t("signIn.done")}
         </Button>
-        <Button size="lg" onClick={() => void answer("cancel")} disabled={pending !== null}>
+        <Button onClick={() => void answer("cancel")} disabled={pending !== null}>
           {t("signIn.cancel")}
         </Button>
       </div>

@@ -62,6 +62,29 @@ export async function copyText(content: string | Promise<string>): Promise<CopyR
   return "failed";
 }
 
+async function writeFormatted(html: string, text: string): Promise<boolean> {
+  if (typeof ClipboardItem === "undefined" || !navigator.clipboard?.write) return false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      navigator.clipboard.write([new ClipboardItem({
+        "text/html": new Blob([html], { type: "text/html" }),
+        "text/plain": new Blob([text], { type: "text/plain" }),
+      })]).then(() => true),
+      new Promise<boolean>((resolve) => { timer = setTimeout(() => resolve(false), WEB_WRITE_TIMEOUT_MS); }),
+    ]);
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Formatted content for a document or a mail, with plain text for everything else. Never throws. */
+export async function copyFormatted({ html, text }: { html: string; text: string }): Promise<CopyResult> {
+  return (await writeFormatted(html, text)) ? "copied" : copyText(text);
+}
+
 interface CopyFeedbackOptions {
   copy: (text: string) => Promise<CopyResult>;
   onChange: (state: CopyFeedback) => void;

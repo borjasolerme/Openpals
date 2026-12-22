@@ -4,22 +4,19 @@ import { DatabaseSync } from "node:sqlite";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DATA_DIR } from "./config.ts";
-import { attachmentUses, closeMessageDb,
+import {
+  attachmentUses,
+  closeMessageDb,
   deleteThread,
   deleteThreads,
   indexMemoryFile,
   indexedMemoryFiles,
   insertMessage,
-  insertNotificationLog,
   latestPersonLineAts,
-  logNotification,
   openRescueMessages,
   latestSaidByBot,
-  markNotificationLogRead,
-  markThreadNotificationLogRead,
   readMessageText,
   recentMessages,
-  recentNotificationLog,
   recallMemory,
   removeMemoryFile,
   readThread,
@@ -27,7 +24,16 @@ import { attachmentUses, closeMessageDb,
   recallMessages,
   searchMessages,
   setActiveLeaf,
-  updateMessage, describeMissingFts5 } from "./message-db.ts";
+  updateMessage,
+  describeMissingFts5,
+} from "./message-db.ts";
+import {
+  insertNotificationLog,
+  logNotification,
+  markNotificationLogRead,
+  markThreadNotificationLogRead,
+  recentNotificationLog,
+} from "./notification-log.ts";
 import type { NotificationLogEntry } from "../shared/notification.ts";
 import { withPeerProvenance } from "./peer-provenance.ts";
 import { Store, type Message } from "./store.ts";

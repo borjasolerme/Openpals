@@ -1,11 +1,12 @@
 import { Children, createElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { DialogProps } from "./ui/Dialog";
 import type { AppState, Bot } from "@/state/store-types";
 import type { Routine, RoutineRun } from "@/lib/routines";
 import { Button } from "./ui/Button";
 import { IconButton } from "./ui/IconButton";
-import { SegmentedControl, type SegmentedControlProps } from "./ui/SegmentedControl";
+import { Tabs, type TabsProps } from "./ui/Tabs";
 
 // Hook-by-call-order harness: the page's own state survives between captures, so a click then a fresh capture shows
 // what renders next. Effects never run.
@@ -42,6 +43,7 @@ vi.mock("./DesktopCapabilities", async (importOriginal) => ({
 }));
 
 const { initialState } = await import("@/state/store");
+const { Dialog } = await import("./ui/Dialog");
 const { EventDetails, EventEditor, RoutineEditor } = await import("./RoutineCalendarPage");
 const { TriggersPage: RoutinesPage } = await import("./TriggersPage");
 const { scheduleLabel } = await import("@/lib/schedule-label");
@@ -73,6 +75,7 @@ type Node = ReactElement<Record<string, unknown> & { children?: ReactNode }>;
 function nodes(value: ReactNode): Node[] {
   return Children.toArray(value).flatMap((child) => {
     if (!isValidElement(child)) return [];
+    if (child.type === Dialog) return nodes((child.props as DialogProps).children({ current: null }, vi.fn()));
     const node = child as Node;
     const slots = Object.entries(node.props).filter(([key, slot]) => key !== "children" && isValidElement(slot)).map(([, slot]) => slot as ReactNode);
     return [node, ...nodes(node.props.children), ...slots.flatMap(nodes)];
@@ -94,8 +97,8 @@ const page = () => capture(() => RoutinesPage({ onBack: vi.fn(), onOpenRoom: vi.
 function buttons(tree: Node[]): Map<string, Node["props"]> {
   const map = new Map<string, Node["props"]>();
   for (const node of tree) {
-    if (node.type === SegmentedControl) {
-      const { options, value, onChange } = node.props as unknown as SegmentedControlProps<string>;
+    if (node.type === Tabs) {
+      const { options, value, onChange } = node.props as unknown as TabsProps<string>;
       for (const option of options) map.set(textOf(option.label), { onClick: () => onChange(option.value), "aria-selected": option.value === value });
       continue;
     }
@@ -218,15 +221,6 @@ describe("Automations page", () => {
     expect(picked).not.toContain(bot.name);
   });
 
-  it("dims the page behind the webhook editor without blurring it", async () => {
-    const { WebhookEditor } = await import("./WebhookTrigger");
-    fixture.values = [];
-    const tree = capture(() => WebhookEditor({ bots: [bot], onClose: vi.fn(), onCredential: vi.fn() }));
-    const overlay = tree.find((node) => String(node.props.className ?? "").includes("fixed inset-0"))!;
-    expect(overlay.props.className).toContain("bg-black/60");
-    expect(overlay.props.className).not.toMatch(/backdrop-blur|backdrop-filter/);
-  });
-
   it("greets an empty list, and its example fills the New box", () => {
     fixture.state = { ...fixture.state!, hydrated: true, routines: [], webhooks: [], routineRuns: [], routinesLoadState: "ready" };
     const html = markup(createElement(RoutinesPage, { onBack: vi.fn(), onOpenRoom: vi.fn() }));
@@ -324,12 +318,12 @@ describe("routine editor", () => {
   it("shows a saved startup choice when the simple editor opens", () => {
     const html = editor({ ...routine, runOnStartup: true });
     expect(html).toContain('aria-expanded="true"');
-    expect(html).toMatch(/<input type="checkbox" aria-label="Also run when Openpals starts"[^>]*checked[^>]*>/);
+    expect(html).toMatch(/<input type="checkbox"[^>]* aria-label="Also run when Openpals starts"[^>]*checked=[^>]*>/);
   });
 
   it("offers Remember the last run for a repeating routine, off unless the routine has it", () => {
-    expect(editor(routine)).toMatch(/<input type="checkbox" aria-label="Remember the last run"(?![^>]*checked)[^>]*>/);
-    expect(editor({ ...routine, continuity: true })).toMatch(/<input type="checkbox" aria-label="Remember the last run"[^>]*checked[^>]*>/);
+    expect(editor(routine)).toMatch(/<input type="checkbox"[^>]* aria-label="Remember the last run"(?![^>]*checked=)[^>]*>/);
+    expect(editor({ ...routine, continuity: true })).toMatch(/<input type="checkbox"[^>]* aria-label="Remember the last run"[^>]*checked=[^>]*>/);
     expect(editor(routine)).toContain("Each run starts with the previous run&#x27;s report");
   });
 
@@ -360,7 +354,7 @@ describe("routine editor", () => {
     };
     fixture.values = [];
     let tree = capture(() => EventEditor(props));
-    const toggle = () => tree.find((node) => node.type === "input" && node.props["aria-label"] === "Remember the last run")!;
+    const toggle = () => tree.find((node) => node.props["aria-label"] === "Remember the last run")!;
     (toggle().props.onChange as (event: unknown) => void)({ target: { checked: true } });
     tree = capture(() => EventEditor(props));
     expect(toggle().props.checked).toBe(true);

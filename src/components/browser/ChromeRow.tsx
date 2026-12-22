@@ -1,13 +1,14 @@
 // The tab strip and address bar above a bot's browser. The address bar follows pingdotgg/t3code@00cdceb1
 // apps/web/src/components/preview/PreviewChromeRow.tsx, MIT License, Copyright (c) 2026 T3 Tools Inc. (full text in
 // third_party/t3-code/LICENSE); modified: OpenMausBot's tabs, control pill and profile button.
-import { AppWindow, ArrowLeft, ArrowRight, Globe, Hand, Loader2, Maximize, Minimize, Plus, RotateCw, Shrink, UserRound, X } from "lucide-react";
+import { AppWindow, ArrowLeft, ArrowRight, Globe, Hand, Maximize, Minimize, Plus, RotateCw, Shrink, UserRound, X } from "lucide-react";
 import { forwardRef, useState, type ReactNode } from "react";
 
 import type { PreviewStreamControl } from "@/lib/browser-stream-client";
 import type { BrowserTakeStatus } from "@/lib/browser-control";
 import { t } from "@/lib/i18n";
 import { IconButton } from "../ui/IconButton";
+import { Spinner } from "../ui/Spinner";
 import { fieldClass } from "../ui/Input";
 
 export interface BrowserTab {
@@ -105,7 +106,7 @@ export const ChromeRow = forwardRef<HTMLInputElement, {
           className={`flex max-w-56 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs disabled:cursor-default ${handsBack ? "border-accent-border bg-accent/15 text-accent-text" : "border-hairline text-ink-secondary hover:bg-fill hover:text-ink"}`}
           data-pill={pill}
         >
-          {pill === "taking" || pill === "waiting" || pill === "connecting" ? <Loader2 size={12} className="shrink-0 animate-spin" aria-hidden="true" /> : <Hand size={12} className="shrink-0" aria-hidden="true" />}
+          {pill === "taking" || pill === "waiting" || pill === "connecting" ? <Spinner size={12} className="shrink-0" /> : <Hand size={12} className="shrink-0" aria-hidden="true" />}
           <span className="truncate">{PILL_TEXT[pill](botName)}</span>
           {pill === "bot" || pill === "watching" ? <span className="shrink-0 text-ink">· {t("browser.control.take")}</span> : handsBack ? <span className="shrink-0">· {t("browser.control.handBack")}</span> : null}
         </button>
@@ -125,7 +126,7 @@ export const ChromeRow = forwardRef<HTMLInputElement, {
           <IconButton disabled={!commandsReady || !nav.canGoBack} label="Back" onClick={() => props.onCommand({ type: "history", delta: -1 })} icon={<ArrowLeft size={16} />} />
           <IconButton disabled={!commandsReady || !nav.canGoForward} label="Forward" onClick={() => props.onCommand({ type: "history", delta: 1 })} icon={<ArrowRight size={16} />} />
           <IconButton disabled={!commandsReady} label={nav.loading ? "Loading, reload page" : "Reload page"} title="Reload" onClick={() => props.onCommand({ type: "reload" })}
-            icon={nav.loading ? <Loader2 size={16} className="animate-spin" /> : <RotateCw size={16} />} />
+            icon={nav.loading ? <Spinner size={16} /> : <RotateCw size={16} />} />
         </div>
         <input
           ref={addressRef}

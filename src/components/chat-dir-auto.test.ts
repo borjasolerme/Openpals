@@ -26,7 +26,7 @@ describe("chat text follows the writer's direction", () => {
 
     const quotes = source("CitationUI.tsx").match(/<pre dir="auto"[^>]*>\{citation\.quote\}/g) ?? [];
     expect(quotes).toHaveLength(2);
-    const pins = [source("ChatPinnedBanner.tsx"), source("GroupView.tsx")].map((text) => text.includes('dir="auto" className="truncate text-base text-ink-secondary"'));
-    expect(pins).toEqual([true, true]);
+    expect(source("ChatPinnedBanner.tsx")).toContain('dir="auto" className="truncate text-base text-ink-secondary"');
+    for (const chat of ["ChatView.tsx", "GroupView.tsx"]) expect(source(chat)).toContain("<PinnedBanner");
   });
 });

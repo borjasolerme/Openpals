@@ -1,8 +1,10 @@
 # Reactions
 
-A person reacts to a message from the chat's action row. A 👍 or 👎 on a bot's
-message is their reply to it and reaches that bot at once; ❤️ 😂 🎉 👀 never
-start a turn and reach the bot with the person's next message. The rule lives
+A person reacts to a bot's message from its action row or its right-click
+menu, with one of the quick reactions or any emoji from the picker behind
+**More emoji**. A 👍 or 👎 is their reply to the message and reaches that bot
+at once; every other emoji never starts a turn and reaches the bot with the
+person's next message. The rule lives
 in `server/reactions.ts`, the route in `server/routes/reactions.ts`, and the
 reply itself goes the way a late answer to a question card goes
 (`server/person-replies.ts`).
@@ -92,12 +94,14 @@ pnpm control:openpals ui snapshot --ui $H
 pnpm control:openpals ui console --ui $H
 ```
 
-Expected: the open row is a toolbar named `Reactions` with six toggle buttons,
-`Thumbs up: yes, go ahead` first and focused. After the click the question has
+Expected: the open row is a toolbar named `Reactions` with six toggle buttons
+and **More emoji**, `Thumbs up: yes, go ahead` first and focused. After the click the question has
 a group `Reactions` holding `Thumbs up: yes, go ahead: You`, no `👍` bubble is
 drawn, and the bot's next message `Sent it to Sam.` follows by itself. From the
 keyboard, Enter on a focused **Add reaction** opens the row, Arrow keys move,
-Enter chooses and focus returns to the button. The console has no `error`
+Enter chooses and focus returns to the button. **More emoji** opens a searchable
+picker: typing `fox` and Enter leaves a 🦊 on the message's top corner, and the
+next time the row opens it offers 🦊 too. The console has no `error`
 entries.
 
 ![The reaction row open over a bot's question](evidence/reactions/open.png)
@@ -111,8 +115,8 @@ pnpm exec vitest run src/components/Reactions.test.ts src/components/Reactions.s
 ```
 
 These mount the real components: the **Add reaction** button opens a toolbar
-of six labelled toggle buttons, Arrow keys, Home and End move between them,
+of labelled toggle buttons, Arrow keys, Home and End move between them,
 Escape closes it and returns focus to the button, and a choice is shown at once
-and sent with `on`. Chips list each reaction once with its count and who chose
-it; a viewer who cannot write in the conversation gets labels, not buttons. A
+and sent with `on`. The pills on the message list up to three reactions, each
+once, with its count and who chose it; a viewer who cannot write in the conversation gets labels, not buttons. A
 reaction's own line draws no bubble.

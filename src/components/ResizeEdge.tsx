@@ -20,7 +20,7 @@ const SIDES = {
 } as const;
 
 /** The draggable edge of a pane, the same for the sidebar and every docked panel: it draws nothing but the pane's
- * hairline, a shade darker while hovered or dragged, and the focus colour there when reached with the keyboard. */
+ * hairline, a shade darker while hovered or dragged and thicker when reached with the keyboard. */
 export function ResizeEdge({ side, dragging, className, style, ref, ...props }: HTMLAttributes<HTMLDivElement> & {
   side: keyof typeof SIDES;
   dragging: boolean;
@@ -37,7 +37,7 @@ export function ResizeEdge({ side, dragging, className, style, ref, ...props }: 
       style={{ ...NO_WINDOW_DRAG, ...style }}
       className={cn("absolute inset-y-0 cursor-col-resize touch-none outline-none",
         "after:absolute after:inset-y-0 after:w-px after:transition-colors after:duration-120",
-        "hover:after:bg-line-strong data-dragging:after:bg-line-strong focus-visible:after:w-0.5 focus-visible:after:bg-focus",
+        "hover:after:bg-line-strong data-dragging:after:bg-line-strong focus-visible:after:w-0.5 focus-visible:after:bg-ink-tertiary",
         SIDES[side], className)}
     />
   );

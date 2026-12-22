@@ -19,20 +19,20 @@ const avatar = { left: 14, right: 58, top: 740, bottom: 784 };
 
 describe("anchoredMenuPosition", () => {
   it("opens above the trigger on its start edge, the same for a row and a lone avatar", () => {
-    expect(anchoredMenuPosition(wideRow, menu, viewport)).toEqual({ left: 12, top: 740 - 6 - 300 });
-    expect(anchoredMenuPosition(avatar, menu, viewport)).toEqual({ left: 14, top: 434 });
+    expect(anchoredMenuPosition(wideRow, menu, viewport)).toMatchObject({ left: 12, top: 740 - 6 - 300 });
+    expect(anchoredMenuPosition(avatar, menu, viewport)).toMatchObject({ left: 14, top: 434 });
   });
 
   it("opens a choice at a row's end below it on its end edge, and above when it would run off the window", () => {
     const end = { left: 700, right: 800, top: 200, bottom: 230 };
-    expect(anchoredMenuPosition(end, menu, viewport, false, "end")).toEqual({ left: 800 - 280, top: 236 });
-    expect(anchoredMenuPosition(end, menu, viewport, true, "end")).toEqual({ left: 700, top: 236 });
-    expect(anchoredMenuPosition({ ...end, top: 740, bottom: 770 }, menu, viewport, false, "end")).toEqual({ left: 520, top: 434 });
+    expect(anchoredMenuPosition(end, menu, viewport, false, "end")).toMatchObject({ left: 800 - 280, top: 236 });
+    expect(anchoredMenuPosition(end, menu, viewport, true, "end")).toMatchObject({ left: 700, top: 236 });
+    expect(anchoredMenuPosition({ ...end, top: 740, bottom: 770 }, menu, viewport, false, "end")).toMatchObject({ left: 520, top: 434 });
   });
 
   it("anchors to the trigger's right edge in RTL, and stays inside the window", () => {
     const rtlRow = { left: 980, right: 1268, top: 740, bottom: 784 };
-    expect(anchoredMenuPosition(rtlRow, menu, viewport, true)).toEqual({ left: 1268 - 280, top: 434 });
+    expect(anchoredMenuPosition(rtlRow, menu, viewport, true)).toMatchObject({ left: 1268 - 280, top: 434 });
     expect(anchoredMenuPosition({ left: 0, right: 44, top: 740, bottom: 784 }, menu, viewport, true).left).toBe(8);
   });
 
@@ -52,13 +52,13 @@ describe("submenuPosition", () => {
   const sub = { width: 240, height: 180 };
 
   it("sits beside the menu on the inline end side, level with its row", () => {
-    expect(submenuPosition(sheet, row, sub, viewport)).toEqual({ left: 296, top: 514 });
-    expect(submenuPosition({ left: 988, right: 1268, top: 434, bottom: 734 }, row, sub, viewport, true)).toEqual({ left: 988 - 4 - 240, top: 514 });
+    expect(submenuPosition(sheet, row, sub, viewport)).toMatchObject({ left: 302, top: 514, side: "right" });
+    expect(submenuPosition({ left: 988, right: 1268, top: 434, bottom: 734 }, row, sub, viewport, true)).toMatchObject({ left: 988 - 10 - 240, top: 514, side: "left" });
   });
 
   it("flips to the other side when the window has no room", () => {
     const right = { left: 900, right: 1180, top: 434, bottom: 734 };
-    expect(submenuPosition(right, row, sub, viewport).left).toBe(900 - 4 - 240);
+    expect(submenuPosition(right, row, sub, viewport).left).toBe(900 - 10 - 240);
   });
 });
 

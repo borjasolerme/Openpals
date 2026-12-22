@@ -70,9 +70,31 @@ export function tableRowOrder(rows: readonly (readonly string[])[], query: strin
   return order;
 }
 
-/** A cell a spreadsheet would read as a formula; a plain number such as -12.50 is a number, not a formula. */
-const FORMULA = /^(?![+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$)[=+\-@\t\r]/i;
+/** A cell a spreadsheet would read as a formula; a plain number such as -12.50 or a lone dash is not one. */
+const FORMULA = /^(?!-$)(?![+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$)[=+\-@\t\r]/i;
 
-export function tableCsv(headers: readonly string[], rows: readonly (readonly string[])[]): string {
+type Row = readonly string[];
+
+export function tableCsv(headers: Row, rows: readonly Row[]): string {
   return Papa.unparse([headers, ...rows], { newline: "\r\n", escapeFormulae: FORMULA });
+}
+
+/** Tab-separated text, which a spreadsheet pastes into cells. */
+export function tableTsv(headers: Row, rows: readonly Row[]): string {
+  return Papa.unparse([headers, ...rows], { delimiter: "\t", newline: "\n", escapeFormulae: FORMULA });
+}
+
+const ENTITIES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
+const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (character) => ENTITIES[character]!);
+
+/** A plain HTML table, which documents, mail and spreadsheets paste as a table. */
+export function tableHtml(headers: Row, rows: readonly Row[]): string {
+  const line = (cells: Row, tag: "th" | "td") =>
+    `<tr>${cells.map((cell) => `<${tag}>${escapeHtml(FORMULA.test(cell) ? `'${cell}` : cell).replace(/\n/g, "<br>")}</${tag}>`).join("")}</tr>`;
+  return `<table><thead>${line(headers, "th")}</thead><tbody>${rows.map((row) => line(row, "td")).join("")}</tbody></table>`;
+}
+
+export function tableMarkdown(headers: Row, rows: readonly Row[]): string {
+  const line = (cells: Row) => `| ${cells.map((cell) => cell.replace(/[\\|]/g, "\\$&").replace(/\s*\n\s*/g, "<br>")).join(" | ")} |`;
+  return [line(headers), `|${headers.map(() => " --- |").join("")}`, ...rows.map(line)].join("\n");
 }

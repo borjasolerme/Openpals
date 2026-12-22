@@ -1,26 +1,26 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { Brush, Check, Mic, PencilLine, Trash2, Undo2 } from "lucide-react";
+import { Brush, PencilLine, Undo2 } from "lucide-react";
 
-import type { StageConversation } from "./file-stage/FileStage";
-import { BotAvatar, InitialsAvatar } from "./Avatar";
-import { SIMPLE_COMPOSER, SIMPLE_CONTROL, simplePillRadius, slotColors } from "./composer-simple";
-import { useDesktopCapabilities } from "./DesktopCapabilities";
+import { CommentBox, useCommentRecipient } from "./CommentBox";
+import type { StageConversation } from "./file-stage/conversation";
+import { StagePillButton } from "./file-stage/StageHeader";
+import { areaRect } from "./file-stage/comment-target";
+import { useStage, useStageJump, useStageKeys } from "./file-stage/stage-context";
 import { Button } from "./ui/Button";
+import { RoundButton } from "./ui/RoundButton";
+import { usePanZoom } from "@/hooks/use-pan-zoom";
 import { cn } from "@/lib/cn";
 import { uploadDraftImage } from "@/lib/draft-images";
 import { appendComposerDraft } from "@/lib/drafts";
-import type { BotButton } from "@/lib/bot-button";
 import { t } from "@/lib/i18n";
-import { useComposerDictation } from "@/lib/use-composer-dictation";
-import { useStore } from "@/state/store";
 import {
   addMark, boxBetween, commentMarks, extendTrail, isCommentMark, LINE_WIDTH, linePath, MARK_NOTE_MAX, markColor, markedUpName,
-  markedUpPicture, markForGesture, markupRequest, moveMark, movedEnough, PIN_LABEL_AT, PIN_PATH, PIN_SIZE, pinPlace, pinStacks, setMarkNote,
+  markedUpPicture, markForGesture, markupRequest, moveMark, movedEnough, PIN_LABEL_AT, PIN_PATH, PIN_SIZE, pinPlace, pinStacks, SAVED_BOX, setMarkNote,
   type CommentMark, type Gesture, type Mark, type MarkupPoint, type PictureSize,
 } from "@/lib/image-markup";
 
-/** Where a marked-up picture goes: the composer of the conversation beside the stage, then `done`. */
+/** Where a marked-up picture goes: the composer of the conversation behind the stage, then `done`. */
 export interface MarkupTarget { conversation: StageConversation; done: () => void }
 
 interface Press extends Gesture { pointerId: number; origin: { x: number; y: number } }
@@ -28,122 +28,54 @@ interface OpenNote { id: string; original: string }
 
 let nextMark = 0;
 
-/** The shown picture's box inside the scrolling frame, which the marks layer covers exactly. */
-function usePictureBox(picture: RefObject<HTMLImageElement | null>): { left: number; top: number; width: number; height: number } | null {
-  const [box, setBox] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
+/** Longer than an animated zoom, which moves the picture without a callback on each frame. */
+const FOLLOW_MS = 260;
+
+interface PictureBox extends PictureSize { left: number; top: number }
+
+/** Where the picture is drawn inside `frame`, zoom and pan included. The returned `follow` runs when it starts moving. */
+function usePictureBox(frame: RefObject<HTMLElement | null>, picture: RefObject<HTMLImageElement | null>) {
+  const [box, setBox] = useState<PictureBox | null>(null);
+  const until = useRef(0);
+  const pending = useRef(0);
+  const measure = useCallback(() => {
+    const around = frame.current?.getBoundingClientRect(), at = picture.current?.getBoundingClientRect();
+    if (!around || !at) return;
+    const next = at.width ? { left: at.left - around.left, top: at.top - around.top, width: at.width, height: at.height } : null;
+    setBox((current) => current && next && current.left === next.left && current.top === next.top && current.width === next.width && current.height === next.height ? current : next);
+  }, [frame, picture]);
+  const follow = useCallback(() => {
+    until.current = performance.now() + FOLLOW_MS;
+    if (pending.current) return;
+    const draw = () => {
+      measure();
+      pending.current = performance.now() < until.current ? requestAnimationFrame(draw) : 0;
+    };
+    pending.current = requestAnimationFrame(draw);
+  }, [measure]);
   useLayoutEffect(() => {
-    const image = picture.current;
-    if (!image) return;
-    const measure = () => setBox(image.offsetWidth ? { left: image.offsetLeft, top: image.offsetTop, width: image.offsetWidth, height: image.offsetHeight } : null);
     measure();
     const observer = new ResizeObserver(measure);
-    observer.observe(image);
-    if (image.parentElement) observer.observe(image.parentElement);
-    return () => observer.disconnect();
-  }, [picture]);
-  return box;
+    for (const element of [frame.current, picture.current]) if (element) observer.observe(element);
+    return () => { observer.disconnect(); cancelAnimationFrame(pending.current); pending.current = 0; };
+  }, [measure, frame, picture]);
+  return { box, follow };
 }
 
-/** Who a marked-up picture's comments go to, shown in the comment box the way the composer shows it. */
-interface Recipient { name: string; face: ReactNode; button: BotButton }
+const NOTE_GAP_PX = 8;
+const NOTE_WIDTH_PX = 360;
+const NOTE_ROOM_PX = 160;
 
-function useRecipient(conversation: StageConversation | undefined): Recipient | null {
-  const { state } = useStore();
-  if (!conversation) return null;
-  if (conversation.ownerType === "group") {
-    const group = state.groups.find((each) => each.id === conversation.ownerId);
-    return group ? { name: group.name, face: <InitialsAvatar initials={group.name.slice(0, 1).toUpperCase()} size={28} />, button: slotColors(undefined, true).button } : null;
-  }
-  const bot = state.bots.find((each) => each.id === conversation.ownerId);
-  return bot ? { name: bot.name, face: <BotAvatar bot={bot} size={28} label="" />, button: slotColors(bot.color, false).button } : null;
-}
-
-const NOTE_LINE_PX = 20;
-const NOTE_MAX_LINES = 6;
-
-function GlyphSwap({ shown, glyphs }: { shown: string; glyphs: Record<string, ReactNode> }) {
-  return <span className="grid place-items-center">
-    {Object.entries(glyphs).map(([name, glyph]) => <span key={name} aria-hidden="true"
-      className={cn("col-start-1 row-start-1 transition-[opacity,scale] duration-150 ease-out", name === shown ? "scale-100 opacity-100" : "scale-50 opacity-0")}>{glyph}</span>)}
-  </span>;
-}
-
-function NoteEditor({ mark, number, size, editing, recipient, onChange, onDone, onCancel, onRemove }: {
-  mark: CommentMark; number: number; size: PictureSize; editing: boolean; recipient: Recipient | null;
-  onChange: (id: string, note: string) => void; onDone: () => void; onCancel: () => void; onRemove: () => void;
-}) {
-  const field = useRef<HTMLTextAreaElement>(null);
-  const [tall, setTall] = useState(false);
-  const { capabilities } = useDesktopCapabilities();
-  const onText = useCallback((text: string) => onChange(mark.id, text), [onChange, mark.id]);
-  const dictation = useComposerDictation({ draftId: `markup:${mark.id}`, text: mark.note, onText, available: capabilities.dictation.available });
-  useEffect(() => field.current?.focus({ preventScroll: true }), [mark.id]);
-  useLayoutEffect(() => {
-    const input = field.current;
-    if (!input) return;
-    input.style.height = "auto";
-    input.style.height = `${Math.min(input.scrollHeight, NOTE_LINE_PX * NOTE_MAX_LINES)}px`;
-    setTall(input.scrollHeight > NOTE_LINE_PX * 1.5 || mark.note.includes("\n"));
-  }, [mark.note]);
-
-  const place = pinPlace(mark, { width: PIN_SIZE / size.width, height: PIN_SIZE / size.height });
-  const below = place.y * size.height + PIN_SIZE + 6;
-  const fitsBelow = below + 52 <= size.height;
-  const empty = !mark.note.trim();
-  const dictates = empty && capabilities.dictation.available;
-  const shown = dictation.recording || dictates ? "mic" : "check";
-  const onKeyDown = (event: ReactKeyboardEvent) => {
-    if ((event.key === "Backspace" || event.key === "Delete") && !mark.note && !event.nativeEvent.isComposing) {
-      event.preventDefault();
-      dictation.stop();
-      onRemove();
-      return;
-    }
-    if (event.key === "Escape") {
-      event.preventDefault();
-      event.stopPropagation();
-      if (dictation.recording) dictation.stop();
-      else onCancel();
-    }
-    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-      event.preventDefault();
-      if (dictation.recording) dictation.stop();
-      onDone();
-    }
+/** Under the pin, or over it when the room below ends, and never past the picture's frame. */
+function notePlace(mark: CommentMark, box: PictureBox, frame: PictureSize): { style: CSSProperties; below: boolean } {
+  const pin = pinPlace(mark, { width: PIN_SIZE / box.width, height: PIN_SIZE / box.height });
+  const left = box.left + pin.x * box.width, top = box.top + pin.y * box.height;
+  const under = top + PIN_SIZE + NOTE_GAP_PX;
+  const below = under + NOTE_ROOM_PX <= frame.height;
+  return {
+    below,
+    style: { left: Math.max(NOTE_GAP_PX, Math.min(left, frame.width - NOTE_WIDTH_PX - NOTE_GAP_PX)), ...(below ? { top: under } : { bottom: frame.height - top + NOTE_GAP_PX }) },
   };
-  const onMain = () => {
-    if (shown === "check") { onDone(); return; }
-    dictation.toggle();
-    field.current?.focus({ preventScroll: true });
-  };
-  const mainLabel = dictation.recording ? t("composer.dictation.stop") : dictates ? t("composer.dictation.start") : t("markup.noteSave");
-
-  return <div role="dialog" aria-label={editing ? t("markup.noteEdit") : t("markup.notePlaceholder")} data-markup-note
-    onPointerDown={(event) => event.stopPropagation()}
-    style={{ left: Math.max(0, Math.min(place.x * size.width, size.width - 360)), ...(fitsBelow ? { top: below } : { bottom: size.height - place.y * size.height + 6 }) }}
-    className={cn("absolute z-10 w-90 max-w-[calc(100%-16px)] cursor-default animate-pop-in", fitsBelow ? "origin-top-left" : "origin-bottom-left")}>
-    <div className={cn(SIMPLE_COMPOSER, "flex min-h-11 items-end gap-2", simplePillRadius(tall))}>
-      {recipient && <span role="img" aria-label={t("markup.sendsTo", { name: recipient.name })} className="flex size-7 shrink-0">{recipient.face}</span>}
-      <textarea ref={field} rows={1} value={mark.note} maxLength={MARK_NOTE_MAX} placeholder={t("markup.notePlaceholder")} aria-label={t("markup.noteAria", { number })}
-        onChange={(event) => onChange(mark.id, event.target.value)} onKeyDown={onKeyDown} readOnly={dictation.recording}
-        className="min-h-7 min-w-0 flex-1 resize-none bg-transparent py-1 text-sm/5 text-ink outline-none placeholder:text-ink-tertiary" />
-      {!empty && !dictation.recording && <kbd aria-hidden="true" className="flex h-7 shrink-0 items-center px-0.5 font-sans text-sm text-ink-tertiary animate-fade-in">↵</kbd>}
-      {editing && <button type="button" className="flex size-7 shrink-0 items-center justify-center rounded-full text-danger hover:bg-danger/10"
-        aria-label={t("markup.remove")} title={t("markup.remove")} onClick={onRemove}><Trash2 size={14} aria-hidden="true" /></button>}
-      <button type="button" aria-label={mainLabel} title={mainLabel} disabled={shown === "check" && empty} onClick={onMain}
-        style={shown === "check" ? recipient?.button.style : undefined}
-        className={cn("flex size-7 shrink-0 items-center justify-center rounded-full transition-colors duration-150 disabled:cursor-default disabled:opacity-40",
-          dictation.recording ? "animate-pulse bg-danger/20 text-danger"
-            : shown === "mic" ? SIMPLE_CONTROL
-            : recipient ? recipient.button.className : "bg-accent text-accent-ink")}>
-        <GlyphSwap shown={shown} glyphs={{
-          mic: <Mic size={16} strokeWidth={1.75} absoluteStrokeWidth className="[&_rect]:fill-current" />,
-          check: <Check size={16} strokeWidth={1.75} absoluteStrokeWidth />,
-        }} />
-      </button>
-    </div>
-    {dictation.speechError && <p role="alert" className="mt-1 px-3 text-xs text-danger">{dictation.speechError}</p>}
-  </div>;
 }
 
 const PIN_FAN_STEP_PX = 30;
@@ -260,7 +192,7 @@ function MarksLayer({ marks, press, size, openNote, sending, onOpen, onMove, onR
         ? <path key={mark.id} d={linePath(mark.points, size)} fill="none" stroke={markColor(mark.color, 0.92)} strokeWidth={LINE_WIDTH} strokeLinecap="round" strokeLinejoin="round" />
         : mark.kind === "box"
           ? <rect key={mark.id} x={mark.box.x * size.width} y={mark.box.y * size.height} width={mark.box.width * size.width} height={mark.box.height * size.height} rx={2}
-            fill={markColor(mark.color, 0.1)} stroke={markColor(mark.color)} strokeWidth={2} strokeDasharray={mark.id === openNote ? undefined : "6 4"} />
+            fill={markColor(mark.color, SAVED_BOX.fill)} stroke={markColor(mark.color)} {...(mark.id === openNote ? { strokeWidth: 2 } : { strokeWidth: SAVED_BOX.width, strokeDasharray: SAVED_BOX.dash.join(" ") })} />
           : null)}
       {press?.dragged && press.drawing && <path d={linePath(press.trail, size)} fill="none" stroke={markColor(marks.length, 0.92)} strokeWidth={LINE_WIDTH} strokeLinecap="round" strokeLinejoin="round" />}
       {box && <rect x={box.x * size.width} y={box.y * size.height} width={box.width * size.width} height={box.height * size.height} fill="none" stroke={markColor(marks.length)} strokeWidth={2} strokeDasharray="6 4" />}
@@ -294,14 +226,19 @@ function MarksLayer({ marks, press, size, openNote, sending, onOpen, onMove, onR
   </>;
 }
 
-/** A picture in the file stage that can be marked up: a spot or a box with a comment, or a pencil line, then sent to
- * the conversation beside it as a marked-up copy with a request to edit it. */
-export function MarkablePicture({ source, picture, name, zoom, actions, target, onUnreadable }: {
-  source: string; picture: Blob; name: string; zoom: number | "fit"; actions: HTMLElement | null; target: MarkupTarget | null;
-  onUnreadable: () => void;
+/** Below this a picture is drawn larger than it is, so a small one can still be marked and commented on. */
+const SMALLEST_SIDE_PX = 160;
+
+/** A picture in the file stage: a click, the wheel or a pinch zooms it where the pointer is and a drag moves it. Marking it
+ * up puts comments and pencil lines on it, then sends a marked-up copy to the conversation with a request to edit it. */
+export function MarkablePicture({ source, picture, name, target, onUnreadable }: {
+  source: string; picture: Blob; name: string; target: MarkupTarget | null; onUnreadable: () => void;
 }) {
+  const { markupSlot, commenting, setCommenting, close, holdPicture } = useStage();
+  const frame = useRef<HTMLDivElement>(null);
   const image = useRef<HTMLImageElement>(null);
-  const shown = usePictureBox(image);
+  const { box: shown, follow } = usePictureBox(frame, image);
+  const [grown, setGrown] = useState<CSSProperties>();
   const [armed, setArmed] = useState(false);
   const [drawing, setDrawing] = useState(false);
   const [marks, setMarks] = useState<Mark[]>([]);
@@ -310,8 +247,8 @@ export function MarkablePicture({ source, picture, name, zoom, actions, target, 
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState(false);
   const layer = useRef<HTMLDivElement>(null);
-  const recipient = useRecipient(target?.conversation);
-  const onNoteText = useCallback((id: string, text: string) => setMarks((current) => setMarkNote(current, id, text)), []);
+  const recipient = useCommentRecipient(target?.conversation ?? null);
+  const zoom = usePanZoom({ clickZoom: 2.5, pointerBusy: armed, onMove: follow });
   const onMovePin = useCallback((start: CommentMark, by: MarkupPoint) =>
     setMarks((current) => current.map((mark) => mark.id === start.id ? moveMark(start, by) : mark)), []);
   const removeMark = (id: string) => {
@@ -322,8 +259,26 @@ export function MarkablePicture({ source, picture, name, zoom, actions, target, 
 
   useEffect(() => { setMarks([]); setNote(null); setArmed(false); }, [source]);
   useEffect(() => { if (armed && !note) layer.current?.focus({ preventScroll: true }); }, [armed, note]);
+  useEffect(() => { if (commenting) { setArmed(false); setNote(null); } }, [commenting]);
+  const marking = armed || marks.length > 0;
+  useEffect(() => {
+    holdPicture(marking);
+    return () => holdPicture(false);
+  }, [marking, holdPicture]);
+  useStageJump(({ spot: { area } }) => {
+    const at = image.current;
+    if (!shown || !at) return null;
+    return { rects: () => area ? [areaRect(at, area)] : [] };
+  });
+  useStageKeys((event) => {
+    if (event.key === "Escape" && armed) {
+      if (press) setPress(null);
+      else setArmed(false);
+      return true;
+    }
+    return zoom.pressKey(event);
+  });
 
-  const size: PictureSize | null = shown && { width: shown.width, height: shown.height };
   const pointAt = (event: { clientX: number; clientY: number }): MarkupPoint => {
     const rect = layer.current!.getBoundingClientRect();
     return { x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height };
@@ -346,26 +301,19 @@ export function MarkablePicture({ source, picture, name, zoom, actions, target, 
     setPress({ pointerId: event.pointerId, origin: { x: event.clientX, y: event.clientY }, start, end: start, trail: [start], dragged: false, drawing: drawing || event.shiftKey || event.altKey });
   };
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!press || press.pointerId !== event.pointerId || !size) return;
+    if (!press || press.pointerId !== event.pointerId || !shown) return;
     const end = pointAt(event);
     const dragged = press.dragged || movedEnough(press.origin, { x: event.clientX, y: event.clientY });
-    setPress({ ...press, end, dragged, trail: press.drawing && dragged ? extendTrail(press.trail, end, size) : press.trail });
+    setPress({ ...press, end, dragged, trail: press.drawing && dragged ? extendTrail(press.trail, end, shown) : press.trail });
   };
   const onPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!press || press.pointerId !== event.pointerId || !size) return;
+    if (!press || press.pointerId !== event.pointerId || !shown) return;
     setPress(null);
-    const made = markForGesture({ ...press, end: pointAt(event) }, size);
+    const made = markForGesture({ ...press, end: pointAt(event) }, shown);
     if (!made) return;
     const id = `mark-${(nextMark += 1)}`;
     setMarks(addMark(marks, made, id));
     if (made.kind !== "line") setNote({ id, original: "" });
-  };
-
-  const onLayerKey = (event: ReactKeyboardEvent) => {
-    if (event.key !== "Escape") return;
-    event.preventDefault();
-    if (press) setPress(null);
-    else setArmed(false);
   };
 
   const send = async () => {
@@ -391,53 +339,54 @@ export function MarkablePicture({ source, picture, name, zoom, actions, target, 
 
   const openMark = note && marks.find((mark) => mark.id === note.id);
   const comments = commentMarks(marks);
-  const showMarks = (armed || marks.length > 0) && size && shown;
+  const place = shown && frame.current && openMark && isCommentMark(openMark) ? notePlace(openMark, shown, { width: frame.current.offsetWidth, height: frame.current.offsetHeight }) : null;
+  const arm = () => { setArmed(!armed); setNote(null); setCommenting(false); };
 
-  const tools = target && actions && createPortal(<>
-    <button type="button" className={cn("table-action gap-1 px-2 text-sm whitespace-nowrap", armed && "bg-fill text-ink")} aria-pressed={armed}
-      title={t("markup.startHint")} onClick={() => { setArmed(!armed); setNote(null); }}>
-      <PencilLine size={14} aria-hidden="true" /><span className="@max-3xl:hidden">{t("markup.start")}</span>
-    </button>
-    {armed && <button type="button" className={cn("table-action", drawing && "bg-fill text-ink")} aria-pressed={drawing}
-      aria-label={t("markup.draw")} title={t("markup.drawHint")} onClick={() => setDrawing(!drawing)}><Brush size={14} /></button>}
-    <span aria-hidden="true" className="mx-1 h-4 w-px shrink-0 bg-hairline/60 @max-4xl:hidden" />
-  </>, actions);
-
-  return <div className="flex min-h-0 flex-1 flex-col">
-    {tools}
-    <div tabIndex={0} aria-label={t("document.frameTitle", { name })}
-      className="relative flex min-h-0 flex-1 overflow-auto p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/60">
-      <img ref={image} src={source} alt={name} onError={onUnreadable} draggable={false}
-        style={zoom === "fit" ? undefined : { width: `${zoom * 100}%`, maxWidth: "none" }}
-        className={cn(zoom === "fit" ? "m-auto max-h-full max-w-full object-contain" : "m-auto h-auto", armed && "select-none")} />
-      {showMarks && <div ref={layer} role={armed ? "application" : undefined} aria-label={armed ? t("markup.layer", { name }) : undefined}
-        tabIndex={armed ? 0 : undefined} data-markup-layer={armed ? "drawing" : "idle"}
-        onPointerDown={armed ? onPointerDown : undefined} onPointerMove={armed ? onPointerMove : undefined} onPointerUp={armed ? onPointerUp : undefined}
-        onPointerCancel={() => setPress(null)} onKeyDown={armed ? onLayerKey : undefined}
-        style={{ left: shown.left, top: shown.top, width: shown.width, height: shown.height, touchAction: armed ? "none" : undefined }}
-        className={cn("absolute focus-visible:outline-none", armed ? (drawing ? "cursor-crosshair" : "cursor-cell") : "pointer-events-none [&_button]:pointer-events-auto")}>
-        <MarksLayer marks={marks} press={press} size={size} openNote={note?.id ?? null} sending={sending} onMove={onMovePin} onRemove={removeMark} onOpen={(id) => {
-          const mark = marks.find((each) => each.id === id);
-          if (mark && isCommentMark(mark)) { setArmed(true); setNote({ id, original: mark.note }); }
-        }} />
-        {openMark && isCommentMark(openMark) && <NoteEditor key={openMark.id} mark={openMark} number={comments.indexOf(openMark) + 1} size={size}
-          editing={Boolean(note?.original)} recipient={recipient}
-          onChange={onNoteText} onDone={() => closeNote(true)} onCancel={() => closeNote(false)}
-          onRemove={() => removeMark(openMark.id)} />}
-      </div>}
+  return <div ref={frame} className="relative min-h-0 flex-1 overflow-hidden">
+    {target && markupSlot && createPortal(
+      <RoundButton label={t(armed ? "markup.stop" : "markup.start")} title={t(armed ? "markup.stop" : "markup.startHint")} aria-pressed={armed} icon={<PencilLine size={17} />} onClick={arm}
+        className={armed ? "bg-accent/15 text-accent-text" : undefined} />, markupSlot,
+    )}
+    <div ref={zoom.viewportRef} role="group" aria-label={t("document.frameTitle", { name })} data-zoomed={zoom.zoomed ? "" : undefined}
+      onClick={(event) => { if (event.target === event.currentTarget && !armed) close(); }}
+      className="stage-frame absolute inset-0 flex items-center justify-center overflow-hidden">
+      <div ref={zoom.contentRef} className="flex">
+        <img ref={image} src={source} alt={name} onError={onUnreadable} draggable={false} style={grown}
+          onLoad={({ currentTarget: { naturalWidth, naturalHeight } }) => {
+            const longest = Math.max(naturalWidth, naturalHeight);
+            setGrown(longest && longest < SMALLEST_SIDE_PX ? { width: naturalWidth * SMALLEST_SIDE_PX / longest } : undefined);
+          }}
+          className="max-h-[100cqh] max-w-[100cqw] rounded-lg object-contain ring-[0.5px] ring-line select-none" />
+      </div>
     </div>
-    {target && (armed || marks.length > 0) && <div role="toolbar" aria-label={t("markup.tools")} data-markup-bar
-      className="flex shrink-0 flex-wrap items-center gap-2 border-t border-hairline/40 bg-panel px-3 py-2">
-      <p className="min-w-0 flex-1 text-sm text-ink-secondary" aria-live="polite">
+    {marking && shown && <div ref={layer} role={armed ? "application" : undefined} aria-label={armed ? t("markup.layer", { name }) : undefined}
+      tabIndex={armed ? 0 : undefined} data-markup-layer={armed ? "drawing" : "idle"}
+      onPointerDown={armed ? onPointerDown : undefined} onPointerMove={armed ? onPointerMove : undefined} onPointerUp={armed ? onPointerUp : undefined}
+      onPointerCancel={() => setPress(null)}
+      style={{ left: shown.left, top: shown.top, width: shown.width, height: shown.height, touchAction: armed ? "none" : undefined }}
+      className={cn("absolute focus-visible:outline-none!", armed ? "cursor-crosshair" : "pointer-events-none [&_button]:pointer-events-auto")}>
+      <MarksLayer marks={marks} press={press} size={shown} openNote={note?.id ?? null} sending={sending} onMove={onMovePin} onRemove={removeMark} onOpen={(id) => {
+        const mark = marks.find((each) => each.id === id);
+        if (mark && isCommentMark(mark)) { setCommenting(false); setArmed(true); setNote({ id, original: mark.note }); }
+      }} />
+    </div>}
+    {place && openMark && isCommentMark(openMark) && <CommentBox key={openMark.id} id={openMark.id} label={t(note?.original ? "markup.noteEdit" : "markup.notePlaceholder")}
+      fieldLabel={t("markup.noteAria", { number: comments.indexOf(openMark) + 1 })} text={openMark.note} maxLength={MARK_NOTE_MAX} recipient={recipient}
+      onText={(text) => setMarks((current) => setMarkNote(current, openMark.id, text))} onSave={() => closeNote(true)} onCancel={() => closeNote(false)}
+      onRemove={note?.original ? () => removeMark(openMark.id) : undefined} onEmptyBackspace={() => removeMark(openMark.id)}
+      style={place.style} className={place.below ? "origin-top-left" : "origin-bottom-left"} />}
+    {target && marking && <div role="toolbar" aria-label={t("markup.tools")} data-markup-bar data-stage-chrome
+      className="absolute bottom-(--stage-floor) left-1/2 z-[1] flex w-max max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-1 rounded-full bg-composer py-1 ps-4 pe-1 shadow-popup ring-[0.5px] ring-line">
+      <p className="me-1 min-w-0 truncate text-sm text-ink-secondary" aria-live="polite">
         {problem ? <span role="alert" className="text-danger">{t("markup.failed")}</span>
-          : marks.length ? <>{t("markup.count", { count: marks.length })}{comments.length > 0 && <span className="text-ink-tertiary"> · {t("markup.pinHint")}</span>}</>
+          : marks.length ? <>{t("markup.count", { count: marks.length })}{comments.length > 0 && <span className="text-ink-tertiary max-lg:hidden"> · {t("markup.pinHint")}</span>}</>
           : t("markup.hint")}
       </p>
+      {armed && <StagePillButton label={t("markup.draw")} title={t("markup.drawHint")} pressed={drawing} onClick={() => setDrawing(!drawing)}><Brush size={15} /></StagePillButton>}
       {marks.length > 0 && <>
-        <button type="button" className="table-action" aria-label={t("markup.undo")} title={t("markup.undo")} disabled={sending}
-          onClick={() => { setNote(null); setMarks(marks.slice(0, -1)); }}><Undo2 size={14} /></button>
-        <button type="button" className="table-action px-2 text-sm" disabled={sending} onClick={() => { setNote(null); setMarks([]); }}>{t("markup.clear")}</button>
-        <Button size="sm" variant="primary" disabled={sending} onClick={() => void send()}>{sending ? t("markup.sending") : t("markup.send")}</Button>
+        <StagePillButton label={t("markup.undo")} disabled={sending} onClick={() => { setNote(null); setMarks(marks.slice(0, -1)); }}><Undo2 size={15} /></StagePillButton>
+        <StagePillButton label={t("markup.clear")} disabled={sending} onClick={() => { setNote(null); setMarks([]); }}>{t("markup.clear")}</StagePillButton>
+        <Button size="sm" variant="primary" pending={sending} onClick={() => void send()} className="rounded-full">{t(sending ? "markup.sending" : "markup.send")}</Button>
       </>}
     </div>}
   </div>;

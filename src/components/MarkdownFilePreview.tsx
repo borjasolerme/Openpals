@@ -4,14 +4,14 @@ import { Eye, LoaderCircle, Pencil } from "lucide-react";
 
 import { requestMessageFile, type MessageAttachmentContext } from "./AttachmentPreview";
 import { ChatMarkdown } from "./ChatMarkdown";
-import { watchSelection } from "./file-stage/selection";
-import { StageLoading, StageMessage } from "./file-stage/StageParts";
-import { useStage, useStageMatches } from "./file-stage/stage-context";
+import { StageLoading, StageMessage, StageProblemState } from "./file-stage/StageParts";
+import { useStage } from "./file-stage/stage-context";
+import { useStageText } from "./file-stage/use-stage-text";
 import { readTableResponse } from "./TableFilePreview";
 import { Button } from "./ui/Button";
+import { RoundButton } from "./ui/RoundButton";
 import { clearFileEditDraft, readFileEditDraft, writeFileEditDraft } from "@/lib/file-edit-drafts";
 import { guardFileStage } from "@/lib/file-stage";
-import { findRanges, paintFind, revealRange } from "@/lib/find-in-dom";
 import { t } from "@/lib/i18n";
 import { isMacPlatform } from "@/lib/keyboard-shortcuts";
 import { FILE_VERSION_HEADER, MARKDOWN_EDIT_MAX_BYTES } from "../../shared/upload-limits";
@@ -184,29 +184,22 @@ export function MarkdownFileContent({ path, name, message }: { path: string; nam
     return () => clearTimeout(timer);
   }, [saving.kind, lingers]);
 
-  if (problem) {
-    return <StageMessage>
-      <p role="alert" className="max-w-prose">{t(problem === "size" ? "markdown.tooLarge" : "document.loadFailed")}</p>
-      {problem === "load" && <Button size="lg" onClick={() => setAttempt(attempt + 1)}>{t("chat.retry")}</Button>}
-    </StageMessage>;
-  }
+  if (problem) return <StageProblemState problem={problem} onRetry={() => setAttempt(attempt + 1)} />;
   if (!loaded) return <StageLoading label={t("document.loading")} />;
 
   const toggle = editing ? "markdown.view" : "markdown.edit";
   return <div className="flex min-h-0 flex-1 flex-col" onKeyDown={onKeyDown}>
     {actions && editable && createPortal(
-      <button type="button" className="table-action gap-1 px-2 text-sm whitespace-nowrap" aria-pressed={editing} title={t(toggle)}
-        onClick={() => { setEditing(!editing); setFocusEditor(!editing); if (!editing && draft === null) setDraft(loaded.text); }}>
-        {editing ? <Eye size={14} aria-hidden="true" /> : <Pencil size={14} aria-hidden="true" />}{t(toggle)}
-      </button>, actions,
+      <RoundButton label={t(toggle)} aria-pressed={editing} icon={editing ? <Eye size={17} /> : <Pencil size={16} />}
+        onClick={() => { setEditing(!editing); setFocusEditor(!editing); if (!editing && draft === null) setDraft(loaded.text); }} />, actions,
     )}
     {(dirty || leaving || saving.kind !== "idle") && <EditBar name={name} dirty={dirty} restored={restored} saving={saving} leaving={Boolean(leaving)}
       onSave={() => void save(base)} onSaveAnyway={() => void save(null)} onDiscard={discard} onReload={reloadFromDisk}
       onStay={() => { setLeaving(null); editor.current?.focus(); }} />}
     {editing
-      ? <div className="flex min-h-0 flex-1 bg-panel">
+      ? <div className="flex min-h-0 flex-1 pt-15 pb-(--stage-bottom)">
           <textarea ref={editor} value={text} onChange={(event) => { setDraft(event.target.value); if (saving.kind === "saved") setSaving({ kind: "idle" }); }} aria-label={t("markdown.editor", { name })}
-            className="min-h-0 flex-1 resize-none bg-transparent p-4 font-mono text-base leading-normal text-ink focus-visible:outline-none" />
+            className="min-h-0 flex-1 mx-auto max-w-215 resize-none bg-transparent px-6 py-4 font-mono text-base leading-normal text-ink focus-visible:outline-none" />
         </div>
       : <MarkdownRendered text={text} name={name} />}
   </div>;
@@ -226,7 +219,7 @@ function EditBar({ name, dirty, restored, saving, leaving, onSave, onSaveAnyway,
     : restored ? t("markdown.restored")
     : t("markdown.unsaved");
   const alert = saving.kind === "conflict" || saving.kind === "failed" || leaving;
-  return <div role={alert ? "alert" : "status"} className="flex shrink-0 flex-wrap items-center gap-2 border-b border-hairline/40 bg-panel px-4 py-1.5 text-sm">
+  return <div role={alert ? "alert" : "status"} className="absolute inset-x-0 top-15 z-[2] mx-auto flex w-max max-w-[calc(100%-2rem)] flex-wrap items-center gap-3 rounded-xl bg-composer py-1.5 ps-3.5 pe-2 text-sm shadow-popup ring-[0.5px] ring-line">
     <p className={saving.kind === "failed" || saving.kind === "conflict" ? "min-w-0 flex-1 text-danger" : "min-w-0 flex-1 text-ink-secondary"}>{line}</p>
     {dirty && <div className="flex flex-wrap items-center gap-1.5">
       {leaving && <Button size="sm" variant="ghost" onClick={onStay}>{t("markdown.keepEditing")}</Button>}
@@ -247,23 +240,11 @@ function EditBar({ name, dirty, restored, saving, leaving, onSave, onSaveAnyway,
 }
 
 function MarkdownRendered({ text, name }: { text: string; name: string }) {
-  const { query, match, offerComment } = useStage();
-  const [body, setBody] = useState<HTMLDivElement | null>(null);
+  const [root, setRoot] = useState<HTMLDivElement | null>(null);
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
-  const ranges = useMemo(() => (body && query.trim() ? findRanges(body, query) : []), [body, query, text]);
-  useStageMatches(ranges.length);
-  useEffect(() => {
-    const active = ranges[match] ?? null;
-    paintFind(window, ranges, active);
-    if (active && scroller) revealRange(active, scroller);
-  }, [ranges, match, scroller]);
-  useEffect(() => () => paintFind(window, [], null), []);
-  useEffect(() => {
-    if (body) return watchSelection({ document, root: body, offer: offerComment });
-  }, [body, offerComment]);
-  if (!text.trim()) return <StageMessage><p>{t("document.empty")}</p></StageMessage>;
-  return <div ref={setScroller} tabIndex={0} aria-label={t("document.frameTitle", { name })}
-    className="min-h-0 flex-1 overflow-auto bg-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/60">
-    <div ref={setBody} className="mx-auto max-w-3xl px-6 py-5 text-lg text-ink"><ChatMarkdown text={text} /></div>
+  useStageText({ root, scroller, drawn: text });
+  if (!text.trim()) return <StageMessage>{t("document.empty")}</StageMessage>;
+  return <div ref={setScroller} tabIndex={0} role="region" aria-label={t("document.frameTitle", { name })} className="stage-scroll min-h-0 flex-1 overflow-auto">
+    <div ref={setRoot} className="mx-auto max-w-164 px-7 py-6 text-lg text-ink"><ChatMarkdown text={text} /></div>
   </div>;
 }

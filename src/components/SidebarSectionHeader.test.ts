@@ -21,7 +21,7 @@ describe("SidebarSectionHeader", () => {
     expect(html).toContain('aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"');
     expect(html).toContain('aria-hidden="true"');
     expect(html).not.toContain('role="button"');
-    expect(html.indexOf(">Work</span>")).toBeLessThan(html.indexOf("lucide-chevron-down"));
+    expect(html.indexOf(">Work</span>")).toBeLessThan(html.indexOf("lucide-chevron-right"));
     expect(html).not.toContain("uppercase");
   });
 
@@ -75,21 +75,21 @@ describe("SidebarSectionHeader as a Simple-mode line", () => {
     name: "Work", collapsed: false, onToggle: () => {}, reorderable: true, dragging: false, line: true, ...props,
   }) as ReactElement<Props>;
 
-  it("draws a quiet 12px name with no hairline, with no trash or grip", () => {
+  it("draws a quiet name with no hairline, with no trash or grip", () => {
     const html = renderToStaticMarkup(line());
     expect(html).toContain('data-sidebar-section-line=""');
-    expect(html).toMatch(/text-sm[^"]*text-ink-secondary/);
+    expect(html).toMatch(/text-base[^"]*text-ink-secondary/);
     expect(html).not.toContain("bg-hairline");
     expect(html).not.toContain("lucide-grip-vertical");
     expect(html).not.toContain("lucide-trash");
-    expect(html).toMatch(/lucide-chevron-down text-ink-secondary opacity-0 transition-opacity motion-reduce:transition-none group-hover\/section:opacity-100 group-focus-within\/section:opacity-100 touch:opacity-100/);
   });
 
-  it("shows no row count; the chevron keeps its own slot, revealed on hover, focus or touch", () => {
-    const html = renderToStaticMarkup(line());
+  it("shows how many it holds, and the arrow in its place on hover, focus or touch", () => {
+    const html = renderToStaticMarkup(line({ count: 12 }));
     expect(html).toMatch(/group\/section flex h-7.5 items-center gap-1\.5 rounded-md px-2 pb-1\.5 pt-2 hover:bg-fill[ "]/);
-    expect(html).not.toContain("tabular-nums");
-    expect(html).toContain('<span aria-hidden="true" class="flex size-4 shrink-0 items-center justify-center">');
+    expect(html).toMatch(/tabular-nums[^"]*group-hover\/section:opacity-0[^"]*">12</);
+    expect(html).toMatch(/lucide-chevron-right[^"]*opacity-0 group-hover\/section:opacity-100 group-focus-within\/section:opacity-100 touch:opacity-100/);
+    expect(renderToStaticMarkup(line())).not.toContain("tabular-nums");
     expect(html).toMatch(/<button[^>]*title="[^"]*Work[^"]*"/);
   });
 
@@ -125,10 +125,10 @@ describe("SidebarSectionHeader as a Simple-mode line", () => {
   it("shows a collapsed line's chevron and attention badges", () => {
     const html = renderToStaticMarkup(line({ collapsed: true, attention: { waiting: 1, unread: 2, working: 1 } }));
     expect(html).toContain('aria-expanded="false"');
-    expect(html).toContain("lucide-chevron-right");
+    expect(html).not.toMatch(/lucide-chevron-right[^"]* rotate-90/);
     expect(html).toContain("1 waiting for you");
     expect(html).toContain("2 unread");
     expect(html).toContain("1 working");
-    expect(renderToStaticMarkup(line())).not.toContain("lucide-chevron-right");
+    expect(renderToStaticMarkup(line())).toMatch(/lucide-chevron-right[^"]* rotate-90/);
   });
 });

@@ -1,6 +1,6 @@
 // Settings → Import: everything that brings work in from elsewhere, in one place. "From your AI apps" brings the skills
 // and MCP servers another AI tool keeps on this computer.
-import { BookOpen, Check, ChevronDown, Info, Loader2, Plug } from "lucide-react";
+import { BookOpen, Check, ChevronDown, Info, Plug } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
@@ -11,6 +11,8 @@ import { GrokBotMark } from "./GrokBotMark";
 import { GrokMoveDialog } from "./lazy-screens";
 import { ClaudeMark, CodexMark, CursorMark, PresetProviderMark } from "./ProviderIcons";
 import { Button } from "./ui/Button";
+import { Checkbox } from "./ui/Checkbox";
+import { Spinner } from "./ui/Spinner";
 
 function SourceMarks({ sources }: { sources: readonly SetupSource[] }) {
   const marks = [...new Set(sources.map((source) => (source === "claudeDesktop" ? "claudeCode" : source)))];
@@ -40,12 +42,10 @@ function ImportRow({ icon, label, summary, hint, sources, checked, disabled, onC
 }) {
   return (
     <label className={cn("flex items-start gap-3 px-3.5 py-3 transition-colors", disabled ? "cursor-default" : "cursor-pointer hover:bg-fill")}>
-      <input
-        type="checkbox"
+      <Checkbox
         checked={checked}
         disabled={disabled}
-        onChange={(event) => onChange(event.target.checked)}
-        className="mt-0.5 size-4 shrink-0 cursor-[inherit] accent-[var(--color-accent)]"
+        onChange={(event) => onChange(event.target.checked)} className="mt-0.5 shrink-0 cursor-[inherit]"
       />
       <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center text-ink-secondary">{icon}</span>
       <span className="flex min-w-0 flex-1 flex-col">
@@ -77,7 +77,7 @@ export function AiAppsImportView({ local, detection, chosen, status, result, onC
   let body;
   if (!local) body = <p className="text-base text-ink-secondary">{t("settings.import.appsLocalOnly")}</p>;
   else if (detection === undefined) {
-    body = <p className="flex items-center gap-2 text-base text-ink-secondary"><Loader2 size={14} className="animate-spin" />{t("settings.import.appsLooking")}</p>;
+    body = <p className="flex items-center gap-2 text-base text-ink-secondary"><Spinner size={14} />{t("settings.import.appsLooking")}</p>;
   } else if (result) {
     const { line, notes, done } = importOutcome(result);
     body = (
@@ -109,8 +109,7 @@ export function AiAppsImportView({ local, detection, chosen, status, result, onC
           )}
         </div>
         {status === "failed" && <p role="alert" className="mt-3 text-base text-danger">{t("onboarding.import.error")}</p>}
-        <Button variant="primary" size="lg" onClick={onBring} disabled={working || !(chosen.skills || chosen.tools)} className="mt-3">
-          {working && <Loader2 size={14} className="animate-spin" />}
+        <Button variant="primary" pending={working} onClick={onBring} disabled={working || !(chosen.skills || chosen.tools)} className="mt-3">
           {working ? t("onboarding.import.bringing") : t("onboarding.import.bring")}
         </Button>
       </>
@@ -163,7 +162,7 @@ export function GrokImportSection() {
     <section data-import-section="grok" className="rounded-xl bg-card p-4">
       <div className="flex items-center gap-2 text-lg font-medium text-ink"><GrokBotMark size={16} />{t("settings.import.grokTitle")}</div>
       <div className="mt-0.5 text-base leading-relaxed text-ink-secondary">{t("settings.import.grokSubtitle")}</div>
-      <Button variant="primary" size="lg" data-grok-move-open aria-expanded={open} onClick={() => { setStarted(true); setOpen(!open); }} className="mt-3">
+      <Button variant="primary" data-grok-move-open aria-expanded={open} onClick={() => { setStarted(true); setOpen(!open); }} className="mt-3">
         {t("settings.import.grokTitle")}
         <ChevronDown size={14} aria-hidden="true" className={cn("transition-transform", open && "rotate-180")} />
       </Button>

@@ -28,7 +28,7 @@ const DEVICE_KEY = {
   web: "call.live.device.web",
 } as const satisfies Record<LiveClient, string>;
 
-function clock(ms: number): string {
+export function clock(ms: number): string {
   const seconds = Math.max(0, Math.floor(ms / 1000));
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
@@ -128,7 +128,7 @@ export function LiveCallBar({ bot }: { bot: Bot }) {
         <span className="min-w-0 flex-1 truncate" title={view.text}>{view.text}</span>
         {view.micSettings && <OpenSystemSettings pane="mic" />}
         {action && (
-          <Button size="lg" aria-label={action.label} className="shrink-0" onClick={takeLiveCallAction}>
+          <Button aria-label={action.label} className="shrink-0" onClick={takeLiveCallAction}>
             <action.Icon className="size-3.5" /> <span className="hidden sm:inline">{action.label}</span>
           </Button>
         )}
@@ -145,7 +145,6 @@ export function LiveCallBar({ bot }: { bot: Bot }) {
         <span className="min-w-0 flex-1 truncate">{view.title}</span>
         <Button
           variant="danger"
-          size="lg"
           aria-label={t("call.live.hangUp")}
           className="shrink-0"
           onClick={() => void hangUpRemoteCall(callId, state.liveCallVersion, dispatch)}
@@ -194,7 +193,6 @@ export function LiveCallBar({ bot }: { bot: Bot }) {
         />
         <Button
           variant={view.muted ? "secondary" : "ghost"}
-          size="lg"
           aria-pressed={view.muted}
           aria-label={muteLabel}
           aria-keyshortcuts={muteChord.aria}
@@ -207,7 +205,6 @@ export function LiveCallBar({ bot }: { bot: Bot }) {
         </Button>
         <Button
           variant="danger"
-          size="lg"
           disabled={view.ending}
           aria-label={t("call.live.hangUp")}
           aria-keyshortcuts={hangUpChord.aria}

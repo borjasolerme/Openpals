@@ -52,7 +52,6 @@ export function LiveKeySetup({ onSaved, compact = false }: { onSaved: () => void
       <div className="text-base leading-normal text-ink-secondary">{t("call.live.keyExplain")}</div>
       <div className="text-base leading-normal text-ink-secondary">{liveDisclosure()}</div>
       <Input
-        size="lg"
         type="password"
         autoComplete="off"
         spellCheck={false}
@@ -64,7 +63,6 @@ export function LiveKeySetup({ onSaved, compact = false }: { onSaved: () => void
       {error && <div className="text-sm text-danger">{error}</div>}
       <Button
         variant="primary"
-        size="lg"
         type="submit"
         disabled={!key.trim() || saving}
         className="self-start"

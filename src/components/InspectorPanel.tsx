@@ -1,19 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Bug, ChevronDown, ChevronRight, RefreshCw, X } from "lucide-react";
-import { useStore, visibleMessages } from "@/state/store";
+import { ChevronDown, ChevronRight, RefreshCw } from "lucide-react";
+import { visibleMessages } from "@/state/store";
 import type { Bot } from "@/state/store-types";
 import { cn } from "@/lib/cn";
-import { useCaptionChrome } from "@/components/DesktopCapabilities";
 import { formatTime, toRows, type InspectorPage, type InspectorRow } from "@/lib/inspector";
 import { listenLiveFrames } from "@/lib/live-events";
 import type { RuntimeEvent } from "../../shared/runtime-events";
 import { RunLog } from "./RunLog";
 import { timelineEvents } from "@/lib/taskTimeline";
 import { t } from "@/lib/i18n";
-import { chipClass } from "./ui/Chip";
 import { IconButton } from "./ui/IconButton";
 import { appendInspectorRuntime, mergeInspectorSnapshot, INSPECTOR_WINDOW_LIMIT } from "@/lib/inspector-window";
-import { SidePanelHandle, useSidePanelResize } from "./SidePanelResize";
+import { SidePanel, SidePanelHeader } from "./side-panel/SidePanel";
+import { tabPanelProps, Tabs } from "./ui/Tabs";
 
 type Lens = "run" | "events" | "raw";
 
@@ -21,10 +20,7 @@ type Lens = "run" | "events" | "raw";
  * Disk persistence can lag behind live delivery, even for equal-time events.
  * Native expansion resets on a loaded snapshot: its positional keys are not identities.
  */
-export function InspectorPanel({ bot }: { bot: Bot }) {
-  const { dispatch } = useStore();
-  const { dragProps } = useCaptionChrome();
-  const resize = useSidePanelResize("inspector");
+export function InspectorPanel({ bot, onClose }: { bot: Bot; onClose: () => void }) {
   const threadId = bot.threadId;
   const [lens, setLens] = useState<Lens>("run");
   const activity = useMemo(() => timelineEvents(visibleMessages(bot), bot), [bot]);
@@ -165,49 +161,18 @@ export function InspectorPanel({ bot }: { bot: Bot }) {
   const total = lens === "raw" ? (page?.total.native ?? 0) : (page?.total.runtime ?? 0);
 
   return (
-    <aside {...resize.panel} aria-label="Inspector" className="animate-panel-in absolute inset-0 z-40 flex h-full min-w-0 flex-col border-l border-hairline/40 bg-panel md:static md:z-auto md:w-[min(460px,45vw)] md:shrink-0">
-      <div {...dragProps} className="flex items-center justify-between px-4 py-3">
-        <span className="flex items-center gap-2 text-lg font-semibold text-ink">
-          <Bug size={16} className="text-ink-secondary" /> Inspector
-        </span>
-        <IconButton onClick={() => dispatch({ type: "toggleInspector", open: false })} label="Close the Inspector" icon={<X size={18} />} />
-      </div>
-
-      <div className="flex items-center gap-2 border-b border-hairline/40 px-4 pb-3">
-        <div role="tablist" aria-label={t("inspector.views")} className="flex gap-1" onKeyDown={(event) => {
-          const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
-          const current = tabs.indexOf(document.activeElement as HTMLButtonElement);
-          const next = event.key === "ArrowRight" ? (current + 1) % tabs.length
-            : event.key === "ArrowLeft" ? (current + tabs.length - 1) % tabs.length
-              : event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : -1;
-          if (next < 0) return;
-          event.preventDefault();
-          tabs[next].focus();
-          tabs[next].click();
-        }}>
-          {(["run", "events", "raw"] as const).map((l) => (
-            <button
-              key={l}
-              type="button"
-              role="tab"
-              id={`inspector-tab-${l}`}
-              aria-selected={lens === l}
-              aria-controls={`inspector-panel-${l}`}
-              tabIndex={lens === l ? 0 : -1}
-              onClick={() => setLens(l)}
-              className={chipClass("sm", "capitalize")}
-            >
-              {l === "run" ? t("inspector.run.title") : l}
-            </button>
-          ))}
-        </div>
+    <SidePanel aria-label="Inspector">
+      <SidePanelHeader title="Inspector" closeLabel="Close the Inspector" onClose={onClose} />
+      <div className="flex items-center gap-2 px-4 pb-3">
+        <Tabs id="inspector" label={t("inspector.views")} value={lens} onChange={setLens}
+          options={[{ value: "run", label: t("inspector.run.title") }, { value: "events", label: "Events" }, { value: "raw", label: "Raw" }]} />
         {lens !== "run" && <span className="ml-auto text-xs text-ink-secondary">
           {page ? (shown < total ? `last ${shown} of ${total}` : `${shown} entries`) : "loading…"}
         </span>}
         {lens !== "run" && <IconButton size="sm" onClick={() => managedRefresh.current()} label="Reload from disk" icon={<RefreshCw size={14} />} />}
       </div>
 
-      <div role="tabpanel" id={`inspector-panel-${lens}`} aria-labelledby={`inspector-tab-${lens}`} tabIndex={0} className="flex min-h-0 flex-1 flex-col outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/60">
+      <div {...tabPanelProps("inspector", lens)} tabIndex={0} className="flex min-h-0 flex-1 flex-col outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/60">
       {lens === "run" ? <RunLog key={threadId} events={activity} /> : <div ref={listRef} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto font-mono text-sm">
         {error && <div className="px-4 py-3 text-danger">couldn't load: {error}</div>}
         {page && rows.length === 0 && !error && (
@@ -220,8 +185,7 @@ export function InspectorPanel({ bot }: { bot: Bot }) {
         ))}
       </div>}
       </div>
-      <SidePanelHandle handle={resize.handle} />
-    </aside>
+    </SidePanel>
   );
 }
 

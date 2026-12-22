@@ -3,7 +3,6 @@ import {
   AlertTriangle,
   CheckCircle2,
   ExternalLink,
-  Loader2,
   MonitorCog,
   Power,
   RotateCcw,
@@ -13,6 +12,7 @@ import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { useDesktopCapabilities } from "./DesktopCapabilities";
 import { Button } from "./ui/Button";
+import { Spinner } from "./ui/Spinner";
 
 const LINUX_GUIDE_URL =
   "https://github.com/borjasolerme/Openpals/blob/main/docs/linux-desktop.md#enable-local-control";
@@ -113,7 +113,7 @@ export function LinuxLocalControl() {
             {ready ? (
               <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-success" />
             ) : busy ? (
-              <Loader2 size={15} className="mt-0.5 shrink-0 animate-spin" />
+              <Spinner size={15} className="mt-0.5 shrink-0" />
             ) : (
               <AlertTriangle size={15} className="mt-0.5 shrink-0 text-warning" />
             )}
@@ -138,34 +138,34 @@ export function LinuxLocalControl() {
         {!local.enabled ? (
           <Button
             variant="primary"
-            size="lg"
             disabled={busy}
+            pending={pending === "enable"}
             onClick={() => void run("enable")}
             className="flex-1"
           >
-            {pending === "enable" ? <Loader2 size={14} className="animate-spin" /> : <Power size={14} />}
+            <Power size={14} />
             {t("computer.linux.enable")}
           </Button>
         ) : (
           <>
             {!ready && (
               <Button
-                size="lg"
                 disabled={busy}
+                pending={pending === "retry"}
                 onClick={() => void run("retry")}
                 className="flex-1"
               >
-                {pending === "retry" ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />}
+                <RotateCcw size={14} />
                 {t("computer.linux.tryAgain")}
               </Button>
             )}
             <Button
-              size="lg"
               disabled={pending !== null}
+              pending={pending === "disable"}
               onClick={() => void run("disable")}
               className="flex-1"
             >
-              {pending === "disable" ? <Loader2 size={14} className="animate-spin" /> : <Power size={14} />}
+              <Power size={14} />
               {t("computer.linux.disable")}
             </Button>
           </>

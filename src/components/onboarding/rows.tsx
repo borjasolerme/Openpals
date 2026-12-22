@@ -1,7 +1,8 @@
 import { Children, type ReactNode } from "react";
-import { Check, ChevronRight, CircleAlert, LoaderCircle } from "lucide-react";
+import { Check, ChevronRight, CircleAlert } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Button } from "../ui/Button";
+import { Spinner } from "../ui/Spinner";
 
 /** A list of rows in one card, divided by hairlines. */
 export const ROW_LIST = "flex flex-col divide-y divide-hairline/40 overflow-hidden rounded-xl border border-hairline/50";
@@ -50,7 +51,7 @@ export function RowStatus({ tone, children }: { tone: StatusTone; children: Reac
     <span role="status" data-row-status={tone} className={cn("flex shrink-0 items-center gap-1.5 text-base leading-5",
       tone === "bad" ? "text-danger" : "text-ink-secondary")}>
       {tone === "ok" && <Check size={14} strokeWidth={2.5} aria-hidden="true" className="text-success" />}
-      {tone === "busy" && <LoaderCircle size={14} aria-hidden="true" className="animate-spin" />}
+      {tone === "busy" && <Spinner size={14} />}
       {tone === "bad" && <CircleAlert size={14} aria-hidden="true" />}
       {children}
     </span>
@@ -64,7 +65,7 @@ export function RowAction({ onClick, disabled = false, children, ...data }: {
   children: ReactNode;
 } & Record<`data-${string}`, string>) {
   return (
-    <Button size="sm" pill onClick={onClick} disabled={disabled} {...data} className="shrink-0 gap-0.5 pe-1.5">
+    <Button size="sm" onClick={onClick} disabled={disabled} {...data} className="shrink-0 gap-0.5 pe-1.5">
       {children}
       <ChevronRight size={12} aria-hidden="true" className="text-ink-secondary rtl:-scale-x-100" />
     </Button>

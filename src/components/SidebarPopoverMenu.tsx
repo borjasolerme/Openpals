@@ -4,6 +4,7 @@ import { cn } from "@/lib/cn";
 import { useMenuMotion } from "./MenuMotion";
 import { popoverClosesOnKey, usePopoverDismiss } from "@/hooks/use-popover-dismiss";
 import { submenuIntent, type Point, type SubmenuIntent } from "@/lib/submenu-intent";
+import { EDGE_MARGIN, isRtl, placeFloating, viewportSize, type Box, type Placement, type Size } from "@/lib/floating";
 import { MENU_HEADING, MENU_SEPARATOR, MENU_SHEET } from "./menu-recipe";
 import { MenuItem } from "./ui/MenuItem";
 
@@ -37,41 +38,19 @@ const OPEN_DELAY_MS = 80;
 const CLOSE_DELAY_MS = 250;
 export const MENU_MIN_WIDTH = 237;
 const MENU_MAX_WIDTH = 320;
-const EDGE_MARGIN = 8;
 const ANCHOR_GAP = 6;
-
-type Box = { left: number; right: number; top: number; bottom: number };
-type Size = { width: number; height: number };
+const SUBMENU_GAP = 10;
 
 /** `start`: above the trigger on its start edge. `end`: below it on its end edge, for a choice at the end of a row. */
-export function anchoredMenuPosition(anchor: Box, menu: Size, viewport: Size, rtl = false, align: "start" | "end" = "start"): { left: number; top: number } {
-  const maxLeft = Math.max(EDGE_MARGIN, viewport.width - menu.width - EDGE_MARGIN);
-  const startsOnRight = align === "end" ? !rtl : rtl;
-  const left = Math.min(Math.max(startsOnRight ? anchor.right - menu.width : anchor.left, EDGE_MARGIN), maxLeft);
-  const above = anchor.top - ANCHOR_GAP - menu.height;
-  const below = anchor.bottom + ANCHOR_GAP;
-  const fitsBelow = below + menu.height <= viewport.height - EDGE_MARGIN;
-  const top = align === "end" ? (fitsBelow || above < EDGE_MARGIN ? below : above) : above >= EDGE_MARGIN ? above : below;
-  const maxTop = Math.max(EDGE_MARGIN, viewport.height - menu.height - EDGE_MARGIN);
-  return { left, top: Math.min(Math.max(top, EDGE_MARGIN), maxTop) };
+export function anchoredMenuPosition(anchor: Box, menu: Size, viewport: Size, rtl = false, align: "start" | "end" = "start"): Placement {
+  return placeFloating(anchor, menu, viewport, { side: align === "end" ? "bottom" : "top", align, gap: ANCHOR_GAP, rtl });
 }
 
-export function submenuPosition(menu: Box, row: Box, submenu: Size, viewport: Size, rtl = false): { left: number; top: number } {
-  const gap = 4;
-  const after = rtl ? menu.left - gap - submenu.width : menu.right + gap;
-  const before = rtl ? menu.right + gap : menu.left - gap - submenu.width;
-  const fits = (left: number) => left >= EDGE_MARGIN && left + submenu.width <= viewport.width - EDGE_MARGIN;
-  const preferred = fits(after) ? after : fits(before) ? before : after;
-  const maxLeft = Math.max(EDGE_MARGIN, viewport.width - submenu.width - EDGE_MARGIN);
-  const maxTop = Math.max(EDGE_MARGIN, viewport.height - submenu.height - EDGE_MARGIN);
-  return {
-    left: Math.min(Math.max(preferred, EDGE_MARGIN), maxLeft),
-    top: Math.min(Math.max(row.top - 6, EDGE_MARGIN), maxTop),
-  };
+/** Beside the menu, with the submenu's first row level with the row that opened it. */
+export function submenuPosition(menu: Box, row: Box, submenu: Size, viewport: Size, rtl = false): Placement {
+  const anchor = { left: menu.left, right: menu.right, top: row.top - 6, bottom: row.bottom };
+  return placeFloating(anchor, submenu, viewport, { side: rtl ? "left" : "right", gap: SUBMENU_GAP });
 }
-
-const isRtl = (element: Element | null) =>
-  typeof getComputedStyle === "function" && element ? getComputedStyle(element).direction === "rtl" : false;
 
 const menuItems = (menu: HTMLElement | null) =>
   menu ? [...menu.querySelectorAll<HTMLElement>(':scope > div > [role^="menuitem"]:not(:disabled)')] : [];
@@ -166,8 +145,8 @@ export function SidebarPopoverMenu({
   const [open, setOpen] = useState(false);
   const [pinned, setPinned] = useState(false);
   const [submenu, setSubmenu] = useState<string | null>(null);
-  const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
-  const [subPosition, setSubPosition] = useState<{ left: number; top: number } | null>(null);
+  const [position, setPosition] = useState<Placement | null>(null);
+  const [subPosition, setSubPosition] = useState<Placement | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -235,7 +214,7 @@ export function SidebarPopoverMenu({
     const place = () => {
       const trigger = triggerRef.current, menu = menuRef.current;
       if (!trigger || !menu) return;
-      const viewport = { width: window.innerWidth, height: window.innerHeight };
+      const viewport = viewportSize();
       if (anchored) setPosition(anchoredMenuPosition(trigger.getBoundingClientRect(), { width: menu.offsetWidth, height: menu.offsetHeight }, viewport, isRtl(trigger), align));
       const sub = subRef.current, row = subRowRef.current;
       if (sub && row) {
@@ -323,6 +302,7 @@ export function SidebarPopoverMenu({
       role="menu"
       aria-label={ariaLabel}
       data-sidebar-popover-menu={anchored ? "anchored" : undefined}
+      data-side={anchored ? position?.side : "bottom"}
       {...motion.exitProps}
       onKeyDown={(event) => onMenuKey(event, false)}
       onPointerMove={(event) => intent.move({ x: event.clientX, y: event.clientY }, Boolean(submenu && subRowRef.current?.contains(event.target as Node)))}
@@ -355,13 +335,14 @@ export function SidebarPopoverMenu({
       role="menu"
       aria-label={openItem.label}
       data-sidebar-popover-submenu
+      data-side={subPosition?.side}
       onKeyDown={(event) => onMenuKey(event, true)}
       onPointerEnter={() => { intent.enterSubmenu(); setEngaged(true); }}
       onPointerLeave={() => setEngaged(false)}
       onFocus={() => setEngaged(true)}
       onBlur={(event) => { if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) setEngaged(false); }}
       style={{ position: "fixed", left: subPosition?.left ?? 0, top: subPosition?.top ?? 0, minWidth: 200, width: "max-content", maxWidth: `min(${MENU_MAX_WIDTH}px, calc(100vw - ${EDGE_MARGIN * 2}px))`, maxHeight: `calc(100vh - ${EDGE_MARGIN * 2}px)`, visibility: subPosition ? undefined : "hidden" }}
-      className={cn(sheetClass, "z-[61] animate-pop-in overflow-y-auto")}
+      className={cn(sheetClass, "z-[61] animate-menu-in overflow-y-auto")}
     >
       <MenuRows
         items={openItem.submenu}

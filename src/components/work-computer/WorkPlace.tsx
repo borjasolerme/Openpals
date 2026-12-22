@@ -8,7 +8,7 @@ import {
   workComputerState, workPatch, type WorkChoice, type WorkComputer, type WorkPatch,
 } from "@/lib/work-computers";
 import type { Bot } from "@/state/store-types";
-import { Card, LabelAction, LinkRow, TrashButton, rowCls } from "../bot-panel/rows";
+import { Card, LabelAction, LinkRow, TrashButton, rowCls, titleCls } from "../bot-panel/rows";
 import { ConfirmDialog } from "../ConfirmDialog";
 import { Input } from "../ui/Input";
 import { AddComputerGuide } from "./AddComputerGuide";
@@ -41,9 +41,9 @@ function PlaceRow({ choice, title, checked, onChoose, aside, disabled, help }: {
 }) {
   return (
     <div>
-      <div className={cn(rowCls, "py-0")}>
+      <div className={cn(rowCls, "py-0 md:py-0")}>
         <button type="button" role="radio" data-panel-choice={choice} aria-checked={checked} disabled={disabled} onClick={onChoose}
-          className="flex min-h-11.5 min-w-0 flex-1 items-center text-left text-lg font-medium text-ink disabled:cursor-not-allowed disabled:opacity-50">
+          className={cn("flex min-h-11.5 min-w-0 flex-1 items-center text-left disabled:cursor-not-allowed disabled:opacity-50 md:min-h-8", titleCls)}>
           <span className="truncate">{title}</span>
         </button>
         {aside}

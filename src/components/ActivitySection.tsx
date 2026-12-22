@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ChevronRight, Download, Loader2, RefreshCw } from "lucide-react";
+import { ChevronRight, Download, RefreshCw } from "lucide-react";
 
 import { api } from "@/state/store";
 import { cn } from "@/lib/cn";
@@ -8,6 +8,7 @@ import { ACTIVITY_WHATS, activityQuery, describeEntry, formatValue, whoLabel, ty
 import type { LocaleKey } from "@/locales";
 import { Select } from "./Select";
 import { Card } from "./ui/Card";
+import { Spinner } from "./ui/Spinner";
 import { buttonClass } from "./ui/Button";
 import { IconButton } from "./ui/IconButton";
 import { Input } from "./ui/Input";
@@ -87,7 +88,7 @@ export function ActivitySection() {
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1 text-sm text-ink-secondary">
           {t("activity.who")}
-          <Input size="lg" value={filters.who} onChange={(e) => set({ who: e.target.value })} placeholder={t("activity.whoPlaceholder")} className="w-44" />
+          <Input value={filters.who} onChange={(e) => set({ who: e.target.value })} placeholder={t("activity.whoPlaceholder")} className="w-44" />
         </label>
         <label className="flex flex-col gap-1 text-sm text-ink-secondary">
           {t("activity.what")}
@@ -97,14 +98,14 @@ export function ActivitySection() {
         </label>
         <label className="flex flex-col gap-1 text-sm text-ink-secondary">
           {t("activity.from")}
-          <Input size="lg" type="date" value={filters.from} max={filters.to || undefined} onChange={(e) => set({ from: e.target.value })} className="w-auto [color-scheme:var(--code-color-scheme)]" />
+          <Input type="date" value={filters.from} max={filters.to || undefined} onChange={(e) => set({ from: e.target.value })} className="w-auto [color-scheme:var(--code-color-scheme)]" />
         </label>
         <label className="flex flex-col gap-1 text-sm text-ink-secondary">
           {t("activity.to")}
-          <Input size="lg" type="date" value={filters.to} min={filters.from || undefined} onChange={(e) => set({ to: e.target.value })} className="w-auto [color-scheme:var(--code-color-scheme)]" />
+          <Input type="date" value={filters.to} min={filters.from || undefined} onChange={(e) => set({ to: e.target.value })} className="w-auto [color-scheme:var(--code-color-scheme)]" />
         </label>
         <IconButton onClick={() => void load()} disabled={loading} label={t("activity.refresh")}
-          icon={loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />} />
+          icon={loading ? <Spinner size={14} /> : <RefreshCw size={14} />} />
         <a href={`/api/admin-activity.csv${query}`} download className={buttonClass()}>
           <Download size={13} aria-hidden="true" />{t("activity.export")}
         </a>

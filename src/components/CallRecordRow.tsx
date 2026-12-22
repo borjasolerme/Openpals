@@ -39,7 +39,7 @@ export function CallRecordRow({ message, transcript, botName, threadId, busy, ha
           type="button"
           aria-haspopup="dialog"
           aria-label={t("chat.callRecord.open", { title })}
-          className="flex max-w-full items-center gap-2 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="flex max-w-full items-center gap-2 rounded-md"
         >
           <AudioLines size={14} aria-hidden="true" className="shrink-0 text-accent" />
           <span className="min-w-0 truncate font-medium text-ink">{title}</span>

@@ -1,134 +1,54 @@
-import { useLayoutEffect, useRef, useState } from "react";
-import { Keyboard, Search, X } from "lucide-react";
+import { useRef, useState } from "react";
 
-import {
-  filterShortcutGroups,
-  isMacPlatform,
-  shortcutGroupsFor,
-  shortcutKeysForPlatform,
-  type ShortcutItem,
-} from "@/lib/keyboard-shortcuts";
+import { filterShortcutGroups, isMacPlatform, shortcutGroupsFor, shortcutKeysForPlatform } from "@/lib/keyboard-shortcuts";
+import { t } from "@/lib/i18n";
 import { useSendKey } from "@/lib/send-key";
-import { Button } from "./ui/Button";
-import { IconButton } from "./ui/IconButton";
+import { Dialog, DialogBody, DialogHeader, DialogPanel } from "./ui/Dialog";
+import { Input } from "./ui/Input";
+import { KeyCaps } from "./ui/Kbd";
 
-export interface KeyboardShortcutsModalProps {
-  open: boolean;
-  onClose: () => void;
-}
-
-function ShortcutRow({ item, isMac }: { item: ShortcutItem; isMac: boolean }) {
-  const keys = shortcutKeysForPlatform(item, isMac);
-
+export function KeyboardShortcutsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const inputRef = useRef<HTMLInputElement>(null);
   return (
-    <div className="flex items-center justify-between gap-4 py-1.5">
-      <span className="text-base text-ink">{item.description}</span>
-      <div className="flex shrink-0 items-center gap-1">
-        {keys.map((key, index) => (
-          <kbd
-            key={index}
-            className="inline-flex min-w-5.5 items-center justify-center rounded-md border border-hairline/60 bg-control px-1.5 py-0.5 font-mono text-sm font-semibold text-ink shadow-sm"
-          >
-            {key}
-          </kbd>
-        ))}
-      </div>
-    </div>
+    <Dialog open={open} onClose={onClose} initialFocusRef={inputRef}>
+      {(panelRef, close) => (
+        <DialogPanel ref={panelRef} size="xl">
+          <ShortcutsContent inputRef={inputRef} onClose={close} />
+        </DialogPanel>
+      )}
+    </Dialog>
   );
 }
 
-export function KeyboardShortcutsModal({ open, onClose }: KeyboardShortcutsModalProps) {
+function ShortcutsContent({ inputRef, onClose }: { inputRef: React.Ref<HTMLInputElement>; onClose: () => void }) {
   const [query, setQuery] = useState("");
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
   const isMac = isMacPlatform();
-  const sendKey = useSendKey();
-
-  useLayoutEffect(() => {
-    const dialog = dialogRef.current;
-    if (!open || !dialog) return;
-    setQuery("");
-    dialog.showModal();
-    inputRef.current?.focus();
-    // Close before unmount so the browser restores focus to the opener.
-    return () => dialog.close();
-  }, [open]);
-
-  if (!open) return null;
-
-  const groups = filterShortcutGroups(shortcutGroupsFor(sendKey), query, isMac);
-
+  const groups = filterShortcutGroups(shortcutGroupsFor(useSendKey()), query, isMac);
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby="shortcuts-dialog-title"
-      className="m-auto w-[min(500px,calc(100%-32px))] max-h-[85vh] overflow-hidden rounded-2xl border border-hairline/50 bg-panel p-0 text-ink shadow-lg backdrop:bg-black/60 backdrop:backdrop-blur-xs"
-      onCancel={(event) => { event.preventDefault(); onClose(); }}
-      onKeyDown={(event) => event.stopPropagation()}
-      onMouseDown={(event) => event.target === event.currentTarget && onClose()}
-    >
-      <div
-        className="flex max-h-[85vh] flex-col"
-      >
-        <div className="flex items-center justify-between border-b border-hairline/40 px-5 py-4">
-          <div className="flex items-center gap-2.5">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent/15 text-accent">
-              <Keyboard size={18} />
-            </span>
-            <div>
-              <h2 id="shortcuts-dialog-title" className="text-xl font-semibold text-ink">
-                Keyboard Shortcuts
-              </h2>
-              <p className="text-sm text-ink-secondary">
-                Quick commands and navigation
-              </p>
-            </div>
-          </div>
-          <IconButton size="lg" onClick={onClose} label="Close keyboard shortcuts" icon={<X size={18} />} />
-        </div>
-
-        <div className="border-b border-hairline/30 px-5 py-2.5">
-          <div className="flex items-center gap-2 rounded-xl border border-hairline/40 bg-inset px-3 py-1.5 focus-within:border-focus">
-            <Search size={14} className="shrink-0 text-ink-secondary" />
-            <input
-              ref={inputRef}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search shortcuts…"
-              aria-label="Search shortcuts"
-              className="w-full bg-transparent text-base text-ink placeholder:text-ink-secondary focus:outline-none"
-            />
-          </div>
-        </div>
-
-        <div className="flex-1 overflow-y-auto px-5 py-3 space-y-4">
-          {groups.length === 0 ? (
-            <div className="py-8 text-center text-base text-ink-secondary">
-              No shortcuts found for “{query}”
-            </div>
-          ) : (
-            groups.map((group) => (
-              <div key={group.category} className="space-y-1">
-                <div className="text-xs font-semibold uppercase tracking-wider text-ink-tertiary">
-                  {group.category}
-                </div>
-                <div className="divide-y divide-hairline/20 rounded-xl bg-card/40 px-3 py-1 border border-hairline/30">
-                  {group.items.map((item) => (
-                    <ShortcutRow key={item.id} item={item} isMac={isMac} />
-                  ))}
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-
-        <div className="flex items-center justify-between border-t border-hairline/40 bg-card/30 px-5 py-2.5 text-sm text-ink-secondary">
-          <span>
-            Press <kbd className="rounded bg-control px-1 py-0.5 font-mono text-xs">?</kbd> when not typing to open
-          </span>
-          <Button onClick={onClose}>Done</Button>
-        </div>
-      </div>
-    </dialog>
+    <>
+      <DialogHeader title={t("shortcuts.title")} onClose={onClose} closeLabel={t("shortcuts.close")}>
+        <Input ref={inputRef} type="search" value={query} onChange={(event) => setQuery(event.target.value)}
+          placeholder={t("shortcuts.search")} aria-label={t("shortcuts.search")} className="mt-4 w-full sm:max-w-80" />
+      </DialogHeader>
+      <DialogBody>
+        {groups.length === 0
+          ? <p role="status" className="py-8 text-center text-base text-ink-secondary">{t("shortcuts.none", { query: query.trim() })}</p>
+          : <div className="gap-12 sm:columns-2">
+              {groups.map((group) => (
+                <section key={group.labelKey} className="mb-5 break-inside-avoid">
+                  <h3 className="flex h-control items-center text-sm text-ink-tertiary">{t(group.labelKey)}</h3>
+                  <ul>
+                    {group.items.map((item) => (
+                      <li key={item.id} className="flex min-h-8.5 items-center justify-between gap-4 border-b-[0.5px] border-line-subtle py-1.5 text-base text-ink">
+                        <span>{t(item.labelKey)}</span>
+                        <KeyCaps keys={shortcutKeysForPlatform(item, isMac)} />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>}
+      </DialogBody>
+    </>
   );
 }

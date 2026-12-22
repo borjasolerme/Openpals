@@ -52,7 +52,6 @@ export function PinnedPanelsSettings() {
         )}
         <div className="flex flex-col gap-2 sm:flex-row">
           <Input
-            size="lg"
             aria-label={t("webPanels.settings.name")}
             placeholder={t("webPanels.settings.name")}
             value={name}
@@ -63,7 +62,6 @@ export function PinnedPanelsSettings() {
             className="sm:w-40"
           />
           <Input
-            size="lg"
             aria-label={t("webPanels.settings.url")}
             placeholder="https://"
             type="url"

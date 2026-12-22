@@ -32,6 +32,13 @@ describe("FileCard", () => {
     expect(html).toContain("Final report.pdf");
   });
 
+  it("keeps its buttons out of sight in Simple mode until the pointer or the keyboard is on it", () => {
+    const html = card("brief.md");
+    expect(html).toContain("rounded-file");
+    expect(html).not.toContain("lucide-eye");
+    expect(html).toMatch(/<span class="[^"]*group-hover\/file:opacity-100 focus-within:opacity-100 touch:opacity-100 opacity-0/);
+  });
+
   it.each([
     ["q3.xlsx", "sheet", "text-success"],
     ["pitch.pptx", "slides", "text-warning"],

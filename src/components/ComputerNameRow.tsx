@@ -31,7 +31,7 @@ export function ComputerNameRow({ saved, onSaved, className }: { saved: string; 
   return (
     <div data-computer-name className={cn("flex flex-col gap-1", className)}>
       <label htmlFor="computer-name" className="text-base font-medium text-ink">{t("remote.computerName.title")}</label>
-      <Input size="lg" id="computer-name" value={draft} disabled={saving} placeholder={t("remote.computerName.placeholder")}
+      <Input id="computer-name" value={draft} disabled={saving} placeholder={t("remote.computerName.placeholder")}
         aria-describedby="computer-name-help" onChange={(event) => setDraft(event.target.value)} onBlur={() => void save()}
         onKeyDown={(event) => { if (event.key !== "Enter" || imeComposing(event.nativeEvent)) return; event.currentTarget.blur(); }}
         className="max-w-xs" />

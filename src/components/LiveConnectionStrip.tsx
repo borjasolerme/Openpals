@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { CloudOff, Loader2 } from "lucide-react";
+import { CloudOff } from "lucide-react";
 import { t } from "@/lib/i18n";
 import { retryLiveEvents } from "@/lib/live-events";
 import { Button } from "./ui/Button";
+import { Spinner } from "./ui/Spinner";
 import { noteRefusedRequest } from "@/lib/session-ended";
 
 export const RECONNECTING_AFTER_MS = 4_000;
@@ -38,7 +39,7 @@ export function LiveConnectionStrip({ connected, hydrated }: { connected: boolea
   const notice = !online ? "offline" : !connected && late && (hydrated || help) ? "reconnecting" : null;
   if (!notice) return null;
   return <div role="status" data-live-connection={notice} className="flex flex-wrap items-center justify-center gap-2 border-b border-hairline/40 bg-panel px-3 py-1.5 text-base text-ink-secondary">
-    {notice === "offline" ? <CloudOff size={14} className="shrink-0" aria-hidden="true" /> : <Loader2 size={14} className="shrink-0 animate-spin" aria-hidden="true" />}
+    {notice === "offline" ? <CloudOff size={14} className="shrink-0" aria-hidden="true" /> : <Spinner size={14} className="shrink-0" />}
     <span>{t(notice === "offline" ? "liveConnection.offline" : help ? "liveConnection.help" : "liveConnection.reconnecting")}</span>
     {notice === "reconnecting" && help && <Button variant="ghost" size="sm" onClick={retryLiveEvents} className="shrink-0">
       {t("liveConnection.retry")}

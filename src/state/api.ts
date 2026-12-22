@@ -3,6 +3,8 @@ import { pageHidden, pageShown } from "../lib/page-visibility";
 import { lacksAdminScope } from "../lib/admin-scope";
 import { noteRefusedRequest } from "../lib/session-ended";
 
+export const MESSAGE_PAGE_SIZE = 200;
+
 export class ApiError extends Error {
   readonly status: number;
   readonly body?: Record<string, unknown>;

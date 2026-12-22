@@ -13,10 +13,12 @@ vi.mock("./DesktopCapabilities", () => ({
   windowFramed: () => true,
 }));
 
-import { FileStage, type StageConversation } from "./file-stage/FileStage";
+import type { StageConversation } from "./file-stage/conversation";
+import { FileStage } from "./file-stage/FileStage";
 import { clearFileEditDraft } from "@/lib/file-edit-drafts";
 import { closeFileStage, dropFileStage, openFileStage, useOpenStage } from "@/lib/file-stage";
 import { setLocale } from "@/lib/i18n";
+import { withStore } from "@/testing/with-store";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -61,7 +63,7 @@ beforeEach(async () => {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
-  await act(async () => root!.render(createElement(Window)));
+  await act(async () => root!.render(withStore({}, createElement(Window))));
 });
 
 afterEach(async () => {
@@ -87,11 +89,11 @@ const type = (value: string) => act(async () => {
 const notice = () => host.querySelector('[role="alert"], [role="status"]')?.textContent ?? "";
 
 describe("a Markdown file in the file stage", () => {
-  it("opens formatted beside the chat, with Find, download and close above it", async () => {
+  it("opens formatted over the chat, with Find, download and close above it", async () => {
     await open(brief);
     expect(rendered()).toContain("Platform brief");
     expect(rendered()).toContain("One codebase, one database.");
-    expect(host.querySelector('input[aria-label="Find in file"]')).not.toBeNull();
+    expect(button("Find in file")).not.toBeNull();
     expect(button("Close file")).not.toBeNull();
     expect(button("Edit")).not.toBeNull();
     expect(editor()).toBeNull();

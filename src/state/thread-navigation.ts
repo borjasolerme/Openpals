@@ -110,10 +110,10 @@ export function openThread(
   return false;
 }
 
-type NotificationTray = Pick<AppState, "notificationsOpen" | "notificationsPinned">;
+type NotificationTray = Pick<AppState, "sidePanel" | "notificationsPinned">;
 
 export function closeUnpinnedTray<T extends NotificationTray>(state: T): T {
-  return state.notificationsOpen && !state.notificationsPinned ? { ...state, notificationsOpen: false } : state;
+  return state.sidePanel === "notifications" && !state.notificationsPinned ? { ...state, sidePanel: null } : state;
 }
 
 /** Opening the chat already on screen is not leaving it. */

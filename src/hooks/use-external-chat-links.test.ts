@@ -10,6 +10,7 @@ vi.mock("react", async (original) => ({
   useEffect: (effect: EffectCallback) => { fixture.effects.push(effect); },
 }));
 
+import { replyDraft } from "@/lib/drafts";
 import { openChatLink, useExternalChatLinks } from "./use-external-chat-links";
 
 const scout: Bot = {
@@ -114,6 +115,17 @@ describe("openChatLink", () => {
     ] });
     expect(opened("openpals://bot/standup")).toEqual({ ok: true, actions: [{ type: "select", id: "standup" }] });
     expect(opened("openpals://bot/dm")).toEqual({ ok: false, actions: [{ type: "notice", notice: { kind: "bot-gone", botName: null } }] });
+  });
+
+  it("opens a room's thread though the link names the bot that spoke there", () => {
+    expect(opened("openpals://thread/standup-2?bot=scout").actions[0]).toEqual({ type: "select", id: "standup" });
+  });
+
+  it("opens the message the link names, quoted for the reply", () => {
+    expect(opened("openpals://thread/standup-1?bot=scout&message=m9")).toEqual({ ok: true, actions: [{ type: "select", id: "standup" }] });
+    expect(replyDraft("standup-1")).toBe("m9");
+    expect(opened("openpals://thread/scout-main?bot=scout&message=m3").ok).toBe(true);
+    expect(replyDraft("scout-main")).toBe("m3");
   });
 
   it("says so for a chat or link it does not know, from the team map back in the open chat", () => {

@@ -43,7 +43,7 @@ export function ChatGptPlanStatus({ instanceId, welcome = true }: { instanceId: 
       <h2 id={titleId} className="mt-4 text-2xl font-semibold">{t("engineSetup.chatgpt.welcome")}</h2>
       <p className="mt-2 text-base leading-relaxed text-ink-secondary">{t("engineSetup.chatgpt.welcomeBody")}</p>
       <form method="dialog" onSubmit={(event) => { event.preventDefault(); dismiss(); }}>
-        <Button type="submit" variant="primary" size="lg" className="mt-5 w-full">{t("onboarding.spot.gotIt")}</Button>
+        <Button type="submit" variant="primary" className="mt-5 w-full">{t("onboarding.spot.gotIt")}</Button>
       </form>
     </dialog>}
   </>;

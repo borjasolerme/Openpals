@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
-import { Loader2, Plus, RefreshCw } from "lucide-react";
-import { api, useStore, type ConfigStatus } from "@/state/store";
+import { Plus, RefreshCw } from "lucide-react";
+import { api, useStore } from "@/state/store";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { formatUsd, hasFiniteCost } from "@/lib/usage";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Card } from "./ui/Card";
+import { Checkbox } from "./ui/Checkbox";
+import { Spinner } from "./ui/Spinner";
 import { Button } from "./ui/Button";
 import { Input } from "./ui/Input";
+import { workspacesAvailable } from "./settings-sections";
 
 interface FleetWorkspaceView {
   slug: string;
@@ -23,10 +26,6 @@ export interface FleetView {
   domain: string;
   operator: string | null;
   workspaces: FleetWorkspaceView[];
-}
-
-export function workspacesAvailable(config: ConfigStatus | null | undefined): boolean {
-  return config?.fleet?.available === true;
 }
 
 const fetchFleet = (): Promise<FleetView> => api("/api/fleet");
@@ -109,32 +108,32 @@ function NewWorkspaceForm({ domain, onCreated, disabled }: { domain: string; onC
         <label className="flex flex-col gap-1 text-sm text-ink-secondary">
           {t("workspaces.name")}
           <div className="flex items-center gap-1">
-            <Input size="lg" value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="acme" pattern="[a-z][a-z0-9-]{1,30}" required disabled={disabled || saving} aria-label={t("workspaces.name")} />
+            <Input value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="acme" pattern="[a-z][a-z0-9-]{1,30}" required disabled={disabled || saving} aria-label={t("workspaces.name")} />
             <span className="whitespace-nowrap text-sm text-ink-secondary">.{domain}</span>
           </div>
         </label>
         <label className="flex flex-col gap-1 text-sm text-ink-secondary">
           {t("workspaces.adminEmail")}
-          <Input size="lg" value={admin} onChange={(e) => setAdmin(e.target.value)} type="email" required disabled={disabled || saving} aria-label={t("workspaces.adminEmail")} />
+          <Input value={admin} onChange={(e) => setAdmin(e.target.value)} type="email" required disabled={disabled || saving} aria-label={t("workspaces.adminEmail")} />
         </label>
         <label className="flex flex-col gap-1 text-sm text-ink-secondary">
           {t("workspaces.members")}
-          <Input size="lg" value={members} onChange={(e) => setMembers(e.target.value)} placeholder="bob@acme.test, @acme.test" disabled={disabled || saving} aria-label={t("workspaces.members")} />
+          <Input value={members} onChange={(e) => setMembers(e.target.value)} placeholder="bob@acme.test, @acme.test" disabled={disabled || saving} aria-label={t("workspaces.members")} />
         </label>
         <label className="flex flex-col gap-1 text-sm text-ink-secondary">
           {t("workspaces.cap")}
-          <Input size="lg" value={cap} onChange={(e) => setCap(e.target.value)} inputMode="decimal" placeholder="50" disabled={disabled || saving} aria-label={t("workspaces.cap")} />
+          <Input value={cap} onChange={(e) => setCap(e.target.value)} inputMode="decimal" placeholder="50" disabled={disabled || saving} aria-label={t("workspaces.cap")} />
         </label>
         <label className="flex flex-col gap-1 text-sm text-ink-secondary sm:col-span-2">
           {t("workspaces.anthropicKey")}
-          <Input size="lg" value={anthropicKey} onChange={(e) => setAnthropicKey(e.target.value)} type="password" autoComplete="off" placeholder="sk-ant-…" disabled={disabled || saving} aria-label={t("workspaces.anthropicKey")} />
+          <Input value={anthropicKey} onChange={(e) => setAnthropicKey(e.target.value)} type="password" autoComplete="off" placeholder="sk-ant-…" disabled={disabled || saving} aria-label={t("workspaces.anthropicKey")} />
         </label>
       </div>
       <p className="text-sm leading-relaxed text-ink-secondary">{t("workspaces.createHint")}</p>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <div className="flex justify-end">
-        <Button type="submit" variant="primary" disabled={disabled || saving}>
-          {saving ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}{saving ? t("workspaces.creating") : t("workspaces.create")}
+        <Button type="submit" variant="primary" disabled={disabled} pending={saving}>
+          <Plus size={13} />{saving ? t("workspaces.creating") : t("workspaces.create")}
         </Button>
       </div>
     </form>
@@ -164,8 +163,8 @@ function UsersForm({ slug, onDone }: { slug: string; onDone: (log: string[]) => 
     <div className="mt-2 rounded-lg border border-hairline/40 p-3">
       <div className="mb-2 text-base font-medium text-ink">{t("workspaces.usersTitle", { slug })}</div>
       <div className="flex flex-wrap items-center gap-2">
-        <Input size="lg" value={email} onChange={(e) => setEmail(e.target.value)} type="text" placeholder="person@example.com or @example.com" aria-label={t("workspaces.email")} disabled={busy !== null} className="w-auto min-w-[16rem] flex-1" />
-        <label className="flex items-center gap-1.5 text-sm text-ink-secondary"><input type="checkbox" checked={chatOnly} onChange={(e) => setChatOnly(e.target.checked)} disabled={busy !== null} />{t("workspaces.chatOnly")}</label>
+        <Input value={email} onChange={(e) => setEmail(e.target.value)} type="text" placeholder="person@example.com or @example.com" aria-label={t("workspaces.email")} disabled={busy !== null} className="w-auto min-w-[16rem] flex-1" />
+        <label className="flex items-center gap-1.5 text-sm text-ink-secondary"><Checkbox checked={chatOnly} onChange={(e) => setChatOnly(e.target.checked)} disabled={busy !== null} />{t("workspaces.chatOnly")}</label>
         <Button disabled={busy !== null || !email.trim()} onClick={() => void run("add")}>{busy === "add" ? t("workspaces.working") : t("workspaces.addUser")}</Button>
         <button type="button" disabled={busy !== null || !email.trim()} onClick={() => void run("remove")} className="rounded-lg px-3 py-1.5 text-sm text-danger hover:underline disabled:opacity-50">{busy === "remove" ? t("workspaces.working") : t("workspaces.removeUser")}</button>
       </div>
@@ -252,7 +251,7 @@ export function WorkspacesSection({ load = fetchFleet }: { load?: () => Promise<
         </div>
         {creating && fleet && <div className="mb-4 rounded-xl border border-hairline/40 p-3"><NewWorkspaceForm domain={fleet.domain} disabled={busy !== null} onCreated={(lines) => { setCreating(false); setLog(lines); void refresh(); }} /></div>}
         {error && <p role="alert" className="mb-2 text-sm text-danger">{error}</p>}
-        {fleet ? <WorkspacesTable fleet={fleet} onAct={(slug, action) => void act(slug, action)} busy={busy} /> : loading ? <div className="flex items-center gap-2 text-base text-ink-secondary"><Loader2 size={14} className="animate-spin" />{t("common.checking")}</div> : null}
+        {fleet ? <WorkspacesTable fleet={fleet} onAct={(slug, action) => void act(slug, action)} busy={busy} /> : loading ? <div className="flex items-center gap-2 text-base text-ink-secondary"><Spinner size={14} />{t("common.checking")}</div> : null}
         {usersFor && <UsersForm slug={usersFor} onDone={(lines) => { setLog(lines); void refresh(); }} />}
         {log.length > 0 && (
           <pre className="mt-3 max-h-40 overflow-auto rounded-lg bg-inset p-2 text-sm text-ink-secondary">{log.join("\n")}</pre>
@@ -268,7 +267,7 @@ export function WorkspacesSection({ load = fetchFleet }: { load?: () => Promise<
       />
       {confirm && (
         <label className="flex items-center gap-2 text-sm text-ink-secondary">
-          <input type="checkbox" checked={confirm.keepData} onChange={(e) => setConfirm({ ...confirm, keepData: e.target.checked })} />{t("workspaces.keepData")}
+          <Checkbox checked={confirm.keepData} onChange={(e) => setConfirm({ ...confirm, keepData: e.target.checked })} />{t("workspaces.keepData")}
         </label>
       )}
     </div>

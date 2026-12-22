@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Check, ChevronDown, ChevronRight, ChevronUp, Download, Loader2, LogIn, RefreshCw, Search, Settings, X } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, ChevronUp, Download, LogIn, RefreshCw, Search, Settings, X } from "lucide-react";
 import type { Bot, InstanceInfo } from "@/state/store-types";
 import type { EffortLevel } from "../../shared/wire";
 import type { MenuGroup, MenuModelRow, SimpleMenu } from "@/lib/simple-model-menu";
@@ -8,9 +8,10 @@ import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { BotAvatar } from "./Avatar";
 import { InstanceProviderMark } from "./ProviderIcons";
-import { MENU_GUTTER, MENU_ICON, MENU_LABEL, MENU_LINE, MENU_NOTE, MENU_ROW, MENU_SEPARATOR, MENU_STROKE, MENU_TRAILING, SIMPLE_MENU_META, SIMPLE_MENU_ROW } from "./menu-recipe";
+import { MENU_GUTTER, MENU_ICON, MENU_HEADING, MENU_LINE, MENU_NOTE, MENU_ROW, MENU_SEPARATOR, MENU_STROKE, MENU_TRAILING, SIMPLE_MENU_META, SIMPLE_MENU_ROW } from "./menu-recipe";
 import { effortLabel } from "./ModelPicker";
 import { Button } from "./ui/Button";
+import { Spinner } from "./ui/Spinner";
 import { IconButton } from "./ui/IconButton";
 
 export type SimpleThinking =
@@ -94,7 +95,7 @@ function GroupBody({ group, props }: { group: MenuGroup; props: SimpleModelMenuP
     case "empty":
       return body.loading ? (
         <div role="status" className={cn(MENU_LINE, "text-ink-tertiary")}>
-          <Gutter><Loader2 size={14} className="animate-spin" aria-hidden="true" /></Gutter>
+          <Gutter><Spinner size={14} /></Gutter>
           <span className="min-w-0 flex-1 truncate">{t("model.loadingModels", { name: group.provider })}</span>
         </div>
       ) : (
@@ -103,7 +104,7 @@ function GroupBody({ group, props }: { group: MenuGroup; props: SimpleModelMenuP
           <button type="button" data-menu-row data-simple-refresh tabIndex={-1} disabled={props.menu.busy} onClick={() => props.onCheckAgain(instance)} className={MENU_ROW}>
             <Gutter>
               {props.menu.busy
-                ? <Loader2 size={14} className="animate-spin text-ink-secondary" aria-hidden="true" />
+                ? <Spinner size={14} className="text-ink-secondary" />
                 : <RefreshCw size={16} strokeWidth={MENU_STROKE} className={MENU_ICON} aria-hidden="true" />}
             </Gutter>
             <span className="min-w-0 flex-1 truncate">{t("common.checkAgain")}</span>
@@ -115,13 +116,13 @@ function GroupBody({ group, props }: { group: MenuGroup; props: SimpleModelMenuP
         <>
           {body.rows.map((row, index) => (
             <div key={row.option.id} className="contents">
-              {index === body.localFrom && <div className={cn(MENU_LABEL, "pl-8 font-normal")}>{t("model.localModels")}</div>}
+              {index === body.localFrom && <div className={cn(MENU_HEADING, "pl-8 font-normal")}>{t("model.localModels")}</div>}
               <MenuModel instance={instance} row={row} onPick={props.onPick} />
             </div>
           ))}
           {body.probing && (
             <div role="status" className={cn(MENU_LINE, "text-ink-tertiary")}>
-              <Gutter><Loader2 size={14} className="animate-spin" aria-hidden="true" /></Gutter>
+              <Gutter><Spinner size={14} /></Gutter>
               <span className="min-w-0 flex-1 truncate">{t("model.lookingLocal")}</span>
             </div>
           )}
@@ -240,7 +241,7 @@ export function SimpleModelMenu(props: SimpleModelMenuProps) {
               <RowLines label={current.label}>
                 {current.meta && <span className={cn(SIMPLE_MENU_META, current.warning && "text-warning")}>{current.meta}</span>}
               </RowLines>
-              {current.pending && <Loader2 size={14} className="shrink-0 animate-spin text-ink-tertiary" aria-hidden="true" />}
+              {current.pending && <Spinner size={14} className="shrink-0 text-ink-tertiary" />}
               <Check size={14} className="shrink-0 text-accent" aria-hidden="true" />
             </button>
           )}
@@ -261,7 +262,7 @@ export function SimpleModelMenu(props: SimpleModelMenuProps) {
             return (
               <div key={group.instance.instanceId} role="group" aria-labelledby={labelId} data-simple-provider={group.instance.instanceId}
                 className={cn("flex flex-col gap-0.5", index > 0 && "mt-1")}>
-                <div id={labelId} className={cn(MENU_LABEL, expanded && "sticky top-0 z-[1] -mx-1.5 bg-menu px-3.5")}>
+                <div id={labelId} className={cn(MENU_HEADING, expanded && "sticky top-0 z-[1] -mx-1.5 bg-menu px-3.5")}>
                   <Gutter><InstanceProviderMark instance={group.instance} size={14} subtle /></Gutter>
                   <span className="min-w-0 truncate">{group.label}</span>
                   {group.usage && (
@@ -276,7 +277,7 @@ export function SimpleModelMenu(props: SimpleModelMenuProps) {
 
           {menu.empty === "loading" && (
             <div role="status" className={cn(MENU_LINE, "text-ink-tertiary")}>
-              <Gutter><Loader2 size={14} className="animate-spin" aria-hidden="true" /></Gutter>
+              <Gutter><Spinner size={14} /></Gutter>
               <span className="min-w-0 flex-1 truncate">{t("model.simple.lookingModels")}</span>
             </div>
           )}

@@ -30,7 +30,7 @@ describe("rich table rendering", () => {
     const short = table(8);
     expect(short).not.toContain('aria-label="Search all rows…"');
     expect(short).not.toContain("8 of 8 rows");
-    expect(short).toContain('aria-label="Copy results as CSV"');
+    expect(short).toContain('aria-label="Copy table"');
     const long = table(9);
     expect(long).toContain('aria-label="Search all rows…"');
     expect(long).toContain("9 of 9 rows");
@@ -73,14 +73,15 @@ describe("Simple mode's table card", () => {
   it("draws a short table as a card with a hover plate, header names that sort, and no footer", () => {
     const html = card(3);
     const surface = html.match(/<div data-table-card="[^"]*" class="([^"]*)"/)?.[1] ?? "";
-    expect(surface.split(" ")).toEqual(expect.arrayContaining(["rounded-4xl", "bg-composer", "touch:pt-11"]));
+    expect(surface.split(" ")).toEqual(expect.arrayContaining(["chat-card", "touch:pt-11"]));
     // The header row starts at the card's top: the plate floats over it instead of keeping a band at rest.
     expect(surface.split(" ").some((name) => /^(pt|py|p)-/.test(name))).toBe(false);
     const plate = html.match(/<div class="(table-plate [^"]*)"/)?.[1] ?? "";
     expect(plate.split(" ")).toEqual(expect.arrayContaining(["absolute", "top-1.5", "end-1.5", "bg-composer", "opacity-0", "group-hover/table:opacity-100", "focus-within:opacity-100", "touch:opacity-100"]));
     expect(html).toContain('aria-label="Copy table"');
     expect(html).toContain('aria-label="Download results as CSV"');
-    expect(html).toContain('aria-label="Expand table"');
+    expect(html).toContain('aria-label="Other copy formats"');
+    expect(html, "nothing is cut off, so there is nothing to see full screen").not.toContain('aria-label="Expand table"');
     expect(html).toMatch(/<button type="button" class="group\/th [^"]*" aria-label="Sort by Sender"[^>]*><span dir="auto">Sender<\/span>/);
     expect(html).toContain("border-t-[0.5px] border-line");
     expect(html).not.toContain("<footer");

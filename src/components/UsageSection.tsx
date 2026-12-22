@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ChevronRight, Download, Loader2 } from "lucide-react";
+import { ArrowLeft, ChevronRight, Download } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { activeLocale, documentLanguage, t } from "@/lib/i18n";
 import { listenLiveFrames } from "@/lib/live-events";
@@ -12,7 +12,8 @@ import { BotAvatar } from "./Avatar";
 import { PlanUsage } from "./PlanUsage";
 import { Select } from "./Select";
 import { Button, buttonClass } from "./ui/Button";
-import { chipClass } from "./ui/Chip";
+import { Spinner } from "./ui/Spinner";
+import { tabPanelProps, Tabs } from "./ui/Tabs";
 import { UsageBudgetCards, type BudgetState } from "./UsageBudget";
 import { TraceView } from "./usage/TraceView";
 import { LiveBadge, modelName, StatStrip, totalsStats } from "./usage/TraceWaterfall";
@@ -116,22 +117,14 @@ function WhereItWent({ range, version, onBudget }: { range: { from: string; to: 
       <div className="mt-4 grid gap-6 md:grid-cols-2">
         <div>
           <div className="mb-3 text-xs font-medium uppercase tracking-caps text-ink-secondary">{t(GROUP_LABEL_KEYS.bot)}</div>
-          {byBot ? <GroupBars groupBy="bot" groups={byBot.groups} /> : <Loader2 size={14} className="animate-spin text-ink-secondary" />}
+          {byBot ? <GroupBars groupBy="bot" groups={byBot.groups} /> : <Spinner size={14} className="text-ink-secondary" />}
         </div>
         <div>
-          <div role="tablist" aria-label={t("usage.history.groupBy")} className="-mt-1 mb-2 flex flex-wrap gap-1">
-            {OTHER_GROUPINGS.map((option) => (
-              <button
-                key={option}
-                type="button"
-                role="tab"
-                aria-selected={other === option}
-                onClick={() => setOther(option)}
-                className={chipClass("sm")}
-              >{t(GROUP_LABEL_KEYS[option])}</button>
-            ))}
+          <Tabs id="usage-grouping" label={t("usage.history.groupBy")} value={other} onChange={setOther} className="-mt-1 mb-2"
+            options={OTHER_GROUPINGS.map((option) => ({ value: option, label: t(GROUP_LABEL_KEYS[option]) }))} />
+          <div {...tabPanelProps("usage-grouping", other)}>
+            {byOther?.groupBy === other ? <GroupBars groupBy={other} groups={byOther.groups} /> : <Spinner size={14} className="text-ink-secondary" />}
           </div>
-          {byOther?.groupBy === other ? <GroupBars groupBy={other} groups={byOther.groups} /> : <Loader2 size={14} className="animate-spin text-ink-secondary" />}
         </div>
       </div>
     </section>
@@ -234,7 +227,7 @@ export function UsageSection() {
         <>
           <section className="overflow-hidden rounded-2xl border border-hairline/50 bg-card" data-testid="usage-totals">
             {list ? <StatStrip items={totalsStats(list.totals, t("trace.stat.time"))} />
-              : <div className="flex items-center gap-2 p-5 text-base text-ink-secondary"><Loader2 size={14} className="animate-spin" />{t("common.checking")}</div>}
+              : <div className="flex items-center gap-2 p-5 text-base text-ink-secondary"><Spinner size={14} />{t("common.checking")}</div>}
           </section>
           <WhereItWent range={range} version={version} onBudget={setBudget} />
           <section className="rounded-2xl border border-hairline/50 bg-card p-2" aria-label={t("usage.page.runs")}>

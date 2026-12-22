@@ -6,18 +6,19 @@ import { localDay } from "@/lib/transcript-derivations";
 import type { TranscriptItem } from "@/lib/activity-runs";
 import type { Message } from "@/state/store-types";
 import { isCancelledTranscriptRow } from "../../shared/client-cancel";
+import { isSingleEmoji } from "../../shared/reactions";
 import { isPureLeakedSystemHarnessMessage } from "../../shared/system-message-guard.ts";
 
-/** Simple mode's message text: 15/22, the size whose cap height matches the design. */
-export const SIMPLE_BUBBLE_TEXT = "text-lg";
+/** Simple mode's message text, 15/22. */
+export const SIMPLE_BUBBLE_TEXT = "text-message";
 
-const SIMPLE_BUBBLE_SHAPE = `min-w-9 rounded-4xl px-3 py-2 ${SIMPLE_BUBBLE_TEXT}`;
+const SIMPLE_BUBBLE_SHAPE = `bubble-rim min-w-9 rounded-4xl px-3 py-1.75 ${SIMPLE_BUBBLE_TEXT}`;
 
 /** Simple mode's bot bubble: the one surface tone. */
 export const SIMPLE_BOT_BUBBLE = `${SIMPLE_BUBBLE_SHAPE} bg-card text-ink`;
 
 /** Simple mode's own bubble; the bot's colour, when on, comes from its inline style. */
-export const SIMPLE_USER_BUBBLE = `${SIMPLE_BUBBLE_SHAPE} bg-bubble-user font-normal`;
+export const SIMPLE_USER_BUBBLE = `${SIMPLE_BUBBLE_SHAPE} bubble-rim-own bg-bubble-user font-normal`;
 
 /** The person's own bubble: at most 560 wide, 80% of the column and --chat-bubble-gutter short of it, so it never meets
  * the far edge. On a phone (styles.css) it may take 88% of the column. */
@@ -33,6 +34,17 @@ export const BOT_BUBBLE_MAX = "max-w-[min(var(--chat-bubble-max),var(--chat-bot-
 /** A message row: its bubble and its actions. On a phone the actions wrap under a bubble that fills the row. */
 export const MESSAGE_LINE = "relative flex w-full gap-1.5 max-sm:flex-wrap";
 
+/** A row that just arrived rises into place. */
+export const ROW_ENTRY = "animate-row-in";
+
+/** How a message of next to nothing is drawn: one emoji stands alone, large and without a bubble; one or two characters
+ * sit in the middle of the bubble's smallest width. */
+export function messageGlyphs(text: string): "emoji" | "few" | undefined {
+  const said = text.trim();
+  if (!said || said.length > 32) return undefined;
+  return isSingleEmoji(said) ? "emoji" : said.length <= 2 ? "few" : undefined;
+}
+
 /** A plain-text bot bubble drawn outside the transcript's own Bubble: a widget's text fallback or a row that failed. */
 export function plainBotBubble(simple: boolean): string {
   return simple
@@ -42,6 +54,21 @@ export function plainBotBubble(simple: boolean): string {
 
 /** Simple mode's transcript spaces rows 16px apart (ChatView's data-simple-rows); a row in the same group pulls up 12px, to 4px. */
 export const SIMPLE_STACKED = "-mt-3";
+
+/** The space in px between a Simple row and the one above it. */
+export type RowGap = 4 | 12 | 16;
+
+/** Undefined in Advanced mode, whose rows keep one spacing. A room's rows sit 12px apart. */
+export function rowGap({ simple, room = false, joined = false }: { simple?: boolean; room?: boolean; joined?: boolean }): RowGap | undefined {
+  if (!simple) return undefined;
+  return joined ? 4 : room ? 12 : 16;
+}
+
+/** Leaves 14px over a quoted reply's pill, whatever the gap already gives. */
+export const QUOTE_MARGIN: Record<RowGap, string> = { 4: "mt-2.5", 12: "mt-0.5", 16: "-mt-0.5" };
+
+/** Leaves 30px over a bubble whose reactions overhang it, whatever the gap already gives. */
+export const REACTED_PADDING: Record<RowGap, string> = { 4: "pt-6.5", 12: "pt-4.5", 16: "pt-3.5" };
 
 /** Where a Simple bubble meets its group's neighbours: those corners tighten to 6px on the bubble's own side. */
 export interface BubbleJoin {

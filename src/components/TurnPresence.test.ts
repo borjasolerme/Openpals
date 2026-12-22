@@ -36,6 +36,13 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe("how long a turn has run, in Simple mode", () => {
+  it.each([[59, undefined], [60, "1m"], [59 * 60, "59m"], [60 * 60, "1h"], [65 * 60, "1h 5m"], [125 * 60, "2h 5m"]])("after %i seconds says %s", (seconds, said) => {
+    render({ simple: true, since: Date.now() - seconds * 1000 });
+    expect(host.querySelector("[data-turn-elapsed]")?.textContent).toBe(said);
+  });
+});
+
 describe("TurnPresence phrases", () => {
   it("holds each phrase for its seeded 4 to 6 seconds, then moves on", () => {
     render({ phrases: thinking, phase: "think" });

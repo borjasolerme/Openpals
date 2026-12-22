@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, createElement } from "react";
+import { act, createElement, createRef } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -8,7 +8,7 @@ vi.mock("@/state/store", () => ({ useStore: () => ({ state: f.state, dispatch: f
 
 import { setLocale } from "@/lib/i18n";
 import { GROK_EXPORT_FORMAT, GROK_EXPORT_PROMPT } from "../../shared/grok-import";
-import { ComposerAttachments } from "./ComposerAttachments";
+import { ComposerFileDrop } from "./ComposerFileDrop";
 import { GrokMoveDialog } from "./GrokMoveDialog";
 import { GrokImportSection } from "./ImportSettings";
 
@@ -256,14 +256,15 @@ describe("Move from Grok Bot", () => {
 });
 
 describe("a file dragged over the dialog, with the chat box behind it", () => {
-  const onAdd = vi.fn();
-  const OVERLAY = "Drop to attach";
+  const onFiles = vi.fn();
+  const OVERLAY = "Drop files to attach";
   const behindIt = vi.fn();
   const upload = vi.fn();
   const DRAGS = ["dragenter", "dragover", "dragleave", "drop"];
   const noop = () => {};
+  const chat = createRef<HTMLElement>();
   const render = (dialog: boolean) => act(async () => root.render(createElement("div", null,
-    createElement(ComposerAttachments, { items: [], onAdd, onRemove: noop, onChangeCitation: noop, onDisplayInChatBox: noop, notice: null, onNotice: noop, uploadImage: async () => null }),
+    createElement("main", { ref: chat }, createElement(ComposerFileDrop, { within: chat, onFiles, onUnreadable: noop, onDraggingChange: noop })),
     dialog ? createElement(GrokMoveDialog, { onClose: noop }) : null)));
   const fileOf = (text: string, name = "grok-bot-export-x.json") => {
     const file = new File([text], name, { type: "application/json" });
@@ -273,14 +274,14 @@ describe("a file dragged over the dialog, with the chat box behind it", () => {
   const drag = async (type: string, file?: File) => {
     const event = new Event(type, { bubbles: true, cancelable: true });
     Object.defineProperty(event, "dataTransfer", { value: { types: ["Files"], files: file ? [file] : [] } });
-    await act(async () => { (host.querySelector("[data-grok-move]") ?? document.body).dispatchEvent(event); });
+    await act(async () => { (host.querySelector("[data-grok-move]") ?? chat.current!).dispatchEvent(event); });
     await tick();
     return event;
   };
   const step = () => host.querySelector("[data-grok-move]")?.getAttribute("data-grok-move");
 
   beforeEach(() => {
-    onAdd.mockReset();
+    onFiles.mockReset();
     behindIt.mockReset();
     upload.mockReset();
     upload.mockImplementation(async () => new Response(JSON.stringify({ path: "/files/note.txt", name: "note.txt", bytes: 17 }), { status: 200, headers: { "content-type": "application/json" } }));
@@ -323,7 +324,7 @@ describe("a file dragged over the dialog, with the chat box behind it", () => {
     expect(host.querySelector("h3")?.textContent).toBe("Quiet");
 
     expect(behindIt).not.toHaveBeenCalled();
-    expect(onAdd).not.toHaveBeenCalled();
+    expect(onFiles).not.toHaveBeenCalled();
     expect(upload).not.toHaveBeenCalled();
   });
 
@@ -331,7 +332,7 @@ describe("a file dragged over the dialog, with the chat box behind it", () => {
     await render(true);
     await tick();
     await drag("drop", fileOf(QUIET));
-    expect(onAdd).not.toHaveBeenCalled();
+    expect(onFiles).not.toHaveBeenCalled();
     expect(upload).not.toHaveBeenCalled();
 
     await render(false);
@@ -342,8 +343,7 @@ describe("a file dragged over the dialog, with the chat box behind it", () => {
     await drag("dragleave", note);
     expect(shown()).not.toContain(OVERLAY);
     await drag("drop", note);
-    await vi.waitFor(() => expect(onAdd).toHaveBeenCalledOnce());
-    expect(onAdd.mock.calls[0]![0][0]).toMatchObject({ name: "note.txt" });
+    expect(onFiles).toHaveBeenCalledExactlyOnceWith([note]);
     expect(note.text).not.toHaveBeenCalled();
   });
 });

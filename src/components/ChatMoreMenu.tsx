@@ -14,7 +14,7 @@ import {
 import { conversationTranscript } from "@/lib/conversation-transcript";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
-import { ELEVATED_CONTROL, ELEVATED_HOVER, ELEVATED_OPEN } from "./elevated";
+import { ELEVATED_CONTROL, ELEVATED_HOVER } from "./elevated";
 import { ShortcutHint } from "./ShortcutHint";
 import { SidebarPopoverMenu, type SidebarMenuItem } from "./SidebarPopoverMenu";
 import { openBotSettings } from "./bot-panel/panel-link";
@@ -56,7 +56,7 @@ export function useChatMoreItems(profile: Bot, phoneHeader = false): { items: Si
       key: "computer",
       label: t("chat.computer"),
       icon: <Monitor size={16} />,
-      active: state.computerOpen,
+      active: state.sidePanel === "computer",
       onSelect: () => dispatch({ type: "toggleComputer" }),
     },
   ] : [];
@@ -106,7 +106,7 @@ export function useChatMoreItems(profile: Bot, phoneHeader = false): { items: Si
       key: "activity",
       label: t("activity.panel.title"),
       icon: <ListChecks size={16} />,
-      active: state.activityOpen,
+      active: state.sidePanel === "activity",
       separatorBefore: !usage,
       onSelect: () => dispatch({ type: "toggleActivity" }),
     },
@@ -114,13 +114,13 @@ export function useChatMoreItems(profile: Bot, phoneHeader = false): { items: Si
       key: "inspector",
       label: t("chat.inspector"),
       icon: <Bug size={16} />,
-      active: state.inspectorOpen,
+      active: state.sidePanel === "inspector",
       // Simple mode keeps Activity and Inspector together, as the panel's menu draws them.
       separatorBefore: advanced,
       onSelect: () => dispatch({ type: "toggleInspector" }),
     },
   ];
-  return { items, on: findOpen || state.inspectorOpen || state.activityOpen };
+  return { items, on: findOpen || state.sidePanel === "inspector" || state.sidePanel === "activity" };
 }
 
 function RoundChatMoreMenu({ bot, phoneHeader }: { bot: Bot; phoneHeader: boolean }) {
@@ -137,7 +137,7 @@ function RoundChatMoreMenu({ bot, phoneHeader }: { bot: Bot; phoneHeader: boolea
           data-testid="chat-more"
           className={cn(
             "flex size-8 items-center justify-center rounded-full",
-            advanced ? "bg-raised/50 transition-colors hover:bg-raised" : cn(ELEVATED_CONTROL, ELEVATED_HOVER, open && ELEVATED_OPEN),
+            advanced ? "bg-raised/50 transition-colors hover:bg-raised" : cn(ELEVATED_CONTROL, ELEVATED_HOVER),
             "max-md:size-9 max-md:border max-md:border-hairline max-md:bg-card",
             open || on ? "text-accent" : "text-ink",
           )}
@@ -177,11 +177,7 @@ function ShareMenu({ bot, className }: { bot: Bot; className: string }) {
       ariaLabel={t("chat.export.heading")}
       triggerClassName="rounded-full"
       triggerTitle={t("chat.export.heading")}
-      renderTrigger={({ open }) => (
-        <span data-panel-share className={cn(className, open && ELEVATED_OPEN)}>
-          <Share size={16} aria-hidden="true" />
-        </span>
-      )}
+      renderTrigger={() => <span data-panel-share className={className}><Share size={18} aria-hidden="true" /></span>}
     />
   );
 }

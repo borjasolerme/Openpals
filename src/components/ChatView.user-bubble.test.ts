@@ -85,8 +85,8 @@ it("keeps a picture the person sent on the right, with its mid-turn note under i
   const gallery = html.slice(html.indexOf("<section"), html.indexOf("</section>"));
 
   expect(bubble).toContain("items-end");
-  expect(gallery).toContain("ml-auto");
-  expect(gallery.slice(0, gallery.indexOf(">"))).toContain("text-right");
+  expect(gallery).toContain("justify-end");
+  expect(gallery.slice(0, gallery.indexOf(">"))).toContain("text-end");
   expect(html.indexOf(">sent mid-turn</div>")).toBeGreaterThan(html.indexOf("</section>"));
 });
 
@@ -97,7 +97,7 @@ it("draws a picture the person sent with words as the picture on its own, then t
   };
   const html = renderToStaticMarkup(createElement(ChatView, { bot: picture }));
   const bubble = html.slice(html.lastIndexOf("<div", html.indexOf("<section")), html.indexOf("<section"));
-  const words = html.slice(html.lastIndexOf("<div", html.indexOf("make this slide")), html.indexOf("make this slide"));
+  const words = html.slice(html.lastIndexOf('<div class="chat-text', html.indexOf("make this slide")), html.indexOf("make this slide"));
 
   expect(bubble).toContain("items-end");
   expect(bubble).not.toContain("bg-bubble-user");

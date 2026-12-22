@@ -69,7 +69,7 @@ it.each([
   ["**First<br />Second**", "First\nSecond"],
 ])("copies the visible line breaks from %s without extra blank lines", async (source, copied) => {
   setLocale("en");
-  const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
+  const write = vi.spyOn(navigator.clipboard, "write").mockResolvedValue(undefined);
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
@@ -81,7 +81,9 @@ it.each([
     const button = host.querySelector<HTMLButtonElement>('button[aria-label="Copy table"]');
     expect(button).not.toBeNull();
     await act(async () => button!.click());
-    expect(writeText).toHaveBeenCalledWith(`Result\r\n"${copied}"`);
+    const [item] = write.mock.calls[0]![0];
+    expect(await (await item!.getType("text/plain")).text()).toBe(`Result\n"${copied}"`);
+    expect(await (await item!.getType("text/html")).text()).toContain(`<td>${copied.replaceAll("\n", "<br>")}</td>`);
   } finally {
     await act(async () => root.unmount());
     host.remove();

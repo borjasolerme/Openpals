@@ -465,6 +465,15 @@ describe("transcript viewport", () => {
     expect(view.current.laterCount).toBe(60);
   });
 
+  it("goes back to the end when the person sends a message from a window around an older one", () => {
+    store.state.focusMessage = { threadId: "thread", messageId: "m10", nonce: 1, consumed: false };
+    const view = mount({ messages: rows(300) });
+    view.rerender({ messages: [...rows(300), { id: "optimistic-1" }] });
+    expect(view.current.laterCount).toBe(0);
+    expect(view.current.windowedMessages.at(-1)?.id).toBe("optimistic-1");
+    expect(view.current.following).toBe(true);
+  });
+
   it("keeps a search result's window when the reader scrolls to its end", () => {
     store.state.focusMessage = { threadId: "thread", messageId: "m10", nonce: 1, consumed: false };
     const view = mount({ messages: rows(300) });

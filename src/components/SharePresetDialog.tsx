@@ -1,13 +1,14 @@
-import { Check, Loader2, ShieldCheck, X } from "lucide-react";
+import { Check, ShieldCheck } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 
 import { t, tFromServer } from "@/lib/i18n";
 import { describePart, describeSkip, preparePictures, saveShareFile, type ShareSkip } from "@/lib/team-share";
 import { api } from "@/state/store";
 import { Button } from "./ui/Button";
-import { IconButton } from "./ui/IconButton";
+import { Checkbox } from "./ui/Checkbox";
+import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogPanel } from "./ui/Dialog";
 import { Input, TextArea } from "./ui/Input";
+import { Spinner } from "./ui/Spinner";
 import type { NewBotDefaults } from "../../shared/new-bot-defaults";
 import type { PackageDocument, PackageSummary } from "../../shared/package-format";
 
@@ -91,7 +92,6 @@ export function SharePresetContents({ preview, localSkips }: { preview: PresetSh
 }
 
 export function SharePresetDialog({ onClose }: { onClose: () => void }) {
-  const dialogRef = useRef<HTMLDivElement>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [release, setRelease] = useState("");
@@ -162,38 +162,12 @@ export function SharePresetDialog({ onClose }: { onClose: () => void }) {
     }
   };
 
-  useEffect(() => {
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    dialogRef.current?.focus();
-    return () => { if (opener?.isConnected) opener.focus(); };
-  }, []);
-
   const localSkips = includePicture ? picture?.skipped ?? [] : [];
-  return createPortal(
-    <div className="sheet-frame fixed inset-0 z-[80] flex items-center justify-center bg-black/55 p-4" onMouseDown={(event) => {
-      if (event.target === event.currentTarget && !saving) onClose();
-    }}>
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="share-preset-title" tabIndex={-1}
-        className="sheet flex max-h-[90vh] w-full max-w-140 flex-col overflow-hidden rounded-2xl border border-hairline/50 bg-panel text-ink shadow-lg outline-none [--sheet-pad-end:0px]"
-        onKeyDown={(event) => {
-          if (event.key === "Escape" && !saving) { event.stopPropagation(); onClose(); }
-          if (event.key === "Tab") {
-            const controls = dialogRef.current?.querySelectorAll<HTMLElement>("input:enabled, textarea:enabled, button:enabled");
-            if (!controls?.length) return;
-            const first = controls[0]!, last = controls[controls.length - 1]!;
-            if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-            else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-          }
-        }}>
-        <header className="flex items-start justify-between gap-3 px-6 pb-2 pt-5">
-          <div>
-            <h2 id="share-preset-title" className="text-xl font-semibold">{t("presetShare.title")}</h2>
-            <p className="mt-1 text-base leading-relaxed text-ink-secondary">{t("presetShare.intro")}</p>
-          </div>
-          <IconButton label={t("presetShare.close")} disabled={saving} onClick={onClose} icon={<X size={18} />} />
-        </header>
-
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-4 pt-2">
+  return (
+    <Dialog open onClose={onClose} busy={saving}>
+      {(panelRef, close) => <DialogPanel ref={panelRef} size="lg">
+        <DialogHeader title={t("presetShare.title")} description={t("presetShare.intro")} onClose={close} closeLabel={t("presetShare.close")} closeDisabled={saving} />
+        <DialogBody>
           {saved ? (
             <>
               <p className="flex items-center gap-2 text-lg font-medium text-ink"><Check size={16} className="text-success" />{t("teamShare.saved", { filename: saved.filename })}</p>
@@ -204,51 +178,46 @@ export function SharePresetDialog({ onClose }: { onClose: () => void }) {
             <>
               {preview
                 ? <SharePresetContents preview={preview} localSkips={localSkips} />
-                : !error && <div className="flex items-center gap-2 py-6 text-base text-ink-secondary"><Loader2 size={15} className="animate-spin" />{t("presetShare.preparing")}</div>}
+                : !error && <div className="flex items-center gap-2 py-6 text-base text-ink-secondary"><Spinner size={16} />{t("presetShare.preparing")}</div>}
               <fieldset className="mt-4 space-y-2 text-base" disabled={saving}>
                 <label className="flex items-center gap-2">
-                  <input type="checkbox" className="size-4 accent-accent" checked={includePicture} onChange={(event) => setIncludePicture(event.target.checked)} />
+                  <Checkbox checked={includePicture} onChange={(event) => setIncludePicture(event.target.checked)} />
                   {t("presetShare.includePicture")}
                 </label>
                 <label className="flex items-center gap-2">
-                  <input type="checkbox" className="size-4 accent-accent" checked={includeNotes} onChange={(event) => setIncludeNotes(event.target.checked)} />
+                  <Checkbox checked={includeNotes} onChange={(event) => setIncludeNotes(event.target.checked)} />
                   {t("presetShare.includeNotes")}
                 </label>
               </fieldset>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <label className="block text-base text-ink-secondary">{t("presetShare.name")}
-                  <Input size="lg" value={name} maxLength={100} disabled={saving} onChange={(event) => setName(event.target.value)} className="mt-1" />
+                  <Input value={name} maxLength={100} disabled={saving} onChange={(event) => setName(event.target.value)} className="mt-1" />
                 </label>
                 <label className="block text-base text-ink-secondary">{t("teamShare.release")}
-                  <Input size="lg" value={release} maxLength={20} disabled={saving} placeholder="1.0.0" onChange={(event) => setRelease(event.target.value)} className="mt-1" />
+                  <Input value={release} maxLength={20} disabled={saving} placeholder="1.0.0" onChange={(event) => setRelease(event.target.value)} className="mt-1" />
                 </label>
               </div>
               <label className="mt-3 block text-base text-ink-secondary">{t("presetShare.description")}
-                <Input size="lg" value={description} maxLength={300} disabled={saving} onChange={(event) => setDescription(event.target.value)} className="mt-1" />
+                <Input value={description} maxLength={300} disabled={saving} onChange={(event) => setDescription(event.target.value)} className="mt-1" />
               </label>
               <label className="mt-3 block text-base text-ink-secondary">{t("teamShare.notes")}
                 <TextArea value={notes} maxLength={4000} rows={2} disabled={saving} onChange={(event) => setNotes(event.target.value)} className="mt-1" />
               </label>
             </>
           )}
-        </div>
-
-        {error && <p role="alert" className="mx-6 mb-2 rounded-lg bg-danger/10 px-3 py-2 text-base text-danger">{error}</p>}
-        <footer className="flex justify-end gap-2 border-t border-hairline/35 px-6 py-3">
+          {error && <p role="alert" className="mt-4 rounded-lg bg-danger/10 px-3 py-2 text-base text-danger">{error}</p>}
+        </DialogBody>
+        <DialogFooter>
           {saved ? (
-            <Button variant="primary" size="lg" onClick={onClose}>{t("teamShare.done")}</Button>
+            <Button variant="primary" onClick={close}>{t("teamShare.done")}</Button>
           ) : (
             <>
-              <Button variant="ghost" size="lg" disabled={saving} onClick={onClose}>{t("common.cancel")}</Button>
-              <Button variant="primary" size="lg" disabled={saving || !preview} onClick={() => void save()}>
-                {saving && <Loader2 size={14} className="animate-spin" />}
-                {saving ? t("teamShare.saving") : t("teamShare.save")}
-              </Button>
+              <Button disabled={saving} onClick={close}>{t("common.cancel")}</Button>
+              <Button variant="primary" disabled={!preview} pending={saving} onClick={() => void save()}>{t("teamShare.save")}</Button>
             </>
           )}
-        </footer>
-      </div>
-    </div>,
-    document.body,
+        </DialogFooter>
+      </DialogPanel>}
+    </Dialog>
   );
 }

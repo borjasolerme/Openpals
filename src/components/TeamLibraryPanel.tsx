@@ -4,7 +4,7 @@ import { teamImportPreview, type PendingTeamImport } from "@/lib/team-import";
 import { addTemplate } from "@/lib/template-add";
 import { api, useStore } from "@/state/store";
 import type { Bot, Group } from "@/state/store-types";
-import { ArrowLeft, Compass, ExternalLink, FolderOpen, Github, Loader2, Search, Share2, UploadCloud, Users, X } from "lucide-react";
+import { ArrowLeft, Compass, ExternalLink, FolderOpen, Github, Search, Share2, UploadCloud, Users, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { catalogCopy, catalogMatches, type TeamCatalog, type TeamCatalogEntry } from "@/lib/team-catalog";
@@ -13,9 +13,11 @@ import { TEAM_GLYPHS, TeamImportDetails } from "./TeamImportDetails";
 import { ReadyBotGallery } from "./ReadyBotGallery";
 import { ShareTeamDialog } from "./ShareTeamDialog";
 import { Button } from "./ui/Button";
+import { Checkbox } from "./ui/Checkbox";
+import { Spinner } from "./ui/Spinner";
 import { IconButton } from "./ui/IconButton";
 import { Input } from "./ui/Input";
-import { SegmentedControl } from "./ui/SegmentedControl";
+import { tabPanelProps, Tabs } from "./ui/Tabs";
 import { MAX_TEAM_BACKUP_BYTES } from "../../shared/team-backup";
 import { takeImportName } from "../../shared/import-name";
 const COMMUNITY_TEAMS_REPOSITORY = "https://github.com/milind-soni/openmausbot-teams";
@@ -350,7 +352,7 @@ export function TeamLibraryPanel({
         aria-modal="true"
         aria-labelledby="team-library-title"
         tabIndex={-1}
-        className="animate-pop-in flex h-[min(780px,calc(100dvh-2rem))] w-full max-w-260 flex-col overflow-hidden rounded-2xl border border-hairline/50 bg-panel shadow-lg shadow-black/50 outline-none"
+        className="animate-dialog-in flex h-[min(780px,calc(100dvh-2rem))] w-full max-w-260 flex-col overflow-hidden rounded-2xl border border-hairline/50 bg-panel shadow-lg shadow-black/50 outline-none"
       >
         <header className="flex items-start justify-between gap-4 px-6 pb-3 pt-6 sm:px-8 sm:pt-7">
           <div className="min-w-0">
@@ -388,7 +390,6 @@ export function TeamLibraryPanel({
             {!pending && (
               <Button
                 variant="ghost"
-                size="lg"
                 onClick={() => void openExternal(catalog?.repositoryUrl ?? COMMUNITY_TEAMS_REPOSITORY)}
                 title={t("templates.openRepository")}
               >
@@ -427,13 +428,10 @@ export function TeamLibraryPanel({
               </div>
               <Button
                 variant="primary"
-                size="lg"
-                pill
+                pending={importing}
                 onClick={() => void importTeam()}
-                disabled={importing}
                 className="shrink-0"
               >
-                {importing && <Loader2 size={15} className="animate-spin" />}
                 {importing
                   ? t("templates.importing")
                   : pending.kind === "backup" ? t("templates.importBackup") : pending.library ? t("teamImport.addPresets") : t("templates.addTeam")}
@@ -443,8 +441,8 @@ export function TeamLibraryPanel({
         ) : (
           <>
             <div className="flex flex-col gap-3 px-6 pb-4 pt-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-              <SegmentedControl
-                kind="tabs"
+              <Tabs
+                id="team-library"
                 label={t("templates.source")}
                 value={tab}
                 onChange={(next) => {
@@ -457,7 +455,6 @@ export function TeamLibraryPanel({
                   { value: "scout", label: t("templates.fromFolder") },
                   { value: "share", label: t("teamLibrary.shareTab") },
                 ]}
-                className="w-fit"
               />
               {tab === "explore" && (
                 <label className="flex h-11 w-full items-center gap-2.5 rounded-xl bg-fill px-3.5 sm:w-80">
@@ -473,7 +470,7 @@ export function TeamLibraryPanel({
               )}
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-7 pt-5 sm:px-8">
+            <div {...tabPanelProps("team-library", tab)} className="min-h-0 flex-1 overflow-y-auto px-6 pb-7 pt-5 sm:px-8">
               {tab === "explore" && (
                 <div>
                   <ReadyBotGallery search={search} onDialog={setNestedDialog} onAdded={onClose} />
@@ -482,13 +479,13 @@ export function TeamLibraryPanel({
                   </div>
                   {catalogLoading && (
                     <div className="flex items-center justify-center gap-2 py-24 text-base text-ink-secondary">
-                      <Loader2 size={16} className="animate-spin" /> {t("templates.loading")}
+                      <Spinner size={16} /> {t("templates.loading")}
                     </div>
                   )}
                   {!catalogLoading && catalogError && (
                     <div className="rounded-xl bg-danger/10 p-4 text-base text-danger">
                       <p>{catalogError}</p>
-                      <Button size="lg" onClick={() => void loadCatalog()} className="mt-3">{t("common.tryAgain")}</Button>
+                      <Button onClick={() => void loadCatalog()} className="mt-3">{t("common.tryAgain")}</Button>
                     </div>
                   )}
                   {!catalogLoading && catalog && (
@@ -508,12 +505,11 @@ export function TeamLibraryPanel({
                             </p>
                           </div>
                           <Button
-                            size="lg"
+                            pending={busySlug === entry.slug}
                             onClick={() => void loadLibraryTeam(entry)}
                             disabled={busySlug !== null}
                             className="min-w-18"
                           >
-                            {busySlug === entry.slug && <Loader2 size={13} className="animate-spin" />}
                             {busySlug === entry.slug ? t("templates.loadingShort") : t("templates.load")}
                           </Button>
                         </article>
@@ -576,7 +572,6 @@ export function TeamLibraryPanel({
                       <p className="mt-1 text-base leading-relaxed text-ink-secondary">{t("templates.githubHint")}</p>
                       <div className="mt-4 flex gap-2">
                         <Input
-                          size="lg"
                           value={githubUrl}
                           onChange={(event) => setGithubUrl(event.target.value)}
                           onKeyDown={(event) => event.key === "Enter" && void loadGithubTeam()}
@@ -586,11 +581,10 @@ export function TeamLibraryPanel({
                         />
                         <Button
                           variant="primary"
-                          size="lg"
+                          pending={githubLoading}
                           onClick={() => void loadGithubTeam()}
                           disabled={!githubUrl.trim() || githubLoading}
                         >
-                          {githubLoading && <Loader2 size={13} className="animate-spin" />}
                           {t("templates.load")}
                         </Button>
                       </div>
@@ -612,7 +606,7 @@ export function TeamLibraryPanel({
                         <h3 className="truncate text-lg font-medium text-ink">{t("teamLibrary.yourBots")}</h3>
                         <p className="mt-0.5 text-base text-ink-secondary">{t("teamLibrary.shareBots", { count: currentBotCount })}</p>
                       </div>
-                      <Button size="lg" onClick={() => setSharing(true)}>
+                      <Button onClick={() => setSharing(true)}>
                         <Share2 size={13} />
                         {t("teamLibrary.shareTeam")}
                       </Button>
@@ -629,7 +623,6 @@ export function TeamLibraryPanel({
                   </p>
                   <div className="mt-4 flex flex-col gap-2 sm:flex-row">
                     <Input
-                      size="lg"
                       value={scoutFolder}
                       onChange={(event) => setScoutFolder(event.target.value)}
                       onKeyDown={(event) => event.key === "Enter" && scoutTarget && void runScout(scoutTarget)}
@@ -638,13 +631,13 @@ export function TeamLibraryPanel({
                       className="flex-1"
                     />
                     {Boolean(window.ogb?.pickFolder) && (
-                      <Button size="lg" onClick={() => void pickScoutFolder()} disabled={scouting}>
+                      <Button onClick={() => void pickScoutFolder()} disabled={scouting}>
                         <FolderOpen size={14} />
                         {t("templates.browse")}
                       </Button>
                     )}
-                    <Button variant="primary" size="lg" onClick={() => void runScout(scoutTarget)} disabled={!scoutTarget || scouting}>
-                      {scouting ? <Loader2 size={14} className="animate-spin" /> : <Compass size={14} />}
+                    <Button variant="primary" pending={scouting} onClick={() => void runScout(scoutTarget)} disabled={!scoutTarget}>
+                      <Compass size={14} />
                       {scouting ? t("templates.scouting") : t("templates.scout")}
                     </Button>
                   </div>
@@ -693,8 +686,7 @@ export function TeamLibraryPanel({
                             {directory.map((candidate) => (
                               <div key={candidate.slug} className="flex items-center gap-3 border-b border-hairline/35 px-1 py-3">
                                 <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
-                                  <input
-                                    type="checkbox"
+                                  <Checkbox
                                     checked={pickedDirectory.has(candidate.slug)}
                                     onChange={() =>
                                       setPickedDirectory((prev) => {
@@ -704,7 +696,6 @@ export function TeamLibraryPanel({
                                         return next;
                                       })
                                     }
-                                    className="size-4 accent-accent"
                                   />
                                   <div className="min-w-0 flex-1">
                                     <div className="truncate text-lg font-medium text-ink">
@@ -730,7 +721,6 @@ export function TeamLibraryPanel({
 
                       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
                         <Input
-                          size="lg"
                           value={roomName}
                           onChange={(event) => setRoomName(event.target.value)}
                           aria-label={t("templates.groupChatName")}
@@ -738,13 +728,10 @@ export function TeamLibraryPanel({
                         />
                         <Button
                           variant="primary"
-                          size="lg"
-                          pill
+                          pending={creating}
                           onClick={() => void createProject()}
-                          disabled={creating}
                           className="shrink-0"
                         >
-                          {creating && <Loader2 size={15} className="animate-spin" />}
                           {creating ? t("templates.creating") : t("templates.createGroupChat")}
                         </Button>
                       </div>

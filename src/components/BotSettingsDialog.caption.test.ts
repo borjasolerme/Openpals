@@ -18,8 +18,8 @@ import { DesktopCapabilitiesProvider } from "./DesktopCapabilities";
 const bot = { id: "bot-1", name: "Maily" } as never as Bot;
 // The provider reads window.ogb.platform on render, so each case sees its stub.
 const headerTag = () => {
-  const html = renderToStaticMarkup(createElement(DesktopCapabilitiesProvider, null, createElement(BotSettingsDialog, { bot })));
-  return html.match(/<div[^>]*>(?=<span id="bot-settings-title")/)?.[0] ?? "";
+  const html = renderToStaticMarkup(createElement(DesktopCapabilitiesProvider, null, createElement(BotSettingsDialog, { onClose: () => {}, bot })));
+  return html.match(/<div[^>]*\bh-15\b[^>]*>/)?.[0] ?? "";
 };
 const header = () => headerTag().match(/class="([^"]*)"/)?.[1] ?? "";
 
@@ -30,7 +30,7 @@ describe("bot settings caption inset", () => {
   it.each(["win32", "darwin"] as const)("keeps the header flush on %s: the frame's top bar holds the window's buttons", (platform) => {
     vi.stubGlobal("window", { ogb: { platform } });
     const classes = header();
-    expect(classes).toContain("py-3");
+    expect(classes).toContain("h-15");
     expect(classes).not.toContain("pt-7");
   });
 

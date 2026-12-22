@@ -24,7 +24,7 @@ export const BOX_MIN_PX = 8;
 const LINE_STEP_PX = 1.5;
 
 const PALETTE = [
-  [37, 99, 235], [234, 88, 12], [22, 163, 74], [219, 39, 119], [124, 58, 237], [13, 148, 136],
+  [58, 150, 221], [155, 89, 182], [39, 174, 96], [242, 153, 74], [0, 184, 169], [219, 68, 134], [235, 87, 87], [170, 175, 18],
 ] as const;
 
 export function markColor(color: number, alpha = 1): string {
@@ -151,6 +151,8 @@ export function markupScale(size: PictureSize): number {
 }
 
 export const LINE_WIDTH = 3;
+/** A finished box, lighter than the one being drawn so the picture shows through. */
+export const SAVED_BOX = { fill: 0.08, width: 1, dash: [3, 2] };
 export const PIN_SIZE = 24;
 /** A speech bubble in a PIN_SIZE square, its tail at the bottom left; its round body is centred on PIN_LABEL_AT. */
 export const PIN_PATH = "M1 23 L2.63 14.59 A10.5 10.5 0 1 1 8.91 20.87 Z";
@@ -172,10 +174,10 @@ function paintMark(context: CanvasRenderingContext2D, mark: Mark, size: PictureS
     const { x, y, width, height } = mark.box;
     context.beginPath();
     context.roundRect(x * size.width, y * size.height, width * size.width, height * size.height, 2 * scale);
-    context.fillStyle = markColor(mark.color, 0.1);
+    context.fillStyle = markColor(mark.color, SAVED_BOX.fill);
     context.fill();
-    context.setLineDash([6 * scale, 4 * scale]);
-    context.lineWidth = 2 * scale;
+    context.setLineDash(SAVED_BOX.dash.map((length) => length * scale));
+    context.lineWidth = SAVED_BOX.width * scale;
     context.strokeStyle = markColor(mark.color);
     context.stroke();
   }

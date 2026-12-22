@@ -1,13 +1,9 @@
 import { useCallback, useEffect, useState, useSyncExternalStore, type SetStateAction } from "react";
-import type { FollowUp } from "../../shared/follow-up.js";
 import { isAttachment, type Attachment } from "./composer-attachments.js";
 
 const KEY = "openpals-drafts";
 const ATTACHMENTS_KEY = "openpals-draft-attachments";
-const SEND_IDS_KEY = "openpals-draft-send-ids";
 const CHANNEL_MODES_KEY = "openpals-draft-channel-modes";
-// Outside React, so a late failure from an unmounted composer cannot overwrite a newer draft.
-const draftRevisions = new Map<string, number>();
 const replyDrafts = new Map<string, string>();
 type ChannelMode = "chat" | "goal";
 type DraftRestore = { text: string; attachments: Attachment[]; channelMode?: ChannelMode };
@@ -16,30 +12,6 @@ const restoreListeners = new Map<string, Set<DraftRestoreListener>>();
 const channelModeListeners = new Map<string, Set<() => void>>();
 const attachmentPendingCounts = new Map<string, number>();
 const attachmentPendingListeners = new Map<string, Set<() => void>>();
-export interface FailedComposerSend {
-  id: string;
-  sendId: string;
-  text: string;
-  requestText: string;
-  replyToId?: string;
-  threadId: string;
-  channelMode?: "chat" | "goal";
-  /** Bot ids picked from the @ list. */
-  mentions?: string[];
-  followUp?: FollowUp;
-}
-type FailedComposerSendInput = Omit<FailedComposerSend, "id">;
-export interface ComposerSendSnapshot extends FailedComposerSendInput {
-  draftId: string;
-  revision: number;
-  attachments: Attachment[];
-}
-const failedSends = new Map<string, FailedComposerSend[]>();
-const failedSendListeners = new Map<string, Set<(sends: FailedComposerSend[]) => void>>();
-type RestoredSend = { sendId: string; requestText?: string };
-const restoredSends = new Map<string, RestoredSend>();
-let failedSendSequence = 0;
-
 type Values = Record<string, unknown>;
 type Store = Pick<Storage, "getItem" | "setItem"> | undefined;
 
@@ -87,6 +59,20 @@ export function getDraft(store: Store, id: string): string {
 export function setDraft(store: Store, id: string, text: string): void {
   memoryFor(store, textDraftsByStore, fallbackTextDrafts).set(id, text);
   if (store) saveDraftLater(store, id);
+  for (const listener of draftListeners) listener();
+}
+
+const draftListeners = new Set<() => void>();
+
+function subscribeDrafts(listener: () => void): () => void {
+  draftListeners.add(listener);
+  return () => void draftListeners.delete(listener);
+}
+
+/** The unsent text of a conversation, on one line; empty with no `id`. */
+export function useDraftPreview(id: string | null): string {
+  const text = () => (id ? getDraft(getStore(), id).replace(/\s+/g, " ").trim() : "");
+  return useSyncExternalStore(subscribeDrafts, text, text);
 }
 
 const SAVE_DELAY_MS = 500;
@@ -174,8 +160,16 @@ export function setDraftAttachments(store: Store, id: string, attachments: Attac
   }
 }
 
+const replyListeners = new Set<() => void>();
+
+function changeReplyDraft(threadId: string, messageId: string | null): void {
+  if (messageId === null) replyDrafts.delete(threadId);
+  else replyDrafts.set(threadId, messageId);
+  for (const listener of replyListeners) listener();
+}
+
 export function rememberReplyDraft(threadId: string, messageId: string): void {
-  replyDrafts.set(threadId, messageId);
+  changeReplyDraft(threadId, messageId);
 }
 
 export function replyDraft(threadId: string): string | undefined {
@@ -183,115 +177,12 @@ export function replyDraft(threadId: string): string | undefined {
 }
 
 export function clearReplyDraft(threadId: string): void {
-  replyDrafts.delete(threadId);
+  changeReplyDraft(threadId, null);
 }
 
-export function selectReplyDraft(draftId: string, threadId: string, messageId: string): void {
-  markDraftEdited(draftId);
-  rememberReplyDraft(threadId, messageId);
-}
-
-export function discardReplyDraft(draftId: string, threadId: string): void {
-  markDraftEdited(draftId);
-  clearReplyDraft(threadId);
-}
-
-function resolveReplyMessage<T extends { id: string }>(threadId: string, messages: T[]): T | null {
-  const replyId = replyDraft(threadId);
-  return replyId ? (messages.find((message) => message.id === replyId) ?? null) : null;
-}
-
-export function useReplyDraft<T extends { id: string }>(
-  threadId: string,
-  draftId: string,
-  messages: T[],
-) {
-  const [replyState, setReplyState] = useState<{ threadId: string; message: T | null }>(() => ({
-    threadId,
-    message: resolveReplyMessage(threadId, messages),
-  }));
-  const replyTo =
-    replyState.threadId === threadId
-      ? replyState.message
-      : resolveReplyMessage(threadId, messages);
-
-  useEffect(() => {
-    setReplyState((current) => {
-      if (current.threadId === threadId && current.message) return current;
-      return { threadId, message: resolveReplyMessage(threadId, messages) };
-    });
-  }, [messages, threadId]);
-
-  const selectReply = useCallback((message: T) => {
-    selectReplyDraft(draftId, threadId, message.id);
-    setReplyState({ threadId, message });
-  }, [draftId, threadId]);
-
-  const clearReply = useCallback(() => {
-    discardReplyDraft(draftId, threadId);
-    setReplyState({ threadId, message: null });
-  }, [draftId, threadId]);
-
-  const consumeReply = useCallback(() => {
-    clearReplyDraft(threadId);
-    setReplyState({ threadId, message: null });
-  }, [threadId]);
-
-  const restoreReply = useCallback((message: T, targetThreadId: string) => {
-    const currentId = replyDraft(targetThreadId);
-    if (currentId && currentId !== message.id) return;
-    // Persist before touching React state: this view may have unmounted mid-request.
-    rememberReplyDraft(targetThreadId, message.id);
-    if (threadId === targetThreadId) {
-      setReplyState((current) =>
-        current.threadId === targetThreadId && current.message
-          ? current
-          : { threadId: targetThreadId, message },
-      );
-    }
-  }, [threadId]);
-
-  return { replyTo, selectReply, clearReply, consumeReply, restoreReply };
-}
-
-export function draftRevision(draftId: string): number {
-  return draftRevisions.get(draftId) ?? 0;
-}
-
-export function markDraftEdited(draftId: string): void {
-  restoredSends.delete(draftId);
-  setStoredSendId(getStore(), draftId, undefined);
-  draftRevisions.set(draftId, draftRevision(draftId) + 1);
-}
-
-export function restoredSendId(draftId: string): string | undefined {
-  return restoredSend(draftId)?.sendId;
-}
-
-export function restoredRequestText(draftId: string): string | undefined {
-  return restoredSend(draftId)?.requestText;
-}
-
-function restoredSend(draftId: string): RestoredSend | undefined {
-  const memory = restoredSends.get(draftId);
-  if (memory) return memory;
-  const stored = read(getStore(), SEND_IDS_KEY)[draftId];
-  if (!stored || (typeof stored !== "string" && typeof stored !== "object")) return undefined;
-  const value = typeof stored === "string" ? { sendId: stored } : stored as Record<string, unknown>;
-  if (typeof value.sendId !== "string" || (value.requestText !== undefined && typeof value.requestText !== "string")) return undefined;
-  const send = { sendId: value.sendId, requestText: value.requestText };
-  restoredSends.set(draftId, send);
-  return send;
-}
-
-function setStoredSendId(store: Store, draftId: string, send: RestoredSend | undefined): void {
-  const ids = read(store, SEND_IDS_KEY);
-  if (send) ids[draftId] = send;
-  else delete ids[draftId];
-  try {
-    store?.setItem(SEND_IDS_KEY, JSON.stringify(ids));
-  } catch {
-  }
+export function subscribeReplies(listener: () => void): () => void {
+  replyListeners.add(listener);
+  return () => { replyListeners.delete(listener); };
 }
 
 export function restoreComposerDraft(id: string, draft: DraftRestore): void {
@@ -305,7 +196,6 @@ export function restoreComposerDraft(id: string, draft: DraftRestore): void {
 export function appendComposerDraft(id: string, text: string): void {
   const store = getStore();
   const current = getDraft(store, id);
-  markDraftEdited(id);
   restoreComposerDraft(id, {
     text: current ? `${current}\n\n${text}` : text,
     attachments: getDraftAttachments(store, id),
@@ -316,7 +206,6 @@ export function appendComposerDraft(id: string, text: string): void {
 export function prependComposerDraft(id: string, text: string): void {
   const store = getStore();
   const current = getDraft(store, id);
-  markDraftEdited(id);
   restoreComposerDraft(id, {
     text: current.trim() ? `${text}\n\n${current}` : text,
     attachments: getDraftAttachments(store, id),
@@ -326,7 +215,6 @@ export function prependComposerDraft(id: string, text: string): void {
 
 export function appendDraftAttachments(id: string, additions: Attachment[]): void {
   if (additions.length === 0) return;
-  markDraftEdited(id);
   const store = getStore();
   const draft = {
     text: getDraft(store, id),
@@ -394,74 +282,6 @@ function subscribeToDraftRestores(id: string, listener: DraftRestoreListener): (
     listeners.delete(listener);
     if (listeners.size === 0) restoreListeners.delete(id);
   };
-}
-
-function publishFailedSends(id: string): void {
-  const sends = failedSends.get(id) ?? [];
-  for (const listener of failedSendListeners.get(id) ?? []) listener(sends);
-}
-
-export function failedComposerSends(id: string): FailedComposerSend[] {
-  return failedSends.get(id) ?? [];
-}
-
-export function rememberFailedComposerSend(
-  id: string,
-  input: FailedComposerSendInput,
-): FailedComposerSend {
-  const failed = { ...input, id: `${Date.now().toString(36)}-${++failedSendSequence}` };
-  failedSends.set(id, [...failedComposerSends(id), failed]);
-  publishFailedSends(id);
-  return failed;
-}
-
-export function recoverFailedComposerSend(sent: ComposerSendSnapshot): "restored" | "outbox" {
-  if (draftRevision(sent.draftId) !== sent.revision) {
-    rememberFailedComposerSend(sent.draftId, {
-      sendId: sent.sendId,
-      text: sent.text,
-      requestText: sent.requestText,
-      replyToId: sent.replyToId,
-      threadId: sent.threadId,
-      channelMode: sent.channelMode,
-      mentions: sent.mentions,
-      followUp: sent.followUp,
-    });
-    return "outbox";
-  }
-  markDraftEdited(sent.draftId);
-  restoreComposerDraft(sent.draftId, {
-    text: sent.text,
-    attachments: sent.attachments,
-    channelMode: sent.channelMode,
-  });
-  // The response may have vanished after the server accepted it: the next Send reuses this identity.
-  const retry = { sendId: sent.sendId, requestText: sent.requestText };
-  restoredSends.set(sent.draftId, retry);
-  setStoredSendId(getStore(), sent.draftId, retry);
-  return "restored";
-}
-
-export function forgetFailedComposerSend(id: string, failedId: string): void {
-  const remaining = failedComposerSends(id).filter((failed) => failed.id !== failedId);
-  if (remaining.length > 0) failedSends.set(id, remaining);
-  else failedSends.delete(id);
-  publishFailedSends(id);
-}
-
-export function useFailedComposerSends(id: string): FailedComposerSend[] {
-  const [sends, setSends] = useState(() => failedComposerSends(id));
-  useEffect(() => {
-    setSends(failedComposerSends(id));
-    const listeners = failedSendListeners.get(id) ?? new Set<(next: FailedComposerSend[]) => void>();
-    listeners.add(setSends);
-    failedSendListeners.set(id, listeners);
-    return () => {
-      listeners.delete(setSends);
-      if (listeners.size === 0) failedSendListeners.delete(id);
-    };
-  }, [id]);
-  return sends;
 }
 
 // With storage blocked the localStorage getter itself throws, and `typeof` doesn't shield it.

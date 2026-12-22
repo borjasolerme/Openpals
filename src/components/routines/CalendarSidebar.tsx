@@ -58,7 +58,6 @@ export function CalendarSidebar({ bots, anchor, onSelectDate }: CalendarSidebarP
             aria-hidden="true"
           />
           <Input
-            size="lg"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             type="search"

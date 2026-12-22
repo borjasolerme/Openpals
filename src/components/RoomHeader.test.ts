@@ -11,6 +11,14 @@ vi.mock("@/state/store", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/state/store")>();
   return { ...original, useStore: () => ({ state: { ...original.initialState, ...fixture.state }, dispatch: fixture.dispatch }) };
 });
+vi.mock("@/state/store-select", async (importOriginal) => {
+  const { initialState } = await import("@/state/store");
+  return {
+    ...await importOriginal<typeof import("@/state/store-select")>(),
+    useStoreDispatch: () => fixture.dispatch,
+    useStoreSelector: (selector: (state: AppState) => unknown) => selector({ ...initialState, ...fixture.state } as AppState),
+  };
+});
 vi.mock("@/lib/interface-mode", () => ({ useAdvancedMode: () => fixture.advanced, readAdvancedMode: () => fixture.advanced, setAdvancedMode: vi.fn() }));
 vi.mock("./DesktopCapabilities", async (importOriginal) => {
   const original = await importOriginal<typeof import("./DesktopCapabilities")>();
@@ -24,7 +32,6 @@ vi.mock("./DesktopCapabilities", async (importOriginal) => {
 const { GroupView } = await import("./GroupView");
 const { RoomHeader } = await import("./RoomHeader");
 const { captionChrome } = await import("./DesktopCapabilities");
-const { closeRoomPanel, useRoomPanel } = await import("@/lib/room-panel");
 
 const NAMES = ["Desk Manager", "Vendor Bench", "Job Board Sourcer", "Paperwork", "Phone Screener", "Matcher", "Interview Coordinator", "Submission Writer", "Timesheets"];
 const bots: Bot[] = NAMES.map((name, index) => ({
@@ -70,7 +77,6 @@ beforeEach(() => {
   fixture.chrome = undefined;
   fixture.dispatch.mockReset();
 });
-afterEach(() => closeRoomPanel());
 
 describe("the room header in Simple mode", () => {
   it("shows only the room's name and up to three faces with +N", () => {
@@ -121,19 +127,13 @@ describe("the room header in Simple mode", () => {
 describe("the Simple header's buttons", () => {
   let host: HTMLDivElement;
   let root: Root;
-  const opened = { id: null as string | null };
-  function Probe() {
-    opened.id = useRoomPanel();
-    return null;
-  }
   const onOpenMembers = vi.fn();
-  const draw = () => flushSync(() => root.render([
+  const draw = () => flushSync(() => root.render(
     createElement(RoomHeader, {
-      key: "header", group: room(), members: bots, simple: true, setupPending: false, findOpen: false,
+      group: room(), members: bots, simple: true, setupPending: false, findOpen: false,
       onToggleFind: vi.fn(), onToggleFolder: vi.fn(), onOpenMembers, membersTriggerRef: { current: null },
     }),
-    createElement(Probe, { key: "probe" }),
-  ]));
+  ));
   beforeEach(() => {
     host = document.createElement("div");
     document.body.append(host);
@@ -147,7 +147,7 @@ describe("the Simple header's buttons", () => {
   it("opens the Room panel from the room's name, and Manage members from the faces", () => {
     draw();
     flushSync(() => host.querySelector<HTMLButtonElement>("[data-room-name]")!.click());
-    expect(opened.id).toBe("desk");
+    expect(fixture.dispatch).toHaveBeenCalledWith({ type: "toggleSettings" });
     flushSync(() => host.querySelector<HTMLButtonElement>("[data-room-faces]")!.click());
     expect(onOpenMembers).toHaveBeenCalledTimes(1);
   });

@@ -1,27 +1,29 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ShortcutHint, shortcutLabel } from "./ShortcutHint";
+import { ShortcutHint } from "./ShortcutHint";
 
 afterEach(() => vi.unstubAllGlobals());
 
+const caps = (id: string) => {
+  const html = renderToStaticMarkup(createElement(ShortcutHint, { id }));
+  return { html, keys: [...html.matchAll(/<kbd[^>]*>([^<]*)<\/kbd>/g)].map((match) => match[1]) };
+};
+
 describe("shortcut hints", () => {
   it.each([
-    ["darwin", "⌘ N", "⌘ /"],
-    ["win32", "Ctrl N", "Ctrl /"],
-    ["linux", "Ctrl N", "Ctrl /"],
-  ])("uses the existing bindings on %s", (platform, newBot, help) => {
+    ["darwin", "⌘"],
+    ["win32", "Ctrl"],
+    ["linux", "Ctrl"],
+  ])("draws the existing bindings as key caps on %s, out of the accessible name", (platform, modifier) => {
     vi.stubGlobal("window", { ogb: { platform } });
-    expect(shortcutLabel("new-bot")).toBe(newBot);
-    expect(shortcutLabel("shortcuts-cheat-sheet")).toBe(help);
-    expect(shortcutLabel("close-panel")).toBe("Esc");
-    const html = renderToStaticMarkup(createElement(ShortcutHint, { id: "new-bot" }));
-    expect(html).toContain('<kbd aria-hidden="true"');
-    expect(html).toContain(newBot);
+    expect(caps("new-bot").keys).toEqual([modifier, "N"]);
+    expect(caps("shortcuts-cheat-sheet").keys).toEqual([modifier, "/"]);
+    expect(caps("close-panel").keys).toEqual(["Esc"]);
+    expect(caps("new-bot").html).toMatch(/^<span aria-hidden="true"/);
   });
 
   it("does not invent a hint for an unknown action", () => {
-    expect(shortcutLabel("not-a-binding")).toBeUndefined();
-    expect(renderToStaticMarkup(createElement(ShortcutHint, { id: "not-a-binding" }))).toBe("");
+    expect(caps("not-a-binding").html).toBe("");
   });
 });

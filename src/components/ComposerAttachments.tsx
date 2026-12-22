@@ -1,261 +1,155 @@
-import { useEffect, useRef, useState } from "react";
-import { ClipboardPaste, File as FileIcon, Image as ImageIcon, LoaderCircle, MessageSquareText, X } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { LoaderCircle, MessageSquareText, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
-import {
-  attachmentImageUrl,
-  dataTransferFiles,
-  dataTransferHasFiles,
-  intakeFiles,
-  formatSize,
-  imageBytesLeft,
-  imageSlotsLeft,
-  pasteSummary,
-  type Attachment,
-  type PasteAttachment,
-} from "@/lib/composer-attachments";
+import { attachmentImageUrl, formatSize, type Attachment, type PasteAttachment } from "@/lib/composer-attachments";
+import type { CitationAttachment } from "@/lib/citations";
+import { isFileComment } from "@/lib/file-quote";
 import { AttachmentPreviewDialog, previewImage, type PreviewImage } from "./AttachmentPreview";
 import { CitationBadge } from "./CitationUI";
-import { Button } from "./ui/Button";
+import { moveItem, sameNameNumbers, useReorder } from "./composer-reorder";
+import { FileThumbnail, fileCardDetail } from "./FileCard";
+import { CommentsChip } from "./file-stage/CommentsChip";
+import { fileKind } from "@/lib/file-kind";
 import { IconButton } from "./ui/IconButton";
-import type { CitationAttachment } from "@/lib/citations";
 
 /** Electron 32 removed File.path — only the preload can name a file. */
 export function pathForFile(file: File): string {
   return window.ogb?.getPathForFile?.(file) ?? "";
 }
 
-export function ComposerAttachments({
-  items,
-  onAdd,
-  onRemove,
-  onChangeCitation,
-  onDisplayInChatBox,
-  allowImages = true,
-  notice,
-  onNotice,
-  onPendingChange,
-  uploadImage,
-}: {
+function attachmentName(attachment: Attachment): string {
+  if (attachment.kind === "citation") return attachment.quote;
+  return attachment.kind === "paste" ? t("composer.attachments.pasted") : attachment.name;
+}
+
+/** What a message will carry, in one row inside the composer that scrolls sideways and can be put in another order. */
+export function ComposerAttachments({ items: all, onRemove, onReorder, onChangeCitation, onDisplayInChatBox }: {
   items: Attachment[];
-  onAdd: (attachments: Attachment[]) => void;
   onRemove: (id: string) => void;
+  onReorder: (items: Attachment[]) => void;
   onChangeCitation: (citation: CitationAttachment) => void;
   onDisplayInChatBox: (attachment: PasteAttachment) => void;
-  allowImages?: boolean;
-  notice: string | null;
-  onNotice: (notice: string | null) => void;
-  onPendingChange?: (pending: boolean) => void;
-  uploadImage: (file: File) => Promise<Attachment | null>;
 }) {
-  const [dragging, setDragging] = useState(false);
   const [preview, setPreview] = useState<PreviewImage | null>(null);
-  // dragenter/dragleave fire once per element crossed, so the overlay tracks depth.
-  const depth = useRef(0);
-  // A drop past the images the message can still take is left out with a notice.
-  const imageSlots = imageSlotsLeft(items);
-  const imageBytes = imageBytesLeft(items);
-  const callbacks = useRef({ onAdd, onNotice, onPendingChange, allowImages, imageSlots, imageBytes, uploadImage });
-  callbacks.current = { onAdd, onNotice, onPendingChange, allowImages, imageSlots, imageBytes, uploadImage };
-  const pendingDrops = useRef(new Set<symbol>());
-
-  useEffect(() => {
-    const carriesFiles = (e: DragEvent) => dataTransferHasFiles(e.dataTransfer);
-
-    const onEnter = (e: DragEvent) => {
-      if (!carriesFiles(e)) return;
-      depth.current += 1;
-      setDragging(true);
-    };
-    const onLeave = (e: DragEvent) => {
-      if (!carriesFiles(e)) return;
-      depth.current = Math.max(0, depth.current - 1);
-      if (depth.current === 0) setDragging(false);
-    };
-    // Without preventDefault the window navigates to the dropped file.
-    const onOver = (e: DragEvent) => {
-      if (carriesFiles(e)) e.preventDefault();
-    };
-    const onDrop = async (e: DragEvent) => {
-      const hasFiles = carriesFiles(e);
-      const wasDragging = depth.current > 0;
-      depth.current = 0;
-      setDragging(false);
-      if (!hasFiles && !wasDragging) return;
-      e.preventDefault();
-      const files = dataTransferFiles(e.dataTransfer);
-      if (files.length === 0) {
-        callbacks.current.onNotice(t("attach.dropUnavailable"));
-        return;
-      }
-      const operation = Symbol("attachment-drop");
-      pendingDrops.current.add(operation);
-      callbacks.current.onPendingChange?.(true);
-      try {
-        const { attachments, notice: message } = await intakeFiles(files, {
-          allowImages: callbacks.current.allowImages,
-          getPath: pathForFile,
-          uploadImage: callbacks.current.uploadImage,
-          imageSlots: callbacks.current.imageSlots,
-          imageBytes: callbacks.current.imageBytes,
-        });
-        if (attachments.length) callbacks.current.onAdd(attachments);
-        if (message) callbacks.current.onNotice(message);
-      } finally {
-        if (pendingDrops.current.delete(operation)) callbacks.current.onPendingChange?.(false);
-      }
-    };
-
-    window.addEventListener("dragenter", onEnter);
-    window.addEventListener("dragleave", onLeave);
-    window.addEventListener("dragover", onOver);
-    window.addEventListener("drop", onDrop);
-    return () => {
-      window.removeEventListener("dragenter", onEnter);
-      window.removeEventListener("dragleave", onLeave);
-      window.removeEventListener("dragover", onOver);
-      window.removeEventListener("drop", onDrop);
-    };
-  }, []);
-
+  const [moved, setMoved] = useState("");
+  const comments = all.filter(isFileComment);
+  const items = all.filter((item) => !isFileComment(item));
+  const names = items.map(attachmentName);
+  const numbers = sameNameNumbers(names);
+  const { listRef, dragging, itemProps, itemStyle } = useReorder(items.length, (from, to) => {
+    setMoved(t("composer.attachments.moved", { name: names[from]!, position: to + 1, count: items.length }));
+    onReorder([...moveItem(items, from, to), ...comments]);
+  });
+  if (!all.length) return null;
   return (
     <>
-      {dragging && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-10">
-          <div className="rounded-2xl border-2 border-dashed border-accent/70 bg-panel/90 px-8 py-6 text-lg font-medium text-ink shadow-lg">
-            Drop to attach
-          </div>
-        </div>
-      )}
-
-      {notice && (
-        <div className="mb-2 flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-warning">
-          <span className="min-w-0 flex-1">{notice}</span>
-          <IconButton size="sm" onClick={() => onNotice(null)} label="Dismiss" className="shrink-0 text-warning" icon={<X size={12} />} />
-        </div>
-      )}
-
-      {items.length > 0 && (
-        <div className="mb-2 flex flex-wrap gap-2">
-          {items.map((a) =>
-            a.kind === "citation" ? (
-              <CitationBadge
-                key={a.id}
-                citation={a}
-                onChange={onChangeCitation}
-                onRemove={() => onRemove(a.id)}
-                solid
-              />
-            ) : a.kind === "paste" ? (
-              <Chip
-                key={a.id}
-                label="PASTED"
-                title={a.text.slice(0, 4000)}
-                onRemove={() => onRemove(a.id)}
-              >
-                <div className="relative h-19 overflow-hidden">
-                  <pre className="whitespace-pre-wrap break-words font-mono text-xs leading-normal text-ink-secondary">
-                    {a.text.slice(0, 400)}
-                  </pre>
-                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-b from-transparent to-raised" />
-                </div>
-                <div className="mt-1 text-xs text-ink-tertiary">{pasteSummary(a)}</div>
-                <Button
-                  size="sm"
-                  onClick={() => onDisplayInChatBox(a)}
-                  className="mt-2 w-full"
-                  aria-label="Display pasted text in chat box"
-                  title="Display in chat box"
-                >
-                  <MessageSquareText size={12} aria-hidden="true" />
-                  <span>Display in chat box</span>
-                </Button>
-              </Chip>
-            ) : a.kind === "image" ? (
-              <Chip key={a.id} label="IMAGE" title={a.name} onRemove={() => onRemove(a.id)}>
+      <ul
+        ref={listRef}
+        aria-label={t("attach.gallery")}
+        data-composer-attachments
+        className="flex items-center gap-2 overflow-x-auto overscroll-x-contain pb-2.5 [scrollbar-width:none]"
+      >
+        {items.map((item, index) => {
+          const number = numbers[index];
+          const name = number ? `${names[index]} (${number})` : names[index]!;
+          return (
+            <li
+              key={item.id}
+              aria-keyshortcuts={items.length > 1 ? "Alt+ArrowLeft Alt+ArrowRight Alt+Home Alt+End" : undefined}
+              {...itemProps(index)}
+              style={itemStyle(index)}
+              className={cn(
+                "group relative shrink-0 select-none",
+                item.kind !== "citation" && "h-14 overflow-hidden rounded-menu-row bg-fill-subtle",
+                item.kind === "image" && "w-14",
+                (item.kind === "file" || item.kind === "paste") && "flex w-[calc(50%-4px)] min-w-55 max-w-88.5 items-center gap-2.5 ps-2.5 pe-7",
+                dragging === index ? "z-[1] cursor-grabbing" : dragging !== null && "transition-transform duration-base ease-standard",
+              )}
+            >
+              {item.kind === "citation" ? (
+                <CitationBadge citation={item} onChange={onChangeCitation} onRemove={() => onRemove(item.id)} />
+              ) : item.kind === "image" ? (
                 <button
                   type="button"
                   onClick={() => {
-                    const image = previewImage(a.path, a.name);
-                    const src = image?.src ?? a.previewUrl;
-                    if (src) setPreview(image ?? { src, name: a.name });
+                    const image = previewImage(item.path, item.name);
+                    const src = image?.src ?? item.previewUrl;
+                    if (src) setPreview(image ?? { src, name: item.name });
                   }}
-                  disabled={!attachmentImageUrl(a.path) && !a.previewUrl}
-                  aria-busy={a.uploading || undefined}
-                  className="relative flex h-19 w-full items-center justify-center overflow-hidden rounded-lg bg-fill-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:cursor-default"
-                  aria-label={`Preview ${a.name}`}
+                  disabled={!attachmentImageUrl(item.path) && !item.previewUrl}
+                  aria-busy={item.uploading || undefined}
+                  aria-label={t("composer.attachments.preview", { name })}
+                  title={`${name} · ${formatSize(item.size)}`}
+                  className="block size-full rounded-menu-row focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus disabled:cursor-default"
                 >
                   <img
-                    src={attachmentImageUrl(a.path) ?? a.previewUrl}
-                    alt={a.name}
+                    src={attachmentImageUrl(item.path) ?? item.previewUrl}
+                    alt=""
+                    draggable={false}
                     loading="eager"
                     fetchPriority="high"
-                    className="max-h-19 max-w-full object-contain"
+                    className="size-full object-cover"
                   />
-                  {a.uploading && (
-                    <span className="absolute bottom-1.5 right-1.5 flex size-6 items-center justify-center rounded-full bg-black/65 text-white shadow-sm">
-                      <LoaderCircle size={14} className="animate-spin" aria-hidden="true" />
+                  {item.uploading && (
+                    <span className="absolute inset-0 flex items-center justify-center bg-black/40 text-white">
+                      <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />
+                      <span className="sr-only">{t("composer.attachments.uploading")}</span>
                     </span>
                   )}
                 </button>
-                <div className="mt-1 truncate text-xs text-ink-tertiary">
-                  {a.uploading ? "Uploading…" : formatSize(a.size)}
-                </div>
-              </Chip>
-            ) : (
-              <Chip key={a.id} label="FILE" title={a.path} onRemove={() => onRemove(a.id)}>
-                <div className="flex h-19 items-center gap-2">
-                  <FileIcon size={16} className="shrink-0 text-ink-secondary" />
-                  <div className="min-w-0">
-                    <div className="truncate text-sm text-ink">{a.name}</div>
-                    <div className="text-xs text-ink-tertiary">{formatSize(a.size)}</div>
-                  </div>
-                </div>
-              </Chip>
-            ),
-          )}
-        </div>
-      )}
+              ) : item.kind === "paste" ? (
+                <>
+                  <CardText kind="text" title={item.text.slice(0, 4000)} name={item.text.trimStart().split("\n", 1)[0] || name}
+                    detail={`${name} · ${t(item.lines === 1 ? "composer.attachments.lineOne" : "composer.attachments.lineMany", { count: item.lines })}`} />
+                  <IconButton
+                    size="sm"
+                    data-no-drag
+                    onClick={() => onDisplayInChatBox(item)}
+                    label={t("composer.attachments.expand")}
+                    className="shrink-0"
+                    icon={<MessageSquareText size={14} aria-hidden="true" />}
+                  />
+                </>
+              ) : (
+                <CardText kind={fileKind(item.name)} title={item.path} name={name} detail={fileCardDetail(item.name, item.size)} />
+              )}
+              {item.kind !== "citation" && (
+                <>
+                  <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-menu-row ring-[0.5px] ring-inset ring-line" />
+                  <button
+                    type="button"
+                    data-no-drag
+                    onClick={() => onRemove(item.id)}
+                    aria-label={t("composer.attachments.remove", { name })}
+                    title={t("composer.attachments.remove", { name })}
+                    className="absolute end-0.5 top-0.5 flex size-5 items-center justify-center rounded-full bg-ink text-app opacity-0 transition-opacity duration-fast ease-out focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-focus group-hover:opacity-100 touch:opacity-100"
+                  >
+                    <X size={12} aria-hidden="true" />
+                  </button>
+                </>
+              )}
+            </li>
+          );
+        })}
+        {comments.length > 0 && <li key="comments" className="shrink-0">
+          <CommentsChip comments={comments} onRemove={(ids) => onReorder(all.filter(({ id }) => !ids.includes(id)))} />
+        </li>}
+      </ul>
+      <span role="status" className="sr-only">{moved}</span>
       {preview && <AttachmentPreviewDialog image={preview} onClose={() => setPreview(null)} />}
     </>
   );
 }
 
-function Chip({
-  children,
-  label,
-  title,
-  onRemove,
-}: {
-  children: React.ReactNode;
-  label: "PASTED" | "FILE" | "IMAGE";
-  title: string;
-  onRemove: () => void;
-}) {
-  const Icon = label === "PASTED" ? ClipboardPaste : label === "IMAGE" ? ImageIcon : FileIcon;
+function CardText({ kind, name, detail, title }: { kind: Parameters<typeof FileThumbnail>[0]["kind"]; name: ReactNode; detail: string; title: string }) {
   return (
-    <div
-      title={title}
-      className={cn(
-        "group relative w-43 rounded-xl border border-hairline/40 bg-raised px-2.5 py-2",
-        "transition-colors hover:border-hairline",
-      )}
-    >
-      {children}
-      <div className="mt-1 flex items-center gap-1">
-        <Icon size={11} className="text-ink-tertiary" />
-        <span className="rounded border border-hairline/60 px-1 py-px text-xs font-medium tracking-wide text-ink-secondary">
-          {label}
-        </span>
-      </div>
-      {/* Not `hidden`: that would take the only way to remove a chip out of the keyboard's reach. */}
-      <button
-        onClick={onRemove}
-        aria-label={`Remove ${label === "PASTED" ? "pasted text" : "file"}`}
-        className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full border border-hairline/60 bg-panel text-ink-secondary opacity-0 transition-opacity hover:text-ink focus-visible:opacity-100 group-hover:opacity-100 touch:opacity-100"
-      >
-        <X size={11} />
-      </button>
-    </div>
+    <span title={title} className="flex min-w-0 flex-1 items-center gap-2.5">
+      <FileThumbnail kind={kind} className="h-9 w-auto" />
+      <span className="min-w-0 flex-1">
+        <span dir="auto" className="block truncate text-lg leading-5 text-ink">{name}</span>
+        <span className="block truncate text-sm text-ink-secondary">{detail}</span>
+      </span>
+    </span>
   );
 }

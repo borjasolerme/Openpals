@@ -75,7 +75,7 @@ export function AutomationPanel({ automation, sentence, onClose, onEdit, onDelet
         {webhook && (
           <section className="rounded-xl border border-hairline/45 bg-inset/50 p-3.5">
             <h3 className="text-base font-medium text-ink">{t("automations.address.title")}</h3>
-            <Button variant="primary" size="lg" disabled={Boolean(actions.busy) || !receiving} onClick={() => void actions.copyAddress(webhook.id)} className="mt-2.5">
+            <Button variant="primary" disabled={Boolean(actions.busy) || !receiving} onClick={() => void actions.copyAddress(webhook.id)} className="mt-2.5">
               {actions.copied === webhook.id ? <Check size={14} /> : <Copy size={14} />}
               {actions.copied === webhook.id ? t("automations.address.copied") : t("automations.address.copy")}
             </Button>
@@ -171,10 +171,10 @@ export function AutomationPanel({ automation, sentence, onClose, onEdit, onDelet
       </div>
 
       <div className="grid grid-cols-2 gap-2 border-t border-hairline/40 px-5 py-3.5">
-        <Button variant="primary" size="lg" disabled={Boolean(actions.busy)} onClick={() => void actions.runNow(automation)}><Play size={14} />{actions.busy === `run:${automation.id}` ? t("automations.starting") : t("automations.runNow")}</Button>
-        {status.state !== "done" && <Button size="lg" disabled={Boolean(actions.busy)} onClick={() => void actions.toggle(automation)}>{automation.enabled ? <Pause size={14} /> : <Play size={14} />}{automation.enabled ? t("automations.pause") : t("automations.resume")}</Button>}
-        <Button variant="ghost" size="lg" onClick={onEdit}><Pencil size={14} />{t("automations.edit")}</Button>
-        <Button variant="ghost" size="lg" disabled={Boolean(actions.busy)} onClick={() => void actions.remove(automation, t("automations.deleteConfirm", { sentence })).then((gone) => { if (gone) onDeleted(); })} className="text-danger"><Trash2 size={14} />{t("automations.delete")}</Button>
+        <Button variant="primary" disabled={Boolean(actions.busy)} onClick={() => void actions.runNow(automation)}><Play size={14} />{actions.busy === `run:${automation.id}` ? t("automations.starting") : t("automations.runNow")}</Button>
+        {status.state !== "done" && <Button disabled={Boolean(actions.busy)} onClick={() => void actions.toggle(automation)}>{automation.enabled ? <Pause size={14} /> : <Play size={14} />}{automation.enabled ? t("automations.pause") : t("automations.resume")}</Button>}
+        <Button variant="ghost" onClick={onEdit}><Pencil size={14} />{t("automations.edit")}</Button>
+        <Button variant="ghost" disabled={Boolean(actions.busy)} onClick={() => void actions.remove(automation, t("automations.deleteConfirm", { sentence })).then((gone) => { if (gone) onDeleted(); })} className="text-danger"><Trash2 size={14} />{t("automations.delete")}</Button>
       </div>
     </aside>
   );

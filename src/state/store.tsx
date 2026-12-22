@@ -1,13 +1,14 @@
-import { api, ApiError, retryRequest, snapshotArrays } from "./api";
+import { api, ApiError, MESSAGE_PAGE_SIZE, retryRequest, snapshotArrays } from "./api";
 import { use, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createAppStore } from "./app-store"; import { readOneBot } from "./bot-read"; import { StoreContext, StoreSourceContext } from "./store-context";
 import { flushSync } from "react-dom";
 import type { ServerFrame } from "../../shared/wire";
 import { movesThreadToTop } from "../../shared/wire";
 import { DATA_ROUTES, type DataSheet, type DataTable } from "../../shared/data-surface";
+import { rememberedSidePanel } from "@/lib/side-panel";
 import { isNotificationFeedAction, reduceNotificationFeed } from "./notification-feed";
 import { bumpThreadUpdatedAt, mergeTaskStamps } from "./thread-stamps";
-import { botOpensTo, openBot, openNotificationTarget, visibleNotificationThread, withRememberedTrayPin } from "./thread-navigation";
+import { botOpensTo, openBot, visibleNotificationThread, withRememberedTrayPin } from "./thread-navigation";
 import { sendArrived, sendReconciled } from "./optimistic-send";
 import { roomAnswers, snapshotPatch } from "./room-frames";
 import { savedStateAction, type SavedOwner, type SavedSnapshot } from "./saved-state";
@@ -31,10 +32,12 @@ import { answerResponse, dismissResponse } from "@/lib/card-answer";
 import { forgetLiveTurns, noteRuntimeTurn, sendStop } from "@/lib/stop-turn";
 import { readLastConversation, rememberConversation } from "@/lib/last-conversation";
 import { readLastBotSection, rememberBotSection } from "@/lib/last-bot-section";
-import { showNotification } from "@/lib/notify"; import { automationIdeasArrived, openAutomationIdeas } from "@/lib/automation-ideas";
+import { showNotification } from "@/lib/notify"; import { openMessage } from "@/lib/open-message"; import { automationIdeasArrived, openAutomationIdeas } from "@/lib/automation-ideas";
 import { randomUuid } from "@/lib/random-uuid";
 import { speechOwner, spokenReplyStream } from "@/lib/spoken-reply-stream";
 import { t } from "@/lib/i18n";
+import { chatNoticeText } from "@/lib/chat-notice";
+import { toast } from "@/lib/toast";
 import { createBotPatchQueue, flushWhenLeaving, keepaliveFits, type BotUpdatePatch } from "./bot-patch-queue";
 import { liveCallFromFrame, nextLiveCallLookup } from "./live-call";
 import { useChatErrorClear } from "./chat-error";
@@ -132,6 +135,7 @@ export function reducer(state: AppState, action: Action): AppState {
   switch (action.type) {
     case "hydrate":
     case "botsOrdered":
+    case "pinsArranged":
     case "groupPatched":
     case "groupDeleted":
     case "select":
@@ -183,7 +187,6 @@ export function reducer(state: AppState, action: Action): AppState {
     case "error":
     case "toggleSettings":
     case "togglePlugins":
-    case "notice":
     case "revealThread":
     case "focusMessage":
     case "focusMessageConsumed":
@@ -194,6 +197,7 @@ export function reducer(state: AppState, action: Action): AppState {
     case "toggleInspector":
     case "toggleActivity":
     case "toggleNotifications":
+    case "closeSidePanel":
     case "toggleNotificationsPinned":
     case "toggleAppSettings":
     case "toggleShortcuts":
@@ -297,6 +301,7 @@ export function reducer(state: AppState, action: Action): AppState {
       return { ...selected, signInFocus: { ...request, requestId: (state.signInFocus?.requestId ?? 0) + 1, consumed: false } };
     }
     case "steerQueued":
+    case "notice":
       return state;
     case "deleteGroupTask":
       return state;
@@ -379,15 +384,11 @@ export const initialState: AppState = {
   webhooks: [],
   webhookAttempts: [],
   webhookIngress: null,
-  settingsOpen: false,
+  sidePanel: null,
   pluginsOpen: false,
   pluginsSurface: "apps",
   botCreationPending: false,
   newBotStep: null,
-  computerOpen: false,
-  inspectorOpen: false,
-  activityOpen: false,
-  notificationsOpen: false,
   notificationsPinned: false,
   notifications: [],
   appSettingsOpen: false,
@@ -412,7 +413,6 @@ export const initialState: AppState = {
   unreadDivider: null,
   connected: false,
   error: null,
-  notice: null,
   revealThread: null,
   mascotMotion: null,
   pendingQueued: {},
@@ -422,7 +422,6 @@ export const initialState: AppState = {
 export { api, ApiError, liveCallFromFrame, nextLiveCallLookup };
 
 /** Messages per snapshot thread and per scrollback page: the server's own page maximum. */
-export const MESSAGE_PAGE_SIZE = 200;
 const SWITCH_MESSAGE_COUNT = 80;
 
 type TrustedApprovalBridge = {
@@ -605,7 +604,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     ...bot,
     tasks: bot.tasks?.map((task) => ({ ...task, ...taskPatchFields(taskWrites.get(task.threadId)?.patch ?? {}) })),
   });
-  const [store] = useState(() => createAppStore<AppState, Action, ServerFrame>(reducer, withRememberedTrayPin(restoreBotSettingsSection(initialState))));
+  const [store] = useState(() => createAppStore<AppState, Action, ServerFrame>(reducer, { ...withRememberedTrayPin(restoreBotSettingsSection(initialState)), sidePanel: rememberedSidePanel() }));
   const rawDispatch = store.dispatch, state = useSyncExternalStore(store.subscribe, store.getState, store.getState);
   const stateRef = useRef(state), selectionRevision = useRef(0);
   stateRef.current = state;
@@ -617,8 +616,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (state.selectedId) rememberConversation(state.selectedId);
   }, [state.selectedId]);
   useEffect(() => {
-    if (state.settingsOpen && state.botSettingsExpandAccordion) rememberBotSection(state.botSettingsSection);
-  }, [state.settingsOpen, state.botSettingsExpandAccordion, state.botSettingsSection]);
+    if (state.sidePanel === "settings" && state.botSettingsExpandAccordion) rememberBotSection(state.botSettingsSection);
+  }, [state.sidePanel, state.botSettingsExpandAccordion, state.botSettingsSection]);
   const botPatchQueue = useMemo(
     () =>
       createBotPatchQueue({
@@ -838,7 +837,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           break;
         }
         case "notice":
-          if (action.notice) setTimeout(() => rawDispatch({ type: "notice", notice: null }), action.notice.kind === "note" ? 20_000 : 6000);
+          toast({ text: chatNoticeText(action.notice) });
           break;
         case "createRoutine":
           api("/api/routines", { method: "POST", body: JSON.stringify(action.input) }).catch(showError);
@@ -1600,7 +1599,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           // The wrapped dispatch: only it PATCHes unread:false back to the server.
           showNotification(
             frame.notification,
-            (target) => frame.notification.kind === "ideas" ? openAutomationIdeas() : openNotificationTarget(dispatch, target, stateRef.current),
+            (target) => frame.notification.kind === "ideas" ? openAutomationIdeas() : void openMessage(target, stateRef.current, dispatch),
             stateRef.current.bots.find((bot) => bot.id === frame.notification.botId)?.avatarUrl,
             visibleNotificationThread(stateRef.current),
           );

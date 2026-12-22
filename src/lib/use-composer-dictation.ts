@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { withOpenSettings } from "@/components/OpenSystemSettings";
 import { t } from "./i18n";
+import { isMacPlatform } from "./keyboard-shortcuts";
 
 export function useComposerDictation({ draftId, text, onText, available }: {
   draftId: string;
@@ -12,12 +13,22 @@ export function useComposerDictation({ draftId, text, onText, available }: {
   const [speechError, setSpeechError] = useState<ReactNode>(null);
   const draft = useRef({ id: draftId, text });
   draft.current = { id: draftId, text };
-  const session = useRef({ draftId: "", base: "" });
-  const cancel = useRef<(() => void) | null>(null);
+  const [heard, setHeard] = useState(0);
+  const session = useRef({ draftId: "", base: "", written: "" });
+  const endSession = useRef<(() => void) | null>(null);
   const stop = useCallback(() => {
-    cancel.current?.();
+    endSession.current?.();
     setRecording(false);
   }, []);
+  const cancel = useCallback(() => {
+    const { draftId: startedIn, base, written } = session.current;
+    stop();
+    if (startedIn === draft.current.id && draft.current.text === written && written !== base) {
+      draft.current.text = base;
+      onText(base);
+    }
+  }, [stop, onText]);
+  const dismissError = useCallback(() => setSpeechError(null), []);
 
   useEffect(() => {
     if (!recording) return;
@@ -28,25 +39,26 @@ export function useComposerDictation({ draftId, text, onText, available }: {
     }
     setSpeechError(null);
     const base = session.current.base;
-    let lastText = base;
     let active = true;
-    const cancelSession = () => {
+    const closeSession = () => {
       if (!active) return;
       active = false;
       void bridge.speechStop();
       setRecording(false);
     };
-    cancel.current = cancelSession;
+    endSession.current = closeSession;
     const offTranscript = bridge.onSpeechTranscript((line) => {
       if (!active || draft.current.id !== draftId) return;
-      if (draft.current.text !== lastText) {
-        cancelSession();
+      if (draft.current.text !== session.current.written) {
+        closeSession();
         return;
       }
       if (typeof line.text !== "string" || !line.text.trim()) return;
-      lastText = base ? `${base}${/\s$/.test(base) ? "" : " "}${line.text}` : line.text;
-      draft.current.text = lastText;
-      onText(lastText);
+      const written = base ? `${base}${/\s$/.test(base) ? "" : " "}${line.text}` : line.text;
+      session.current.written = written;
+      draft.current.text = written;
+      setHeard((count) => count + 1);
+      onText(written);
     });
     const offEnd = bridge.onSpeechEnd(({ code, reason }) => {
       if (!active || draft.current.id !== draftId) return;
@@ -62,11 +74,11 @@ export function useComposerDictation({ draftId, text, onText, available }: {
     });
     void bridge.speechStart().catch(() => {
       if (!active) return;
-      cancelSession();
+      closeSession();
       setSpeechError(t("composer.dictation.failed"));
     });
     return () => {
-      if (cancel.current === cancelSession) cancel.current = null;
+      if (endSession.current === closeSession) endSession.current = null;
       offTranscript();
       offEnd();
       if (active) {
@@ -82,9 +94,63 @@ export function useComposerDictation({ draftId, text, onText, available }: {
     } else if (recording) {
       stop();
     } else {
-      session.current = { draftId, base: text };
+      session.current = { draftId, base: text, written: text };
+      setHeard(0);
       setRecording(true);
     }
   };
-  return { recording, speechError, toggle, stop };
+  return { recording, heard, speechError, toggle, stop, cancel, dismissError };
+}
+
+export const dictationShortcutLabel = (): string => isMacPlatform() ? "⌘D" : "Ctrl+D";
+
+const HOLD_MS = 500;
+
+type ShortcutKey = Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "shiftKey" | "altKey">;
+
+export function isDictationShortcut(event: ShortcutKey, isMac: boolean = isMacPlatform()): boolean {
+  const modifier = isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
+  return event.key.toLowerCase() === "d" && modifier && !event.shiftKey && !event.altKey;
+}
+
+/** ⌘D (Ctrl+D elsewhere) while focus is inside `scope`: a press starts or stops dictation, and one held for half a
+ * second stops it when let go or when the window loses focus. */
+export function useDictationShortcut({ scope, enabled, recording, toggle, stop }: {
+  scope: RefObject<HTMLElement | null>;
+  enabled: boolean;
+  recording: boolean;
+  toggle: () => void;
+  stop: () => void;
+}): void {
+  const latest = useRef({ recording, toggle, stop });
+  latest.current = { recording, toggle, stop };
+  useEffect(() => {
+    if (!enabled) return;
+    let pressedAt: number | null = null;
+    const release = () => {
+      if (pressedAt === null) return;
+      const held = Date.now() - pressedAt >= HOLD_MS;
+      pressedAt = null;
+      if (held && latest.current.recording) latest.current.stop();
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || !isDictationShortcut(event) || !scope.current?.contains(document.activeElement)) return;
+      event.preventDefault();
+      if (event.repeat) return;
+      pressedAt = latest.current.recording ? null : Date.now();
+      latest.current.toggle();
+    };
+    // macOS sends no keyup for a letter released while ⌘ is down, so letting go of the modifier counts too.
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() === "d" || event.key === (isMacPlatform() ? "Meta" : "Control")) release();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", release);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", release);
+    };
+  }, [enabled, scope]);
 }

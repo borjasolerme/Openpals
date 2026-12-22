@@ -1,27 +1,31 @@
 import { t } from "@/lib/i18n";
 import { api, openBot } from "@/state/store";
+import { toast, toastError } from "@/lib/toast";
 import type { Action, Bot } from "@/state/store-types";
 
-/** The sidebar's corner notice: "Archived {name}" with Undo, or why an archive failed. */
-export interface ArchiveNotice {
-  error: boolean;
-  text: string;
-  restoreBot?: { id: string; name: string };
+/** Brings an archived bot back and opens it. */
+async function restoreBot(bot: Pick<Bot, "id" | "name">, dispatch: (action: Action) => void): Promise<void> {
+  try {
+    const response = await api(`/api/bots/${bot.id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ hidden: false }),
+    });
+    dispatch({ type: "botPatched", bot: response.bot });
+    openBot(dispatch, response.bot);
+    toast({ text: t("sidebar.archived.restored", { name: bot.name }) });
+  } catch (cause) {
+    toastError(cause);
+  }
 }
 
-/**
- * Archives a bot already checked with currentArchivableBot, moves to another bot when it was the open one, and reports
- * through `notify`: nothing first, then the Undo notice or the error.
- */
-export async function archiveBotWithNotice(bot: Bot, context: {
+/** Archives a bot already checked with currentArchivableBot, moves to another bot when it was the open one, and offers Undo. */
+export async function archiveBot(bot: Bot, context: {
   bots: readonly Bot[];
   selectedId: string | null;
   dispatch: (action: Action) => void;
-  notify: (notice: ArchiveNotice | null) => void;
 }): Promise<void> {
-  const { dispatch, notify } = context;
+  const { dispatch } = context;
   const activeBots = context.bots.filter((candidate) => !candidate.hidden);
-  notify(null);
   try {
     const response = await api(`/api/bots/${bot.id}`, {
       method: "PATCH",
@@ -32,12 +36,11 @@ export async function archiveBotWithNotice(bot: Bot, context: {
       const next = activeBots.find((candidate) => candidate.id !== bot.id);
       if (next) openBot(dispatch, next);
     }
-    notify({
-      error: false,
+    toast({
       text: t("sidebar.bot.archived", { name: bot.name }),
-      restoreBot: { id: bot.id, name: bot.name },
+      action: { label: t("common.undo"), onClick: () => void restoreBot(bot, dispatch) },
     });
   } catch (cause) {
-    notify({ error: true, text: cause instanceof Error ? cause.message : String(cause) });
+    toastError(cause);
   }
 }

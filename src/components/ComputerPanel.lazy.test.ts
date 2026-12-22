@@ -88,7 +88,7 @@ const open = async (bot: Bot) => {
     document.body.append(container);
     root = createRoot(container);
   }
-  flushSync(() => root!.render(createElement(BotEditorStore, { value: value(), children: createElement(ComputerPanel, { bot }) })));
+  flushSync(() => root!.render(createElement(BotEditorStore, { value: value(), children: createElement(ComputerPanel, { onClose: () => {}, bot }) })));
   await settle();
 };
 const text = () => document.body.textContent ?? "";

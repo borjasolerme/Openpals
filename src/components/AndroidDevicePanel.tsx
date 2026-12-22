@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Circle, Loader2, RotateCcw, ShieldCheck, Smartphone, Usb } from "lucide-react";
+import { ArrowLeft, Circle, RotateCcw, ShieldCheck, Smartphone, Usb } from "lucide-react";
 import { usePageVisible } from "@/lib/page-visible";
 import { t } from "@/lib/i18n";
 import { Select } from "./Select";
 import { Button } from "./ui/Button";
+import { Spinner } from "./ui/Spinner";
 import type { AndroidDeviceInput, AndroidDeviceStatus, AndroidUsbDevice } from "@/types/ogb";
 
 type UnitPoint = { x: number; y: number };
@@ -308,17 +309,17 @@ export function AndroidDevicePanel({ status }: { status: AndroidDeviceStatus }) 
                 className="pointer-events-none h-full w-full select-none object-contain"
               />
             ) : (
-              <Loader2 size={20} className="animate-spin text-ink-secondary" />
+              <Spinner size={20} className="text-ink-secondary" />
             )}
           </div>
           <div className="grid grid-cols-3 gap-2">
-            <Button size="lg" onClick={() => send({ type: "key", key: "back" })}>
+            <Button onClick={() => send({ type: "key", key: "back" })}>
               <ArrowLeft size={13} /> {t("computer.android.back")}
             </Button>
-            <Button size="lg" onClick={() => send({ type: "key", key: "home" })}>
+            <Button onClick={() => send({ type: "key", key: "home" })}>
               <Circle size={12} /> {t("computer.android.home")}
             </Button>
-            <Button size="lg" onClick={() => send({ type: "key", key: "recent" })}>
+            <Button onClick={() => send({ type: "key", key: "recent" })}>
               <RotateCcw size={13} /> {t("computer.android.recent")}
             </Button>
           </div>

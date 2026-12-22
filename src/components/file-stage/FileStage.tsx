@@ -1,259 +1,310 @@
-import { useCallback, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useCallback, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, ChevronLeft, ChevronUp, MessageSquareQuote, MoveHorizontal, Search, X, ZoomIn, ZoomOut } from "lucide-react";
+import { MessageSquareQuote } from "lucide-react";
 
 import { useLocalFileSave } from "../AttachmentPreview";
 import { focusComposer } from "../CitationUI";
-import { useCaptionChrome, useDesktopCapabilities, windowFramed } from "../DesktopCapabilities";
-import { DocumentFileContent } from "../document-preview/DocumentFilePreview";
-import { HtmlFileContent, SaveIconButton } from "../HtmlFilePreview";
-import { MarkdownFileContent } from "../MarkdownFilePreview";
-import type { MarkupTarget } from "../ImageMarkup";
-import { ImageFileContent, TextFileContent } from "../PlainFilePreview";
-import { TableFileContent } from "../TableFilePreview";
-import { Input } from "../ui/Input";
-import { StageContext, type StageControls, type StagePages, type StageSelection } from "./stage-context";
+import { useCommentRecipient } from "../CommentBox";
+import { useDesktopCapabilities, windowFramed } from "../DesktopCapabilities";
+import { CommentLayer, LandingRings, type CommentKeys } from "./CommentLayer";
+import type { Surface } from "./comment-target";
+import type { StageConversation } from "./conversation";
+import { Filmstrip, FILMSTRIP_ROOM } from "./Filmstrip";
+import { StageContent } from "./StageContent";
+import { CommentToggle, StageFind, StageHeader, StagePageCounter, StageZoom } from "./StageHeader";
+import { StageContext, type StageControls, type StageKeyListener, type StageLanding, type StagePages, type StageTarget } from "./stage-context";
+import { StageStatusRow, STATUS_ROOM, useStageStatus } from "./StageStatus";
+import { useComposerOver } from "./use-composer-over";
 import { citationShortcutHint, citationTabShortcut, isCitationShortcut } from "@/lib/citations-dom";
-import { cn } from "@/lib/cn";
+import { withCitationComment } from "@/lib/citations";
 import { appendDraftAttachments } from "@/lib/drafts";
 import { fileCitation, fileQuote } from "@/lib/file-quote";
-import { closeFileStage, dropFileStage, STAGE_BESIDE_CHAT, stageKeyAction, stageKind, pinchZoom, useOpenStage, zoomStep, ZOOM_STEPS, type StagedFile, type StageZoom } from "@/lib/file-stage";
+import { closeFileStage, dropFileStage, moveStagePicture, stageKeyAction, stageKind, pinchZoom, useOpenStage, zoomStep, type StagedFile, type StagedPicture, type StageJump } from "@/lib/file-stage";
 import { stepMatch } from "@/lib/find-in-text";
 import { t } from "@/lib/i18n";
 import { isMacPlatform } from "@/lib/keyboard-shortcuts";
-import { tableDelimiter } from "@/lib/table-data";
-import { SidePanelHandle, useSidePanelResize } from "../SidePanelResize";
+import { reducedMotion } from "@/lib/reduced-motion";
 
-/** The conversation docked beside the stage, whose composer takes a comment. */
-export interface StageConversation { ownerType: "bot" | "group"; ownerId: string; draftId: string }
+const QUOTE_BUTTON = { width: 132, height: 32, gap: 8 };
 
-const COMMENT_BUTTON = { width: 132, height: 32, gap: 8 };
-
-function commentButtonPlace(anchor: StageSelection["anchor"]): { left: number; top: number } {
-  const below = anchor.bottom + COMMENT_BUTTON.gap;
-  const fitsBelow = below + COMMENT_BUTTON.height <= window.innerHeight - COMMENT_BUTTON.gap;
+function quoteButtonPlace(target: StageTarget): { left: number; top: number } {
+  const last = target.rects().at(-1) ?? new DOMRect();
+  const below = last.bottom + QUOTE_BUTTON.gap;
+  const fitsBelow = below + QUOTE_BUTTON.height <= window.innerHeight - QUOTE_BUTTON.gap;
   return {
-    left: Math.max(COMMENT_BUTTON.gap, Math.min(anchor.left, window.innerWidth - COMMENT_BUTTON.width - COMMENT_BUTTON.gap)),
-    top: Math.max(COMMENT_BUTTON.gap, fitsBelow ? below : anchor.top - COMMENT_BUTTON.height - COMMENT_BUTTON.gap),
+    left: Math.max(QUOTE_BUTTON.gap, Math.min(last.left, window.innerWidth - QUOTE_BUTTON.width - QUOTE_BUTTON.gap)),
+    top: Math.max(QUOTE_BUTTON.gap, fitsBelow ? below : last.top - QUOTE_BUTTON.height - QUOTE_BUTTON.gap),
   };
 }
 
-function Divider() {
-  return <span aria-hidden="true" className="mx-1 h-4 w-px shrink-0 bg-hairline/60 @max-4xl:hidden" />;
+/** The frames a viewer draws in, whose documents never pass their events to the window around them. */
+function useFrames(onKey: (event: KeyboardEvent) => void, onWheel: (event: WheelEvent) => void, onScrolled: (scrolled: boolean) => void) {
+  const [frames, setFrames] = useState<readonly Surface[]>([]);
+  const latest = useRef({ onKey, onWheel });
+  latest.current = { onKey, onWheel };
+  const joinFrame = useCallback((frame: HTMLIFrameElement) => {
+    const page = frame.contentDocument;
+    if (!page) return () => {};
+    const surface: Surface = { root: page.body, origin: () => { const { left, top } = frame.getBoundingClientRect(); return { left, top }; } };
+    const listening = new AbortController();
+    const { signal } = listening;
+    page.addEventListener("keydown", (event) => latest.current.onKey(event), { signal });
+    page.addEventListener("wheel", (event) => latest.current.onWheel(event), { passive: false, signal });
+    page.addEventListener("scroll", () => onScrolled((page.scrollingElement?.scrollTop ?? 0) > 0), { passive: true, signal });
+    setFrames((current) => [...current, surface]);
+    return () => {
+      listening.abort();
+      setFrames((current) => current.filter((each) => each !== surface));
+    };
+  }, [onScrolled]);
+  return { frames, joinFrame };
 }
 
-function PageControls({ pages }: { pages: StagePages }) {
-  const [input, setInput] = useState(String(pages.current));
-  useEffect(() => setInput(String(pages.current)), [pages.current]);
-  return <div className="flex items-center gap-0.5 text-sm text-ink-secondary">
-    <button type="button" className="table-action" aria-label={t("document.previousPage")} title={t("document.previousPage")} disabled={pages.current <= 1} onClick={() => pages.goTo(pages.current - 1)}><ChevronUp size={14} /></button>
-    <button type="button" className="table-action" aria-label={t("document.nextPage")} title={t("document.nextPage")} disabled={pages.current >= pages.total} onClick={() => pages.goTo(pages.current + 1)}><ChevronDown size={14} /></button>
-    <form className="flex items-center gap-1.5" onSubmit={(event) => { event.preventDefault(); const page = Number(input); if (Number.isFinite(page)) pages.goTo(page); }}>
-      <Input size="sm" value={input} inputMode="numeric" aria-label={t("document.goToPage")} onChange={(event) => setInput(event.target.value)}
-        onBlur={() => setInput(String(pages.current))} className="w-12 px-1.5 text-center tabular-nums" />
-      <span className="tabular-nums whitespace-nowrap">{t("document.pageCount", { count: pages.total.toLocaleString() })}</span>
-    </form>
-  </div>;
+const NO_PICTURES: readonly StagedPicture[] = [];
+const MEDIA = new Set(["image", "video", "audio"]);
+/** Keys that belong to a control rather than to the picture beside it. */
+const ARROW_CONTROLS = "[role=tab], [role=radio], [role=slider]";
+
+/** Whether the file has moved under the header. */
+function useScrolled(content: HTMLElement | null, path: string) {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    setScrolled(false);
+    const follow = ({ target }: Event) => {
+      if (target instanceof HTMLElement && target.scrollHeight > target.clientHeight && !target.closest("[data-stage-chrome]")) setScrolled(target.scrollTop > 0);
+    };
+    content?.addEventListener("scroll", follow, { capture: true, passive: true });
+    return () => content?.removeEventListener("scroll", follow, { capture: true });
+  }, [content, path]);
+  return { scrolled, setScrolled };
 }
 
-function ZoomControls({ percent, zoom, onZoom }: { percent: number; zoom: StageZoom; onZoom: (zoom: StageZoom) => void }) {
-  const factor = percent / 100;
-  return <div className="flex items-center gap-0.5">
-    <button type="button" className="table-action" aria-label={t("document.zoomOut")} title={t("document.zoomOut")} aria-keyshortcuts="-" disabled={factor <= ZOOM_STEPS[0]! + 0.001} onClick={() => onZoom(zoomStep(factor, -1))}><ZoomOut size={14} /></button>
-    <span className="min-w-11 text-center text-sm tabular-nums text-ink-secondary max-sm:hidden" aria-live="polite">{percent}%</span>
-    <button type="button" className="table-action" aria-label={t("document.zoomIn")} title={t("document.zoomIn")} aria-keyshortcuts="+" disabled={factor >= ZOOM_STEPS.at(-1)! - 0.001} onClick={() => onZoom(zoomStep(factor, 1))}><ZoomIn size={14} /></button>
-    <button type="button" className="table-action" aria-label={t("document.fitWidth")} title={t("document.fitWidth")} aria-keyshortcuts="0" aria-pressed={zoom === "fit"} onClick={() => onZoom("fit")}><MoveHorizontal size={14} /></button>
-  </div>;
-}
-
-function FindControls({ input, query, match, matches, onQuery, onStep }: {
-  input: RefObject<HTMLInputElement | null>; query: string; match: number; matches: number; onQuery: (query: string) => void; onStep: (direction: 1 | -1) => void;
+/** An open file with its tools floating above it. Over a conversation it leaves that conversation's composer on top, where
+ * its comments go; with none it covers the window as a modal. */
+export function FileStage({ file, pictures = NO_PICTURES, jump = null, opener, conversation, closing = false }: {
+  file: StagedFile; pictures?: readonly StagedPicture[]; jump?: StageJump | null; opener: HTMLElement | null; conversation: StageConversation | null; closing?: boolean;
 }) {
-  const searching = query.trim() !== "";
-  return <div role="search" className="flex items-center gap-0.5">
-    <label className="flex h-7.5 items-center gap-1.5 rounded-md bg-fill px-2 text-ink-secondary focus-within:ring-1 focus-within:ring-accent">
-      <Search size={13} aria-hidden="true" className="shrink-0" />
-      <input ref={input} value={query} onChange={(event) => onQuery(event.target.value)} aria-label={t("stage.find")} placeholder={t("stage.find")}
-        aria-keyshortcuts={isMacPlatform() ? "Meta+F" : "Control+F"}
-        onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); onStep(event.shiftKey ? -1 : 1); } }}
-        className="w-28 min-w-0 bg-transparent max-sm:w-20 text-sm text-ink outline-none placeholder:text-ink-tertiary" />
-      {searching && <span role="status" className="shrink-0 text-xs tabular-nums whitespace-nowrap">
-        {matches ? t("stage.findCount", { current: (match + 1).toLocaleString(), total: matches.toLocaleString() }) : t("stage.findNone")}
-      </span>}
-    </label>
-    <button type="button" className="table-action" aria-label={t("stage.findPrevious")} title={t("stage.findPrevious")} disabled={!matches} onClick={() => onStep(-1)}><ChevronUp size={14} /></button>
-    <button type="button" className="table-action" aria-label={t("stage.findNext")} title={t("stage.findNext")} disabled={!matches} onClick={() => onStep(1)}><ChevronDown size={14} /></button>
-  </div>;
-}
-
-function StageContent({ file, markup }: { file: StagedFile; markup: MarkupTarget | null }) {
-  const kind = stageKind(file);
-  if (kind === "html") return <HtmlFileContent path={file.path} name={file.name} message={file.message} />;
-  if (kind === "markdown") return <MarkdownFileContent path={file.path} name={file.name} message={file.message} />;
-  if (kind === "image") return <ImageFileContent path={file.path} name={file.name} message={file.message} markup={markup} />;
-  if (kind === "text") return <TextFileContent path={file.path} name={file.name} message={file.message} />;
-  if (kind === "table") return <TableFileContent path={file.path} name={file.name} message={file.message} delimiter={tableDelimiter(file.name) ?? tableDelimiter(file.path) ?? ","} />;
-  return kind && <DocumentFileContent path={file.path} name={file.name} message={file.message} kind={kind} />;
-}
-
-/** A file open for reading with its tools above it. Beside a conversation it is a region of the window, and a
- * selection in it can be sent to that conversation's composer; with none it covers the window as a modal. */
-export function FileStage({ file, opener, conversation }: { file: StagedFile; opener: HTMLElement | null; conversation: StageConversation | null }) {
   const save = useLocalFileSave(file.path, file.name, file.message);
-  const [zoom, setZoom] = useState<StageZoom>("fit");
-  const [percent, showZoom] = useState<number | null>(null);
+  const [zoom, setZoom] = useState(1);
+  const [zooms, showZoom] = useState(false);
+  const [finding, setFinding] = useState(false);
   const [query, setQuery] = useState("");
   const shownQuery = useDeferredValue(query);
   const [match, setMatch] = useState(0);
   const [matches, showMatches] = useState<number | null>(null);
   const [pages, showPages] = useState<StagePages | null>(null);
-  const [offer, offerComment] = useState<StageSelection | null>(null);
+  const [offer, offerComment] = useState<StageTarget | null>(null);
+  const [commenting, setCommenting] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [actions, setActions] = useState<HTMLElement | null>(null);
+  const [markupSlot, setMarkupSlot] = useState<HTMLElement | null>(null);
+  const [held, holdPicture] = useState(false);
+  const [pendingJump, setPendingJump] = useState(jump);
+  const [landing, setLanding] = useState<StageLanding | null>(null);
+  const [content, setContent] = useState<HTMLDivElement | null>(null);
   const region = useRef<HTMLElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const findInput = useRef<HTMLInputElement>(null);
-  const commentButton = useRef<HTMLButtonElement>(null);
+  const quoteButton = useRef<HTMLButtonElement>(null);
+  const commentKeys = useRef<CommentKeys | null>(null);
+  const viewerKeys = useRef<StageKeyListener | null>(null);
+  const onKeys = useCallback((listener: StageKeyListener | null) => { viewerKeys.current = listener; }, []);
   const tabShortcut = useRef(citationTabShortcut()).current;
-  const returnsFocus = useRef(true);
   const isMac = useRef(isMacPlatform()).current;
   const titleId = useId();
   const { capabilities } = useDesktopCapabilities();
-  const { dragProps } = useCaptionChrome();
-  const resize = useSidePanelResize("file");
+  const recipient = useCommentRecipient(conversation);
+  const status = useStageStatus(conversation);
+  const composerRoom = useComposerOver(region, conversation !== null);
+  const several = pictures.length > 1;
+  const floor = composerRoom + (status ? STATUS_ROOM : 0);
+  const bottomRoom = floor + (several ? FILMSTRIP_ROOM : 0);
+  const { scrolled, setScrolled } = useScrolled(content, file.path);
   const underTrafficLights = capabilities.windowChrome === "mac-inset" && !windowFramed(capabilities);
   const shownMatch = matches ? Math.min(match, matches - 1) : 0;
+  const docked = conversation !== null;
 
   useEffect(() => {
-    if (!conversation) dialog.current?.showModal();
-    (conversation ? region.current : dialog.current)?.focus({ preventScroll: true });
-    return () => { if (returnsFocus.current && opener?.isConnected) opener.focus(); };
-  }, [opener, conversation === null]);
+    if (!docked) dialog.current?.showModal();
+    const writing = docked && document.activeElement?.closest("[data-composer-dock]");
+    if (!writing) (docked ? region.current : dialog.current)?.querySelector<HTMLElement>("[data-stage-close]")?.focus({ preventScroll: true });
+    return () => { if (opener?.isConnected) opener.focus(); };
+  }, [opener, docked]);
 
   useEffect(() => { if (!offer) tabShortcut.reset(); }, [offer, tabShortcut]);
+  useEffect(() => {
+    setPendingJump(jump);
+    setLanding(null);
+    if (jump) setCommenting(false);
+  }, [jump]);
+  const land = useCallback((next: StageLanding) => { setPendingJump(null); setLanding(next); }, []);
+  const landed = useCallback(() => setLanding(null), []);
+  const takeFocus = useCallback(() => content?.focus({ preventScroll: true }), [content]);
 
   const search = (value: string) => { setQuery(value); setMatch(0); };
-  const comment = () => {
-    if (!offer || !conversation) return;
-    const quote = fileQuote({ name: file.name, place: offer.place, text: offer.text });
-    if (!quote) return;
-    appendDraftAttachments(conversation.draftId, [fileCitation({ ownerType: conversation.ownerType, ownerId: conversation.ownerId, ...file.message }, quote)]);
+  const closeFind = () => {
+    setFinding(false);
+    search("");
+    (region.current ?? dialog.current)?.focus({ preventScroll: true });
+  };
+  const addToMessage = (target: StageTarget, comment?: string) => {
+    if (!conversation) return;
+    const citation = fileCitation({ ownerType: conversation.ownerType, ownerId: conversation.ownerId, ...file.message }, fileQuote({ name: file.name, place: target.place, text: target.text }),
+      { path: file.path, name: file.name, place: target.place, spot: target.spot ?? {} });
+    appendDraftAttachments(conversation.draftId, [comment ? withCitationComment(citation, comment) : citation]);
+  };
+  const quote = () => {
+    if (!offer) return;
+    addToMessage(offer);
     offer.clear();
     offerComment(null);
-    backToComposer();
-  };
-  const backToComposer = () => {
-    if (!window.matchMedia(STAGE_BESIDE_CHAT).matches) {
-      returnsFocus.current = false;
-      closeFileStage();
-    }
     focusComposer();
   };
-  const markup = conversation && { conversation, done: () => backToComposer() };
+  const toggleCommenting = () => {
+    if (!docked) return;
+    setCommenting((on) => !on);
+    takeFocus();
+  };
 
   const onKey = (event: KeyboardEvent) => {
     if (event.defaultPrevented || event.isComposing) return;
     const field = (event.target as Element | null)?.closest?.("input, textarea, select, [contenteditable]") ?? null;
-    if (offer && conversation) {
-      if (isCitationShortcut(event, isMac)) { event.preventDefault(); comment(); return; }
-      if (!field && tabShortcut.handle(event, commentButton.current)) return;
+    if (commenting && !field && commentKeys.current?.onKey(event)) { event.preventDefault(); return; }
+    if (offer && docked && !commenting) {
+      if (isCitationShortcut(event, isMac)) { event.preventDefault(); quote(); return; }
+      if (!field && tabShortcut.handle(event, quoteButton.current)) return;
+    }
+    if (!field && !commenting && viewerKeys.current?.(event)) { event.preventDefault(); return; }
+    if (several && !held && !field && !commenting && !event.metaKey && !event.ctrlKey && !event.altKey && (event.key === "ArrowLeft" || event.key === "ArrowRight")
+      && !(event.target as Element | null)?.closest?.(ARROW_CONTROLS)) {
+      event.preventDefault();
+      moveStagePicture(event.key === "ArrowRight" ? 1 : -1);
+      return;
     }
     const action = stageKeyAction(event);
-    if (!action || (field && action !== "find" && action !== "close")) return;
+    if (!action || (field && action !== "find" && action !== "close" && action !== "comment")) return;
+    if ((action === "find" && matches === null) || (action === "comment" && !docked)) return;
     event.preventDefault();
     if (action === "close") {
-      if (field === findInput.current && query) search("");
+      if (commenting) setCommenting(false);
+      else if (finding) closeFind();
       else closeFileStage();
-    } else if (action === "find") {
-      if (matches !== null) { findInput.current?.focus(); findInput.current?.select(); }
-    } else if (action === "fit") {
-      setZoom("fit");
-    } else if (percent !== null) {
-      setZoom(zoomStep(percent / 100, action === "zoomIn" ? 1 : -1));
-    }
+    } else if (action === "comment") toggleCommenting();
+    else if (action === "find") {
+      setFinding(true);
+      region.current?.querySelector<HTMLInputElement>("[data-stage-find]")?.select();
+    } else if (zooms) setZoom(action === "fit" ? 1 : zoomStep(zoom, action === "zoomIn" ? 1 : -1));
   };
-  const latestKey = useRef(onKey);
-  latestKey.current = onKey;
-  const onFrameKey = useCallback((event: KeyboardEvent) => latestKey.current(event), []);
-  const pinchFactor = useRef<number | null>(null);
-  pinchFactor.current = percent === null ? null : percent / 100;
-  const onFrameWheel = useCallback((event: WheelEvent) => {
-    if (!event.ctrlKey || pinchFactor.current === null) return;
+  const pinching = useRef(zoom);
+  pinching.current = zoom;
+  const onWheel = (event: WheelEvent) => {
+    if (!event.ctrlKey || !zooms) return;
     event.preventDefault();
-    pinchFactor.current = pinchZoom(pinchFactor.current, event.deltaY);
-    setZoom(pinchFactor.current);
-  }, []);
-  const content = useRef<HTMLDivElement>(null);
+    pinching.current = pinchZoom(pinching.current, event.deltaY);
+    setZoom(pinching.current);
+  };
+  const latest = useRef({ onKey, onWheel });
+  latest.current = { onKey, onWheel };
+  const { frames, joinFrame } = useFrames(onKey, onWheel, setScrolled);
+  const surfaces = useMemo<readonly Surface[]>(() => content ? [{ root: content }, ...frames] : frames, [content, frames]);
   useEffect(() => {
-    const element = content.current;
-    element?.addEventListener("wheel", onFrameWheel, { passive: false });
-    return () => element?.removeEventListener("wheel", onFrameWheel);
-  }, [onFrameWheel]);
-  const docked = conversation !== null;
+    const follow = (event: WheelEvent) => latest.current.onWheel(event);
+    content?.addEventListener("wheel", follow, { passive: false });
+    return () => content?.removeEventListener("wheel", follow);
+  }, [content]);
   useEffect(() => {
     if (!docked) return;
-    const onUnfocusedKey = (event: KeyboardEvent) => { if (event.target === document.body) latestKey.current(event); };
-    document.addEventListener("keydown", onUnfocusedKey);
-    return () => document.removeEventListener("keydown", onUnfocusedKey);
+    // The composer over the file is outside its region: Escape there closes the file once the composer has no use for it.
+    const outside = (event: KeyboardEvent) => {
+      const target = event.target as Element | null;
+      const unfocused = target === document.body;
+      const inComposer = event.key === "Escape" && target?.closest?.("[data-composer-dock]");
+      if (unfocused || inComposer) latest.current.onKey(event);
+    };
+    document.addEventListener("keydown", outside);
+    return () => document.removeEventListener("keydown", outside);
   }, [docked]);
 
   const controls = useMemo<StageControls>(() => ({
-    zoom, query: shownQuery, match: shownMatch, save, actions, showZoom, showMatches, showPages, offerComment, onFrameKey, onFrameWheel,
-  }), [zoom, shownQuery, shownMatch, save, actions, onFrameKey, onFrameWheel]);
+    zoom, query: shownQuery, match: shownMatch, commenting, setCommenting, save, actions, markupSlot, showZoom, showMatches, showPages, offerComment, onKeys, joinFrame, bottomRoom, close: closeFileStage,
+    takeFocus, holdPicture, jump: pendingJump, land,
+  }), [zoom, shownQuery, shownMatch, commenting, save, actions, markupSlot, onKeys, joinFrame, bottomRoom, takeFocus, pendingJump, land]);
 
-  const [commentPlace, setCommentPlace] = useState<{ left: number; top: number } | null>(null);
-  useLayoutEffect(() => setCommentPlace(offer ? commentButtonPlace(offer.anchor) : null), [offer]);
+  const [quotePlace, setQuotePlace] = useState<{ left: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const place = () => setQuotePlace(offer && !commenting ? quoteButtonPlace(offer) : null);
+    place();
+    if (!offer || commenting) return;
+    document.addEventListener("scroll", place, { capture: true, passive: true });
+    return () => document.removeEventListener("scroll", place, { capture: true });
+  }, [offer, commenting]);
 
   const shortcut = citationShortcutHint(isMac);
-  const stage: ReactNode = <>
-    <header role="toolbar" aria-label={t("stage.tools")} {...dragProps}
-      className={cn("@container flex min-h-12 shrink-0 flex-wrap items-center gap-x-1 gap-y-1 border-b border-hairline/40 px-2 py-1.5", underTrafficLights && (conversation ? "max-[900px]:ps-22" : "ps-22"))}>
-      {conversation && <button type="button" className="table-action file-stage-back gap-1 px-2 text-sm whitespace-nowrap" onClick={closeFileStage}>
-        <ChevronLeft size={16} aria-hidden="true" />{t("stage.backToChat")}
-      </button>}
-      <h2 id={titleId} title={file.name} className="min-w-16 flex-1 truncate px-1.5 text-base font-medium text-ink">{file.name}</h2>
-      {pages && <><PageControls pages={pages} /><Divider /></>}
-      {percent !== null && <><ZoomControls percent={percent} zoom={zoom} onZoom={setZoom} /><Divider /></>}
-      {matches !== null && <><FindControls input={findInput} query={query} match={shownMatch} matches={matches} onQuery={search}
-        onStep={(direction) => setMatch(stepMatch(shownMatch, matches, direction))} /><Divider /></>}
-      <div ref={setActions} className="contents" />
-      <SaveIconButton name={file.name} save={save} retryable={save.retryable} />
-      <button type="button" className={cn("table-action", conversation && "file-stage-close")} aria-label={t("stage.close")} title={t("stage.close")} aria-keyshortcuts="Escape" onClick={closeFileStage}><X size={16} /></button>
-    </header>
-    {save.state === "failed" && <p role="alert" className="shrink-0 border-b border-hairline/40 px-4 py-1.5 text-end text-sm text-danger">{save.reason}</p>}
-    <div ref={content} className="flex min-h-0 flex-1 flex-col bg-inset">
-      <StageContext.Provider value={controls}><StageContent file={file} markup={markup} /></StageContext.Provider>
+  const stage = <>
+    <StageHeader titleId={titleId} name={file.name} save={save} underTrafficLights={underTrafficLights} scrolled={scrolled} onClose={closeFileStage}
+      onFind={matches === null ? null : () => setFinding(true)}
+      controls={<>
+        {pages && pages.total > 1 && <StagePageCounter pages={pages} />}
+        {zooms && <StageZoom zoom={zoom} onZoom={setZoom} />}
+        <div ref={setActions} className="contents" />
+        {docked && <CommentToggle on={commenting} hint={commenting && !picking} recipient={recipient} onToggle={toggleCommenting} />}
+        <div ref={setMarkupSlot} className="contents" />
+      </>} />
+    {finding && matches !== null && <StageFind query={query} match={shownMatch} matches={matches} onQuery={search} onClose={closeFind}
+      onStep={(direction) => setMatch(stepMatch(shownMatch, matches, direction))} />}
+    {save.state === "failed" && <p role="alert" className="absolute inset-x-0 top-15 z-[2] px-4 text-end text-sm text-danger">{save.reason}</p>}
+    <div ref={setContent} tabIndex={-1} className="flex min-h-0 flex-1 flex-col outline-none">
+      <StageContext.Provider value={controls}><StageContent file={file} markup={conversation && { conversation, done: focusComposer }} /></StageContext.Provider>
     </div>
-    {offer && conversation && commentPlace && createPortal(
-      <div className="fixed z-50 rounded-full bg-composer shadow-popup ring-[0.5px] ring-composer-ring" style={commentPlace}>
-        <button ref={commentButton} type="button" aria-label={t("stage.commentAria")} title={`${t("stage.commentAria")} (${shortcut})`}
+    {commenting && <CommentLayer key={file.path} surfaces={surfaces} offer={offer} recipient={recipient} bottomRoom={bottomRoom} keys={commentKeys} onPicking={setPicking} onComment={addToMessage} />}
+    {landing && !commenting && <LandingRings surfaces={surfaces} landing={landing} fill={recipient?.fill} onDone={landed} />}
+    {several && !held && <Filmstrip pictures={pictures} path={file.path} bottom={floor} />}
+    {status && <StageStatusRow status={status} face={recipient?.face} bottom={composerRoom} />}
+    {offer && docked && quotePlace && createPortal(
+      <div className="fixed z-50 rounded-full bg-composer shadow-popup ring-[0.5px] ring-composer-ring" style={quotePlace}>
+        <button ref={quoteButton} type="button" aria-label={t("stage.commentAria")} title={`${t("stage.commentAria")} (${shortcut})`}
           aria-keyshortcuts={isMac ? "Meta+L" : "Control+L"}
-          onPointerDown={(event) => event.preventDefault()} onClick={comment}
+          onPointerDown={(event) => event.preventDefault()} onClick={quote}
           onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); offer.clear(); offerComment(null); } }}
           className="flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium whitespace-nowrap text-ink hover:bg-fill focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60">
-          <MessageSquareQuote size={14} aria-hidden="true" />{t("stage.comment")}
+          <MessageSquareQuote size={14} aria-hidden="true" />{t("stage.quote")}
         </button>
       </div>, document.body,
     )}
   </>;
-  const onKeyDown = (event: ReactKeyboardEvent) => onKey(event.nativeEvent);
+  const shared = {
+    tabIndex: -1, "aria-labelledby": titleId, "data-state": closing ? "closing" : "open",
+    onKeyDown: (event: ReactKeyboardEvent) => onKey(event.nativeEvent),
+    "data-media": MEDIA.has(stageKind(file) ?? "") ? "" : undefined,
+    style: { "--stage-bottom": `${bottomRoom}px`, "--stage-floor": `${floor}px` } as CSSProperties,
+  };
 
-  if (!conversation) {
+  if (!docked) {
     return createPortal(
-      <dialog ref={dialog} tabIndex={-1} aria-labelledby={titleId} onCancel={(event) => { event.preventDefault(); closeFileStage(); }} onClose={dropFileStage} onKeyDown={onKeyDown}
-        className="m-0 flex size-full max-h-none max-w-none flex-col overflow-hidden bg-panel p-0 text-ink focus-visible:outline-none">
+      <dialog ref={dialog} {...shared} onCancel={(event) => { event.preventDefault(); closeFileStage(); }} onClose={dropFileStage}
+        className="file-stage m-0 size-full max-h-none max-w-none p-0">
         {stage}
       </dialog>, document.body,
     );
   }
-  return <section ref={region} tabIndex={-1} aria-labelledby={titleId} data-file-stage-region onKeyDown={onKeyDown} {...resize.panel}
-    className="file-stage flex h-full min-w-0 flex-col bg-panel text-ink focus-visible:outline-none">
+  return <section ref={region} role="dialog" {...shared} inert={closing} data-file-stage-region className="file-stage absolute inset-0 z-40">
     {stage}
-    <SidePanelHandle handle={resize.handle} />
   </section>;
 }
 
-/** The open file over the whole window, for a page with no conversation to put it beside. */
-export function FileStageOverlay() {
+const CLOSE_MS = 160;
+/** One stage for all of a message's pictures, so moving between them does not open and close it. */
+const stageKey = (file: StagedFile & { pictures: readonly StagedPicture[] }) => `${file.message.threadId}:${file.message.messageId}:${file.pictures.length > 1 ? "" : file.path}`;
+
+/** The open file over its conversation, kept a moment longer while it fades out. */
+export function FileStageSlot({ conversation }: { conversation: StageConversation | null }) {
   const staged = useOpenStage();
-  return staged && <FileStage key={`${staged.message.threadId}:${staged.message.messageId}:${staged.path}`} file={staged} opener={staged.opener} conversation={null} />;
+  const [shown, setShown] = useState(staged);
+  if (staged && staged !== shown) setShown(staged);
+  useEffect(() => {
+    if (staged || !shown) return;
+    const timer = setTimeout(() => setShown(null), reducedMotion() ? 0 : CLOSE_MS);
+    return () => clearTimeout(timer);
+  }, [staged, shown]);
+  const drawn = staged ?? shown;
+  return drawn && <FileStage key={stageKey(drawn)} file={drawn} pictures={drawn.pictures} jump={drawn.jump} opener={drawn.opener} conversation={drawn.overDialog ? null : conversation} closing={!staged} />;
 }

@@ -84,6 +84,16 @@ describe("the / menu in the composer", () => {
     expect(input.value).toBe("use /standup later");
   });
 
+  it("says so when nothing matches, and closes on Escape keeping the text", () => {
+    const input = fill("/zzz");
+    const empty = () => [...document.body.querySelectorAll("[data-composer-menu-empty]")].find((row) => !row.closest("[inert]"));
+    expect(options()).toEqual([]);
+    expect(empty()?.textContent).toBe("No commands foundPress Esc to close");
+    flushSync(() => input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })));
+    expect(empty()).toBeUndefined();
+    expect(input.value).toBe("/zzz");
+  });
+
   it("opens nothing inside a path or link", () => {
     fill("open notes/st");
     expect(options()).toEqual([]);

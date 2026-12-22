@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Routine } from "@/lib/routines";
+import type { TabsProps } from "./ui/Tabs";
 import type { MemoryDoc } from "@/lib/memory";
 import type { Bot, BotSettingsSection, InstanceInfo } from "@/state/store-types";
 import { AVATAR_FOCUS_CENTER, AVATAR_ZOOM_MIN } from "../../shared/bot-avatar";
@@ -14,6 +15,7 @@ import type { BotApps } from "./bot-settings/useBotApps";
 // the element tree.
 const fixture = vi.hoisted(() => {
   vi.stubGlobal("window", { confirm: () => true });
+  vi.stubGlobal("requestAnimationFrame", () => 0);
   vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
   return {
     advanced: false,
@@ -132,7 +134,8 @@ const { PageBody, AppsPage, RoutinesPage, MemoryPage, SkillsPage, FolderPage, Br
 const { BrowserLogins } = await import("./bot-panel/browser-logins");
 const { PAGES, sectionTarget } = await import("./bot-panel/page-registry");
 const { openBotSettings } = await import("./bot-panel/panel-link");
-const { PageHeader } = await import("./bot-panel/rows");
+const { SidePanelHeader } = await import("./side-panel/SidePanel");
+const { Tabs } = await import("./ui/Tabs");
 const { ChatShareMenu } = await import("./ChatMoreMenu");
 const { SoulField } = await import("./SoulField");
 const { WorkPlaceChooser } = await import("./work-computer/WorkPlace");
@@ -154,7 +157,7 @@ function nodes(value: ReactNode): Node[] {
   return Children.toArray(value).flatMap((child) => {
     if (!isValidElement(child)) return [];
     const node = child as Node;
-    return [node, ...nodes(node.props.children), ...nodes(node.props.action as ReactNode), ...nodes(node.props.extra as ReactNode), ...nodes(node.props.label as ReactNode), ...nodes(node.props.hint as ReactNode)];
+    return [node, ...(node.type === Tabs ? nodes(Tabs(node.props as unknown as TabsProps<string>)) : []), ...nodes(node.props.actions as ReactNode), ...nodes(node.props.children), ...nodes(node.props.action as ReactNode), ...nodes(node.props.extra as ReactNode), ...nodes(node.props.label as ReactNode), ...nodes(node.props.hint as ReactNode)];
   });
 }
 
@@ -191,7 +194,7 @@ const onEditInstructions = vi.fn();
 const derived = () => fixture.derived as never;
 const panel = (bot: Bot, linkedSection: BotSettingsSection | null = null) =>
   capture(() => BotPanel({ bot, derived: derived(), linkedSection, onClose }));
-const dialog = (bot: Bot) => capture(() => BotSettingsDialog({ bot }));
+const dialog = (bot: Bot) => capture(() => BotSettingsDialog({ onClose: () => {}, bot }));
 const botTab = (bot: Bot) => capture(() => DetailsTab({ bot, derived: derived(), onOpen }));
 const settingsPage = (bot: Bot, editingInstructions = false) =>
   capture(() => SettingsPage({ bot, derived: derived(), onOpen, editingInstructions, onEditInstructions }));
@@ -210,7 +213,7 @@ const menuItem = (rendered: { nodes: Node[] }, name: string, key: string) => men
 const segment = (rendered: { nodes: Node[] }, attr: string) => {
   const found = rendered.nodes.find((node) => node.props.attr === attr);
   if (!found) throw new Error(`no segmented control ${attr}`);
-  return found.props as { value: unknown; onChange: (value: string) => void; options: Array<{ value: string; label: unknown; disabled?: boolean }> };
+  return found.props as { value: unknown; onChange: (value: string) => void; options: Array<{ value: string; label: unknown; disabled?: boolean; title?: string }> };
 };
 const has = (rendered: { nodes: Node[] }, attr: string, value: unknown = true) => rendered.nodes.some((node) => node.props[attr] === value);
 const ofType = (rendered: { nodes: Node[] }, type: unknown) => rendered.nodes.find((node) => node.type === type);
@@ -243,7 +246,7 @@ const engine = (extra: Partial<InstanceInfo> & { capabilities?: Record<string, u
 });
 const memoryDoc = (text: string): MemoryDoc => ({ path: "MEMORY.md", text, hash: "h1", exists: true });
 const switches = (html: string) => html.match(/role="switch"/g)?.length ?? 0;
-const pressed = (html: string, attr: string) => [...html.matchAll(new RegExp(`${attr}="([\\w-]+)" aria-pressed="true"`, "g"))].map((match) => match[1]);
+const pressed = (html: string, attr: string) => [...html.matchAll(new RegExp(`aria-checked="true"[^>]*${attr}="([\\w-]+)"`, "g"))].map((match) => match[1]);
 
 beforeEach(() => {
   fixture.advanced = false;
@@ -255,7 +258,7 @@ beforeEach(() => {
   fixture.api = vi.fn(() => Promise.resolve({}));
   fixture.saveMemory = vi.fn((_bot: unknown, path: unknown, text: unknown) => Promise.resolve({ ok: true, doc: { path, text, hash: "h2", exists: true } }));
   fixture.openExternal = vi.fn(() => Promise.resolve());
-  fixture.storeState = { settingsOpen: true, botSettingsSection: "overview", botSettingsExpandAccordion: false };
+  fixture.storeState = { sidePanel: "settings", botSettingsSection: "overview", botSettingsExpandAccordion: false };
   fixture.skills = {
     skills: [], loading: false, working: "", error: "", reviewing: null, toggle: vi.fn(() => Promise.resolve()),
     setWorking: vi.fn(), setError: vi.fn(), refresh: vi.fn(() => Promise.resolve()), putAssignments: vi.fn(() => Promise.resolve()),
@@ -279,13 +282,22 @@ beforeEach(() => {
 });
 
 describe("the bot panel in Simple mode", () => {
+  // The panel reopens on the tab it was left on.
+  beforeEach(() => {
+    click(find(panel(makeBot()), "data-panel-tab", "details"));
+    fresh();
+    fixture.index = 0;
+  });
+
   it("has Share, a gear for Bot settings and a close button on top, the hero, and three tabs: Details, Library, Computer", () => {
     const bot = makeBot();
     const rendered = panel(bot);
     expect(ofType(rendered, ChatShareMenu)!.props.bot).toBe(bot);
     const gear = find(rendered, "data-panel-gear");
-    expect([gear.props["aria-label"], gear.props.title]).toEqual(["Bot settings", "Bot settings"]);
-    click(find(rendered, "aria-label", "Close settings"));
+    expect(gear.props.label).toBe("Bot settings");
+    const header = ofType(rendered, SidePanelHeader)!;
+    expect(header.props.closeLabel).toBe("Close settings");
+    (header.props.onClose as () => void)();
     expect(onClose).toHaveBeenCalled();
     const hero = ofType(rendered, PanelHero)!;
     expect(hero.props.bot).toBe(bot);
@@ -307,20 +319,20 @@ describe("the bot panel in Simple mode", () => {
     }
   });
 
-  it("opens Bot settings from the gear on any tab, with Back to Details, and its apps with Back to Bot settings", () => {
+  it("opens Bot settings from the gear on any tab, with Back to that tab, and its apps with Back to Bot settings", () => {
     const bot = makeBot();
     click(find(panel(bot), "data-panel-tab", "library"));
     click(find(panel(bot), "data-panel-gear"));
     const settings = panel(bot);
     expect(shown(settings)).toEqual({ tab: undefined, page: "settings" });
-    expect(ofType(settings, PageHeader)!.props).toMatchObject({ back: "Details", title: "Bot settings" });
+    expect(ofType(settings, SidePanelHeader)!.props).toMatchObject({ back: { label: "Library" }, title: "Bot settings" });
     (ofType(settings, PageBody)!.props.onOpen as (page: string) => void)("apps");
     const apps = panel(bot);
-    expect(ofType(apps, PageHeader)!.props).toMatchObject({ back: "Bot settings", title: "Apps it can use", intro: "Switch on the apps Scout may use. Everything else stays off." });
-    (ofType(apps, PageHeader)!.props.onBack as () => void)();
+    expect(ofType(apps, SidePanelHeader)!.props).toMatchObject({ back: { label: "Bot settings" }, title: "Apps it can use" });
+    (ofType(apps, SidePanelHeader)!.props.back as { onBack: () => void }).onBack();
     expect(shown(panel(bot)).page).toBe("settings");
-    (ofType(panel(bot), PageHeader)!.props.onBack as () => void)();
-    expect(shown(panel(bot))).toEqual({ tab: "details", page: undefined });
+    (ofType(panel(bot), SidePanelHeader)!.props.back as { onBack: () => void }).onBack();
+    expect(shown(panel(bot))).toEqual({ tab: "library", page: undefined });
   });
 
   it("drills into a page with its intro and back, naming where Back goes", () => {
@@ -329,19 +341,19 @@ describe("the bot panel in Simple mode", () => {
     const page = panel(bot);
     expect(shown(page)).toEqual({ tab: undefined, page: "routines" });
     expect(has(page, "role", "tablist")).toBe(false);
-    expect(ofType(page, PageHeader)!.props).toMatchObject({ back: "Details", title: "Routines" });
+    expect(ofType(page, SidePanelHeader)!.props).toMatchObject({ back: { label: "Details" }, title: "Routines" });
     expect(page.html).toContain('id="bot-settings-title"');
-    (ofType(page, PageHeader)!.props.onBack as () => void)();
+    (ofType(page, SidePanelHeader)!.props.back as { onBack: () => void }).onBack();
     expect(shown(panel(bot))).toEqual({ tab: "details", page: undefined });
 
     click(find(panel(bot), "data-panel-tab", "library"));
     (ofType(panel(bot), LibraryTab)!.props.onOpen as (page: string) => void)("memory");
-    expect(ofType(panel(bot), PageHeader)!.props).toMatchObject({ back: "Library", title: "What it remembers" });
-    (ofType(panel(bot), PageHeader)!.props.onBack as () => void)();
+    expect(ofType(panel(bot), SidePanelHeader)!.props).toMatchObject({ back: { label: "Library" }, title: "What it remembers" });
+    (ofType(panel(bot), SidePanelHeader)!.props.back as { onBack: () => void }).onBack();
 
     click(find(panel(bot), "data-panel-tab", "computer"));
     (ofType(panel(bot), ComputerTab)!.props.onOpen as (page: string) => void)("browser");
-    expect(ofType(panel(bot), PageHeader)!.props).toMatchObject({ back: "Computer", title: "Signed-in sites", intro: undefined });
+    expect(ofType(panel(bot), SidePanelHeader)!.props).toMatchObject({ back: { label: "Computer" }, title: "Signed-in sites" });
   });
 
   it("goes back on Escape from a page, and leaves Escape to the dialog on a tab", () => {
@@ -360,7 +372,7 @@ describe("the bot panel in Simple mode", () => {
     expect(ofType(panel(bot), PageBody)!.props.editingInstructions).toBe(false);
     (ofType(panel(bot), PageBody)!.props.onEditInstructions as (open: boolean) => void)(true);
     expect(ofType(panel(bot), PageBody)!.props.editingInstructions).toBe(true);
-    (ofType(panel(bot), PageHeader)!.props.onBack as () => void)();
+    (ofType(panel(bot), SidePanelHeader)!.props.back as { onBack: () => void }).onBack();
     click(find(panel(bot), "data-panel-gear"));
     expect(ofType(panel(bot), PageBody)!.props.editingInstructions).toBe(false);
   });
@@ -629,14 +641,13 @@ describe("the Details tab", () => {
     expect(some.html.indexOf('data-panel-row="model"')).toBeLessThan(some.html.indexOf('data-panel-page="routines"'));
   });
 
-  it("values Routines by how many are on, and opens the routines page", () => {
-    fixture.derived.botRoutines = [routine(), routine({ id: "r2", enabled: false }), routine({ id: "r3" })];
+  it("lists the bot's routines by name, and opens the routines page from them", () => {
+    fixture.derived.botRoutines = [routine({ name: "Morning mail" }), routine({ id: "r2", name: "Weekly report", enabled: false })];
     const rendered = botTab(makeBot());
-    expect(rowValue(rendered, "routines")).toBe("2 on");
-    click(find(rendered, "data-panel-page", "routines"));
+    expect(rendered.html).toContain("Morning mail");
+    expect(rendered.html).toContain("Weekly report");
+    (rendered.nodes.find((node) => Array.isArray(node.props.routines))!.props.onOpen as () => void)();
     expect(onOpen).toHaveBeenLastCalledWith("routines");
-    fixture.derived.botRoutines = [routine({ enabled: false })];
-    expect(rowValue(botTab(makeBot()), "routines")).toBe("None");
   });
 
   it("lists Find and Activity for this conversation as rows that run them, leaving Copy and Download to Share", () => {
@@ -713,7 +724,7 @@ describe("the Bot settings page", () => {
       const rendered = settingsPage(makeBot());
       const acts = segment(rendered, "data-approval-choice");
       expect(acts.options.map((option) => [option.value, option.label, Boolean(option.disabled)])).toEqual([["ask", "Ask me first", false], ["full", "Just do it", false], [mode, label, true]]);
-      expect((acts.options[2] as { tooltip?: string }).tooltip).toBe(tooltip);
+      expect(acts.options[2]!.title).toBe(tooltip);
       expect(pressed(rendered.html, "data-approval-choice")).toEqual([mode]);
       acts.onChange(mode);
       expect(fixture.dispatch).not.toHaveBeenCalled();
@@ -1170,13 +1181,13 @@ describe("the bot settings dialog", () => {
     expect(simple.html).not.toContain("data-bot-settings-section");
 
     fresh();
-    fixture.storeState = { settingsOpen: true, botSettingsSection: "model", botSettingsExpandAccordion: true };
+    fixture.storeState = { sidePanel: "settings", botSettingsSection: "model", botSettingsExpandAccordion: true };
     expect(ofType(dialog(bot), BotPanel)!.props.linkedSection).toBe("model");
   });
 
   it("a stored section never moves the Simple panel", () => {
     fixture.storeState = {
-      settingsOpen: true, botSettingsSection: "model", botSettingsExpandAccordion: true,
+      sidePanel: "settings", botSettingsSection: "model", botSettingsExpandAccordion: true,
       botSettingsSectionStored: true, botSettingsExpandRemembered: true,
     };
     expect(ofType(dialog(makeBot()), BotPanel)!.props.linkedSection).toBeNull();
@@ -1186,7 +1197,6 @@ describe("the bot settings dialog", () => {
     fixture.advanced = true;
     const rendered = dialog(makeBot());
     expect(ofType(rendered, BotPanel)).toBeUndefined();
-    expect(rendered.html).not.toContain('id="bot-panel"');
     expect(rendered.html).toContain("Search settings");
     for (const label of ["Overview", "Identity", "Soul", "Skills", "Memory", "Routines", "Access", "Model", "Permissions", "Voice &amp; alerts", "History", "Usage"]) {
       expect(rendered.html).toContain(`>${label}</span>`);
@@ -1198,7 +1208,7 @@ describe("the bot settings dialog", () => {
   it("a stored section opens expanded in the full view", () => {
     fixture.advanced = true;
     fixture.storeState = {
-      settingsOpen: true, botSettingsSection: "model", botSettingsExpandAccordion: true,
+      sidePanel: "settings", botSettingsSection: "model", botSettingsExpandAccordion: true,
       botSettingsSectionStored: true, botSettingsExpandRemembered: true,
     };
     const rowOpen = (rendered: Rendered, id: string) =>
@@ -1214,7 +1224,7 @@ describe("the bot settings dialog", () => {
   it("one click on a remembered-expanded row collapses it", () => {
     fixture.advanced = true;
     fixture.storeState = {
-      settingsOpen: true, botSettingsSection: "model", botSettingsExpandAccordion: true,
+      sidePanel: "settings", botSettingsSection: "model", botSettingsExpandAccordion: true,
       botSettingsSectionStored: true, botSettingsExpandRemembered: true,
     };
     const row = find(dialog(makeBot()), "data-bot-settings-section", "model");

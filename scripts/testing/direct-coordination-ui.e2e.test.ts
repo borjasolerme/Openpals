@@ -12,7 +12,7 @@ import { UI_TOOLS_DIR } from "./control-openpals-ui.ts";
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const enabled = process.env.OPENPALS_UI_E2E === "1" || Boolean(resolveAgentBrowserBinary({ dataDir: UI_TOOLS_DIR, env: process.env }));
 
-(enabled ? it : it.skip)("coordinates from the real composer and opens the exact child task from its existing inline receipt", async () => {
+(enabled ? it : it.skip)("coordinates from the real composer and shows the teammate's reply inline, with a receipt that opens that teammate's chat", async () => {
   const temporary = mkdtempSync(join(tmpdir(), "openpals-direct-ui-plan-"));
   const planPath = join(temporary, "plan.json");
   writeFileSync(planPath, "{}");
@@ -70,14 +70,16 @@ const enabled = process.env.OPENPALS_UI_E2E === "1" || Boolean(resolveAgentBrows
     const receipt = parent.messages.find((message: any) => message.tool?.name === "Sent to Engineer");
     expect(receipt.threadRef.botId).toBe(lead.id);
     expect(receipt.threadRef.threadId).not.toBe(lead.threadId);
+    expect(await snapshot()).toMatch(/Engineer replied[\s\S]{0,120}CSV export checked in my separate task/);
+    // The request in the teammate's thread names the bot that sent it.
+    const work = (await api(`/api/threads/${receipt.threadRef.threadId}/messages?limit=100`)).messages;
+    expect(work.find((message: any) => message.from?.botId === info.botId)?.text).toContain("Check the fixture CSV export");
     const screenshot = info.logPath + ".direct-coordination.png";
     await ui("screenshot", "--out", screenshot);
     await click("Sent to Engineer");
-    await expect.poll(snapshot, { timeout: 15_000 }).toContain("CSV export checked in my separate task");
-    // The request in the teammate's thread names the bot that sent it.
-    expect(await snapshot()).toMatch(/Pepper[\s\S]{0,80}sent a request/);
+    await expect.poll(snapshot, { timeout: 15_000 }).toContain('log "Conversation with Engineer"');
     const selected = (await api("/api/bots")).bots.find((bot: any) => bot.id === lead.id);
-    expect(selected.threadId).toBe(receipt.threadRef.threadId);
+    expect(selected.threadId).toBe(lead.threadId);
     const evidence = { source: parent.messages, receipt, selectedThread: selected.threadId, final: await snapshot(), screenshot };
     writeFileSync(info.logPath + ".direct-coordination.json", JSON.stringify(evidence, null, 2));
     console.log("Direct coordination UI evidence:", info.logPath + ".direct-coordination.json");

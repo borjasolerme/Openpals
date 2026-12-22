@@ -8,6 +8,7 @@ import { AboutMeSettings } from "./AboutMeSettings";
 import { profileInitials } from "./SidebarProfileMenu";
 import { User } from "lucide-react";
 import { Button, buttonClass } from "./ui/Button";
+import { Slider } from "./ui/Slider";
 import { Input } from "./ui/Input";
 
 const PHOTO_MIN_SIDE = 64;
@@ -124,7 +125,7 @@ function ProfilePhoto() {
                 <div className="text-sm font-medium text-ink">{t("settings.profile.avatar.cropTitle")}</div>
                 <div className="text-xs text-ink-secondary">{draft.width} × {draft.height}px</div>
                 <label className="mt-1 block text-xs text-ink-secondary">{t("settings.profile.avatar.zoom")}
-                  <input aria-label={t("settings.profile.avatar.zoom")} type="range" min="1" max="2.5" step="0.05" value={draft.zoom} onChange={(event) => replaceDraft({ ...draft, zoom: Number(event.target.value) })} className="ml-2 w-28 align-middle accent-accent" />
+                  <Slider aria-label={t("settings.profile.avatar.zoom")} min={1} max={2.5} step={0.05} value={draft.zoom} onChange={(event) => replaceDraft({ ...draft, zoom: Number(event.target.value) })} className="ml-2 w-28 align-middle" />
                 </label>
               </div>
               <Button variant="ghost" size="sm" onClick={() => replaceDraft(null)}>{t("settings.profile.avatar.cancel")}</Button>
@@ -172,9 +173,8 @@ export function ProfileFields() {
   return (
     <div className="flex flex-col gap-2">
       <ProfilePhoto />
-      <Input size="lg" aria-label={t("settings.profile.name")} value={name} onChange={(e) => setName(e.target.value)} onBlur={save} placeholder={t("settings.profile.name")} />
+      <Input aria-label={t("settings.profile.name")} value={name} onChange={(e) => setName(e.target.value)} onBlur={save} placeholder={t("settings.profile.name")} />
       <Input
-        size="lg"
         type="email"
         aria-label={t("phone.signIn.email")}
         value={email}

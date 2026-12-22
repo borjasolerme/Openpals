@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 
 import type { DocumentViewerProps } from "./DocumentFilePreview";
+import { lineRects } from "../file-stage/comment-target";
 import { watchSelection } from "../file-stage/selection";
 import { StageLoading, StageMessage, StageNotice } from "../file-stage/StageParts";
-import { useShownZoom, useStage, useStageMatches } from "../file-stage/stage-context";
+import { useStage, useStageJump, useStageMatches, useStageZoom } from "../file-stage/stage-context";
+import { quotedRange } from "../file-stage/use-stage-text";
 import { documentProblem, runDocumentWorker } from "@/lib/document-preview";
 import { docxPreviewDocument, sanitizeDocxHtml, type DocxPalette } from "@/lib/docx-html";
 import { findRanges, paintFind, revealRange } from "@/lib/find-in-dom";
@@ -28,7 +30,8 @@ function themePalette(): DocxPalette {
 }
 
 export default function DocxPreview({ bytes, name, onProblem }: DocumentViewerProps) {
-  const { zoom, query, match, offerComment, onFrameKey, onFrameWheel } = useStage();
+  const { query, match, offerComment, joinFrame, bottomRoom } = useStage();
+  const zoom = useStageZoom();
   const [html, setHtml] = useState<string | null>(null);
   const [frame, setFrame] = useState<HTMLIFrameElement | null>(null);
   const [page, setPage] = useState<Document | null>(null);
@@ -42,22 +45,21 @@ export default function DocxPreview({ bytes, name, onProblem }: DocumentViewerPr
   }, [bytes, onProblem]);
   const source = useMemo(() => html === null ? null : docxPreviewDocument(html, themePalette()), [html]);
 
-  const factor = zoom === "fit" ? 1 : zoom;
-  useShownZoom(Math.round(factor * 100));
   useEffect(() => {
-    if (page?.body) page.body.style.zoom = String(factor);
-  }, [page, factor]);
+    if (!page?.body) return;
+    page.body.style.zoom = String(zoom);
+    page.documentElement.style.paddingBottom = `${bottomRoom}px`;
+  }, [page, zoom, bottomRoom]);
 
   useEffect(() => {
     if (!page || !frame) return;
-    page.addEventListener("keydown", onFrameKey);
-    page.addEventListener("wheel", onFrameWheel, { passive: false });
+    const leave = joinFrame(frame);
     const stop = watchSelection({
       document: page, root: page.body, offer: offerComment,
       origin: () => { const rect = frame.getBoundingClientRect(); return { left: rect.left, top: rect.top }; },
     });
-    return () => { page.removeEventListener("keydown", onFrameKey); page.removeEventListener("wheel", onFrameWheel); stop(); };
-  }, [page, frame, onFrameKey, onFrameWheel, offerComment]);
+    return () => { leave(); stop(); };
+  }, [page, frame, joinFrame, offerComment]);
 
   const ranges = useMemo(() => (page?.body && query.trim() ? findRanges(page.body, query) : []), [page, query]);
   useStageMatches(ranges.length);
@@ -67,15 +69,23 @@ export default function DocxPreview({ bytes, name, onProblem }: DocumentViewerPr
     const active = ranges[match] ?? null;
     paintFind(view, ranges, active);
     if (active) revealRange(active, view);
-  }, [page, ranges, match, factor]);
+  }, [page, ranges, match, zoom]);
+
+  useStageJump(({ text }) => {
+    const view = page?.defaultView;
+    if (!page?.body || !view || !frame) return null;
+    const range = quotedRange(page.body, text);
+    if (range) revealRange(range, view);
+    return { rects: () => range ? lineRects(range, frame.getBoundingClientRect()) : [], lines: true };
+  });
 
   if (source === null) return <StageLoading label={t("document.loading")} />;
-  if (!html?.trim()) return <StageMessage><p>{t("document.empty")}</p></StageMessage>;
-  return <>
+  if (!html?.trim()) return <StageMessage>{t("document.empty")}</StageMessage>;
+  return <div className="stage-inset flex min-h-0 flex-1 flex-col">
     <StageNotice>{t("document.docxSimplified")}</StageNotice>
     {/* Security: no allow-scripts, so nothing in the document ever runs; allow-same-origin only lets this window read
         the selection and mark what Find matched in markup that sanitizeDocxHtml rebuilt from an allowlist. */}
     <iframe ref={setFrame} sandbox="allow-same-origin" referrerPolicy="no-referrer" srcDoc={source} title={t("document.frameTitle", { name })}
       onLoad={(event) => setPage(event.currentTarget.contentDocument)} className="min-h-0 w-full flex-1 border-0 bg-panel" />
-  </>;
+  </div>;
 }

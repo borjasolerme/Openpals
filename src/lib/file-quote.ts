@@ -12,11 +12,11 @@ export function trimQuote(text: string, max = FILE_QUOTE_MAX_CHARS): string {
   return `${tidy.slice(0, end).trimEnd()}…`;
 }
 
-/** What the composer quotes for a selection in a file: the file, where in it, then the text. */
-export function fileQuote(selection: { name: string; place?: string; text: string }): string | null {
-  const text = trimQuote(selection.text);
-  if (!text) return null;
-  return `${selection.name}${selection.place ? `, ${selection.place}` : ""}:\n${text}`;
+/** What the composer quotes for a part of a file: the file, where in it, then the text, if that part has any. */
+export function fileQuote({ name, place, text }: { name: string; place?: string; text: string }): string {
+  const where = place ? `${name}, ${place}` : name;
+  const quoted = trimQuote(text);
+  return quoted ? `${where}:\n${quoted}` : where;
 }
 
 /** Spreadsheet letters for a 0-based column: A to Z, then AA. */
@@ -54,7 +54,32 @@ export function cellRangeText(box: CellBox, rows: readonly (readonly string[])[]
 
 export interface QuoteTarget { ownerType: "bot" | "group"; ownerId: string; threadId: string; messageId: string }
 
+/** Where in a file a comment is, as the file's viewer finds it again. */
+export interface FileSpot {
+  page?: number;
+  line?: number;
+  cells?: { sheet?: string; anchor: CellPoint; focus: CellPoint };
+  /** A part of the picture, or of the page, as fractions of its width and height. */
+  area?: { x: number; y: number; width: number; height: number };
+}
+
+export interface QuotedFile { path: string; name: string; place?: string; spot: FileSpot }
+
+export type FileComment = CitationAttachment & { comment: string; file: QuotedFile };
+
 /** A file selection as the composer's quote chip, tied to the message that carries the file. */
-export function fileCitation(target: QuoteTarget, quote: string): CitationAttachment {
-  return citationAttachment(target, { text: quote, start: 0, end: quote.length, prefix: "", suffix: "" });
+export function fileCitation(target: QuoteTarget, quote: string, file?: QuotedFile): CitationAttachment {
+  const citation = citationAttachment(target, { text: quote, start: 0, end: quote.length, prefix: "", suffix: "" });
+  return file ? Object.assign(citation, { file }) : citation;
+}
+
+export function isFileComment(attachment: { kind: string; comment?: string; file?: Partial<QuotedFile> }): attachment is FileComment {
+  return attachment.kind === "citation" && Boolean(attachment.comment) && typeof attachment.file?.path === "string" && typeof attachment.file.name === "string"
+    && typeof attachment.file.spot === "object" && attachment.file.spot !== null;
+}
+
+/** The text a comment is about, without the file and place its quote starts with. */
+export function commentedText({ quote }: Pick<FileComment, "quote">): string {
+  const start = quote.indexOf(":\n");
+  return start < 0 ? "" : quote.slice(start + 2);
 }

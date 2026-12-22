@@ -84,10 +84,13 @@ describe("full backup Settings in the real renderer", () => {
     await expect.poll(snapshot, { timeout: 10_000 }).toContain('button "You"');
     await click("New or share");
     const menu = await snapshot();
-    expect(menu).toContain('button "Templates"');
-    expect(menu).not.toContain('button "Export backup"');
+    expect(menu).toContain('menuitem "Templates"');
+    expect(menu).not.toContain('"Export backup"');
     await click("Templates");
+    const templatesOpen = () => evaluate("document.querySelector('#team-library-panel') !== null");
+    await expect.poll(templatesOpen, { timeout: 10_000 }).toBe(true);
     await ui("press", "--keys", "Escape");
+    await expect.poll(templatesOpen, { timeout: 10_000 }).toBe(false);
     await click("You");
     await click("Settings");
     await click("Backups");

@@ -19,7 +19,7 @@ const KEY = "script-";
 export interface RoutineScriptsDeps {
   /** The tools one run of this routine's script reaches, as its bot; `close()` ends them. */
   tools(routine: Routine): ScriptTools;
-  /** Puts a script's reminder in the person's Today list. */
+  /** Has the bot say a script's reminder in its chat. */
   remind?(routine: Routine, reminder: ScriptReminder): void;
   now?: () => number;
   /** For tests: a run's limit. */

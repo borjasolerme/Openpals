@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, ChevronRight, Loader2 } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
@@ -101,7 +101,7 @@ export function McpServerEditor({ server, fixKeys = false, taken, busy, onCancel
               {each.urlGap && (
                 <label className="block">
                   <span className={LABEL}>{t("mcp.field.url")}</span>
-                  <Input size="lg" value={each.url} spellCheck={false} onChange={(event) => setDrafts((current) => current.map((other, at) => at === index ? { ...other, url: event.target.value } : other))} className="mt-1.5" />
+                  <Input value={each.url} spellCheck={false} onChange={(event) => setDrafts((current) => current.map((other, at) => at === index ? { ...other, url: event.target.value } : other))} className="mt-1.5" />
                   <span className="mt-1 block text-xs text-warning">{t("mcp.paste.urlMissing")}</span>
                 </label>
               )}
@@ -131,14 +131,14 @@ export function McpServerEditor({ server, fixKeys = false, taken, busy, onCancel
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <label className="block">
               <span className={LABEL}>{t("mcp.field.name")}</span>
-              <Input size="lg" disabled={!adding} value={draft.name} maxLength={32} placeholder="github" className="mt-1.5"
+              <Input disabled={!adding} value={draft.name} maxLength={32} placeholder="github" className="mt-1.5"
                 onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value.toLowerCase() }))} />
             </label>
             {draft.transport === "remote" ? (
               <>
                 <label className="block">
                   <span className={LABEL}>{t("mcp.field.url")}</span>
-                  <Input size="lg" autoFocus={!adding} value={draft.url} spellCheck={false} placeholder="https://mcp.example.com/mcp" className="mt-1.5"
+                  <Input autoFocus={!adding} value={draft.url} spellCheck={false} placeholder="https://mcp.example.com/mcp" className="mt-1.5"
                     onChange={(event) => setDraft((current) => ({ ...current, url: event.target.value }))} />
                   {draft.urlGap && <span className="mt-1 block text-xs text-warning">{t("mcp.paste.urlMissing")}</span>}
                 </label>
@@ -160,7 +160,7 @@ export function McpServerEditor({ server, fixKeys = false, taken, busy, onCancel
                   <div className="mt-2 grid gap-4 sm:grid-cols-2">
                     <label className="block">
                       <span className={LABEL}>{t("mcp.oauth.clientId")}</span>
-                      <Input size="lg" value={draft.oauthClientId} spellCheck={false} autoComplete="off" className="mt-1.5 font-mono"
+                      <Input value={draft.oauthClientId} spellCheck={false} autoComplete="off" className="mt-1.5 font-mono"
                         onChange={(event) => setDraft((current) => ({ ...current, oauthClientId: event.target.value }))} />
                     </label>
                     <label className="block">
@@ -172,13 +172,13 @@ export function McpServerEditor({ server, fixKeys = false, taken, busy, onCancel
                           </button>
                         )}
                       </span>
-                      <Input size="lg" type="password" value={draft.oauthClientSecret} autoComplete="new-password" className="mt-1.5 font-mono"
+                      <Input type="password" value={draft.oauthClientSecret} autoComplete="new-password" className="mt-1.5 font-mono"
                         placeholder={secretKept ? t("mcp.oauth.secretSaved") : t("mcp.oauth.secretOptional")}
                         onChange={(event) => setDraft((current) => ({ ...current, oauthClientSecret: event.target.value }))} />
                     </label>
                     <label className="block sm:col-span-2">
                       <span className={LABEL}>{t("mcp.oauth.scopes")}</span>
-                      <Input size="lg" value={draft.oauthScopes} placeholder="offline_access api://my-app/mcp.read" spellCheck={false} className="mt-1.5 font-mono"
+                      <Input value={draft.oauthScopes} placeholder="offline_access api://my-app/mcp.read" spellCheck={false} className="mt-1.5 font-mono"
                         onChange={(event) => setDraft((current) => ({ ...current, oauthScopes: event.target.value }))} />
                     </label>
                   </div>
@@ -188,7 +188,7 @@ export function McpServerEditor({ server, fixKeys = false, taken, busy, onCancel
               <>
                 <label className="block">
                   <span className={LABEL}>{t("mcp.field.command")}</span>
-                  <Input size="lg" autoFocus={!adding} value={draft.command} placeholder="npx" className="mt-1.5"
+                  <Input autoFocus={!adding} value={draft.command} placeholder="npx" className="mt-1.5"
                     onChange={(event) => setDraft((current) => ({ ...current, command: event.target.value }))} />
                 </label>
                 <label className="block sm:col-span-2">
@@ -208,9 +208,9 @@ export function McpServerEditor({ server, fixKeys = false, taken, busy, onCancel
       )}
       {error && <p role="alert" className="mt-3 text-sm text-danger">{t(error.key, error.params)}</p>}
       <div className="mt-4 flex justify-end gap-2">
-        <Button variant="ghost" size="lg" onClick={onCancel}>{t("mcp.cancel")}</Button>
-        <Button variant="primary" size="lg" disabled={busy || !drafts.length} onClick={submit}>
-          {busy && <Loader2 size={13} className="animate-spin" />} {t(adding ? "mcp.add" : "mcp.save")}
+        <Button variant="ghost" onClick={onCancel}>{t("mcp.cancel")}</Button>
+        <Button variant="primary" disabled={!drafts.length} pending={busy} onClick={submit}>
+           {t(adding ? "mcp.add" : "mcp.save")}
         </Button>
       </div>
     </div>

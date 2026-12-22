@@ -11,6 +11,7 @@ vi.mock("react", async (original) => ({
   }],
 }));
 import { ApprovalModeSelector } from "./ApprovalModeSelector";
+import { MenuItem } from "./ui/MenuItem";
 
 type Node = ReactElement<{ children?: ReactNode; role?: string; onClick?: () => void; disabled?: boolean; "aria-haspopup"?: string }>;
 function nodes(value: ReactNode): Node[] {
@@ -35,7 +36,7 @@ describe("command allowlist menu access", () => {
     const open = render(select, manage);
     expect(open.html.indexOf("Full access")).toBeLessThan(open.html.indexOf("Command allowlist"));
     expect(open.html.indexOf("Command allowlist")).toBeLessThan(open.html.indexOf("Custom (config.toml)"));
-    open.nodes.find((node) => node.props.role === "menuitem")!.props.onClick!();
+    open.nodes.find((node) => node.type === MenuItem && node.props.role === undefined)!.props.onClick!();
     expect(manage).toHaveBeenCalledOnce();
     expect(select).not.toHaveBeenCalled();
     expect(render(select, manage).html).not.toContain('role="menu"');

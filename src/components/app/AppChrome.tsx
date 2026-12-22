@@ -1,14 +1,15 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { AppWindow, CircleAlert, CircleCheck, Info, Loader2, RotateCw } from "lucide-react";
+import { AppWindow, CircleAlert, CircleCheck, Info, RotateCw } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { openExternalLink } from "@/lib/app-links";
 import type { AppDoneState, AppNetwork } from "../../../shared/app";
 import { ASK_CHIP, ASK_CHIP_IDLE, ASK_QUIET_BUTTON } from "../AskCard";
+import { Spinner } from "../ui/Spinner";
 
 export const APP_SURFACE = "w-full overflow-hidden rounded-2xl bg-composer ring-1 ring-composer-ring";
 const ICON_BUTTON =
-  "flex size-7 shrink-0 items-center justify-center rounded-full text-ink-tertiary transition-colors hover:bg-fill hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-40";
+  "flex size-7 shrink-0 items-center justify-center rounded-full text-ink-tertiary transition-colors hover:bg-fill hover:text-ink disabled:opacity-40";
 
 function formatAppBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes < 0) return "";
@@ -140,7 +141,7 @@ export function AppPlaceholder({ height, loading, open, label, children }: {
       {children}
       {loading && slow && (
         <span role="status" className="flex items-center gap-1.5 text-base text-ink-tertiary">
-          <Loader2 aria-hidden="true" size={14} className="animate-spin motion-reduce:animate-none" />
+          <Spinner size={14} className="motion-reduce:animate-none" />
           {t("app.loading")}
         </span>
       )}

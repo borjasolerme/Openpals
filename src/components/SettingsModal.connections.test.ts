@@ -25,7 +25,8 @@ afterEach(() => {
 
 describe("Settings → Connections", () => {
   it.each(["router", "OpenRouter", "base URL", "API key", "OpenAI", "Anthropic", "Groq"])("is found by searching for %s", async (typed) => {
-    const { SECTIONS, sectionMatches } = await import("./SettingsModal");
+    const { sectionMatches } = await import("./SettingsModal");
+    const { SECTIONS } = await import("./settings-sections");
     const connections = SECTIONS.find((entry) => entry.id === "connections")!;
     // The modal lowercases and trims what was typed before matching.
     expect(sectionMatches(connections, typed.trim().toLowerCase())).toBe(true);

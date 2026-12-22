@@ -222,7 +222,7 @@ function ConversationTaskPicker({
       </Button>
 
       {motion.shown && (
-        <div className={cn("absolute right-0 top-full z-40 mt-1 w-75 overflow-hidden", MENU_SHEET, motion.className)} {...motion.exitProps}>
+        <div data-side="bottom" className={cn("absolute right-0 top-full z-40 mt-1 w-75 overflow-hidden", MENU_SHEET, motion.className)} {...motion.exitProps}>
           <div>
             <div className="flex items-center gap-2 rounded-md bg-fill-subtle px-2 py-1.5 focus-within:ring-2 focus-within:ring-focus/60">
               <Search size={14} className="shrink-0 text-ink-secondary" />

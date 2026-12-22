@@ -6,7 +6,7 @@ import { t } from "@/lib/i18n";
 import { normalizeState } from "@/lib/mascot";
 import { mentionRowDescription } from "@/lib/mentions";
 import { BotAvatar } from "./Avatar";
-import { COMPOSER_MENU_SHEET, ComposerMenuRow } from "./ComposerMenuRow";
+import { COMPOSER_MENU_SHEET, ComposerMenuEmpty, ComposerMenuRow } from "./ComposerMenuRow";
 import type { MenuMotion } from "./MenuMotion";
 
 /** One row of the @ list: a bot or everyone. */
@@ -31,6 +31,7 @@ export function MentionMenu({ listRef, motion, choices, highlight, everyoneCount
       aria-label={t("composer.mention.aria")}
       className={cn(COMPOSER_MENU_SHEET, motion.className, className)} {...motion.exitProps}
     >
+      {choices.length === 0 && <ComposerMenuEmpty>{t("composer.mention.none")}</ComposerMenuEmpty>}
       {choices.map((choice, i) => {
         const description = mentionRowDescription(choice.bot ? { kind: "bot", title: choice.bot.title.trim() }
           : choice.all ? { kind: "all", count: choice.all.count } : { kind: "everyone", count: everyoneCount });

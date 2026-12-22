@@ -10,13 +10,13 @@ const fixture = vi.hoisted(() => {
     advanced: false,
     menus: [] as { ariaLabel: string; items: SidebarMenuItem[]; placement?: string; openOnHover?: boolean; trigger: string }[],
     dispatch: vi.fn(),
-    inspectorOpen: false,
+    sidePanel: null as "inspector" | null,
     find: vi.fn(),
   };
 });
 vi.mock("@/state/store", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/state/store")>();
-  return { ...original, useStore: () => ({ state: { ...original.initialState, inspectorOpen: fixture.inspectorOpen }, dispatch: fixture.dispatch }) };
+  return { ...original, useStore: () => ({ state: { ...original.initialState, sidePanel: fixture.sidePanel }, dispatch: fixture.dispatch }) };
 });
 vi.mock("@/lib/interface-mode", () => ({ useAdvancedMode: () => fixture.advanced, setAdvancedMode: vi.fn() }));
 vi.mock("@/lib/chat-find", async (importOriginal) => ({
@@ -60,7 +60,7 @@ const keys = (items: SidebarMenuItem[]) => items.map((item) => item.key);
 
 beforeEach(() => {
   fixture.advanced = false;
-  fixture.inspectorOpen = false;
+  fixture.sidePanel = null;
   fixture.dispatch.mockClear();
   fixture.find.mockClear();
 });
@@ -95,7 +95,7 @@ describe("ChatMoreMenu, the round ⋯ for the bot panel", () => {
   });
 
   it("shows Usage when the thread has some, and opens the inspector from Simple mode", () => {
-    fixture.inspectorOpen = true;
+    fixture.sidePanel = "inspector";
     const withUsage: Bot = { ...bot, tasks: bot.tasks!.map((entry) => entry.threadId === "side"
       ? { ...entry, usage: { input: 1200, output: 300, costUsd: null, turns: 2 } }
       : entry) };

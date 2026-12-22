@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Loader2 } from "lucide-react";
 import { builtInBrowserEnabled } from "@/lib/feature-flags";
 import { t } from "@/lib/i18n";
 import { useThisComputerName } from "@/lib/place";
 import { bestWorkChoice, useWorkComputers, workPatch, type WorkChoice } from "@/lib/work-computers";
 import { useStore } from "@/state/store";
 import { Button } from "../ui/Button";
-import { Dialog, DialogFooter, DialogPanel } from "../ui/Dialog";
+import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogPanel } from "../ui/Dialog";
 import { Card } from "../bot-panel/rows";
 import { SharedLoginsRow, sharedProfileId } from "./SharedLogins";
 import { WorkPlaceChooser } from "./WorkPlace";
@@ -57,28 +56,22 @@ export function NewBotWorkStep() {
   return (
     <Dialog open={Boolean(pending)} onClose={close} initialFocusRef={createRef} busy={busy}>
       {(panelRef, dismiss) => (
-        <DialogPanel ref={panelRef} aria-labelledby="new-bot-work-title" data-new-bot-work-step
-          className="flex max-h-[90dvh] max-w-md flex-col overflow-hidden p-0 [--sheet-pad-end:0px]">
-          <div className="shrink-0 px-5 pt-5">
-            <h2 id="new-bot-work-title" className="text-xl font-semibold text-ink">{t("workComputer.title")}</h2>
-            <p className="mt-1 text-base text-ink-secondary">{t("workComputer.subtitle")}</p>
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-4">
+        <DialogPanel ref={panelRef} data-new-bot-work-step>
+          <DialogHeader title={t("workComputer.title")} description={t("workComputer.subtitle")} />
+          <DialogBody>
             <WorkPlaceChooser value={choice} onChange={(next) => { setPicked(true); setChoice(next); }} />
             {builtInBrowserEnabled(state.config) && (
               <Card><SharedLoginsRow checked={shared} color="blue" onChange={() => setShared((on) => !on)} /></Card>
             )}
-          </div>
-          <div className="shrink-0 border-t border-hairline/40 px-5 py-3">
+          </DialogBody>
+          <div className="shrink-0 px-6 pb-3">
             {error ? <p role="alert" className="mb-2 text-sm text-danger">{error}</p> : null}
             <p className="text-sm text-ink-secondary">{t("workComputer.later")}</p>
-            <DialogFooter className="mt-3">
-              <Button onClick={dismiss}>{t("common.cancel")}</Button>
-              <Button ref={createRef} variant="primary" className="gap-1.5" disabled={busy} onClick={() => void create()}>
-                {busy && <Loader2 size={14} className="animate-spin" />}{t("workComputer.create")}
-              </Button>
-            </DialogFooter>
           </div>
+          <DialogFooter>
+            <Button onClick={dismiss}>{t("common.cancel")}</Button>
+            <Button ref={createRef} variant="primary" pending={busy} onClick={() => void create()}>{t("workComputer.create")}</Button>
+          </DialogFooter>
         </DialogPanel>
       )}
     </Dialog>

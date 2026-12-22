@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn";
 import { WorkingTimer } from "@/components/WorkingIndicator";
 import { phraseAt, phraseHoldMs } from "@/lib/live-activity";
 import { quietText } from "@/lib/now-steps";
-import { t } from "@/lib/i18n";
+import { activeLocale, t } from "@/lib/i18n";
 import { formatElapsed } from "@/lib/working-time";
 import type { StepQuiet } from "../../shared/turn-progress";
 
@@ -67,6 +67,29 @@ function QuietPart({ quiet }: { quiet: StepQuiet }) {
     return () => clearInterval(timer);
   }, [quiet]);
   return <><Dot /><span data-turn-quiet="" className="text-sm text-ink-tertiary">{quietText(quiet, now)}</span></>;
+}
+
+const SHOW_ELAPSED_AFTER_MS = 60_000;
+
+/** "· 1m", then "· 1h 5m", once a turn has run for a minute, counting on by itself. */
+function ElapsedTime({ since }: { since: number }) {
+  const [now, setNow] = useState(() => Date.now());
+  const elapsed = now - since;
+  useEffect(() => {
+    const timer = setTimeout(() => setNow(Date.now()), SHOW_ELAPSED_AFTER_MS - (elapsed % SHOW_ELAPSED_AFTER_MS));
+    return () => clearTimeout(timer);
+  }, [elapsed]);
+
+  if (elapsed < SHOW_ELAPSED_AFTER_MS) return null;
+  const minutes = Math.floor(elapsed / SHOW_ELAPSED_AFTER_MS);
+  return <><Dot /><span data-turn-elapsed="" className="shrink-0 text-sm tabular-nums text-ink-tertiary">{elapsedLabel(minutes)}</span></>;
+}
+
+function elapsedLabel(minutes: number): string {
+  const amount = (value: number, unit: "hour" | "minute") => new Intl.NumberFormat(activeLocale(), { style: "unit", unit, unitDisplay: "narrow" }).format(value);
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return [hours > 0 && amount(hours, "hour"), (rest > 0 || hours === 0) && amount(rest, "minute")].filter(Boolean).join(" ");
 }
 
 /** The turn's live status line: "Working · 1m 12s · Running scrape.py · busy, no output yet". The lead word and the
@@ -162,7 +185,7 @@ export function TurnPresence({
   const { current, previous } = useRotatingPhrase(now ?? NOTHING, phase ?? now?.[0] ?? "", seed, mounted && showWorking && now !== null);
   if (!mounted) return null;
   const status = showWorking && simple ? (
-    <span id={statusId} className="flex min-w-0 items-baseline gap-x-1.5 text-lg text-ink-tertiary" data-turn-status>
+    <span id={statusId} className="flex min-w-0 items-baseline gap-x-1.5 text-message text-ink-tertiary" data-turn-status>
       <span className="turn-phrase turn-phrase-quiet relative grid min-w-0" title={hover} data-turn-now={now ? "" : undefined}>
         {now ? (
           <ShimmerPhrase key={`in:${current}`} text={current} className={cn("truncate", previous !== null && "turn-phrase-in")} />
@@ -170,6 +193,7 @@ export function TurnPresence({
           <span>{label ?? t("chat.typing")}</span>
         )}
       </span>
+      {since !== null && <ElapsedTime since={since} />}
       {now && quiet && <QuietPart quiet={quiet} />}
     </span>
   ) : showWorking ? (
@@ -208,7 +232,7 @@ export function TurnPresence({
       <div
         title={simple && showWorking ? [lead, since !== null ? formatElapsed(Date.now() - since) : null, detail ?? (now ? current : null), size].filter(Boolean).join(" · ") : undefined}
         className={cn(
-          simple ? "flex h-9 min-w-0 max-w-full items-center gap-2 ps-2" : "flex min-w-0 max-w-full items-center gap-2",
+          simple ? "flex h-9 min-w-0 max-w-full items-center gap-2" : "flex min-w-0 max-w-full items-center gap-2",
           presencePhase === "think" && "turn-mascot-in",
           presencePhase === "out" && "turn-mascot-out",
         )}

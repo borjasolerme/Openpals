@@ -9,18 +9,16 @@ export function NewMessagesDivider({ fading }: { fading: boolean }) {
       aria-label={t("chat.newMessagesAria")}
       data-unread-divider
       className={cn(
-        "grid ease-out transition-[grid-template-rows,opacity,margin-bottom] motion-reduce:transition-none",
-        fading ? "-mb-3 grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100",
+        "-mt-0.5 grid ease-out transition-[grid-template-rows,opacity,margin-bottom] motion-reduce:transition-none",
+        fading ? "-mb-3.5 grid-rows-[0fr] opacity-0" : "-mb-2 grid-rows-[1fr] opacity-100",
       )}
       style={{ transitionDuration: `${UNREAD_DIVIDER_FADE_MS}ms` }}
     >
       <div className="min-h-0 overflow-hidden">
-        <div aria-hidden="true" className="animate-msg-in flex items-center gap-3 py-0.5">
-          <span className="h-px flex-1 bg-linear-to-r from-transparent to-accent/60 rtl:bg-linear-to-l" />
-          <span className="text-xs font-semibold uppercase leading-4 tracking-caps text-accent-text">
-            {t("chat.newMessages")}
-          </span>
-          <span className="h-px flex-1 bg-linear-to-l from-transparent to-accent/60 rtl:bg-linear-to-r" />
+        <div aria-hidden="true" className="animate-msg-in flex items-center gap-2">
+          <span className="h-px flex-1 bg-accent/20" />
+          <span className="text-xs font-medium leading-4 text-accent-text uppercase">{t("chat.newMessages")}</span>
+          <span className="h-px flex-1 bg-accent/20" />
         </div>
       </div>
     </div>

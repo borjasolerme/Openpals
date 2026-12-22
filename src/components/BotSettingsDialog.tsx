@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Search, X } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 
 import { useStore } from "@/state/store";
 import type { Bot, BotSettingsSection } from "@/state/store-types";
 import { cn } from "@/lib/cn";
-import { IconButton } from "./ui/IconButton";
-import { useCaptionChrome } from "./DesktopCapabilities";
 import { BOT_SECTIONS, searchEmptyText, sectionLabel, sectionMatches } from "./bot-settings/sections";
 import { useBotApps } from "./bot-settings/useBotApps";
 import { useBotSettingsDerived } from "./bot-settings/useBotSettingsDerived";
@@ -27,24 +25,19 @@ import { useAdvancedMode } from "@/lib/interface-mode";
 import { BotPanel } from "./bot-panel/PanelShell";
 import { LibraryTab } from "./bot-panel/LibraryTab";
 import type { SimplePageId } from "./bot-panel/page-registry";
-import { BOT_PANEL_ID, sidePanelCls } from "./bot-panel/side-panel";
+import { BOT_PANEL_ID } from "@/lib/side-panel";
 import { HistoryRollbackDialog, useBotHistory, useBotOverview } from "./bot-settings/useBotOverview";
 import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
-import { SidePanelHandle, useSidePanelResize } from "./SidePanelResize";
+import { SidePanel, SidePanelHeader } from "./side-panel/SidePanel";
 
 /** Where the Library's memory, skills and folder rows lead in Advanced settings. */
 const LIBRARY_LINKS: Partial<Record<SimplePageId, BotSettingsSection>> = { memory: "memory", skills: "skills", folder: "access" };
 
-export function BotSettingsDialog({ bot, overlay = false }: {
-  bot: Bot;
-  overlay?: boolean;
-}) {
+export function BotSettingsDialog({ bot, onClose }: { bot: Bot; onClose: () => void }) {
   const { state, dispatch } = useStore();
-  const resize = useSidePanelResize("settings");
   const section = state.botSettingsSection;
   const derived = useBotSettingsDerived(bot);
   const dialogRef = useRef<HTMLElement | null>(null);
-  const { dragProps } = useCaptionChrome();
   const [query, setQuery] = useState("");
   const collapsed = !state.botSettingsExpandAccordion;
   const q = query.trim().toLowerCase();
@@ -71,30 +64,6 @@ export function BotSettingsDialog({ bot, overlay = false }: {
     dialogRef.current?.querySelector(`[data-bot-settings-section="${section}"]`)
       ?.scrollIntoView({ block: "nearest" });
   }, [collapsed, section, q]);
-
-  useEffect(() => {
-    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const dialog = dialogRef.current;
-    dialog?.focus();
-
-    const onKey = (event: KeyboardEvent) => {
-      const nested = dialog?.querySelector<HTMLElement>('[role="dialog"], [role="alertdialog"]');
-      if (nested && nested.getClientRects().length > 0) return;
-      // BotInstructionsDialog portals to document.body: a key pressed with focus outside this dialog is not ours.
-      if (dialog && event.target instanceof Node && !dialog.contains(event.target)) return;
-      // A popover or field inside that already handled this Escape keeps the panel open.
-      if (event.key === "Escape" && !event.defaultPrevented) {
-        event.preventDefault();
-        dispatch({ type: "toggleSettings", open: false });
-      }
-    };
-
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      previousFocus?.focus();
-    };
-  }, [dispatch]);
 
   const renderSectionBody = (id: (typeof BOT_SECTIONS)[number]["id"]) => {
     switch (id) {
@@ -164,35 +133,16 @@ export function BotSettingsDialog({ bot, overlay = false }: {
 
   return (
     <>
-      <aside
-        ref={dialogRef}
-        id={simpleView ? BOT_PANEL_ID : undefined}
-        role="dialog"
-        aria-labelledby="bot-settings-title"
-        tabIndex={-1}
-        {...(overlay ? {} : resize.panel)}
-        className={sidePanelCls(overlay, simpleView)}
-      >
+      <SidePanel ref={dialogRef} id={BOT_PANEL_ID} tabIndex={-1} aria-labelledby="bot-settings-title">
         {simpleView ? (
           <BotPanel
             bot={bot}
             derived={derived}
             linkedSection={linkedSection}
-            onClose={() => dispatch({ type: "toggleSettings", open: false })}
+            onClose={onClose}
           />
         ) : <>
-        <div {...dragProps} className="flex shrink-0 items-center justify-between px-4 py-3">
-          <span id="bot-settings-title" className="truncate text-lg font-semibold text-ink">
-            {bot.name}
-          </span>
-          <span className="flex shrink-0 items-center gap-1">
-            <IconButton
-              onClick={() => dispatch({ type: "toggleSettings", open: false })}
-              label="Close settings"
-              icon={<X size={18} className="pointer-events-none" />}
-            />
-          </span>
-        </div>
+        <SidePanelHeader title={bot.name} titleId="bot-settings-title" closeLabel={t("botSettings.simple.close")} onClose={onClose} />
 
         <div className="mx-4 mb-2 flex shrink-0 items-center gap-2 rounded-lg border border-transparent bg-control/70 px-2.5 py-2 focus-within:border-focus">
           <Search size={14} className="shrink-0 text-ink-secondary" />
@@ -203,10 +153,9 @@ export function BotSettingsDialog({ bot, overlay = false }: {
               dispatch({ type: "toggleSettings", open: true });
             }}
             onKeyDown={(e) => {
-              if (e.key !== "Escape") return;
-              e.stopPropagation();
-              if (query) setQuery("");
-              else dispatch({ type: "toggleSettings", open: false });
+              if (e.key !== "Escape" || !query) return;
+              e.preventDefault();
+              setQuery("");
             }}
             placeholder={t("botSettings.search")}
             aria-label={t("botSettings.searchAria")}
@@ -271,8 +220,7 @@ export function BotSettingsDialog({ bot, overlay = false }: {
           })}
         </div>
         </>}
-        {!overlay && <SidePanelHandle handle={resize.handle} />}
-      </aside>
+      </SidePanel>
       <HistoryRollbackDialog history={history} returnFocusRef={dialogRef} />
     </>
   );

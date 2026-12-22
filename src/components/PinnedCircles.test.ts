@@ -1,4 +1,4 @@
-import { Children, createElement, isValidElement, type ComponentProps, type MemoExoticComponent, type ReactElement, type ReactNode } from "react";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -14,10 +14,9 @@ vi.mock("./DesktopCapabilities", () => ({
   useDesktopCapabilities: () => ({}),
 }));
 
-import { BotListItem, botRowProps } from "./Sidebar";
-import { PinnedBotCircle, PinnedBotRoster } from "./PinnedCircles";
-import { setPinnedCircleOrder } from "@/lib/sidebar-preferences";
-import { PINNED_CIRCLE_DRAG_TYPE } from "@/lib/pinned-circle-order";
+import type { SidebarDrag } from "@/lib/sidebar-drag-session";
+import { PinnedArea, PinnedBotCircle } from "./PinnedCircles";
+import { botRowProps } from "./SidebarBotRow";
 
 const bot = (overrides: Partial<Bot> = {}): Bot => ({
   id: "atlas",
@@ -34,12 +33,6 @@ const bot = (overrides: Partial<Bot> = {}): Bot => ({
   ...overrides,
 });
 
-const frame = (markup: string) => {
-  const match = markup.match(/class="flex size-16 items-center justify-center overflow-hidden[^"]*" style="([^"]*)"/);
-  expect(match, markup).not.toBeNull();
-  return match![0];
-};
-
 const row = (candidate: Bot, selectedId = initialState.selectedId) =>
   botRowProps({ ...initialState, selectedId, activeView: "chat" }, vi.fn(), candidate, { density: "comfortable", onMenu: vi.fn() });
 
@@ -47,33 +40,17 @@ function renderCircle(candidate: Bot, selected = false) {
   return renderToStaticMarkup(createElement(PinnedBotCircle, row(candidate, selected ? candidate.id : initialState.selectedId)));
 }
 
-describe("pinned circle frame", () => {
-  it.each([
-    ["circle", "50%"],
-    ["rounded", "22%"],
-    ["square", "0"],
-    ["mascot", "0"],
-  ] as const)("keeps a %s crop (%s) and does not force rounded-full", (crop: BotAvatarCrop, radius: string) => {
-    const markup = renderCircle(bot({
-      avatarCrop: crop,
-      avatarUrl: crop === "mascot" ? undefined : "/api/attachments/cat.webp",
-    }));
-    const clipped = frame(markup);
-    expect(clipped).toContain(`border-radius:${radius}`);
-    expect(clipped).not.toContain("rounded-full");
+describe("a pinned tile's avatar", () => {
+  it.each([["circle", "50%"], ["rounded", "22%"], ["square", "0"]] as const)("keeps a %s crop", (avatarCrop: BotAvatarCrop, radius) => {
+    const markup = renderCircle(bot({ avatarCrop, avatarUrl: "/api/attachments/cat.webp" }));
+    expect(markup).toMatch(new RegExp(`border-radius:${radius}`));
     expect(markup).not.toContain("rounded-full");
   });
 
-  it("draws the selection ring on the same crop as the frame", () => {
-    const markup = renderCircle(bot({
-      avatarCrop: "rounded",
-      avatarUrl: "/api/attachments/cat.webp",
-    }), true);
-    const clipped = frame(markup);
-    expect(clipped).toContain("ring-2");
-    expect(clipped).toContain("ring-accent");
-    expect(clipped).toContain("border-radius:22%");
-    expect(clipped).not.toContain("rounded-full");
+  it("marks the open bot on the tile, not around the avatar", () => {
+    const markup = renderCircle(bot(), true);
+    expect(markup).toContain('aria-current="page"');
+    expect(markup).not.toContain("ring-accent");
   });
 });
 
@@ -92,80 +69,64 @@ describe("a pinned circle", () => {
   });
 });
 
-describe("pinned circle order", () => {
-  const atlas = bot();
-  const beacon = bot({ id: "beacon", threadId: "thread-beacon", name: "Beacon" });
-  const comet = bot({ id: "comet", threadId: "thread-comet", name: "Comet" });
-  const names = (markup: string) => ["Atlas", "Beacon", "Comet"].sort((a, b) => markup.indexOf(`title="${a}"`) - markup.indexOf(`title="${b}"`));
-  const roster = (circles: boolean) => createElement(PinnedBotRoster, { bots: [atlas, beacon, comet], density: "comfortable", circles, row: (candidate) => row(candidate), listItem: BotListItem });
-  type Props = { children?: ReactNode; [key: string]: unknown };
-  const find = (tree: ReactNode, match: (props: Props) => boolean): ReactElement<Props> | undefined => {
-    for (const child of Children.toArray(tree)) {
-      if (!isValidElement<Props>(child)) continue;
-      if (match(child.props)) return child;
-      const found = find(child.props.children, match);
-      if (found) return found;
-    }
-  };
-  afterEach(() => {
-    setPinnedCircleOrder([]);
-    vi.unstubAllGlobals();
+describe("a pinned tile", () => {
+  it("opens the bot's main thread and says its state in its name", () => {
+    const markup = renderCircle(bot({ unread: true, title: "Developer" }));
+    expect(markup).toContain('role="button"');
+    expect(markup).toMatch(/aria-label="Atlas[^"]*Unread/);
+    expect(markup).toContain('data-unread=""');
   });
 
-  it("lists pinned bots in the saved order in the circle grid and the pinned rows", () => {
-    expect(names(renderToStaticMarkup(roster(true)))).toEqual(["Atlas", "Beacon", "Comet"]);
-    setPinnedCircleOrder(["comet", "atlas"]);
-    expect(names(renderToStaticMarkup(roster(true)))).toEqual(["Comet", "Atlas", "Beacon"]);
-    expect(names(renderToStaticMarkup(roster(false)))).toEqual(["Comet", "Atlas", "Beacon"]);
+  it("shows the shortcut's number in place of the unread dot", () => {
+    const markup = renderToStaticMarkup(createElement(PinnedBotCircle, { ...row(bot({ unread: true })), shortcut: 3 }));
+    expect(markup).toMatch(/<kbd[^>]*>[^<]*3|>3</);
+    expect(markup).not.toContain("unread-dot");
   });
 
-  it("drags a circle onto another, or moves it with Alt+Up and Alt+Down", () => {
-    vi.stubGlobal("document", { documentElement: { dir: "ltr" } });
-    const drag = { reorder: vi.fn(), setDragging: vi.fn(), setDrop: vi.fn() };
-    const circle = (PinnedBotCircle as MemoExoticComponent<(props: ComponentProps<typeof PinnedBotCircle>) => ReactNode>).type;
-    let tree: ReactNode;
-    function Capture() { tree = circle({ ...row(atlas), drag, prevId: "comet", nextId: "beacon" }); return tree; }
-    renderToStaticMarkup(createElement(Capture));
-    const button = find(tree, (props) => props["data-sidebar-pinned-circle"] === "atlas")!;
-    expect(button.props.draggable).toBe(true);
-    expect(button.props["aria-keyshortcuts"]).toBe("Alt+ArrowUp Alt+ArrowDown");
-    type Handler = (event: unknown) => void;
-    const key = (event: Record<string, unknown>) => (button.props.onKeyDown as Handler)({ preventDefault: vi.fn(), ...event });
-    key({ key: "ArrowUp", altKey: true });
-    key({ key: "ArrowDown", altKey: true });
-    key({ key: "ArrowUp", altKey: false });
-    key({ key: "ArrowDown", altKey: true, shiftKey: true });
-    expect(drag.reorder.mock.calls).toEqual([["atlas", "comet", "before"], ["atlas", "beacon", "after"]]);
-    const setData = vi.fn();
-    (button.props.onDragStart as Handler)({ stopPropagation: vi.fn(), dataTransfer: { setData } });
-    expect(setData).toHaveBeenCalledWith(PINNED_CIRCLE_DRAG_TYPE, "atlas");
-    expect(drag.setDragging).toHaveBeenCalledWith("atlas");
-    const rect = { left: 0, top: 0, width: 80, height: 80 };
-    const dropEvent = { preventDefault: vi.fn(), stopPropagation: vi.fn(), clientX: 70, clientY: 40, currentTarget: { getBoundingClientRect: () => rect }, dataTransfer: { types: [PINNED_CIRCLE_DRAG_TYPE], getData: () => "comet" } };
-    (button.props.onDrop as Handler)(dropEvent);
-    expect(drag.reorder).toHaveBeenLastCalledWith("comet", "atlas", "after");
-    (button.props.onDrop as Handler)({ ...dropEvent, dataTransfer: { types: ["text/plain"], getData: () => "comet" } });
-    expect(drag.reorder).toHaveBeenCalledTimes(3);
-
-    let still: ReactNode;
-    function Plain() { still = circle(row(atlas)); return still; }
-    renderToStaticMarkup(createElement(Plain));
-    const plain = find(still, (props) => props["data-sidebar-pinned-circle"] === "atlas")!;
-    expect(plain.props.draggable).toBe(false);
-    expect(plain.props.onKeyDown).toBeUndefined();
+  it.each([
+    [{ activity: "waiting-on-you", unread: true, busy: true }, "waiting-dot"],
+    [{ unread: true, busy: true, avatarUrl: "/api/attachments/cat.webp", avatarCrop: "circle" }, "unread-dot"],
+    [{ busy: true, avatarUrl: "/api/attachments/cat.webp", avatarCrop: "circle" }, "working-dot"],
+    [{ busy: true }, null],
+    [{}, null],
+  ] as [Partial<Bot>, string | null][])("has one dot at most, for the most pressing state, and none for a mascot at work (%o)", (over, dot) => {
+    expect([...renderCircle(bot(over)).matchAll(/data-testid="([a-z-]+-dot)"/g)].map((match) => match[1])).toEqual(dot ? [dot] : []);
   });
 
-  it("saves the new order from a drop and leaves it alone when nothing moves", () => {
-    let tree: ReactNode;
-    function Capture() { tree = (PinnedBotRoster as (props: Parameters<typeof PinnedBotRoster>[0]) => ReactNode)(roster(true).props); return tree; }
-    renderToStaticMarkup(createElement(Capture));
-    const gridRow = find(tree, (props) => typeof props.circleDrag === "function")!;
-    const { drag } = (gridRow.props.circleDrag as (candidate: Bot) => { drag: { reorder: (from: string, to: string, place: "before" | "after") => void } })(atlas);
-    drag.reorder("comet", "atlas", "before");
-    expect(names(renderToStaticMarkup(roster(true)))).toEqual(["Comet", "Atlas", "Beacon"]);
-    drag.reorder("comet", "comet", "after");
-    drag.reorder("gone", "atlas", "before");
-    expect(names(renderToStaticMarkup(roster(true)))).toEqual(["Comet", "Atlas", "Beacon"]);
+  it("offers Alt+arrows only when it can be moved", () => {
+    expect(renderCircle(bot())).not.toContain("aria-keyshortcuts");
+    expect(renderToStaticMarkup(createElement(PinnedBotCircle, { ...row(bot()), movable: true }))).toContain('aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight"');
+  });
+});
+
+describe("the pins", () => {
+  const area = (ids: string[], drag: SidebarDrag | null, column = false) =>
+    renderToStaticMarkup(createElement(PinnedArea, { ids, drag, column, enabled: true, draw: (id) => id }));
+  const order = (markup: string) => [...markup.matchAll(/data-pin="([^"]+)"/g)].map((match) => match[1]);
+  const over = (index: number, from: "pins" | "list" = "list"): SidebarDrag => ({ source: { id: "new", from }, target: { zone: "pins", index }, landing: false });
+
+  it("are a grid of tiles, or one column", () => {
+    expect(area(["a", "b"], null)).toContain('data-sidebar-pins="grid"');
+    expect(area(["a", "b"], null, true)).toContain('data-sidebar-pins="column"');
+  });
+
+  it("leave a gap where the row over them would land", () => {
+    expect(order(area(["a", "b"], over(1)))).toEqual(["a", "new", "b"]);
+    expect(order(area(["a", "new", "b"], over(0, "pins")))).toEqual(["new", "a", "b"]);
+    expect(order(area(["a", "b"], { ...over(1), landing: true }))).toEqual(["a", "b"]);
+  });
+
+  it("keep the place of a tile held over the list", () => {
+    const markup = area(["a", "new"], { source: { id: "new", from: "pins" }, target: { zone: "list" }, landing: false });
+    expect(order(markup)).toEqual(["a", "new"]);
+    expect(markup).toMatch(/data-pin="new" class="[^"]*\binvisible\b/);
+  });
+
+  it("open a place to drop on only while a row is dragged", () => {
+    expect(area([], null)).not.toContain("data-sidebar-pins");
+    expect(area([], over(0))).toContain('data-sidebar-pins="empty"');
+    expect(area([], over(0))).toContain("Drag here to pin");
+    expect(area([], null)).toContain("inert");
   });
 });
 

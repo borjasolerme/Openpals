@@ -1,13 +1,8 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { reducedMotion } from "@/lib/reduced-motion";
 
-/** Same length as `--animate-pop-in` in styles.css. */
-export const MENU_MOTION_MS = 200;
-
-function reducedMotion(): boolean {
-  if (typeof document === "undefined") return false;
-  if (document.documentElement.dataset.reducedMotion === "true") return true;
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
+/** Same length as `--animate-menu-in` in styles.css. */
+export const MENU_MOTION_MS = 100;
 
 export interface MenuMotion {
   shown: boolean;
@@ -39,7 +34,7 @@ export function useMenuMotion(open: boolean): MenuMotion {
   return {
     shown: open || mounted,
     closing,
-    className: closing ? "animate-pop-out pointer-events-none" : "animate-pop-in",
+    className: closing ? "animate-menu-out pointer-events-none" : "animate-menu-in",
     exitProps: closing ? { inert: true, "aria-hidden": true } : {},
   };
 }

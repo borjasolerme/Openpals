@@ -1,66 +1,20 @@
-import { useEffect, useRef } from "react";
-import { AlertTriangle } from "lucide-react";
 import { t } from "@/lib/i18n";
-import { Button } from "./ui/Button";
+import { ConfirmDialog } from "./ConfirmDialog";
 
-export function LocalComputerAutoWarning({
-  open,
-  onCancel,
-  onConfirm,
-}: {
+export function LocalComputerAutoWarning({ open, onCancel, onConfirm }: {
   open: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
-  const confirmRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    confirmRef.current?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onCancel();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onCancel]);
-
-  if (!open) return null;
-
   return (
-    <div
-      className="sheet-frame fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6"
-      onMouseDown={(event) => event.target === event.currentTarget && onCancel()}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="local-auto-warning-title"
-        aria-describedby="local-auto-warning-body"
-        className="sheet w-full max-w-105 rounded-2xl border border-hairline/50 bg-panel p-5 shadow-lg"
-      >
-        <div className="flex items-start gap-3">
-          <AlertTriangle size={18} className="mt-0.5 shrink-0 text-warning" />
-          <div>
-            <h2 id="local-auto-warning-title" className="text-lg font-semibold text-ink">
-              {t("permissions.localAuto.title")}
-            </h2>
-            <p id="local-auto-warning-body" className="mt-1.5 text-base leading-relaxed text-ink-secondary">
-              {t("permissions.localAuto.body")}
-            </p>
-          </div>
-        </div>
-        <div className="mt-4 flex justify-end gap-2">
-          <Button variant="ghost" size="lg" onClick={onCancel}>
-            {t("common.cancel")}
-          </Button>
-          <Button ref={confirmRef} variant="primary" size="lg" onClick={onConfirm}>
-            {t("common.ok")}
-          </Button>
-        </div>
-      </div>
-    </div>
+    <ConfirmDialog
+      open={open}
+      tone="neutral"
+      title={t("permissions.localAuto.title")}
+      body={t("permissions.localAuto.body")}
+      confirmLabel={t("common.ok")}
+      onCancel={onCancel}
+      onConfirm={onConfirm}
+    />
   );
 }

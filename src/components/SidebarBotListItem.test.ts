@@ -16,7 +16,9 @@ vi.mock("@/lib/interface-mode", async (original) => ({
 
 import { ConfirmDialogCard } from "./ConfirmDialog";
 import { BotDeleteMenuItem } from "./BotMenuDelete";
-import { BotListItem, botConfirmCopy, botRowProps, currentArchivableBot } from "./Sidebar";
+import { BotListItem, botRowProps } from "./SidebarBotRow";
+import { botConfirmCopy } from "./ArchivedBotsPanel";
+import { currentArchivableBot } from "./Sidebar";
 import { endCall } from "@/lib/call";
 import { configureLiveMedia, resetLiveMedia, startLiveCall } from "@/lib/live-call-media";
 
@@ -219,19 +221,17 @@ describe("BotListItem", () => {
     expect(markup).not.toContain('aria-label="Archive Atlas"');
   });
 
-  it("shows the role after the name and in the avatar's tooltip", () => {
+  it("shows the role after the name", () => {
     const markup = renderRow(bot({ title: "Developer" }));
     expect(markup.indexOf('data-testid="bot-role"')).toBeGreaterThan(markup.indexOf(">Atlas<"));
-    expect(markup).toContain('title="Atlas · Developer"');
   });
 
-  it("keeps the title in an icons-only row's name and tooltip", () => {
+  it("keeps the title in an icons-only row's name, and leaves the tooltip to the card beside it", () => {
     const icons = renderRow(bot({ title: "  Developer " }), "icons");
     expect(icons).toContain('aria-label="Atlas · Developer"');
-    expect(icons).toContain('title="Atlas · Developer"');
-    const untitled = renderRow(bot(), "icons");
-    expect(untitled).toContain('aria-label="Atlas"');
-    expect(untitled).toContain('title="Atlas"');
+    expect(icons).toContain('data-sidebar-peek=""');
+    expect(icons).not.toContain('title="Atlas');
+    expect(renderRow(bot(), "icons")).toContain('aria-label="Atlas"');
   });
 
   const titleLine = /<div class="truncate text-xs[^"]*">([^<]*)<\/div>/;
@@ -246,8 +246,6 @@ describe("BotListItem", () => {
     expect(markup.indexOf('data-testid="bot-role"')).toBeGreaterThan(markup.indexOf(">Atlas<"));
     expect(markup.indexOf('data-testid="bot-role"')).toBeLessThan(markup.indexOf(">All set.<"));
     expect(titleLine.test(markup)).toBe(false);
-    expect(markup).toContain('title="Atlas · Developer"');
-    expect(markup).toContain('title="Double-click to rename"');
   });
 
   it("gives way to the name: the role takes only the room left and steps aside below a word's width", () => {
@@ -375,7 +373,7 @@ describe("archive / delete confirmation", () => {
     expect(markup).toContain("Delete Willow?");
     expect(markup).toContain(">Cancel</button>");
     expect(markup).toContain(">Delete</button>");
-    expect(markup).toContain("ui-button-danger");
+    expect(markup).toContain("ui-button-destructive");
   });
 });
 

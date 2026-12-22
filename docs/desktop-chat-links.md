@@ -50,7 +50,8 @@ openpals://bot/<bot-id>
   instead." — the window moves to that bot, the same way a dead in-app thread
   reference behaves.
 
-These links are local-shell actions: a page loaded from a remote server never receives them, and
-the browser build has no such links at all. An app connected to another
+These links are local-shell actions: a page loaded from a remote server never receives one that came
+from outside the app, and the browser build has no such links at all. A row of the menu bar's (Linux: the
+tray menu's) inbox opens its message on the server whose inbox showed it. An app connected to another
 computer as its companion (**Settings → Remote access → Connect to another
 computer**) opens them against that computer's chats, the ones it shows.

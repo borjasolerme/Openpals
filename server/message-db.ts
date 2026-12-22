@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { chmodSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync, type StatementSync } from "node:sqlite";
@@ -12,7 +11,6 @@ import { ensureMemoryIndex } from "./message-db-memory-index.ts";
 import { cjkSearchText, cjkTokenParts, ensureSearchIndex, ftsPhrase, hasCjk, withoutSearchMarks } from "./cjk-search.ts";
 import { MessageSearchWorker } from "./message-search-worker.ts";
 import { searchMessagesInDatabase, type SearchHit } from "./message-search-query.ts";
-import type { Notification, NotificationLogEntry } from "../shared/notification.ts";
 export type { SearchHit } from "./message-search-query.ts";
 
 const DB_FILE = () => join(DATA_DIR, "messages.db");
@@ -101,7 +99,13 @@ function open(): DatabaseSync {
       read INTEGER NOT NULL DEFAULT 0
     );
     CREATE INDEX IF NOT EXISTS notification_log_at ON notification_log(at);
+    CREATE TABLE IF NOT EXISTS inbox_done (
+      id TEXT PRIMARY KEY,
+      at INTEGER NOT NULL
+    );
   `);
+  const logColumns = db.prepare("PRAGMA table_info(notification_log)").all() as Array<{ name: string }>;
+  if (!logColumns.some((column) => column.name === "message_id")) db.exec("ALTER TABLE notification_log ADD COLUMN message_id TEXT");
   ensureRecallIndex(db);
   ensureMemoryIndex(db);
   return db;
@@ -151,7 +155,7 @@ function db(): DatabaseSync {
 }
 
 /** One prepared statement per SQL text for the life of the open database. */
-function prepared(sql: string): StatementSync {
+export function prepared(sql: string): StatementSync {
   const database = db();
   let statement = statements.get(sql);
   if (!statement) statements.set(sql, statement = database.prepare(sql));
@@ -159,7 +163,7 @@ function prepared(sql: string): StatementSync {
 }
 
 let transactionDepth = 0;
-function transaction<T>(fn: (database: DatabaseSync) => T): T {
+export function transaction<T>(fn: (database: DatabaseSync) => T): T {
   const database = db();
   if (transactionDepth > 0) {
     const savepoint = `command_${transactionDepth}`;
@@ -262,64 +266,6 @@ export function withCommandReceipt(
       .run(kind, key, at, result);
     return { result, replayed: false };
   });
-}
-
-const NOTIFICATION_LOG_LIMIT = 500;
-
-const rowToNotificationLogEntry = (row: {
-  id: string; at: number; kind: string; bot_id: string; bot_name: string; thread_id: string;
-  group_id: string | null; title: string; body: string; avatar_url: string | null; read: number;
-}): NotificationLogEntry => ({
-  id: row.id,
-  at: row.at,
-  kind: row.kind as NotificationLogEntry["kind"],
-  botId: row.bot_id,
-  botName: row.bot_name,
-  threadId: row.thread_id,
-  ...(row.group_id ? { groupId: row.group_id } : {}),
-  title: row.title,
-  body: row.body,
-  ...(row.avatar_url ? { avatarUrl: row.avatar_url } : {}),
-  read: row.read !== 0,
-});
-
-export function insertNotificationLog(entry: NotificationLogEntry): void {
-  transaction((database) => {
-    database.prepare(
-      "INSERT INTO notification_log(id, at, kind, bot_id, bot_name, thread_id, group_id, title, body, avatar_url, read) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)",
-    ).run(entry.id, entry.at, entry.kind, entry.botId, entry.botName, entry.threadId, entry.groupId ?? null, entry.title, entry.body, entry.avatarUrl ?? null);
-    database.prepare(
-      "DELETE FROM notification_log WHERE id NOT IN (SELECT id FROM notification_log ORDER BY at DESC, rowid DESC LIMIT ?)",
-    ).run(NOTIFICATION_LOG_LIMIT);
-  });
-}
-
-/** A failed write is logged and the entry still returned, so the live frame is never lost to a full disk. */
-export function logNotification(notification: Notification): NotificationLogEntry {
-  const entry: NotificationLogEntry = { ...notification, id: randomUUID(), at: Date.now(), read: false };
-  try {
-    insertNotificationLog(entry);
-  } catch (error) {
-    console.error("[notify] could not save the notification to the feed:", error);
-  }
-  return entry;
-}
-
-export function recentNotificationLog(limit = NOTIFICATION_LOG_LIMIT): NotificationLogEntry[] {
-  const rows = db().prepare(
-    "SELECT id, at, kind, bot_id, bot_name, thread_id, group_id, title, body, avatar_url, read FROM notification_log ORDER BY at DESC, rowid DESC LIMIT ?",
-  ).all(limit) as Array<Parameters<typeof rowToNotificationLogEntry>[0]>;
-  return rows.map(rowToNotificationLogEntry);
-}
-
-export function markNotificationLogRead(ids: readonly string[]): void {
-  db().prepare("UPDATE notification_log SET read = 1 WHERE read = 0 AND id IN (SELECT value FROM json_each(?))").run(JSON.stringify(ids));
-}
-
-/** Opening a conversation reads its notifications, questions and approvals included. Returns the ids it flipped. */
-export function markThreadNotificationLogRead(threadId: string, includeSpend = true): string[] {
-  const rows = db().prepare("UPDATE notification_log SET read = 1 WHERE thread_id = ? AND read = 0 AND (? OR kind != 'spend') RETURNING id").all(threadId, includeSpend ? 1 : 0) as Array<{ id: string }>;
-  return rows.map((row) => row.id);
 }
 
 export function saveChatFollowup(followup: Omit<ChatFollowup, "status">): void {

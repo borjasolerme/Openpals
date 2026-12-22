@@ -29,11 +29,9 @@ const tags: Tag[] = readdirSync(src, { recursive: true, encoding: "utf8" })
   });
 
 const OWN_LOOK: Record<string, string> = {
-  [join("components", "ui", "SegmentedControl.tsx")]: "the chosen segment is a raised thumb on its track",
+  [join("components", "ui", "Tabs.tsx")]: "the shared tab, whose chosen one is a wash",
   [join("components", "SimpleModelMenu.tsx")]: "a segment inside the menu's own rounded track",
-  [join("components", "bot-panel", "rows.tsx")]: "a segment inside the panel's own rounded track",
-  [join("components", "onboarding", "WelcomeFlow.tsx")]: "the current step is a raised thumb on the stepper's track, like SegmentedControl",
-  [join("components", "ComposerAttachments.tsx")]: "the remove button overlaps the attachment's corner and needs a solid backing",
+  [join("components", "onboarding", "WelcomeFlow.tsx")]: "the current step is a raised thumb on the stepper's track",
 };
 
 const FIELDS = new Set(["input", "textarea", "select"]);

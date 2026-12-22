@@ -106,7 +106,7 @@ describe("sidebar top row", () => {
     expect(lights).toBe(-1);
     expect(slot).toBeGreaterThan(-1);
     expect(buttons).toBeGreaterThan(slot);
-    expect(row.slice(buttons).match(/<button/g)).toHaveLength(1);
+    expect(row.slice(buttons).match(/<button/g), "the inbox, then New").toHaveLength(2);
     const rowClasses = classesOf(row, "data-sidebar-top-row");
     expect(rowClasses).toEqual(expect.arrayContaining(["relative", "pl-4", "pr-2"]));
     expect(rowClasses).not.toContain("px-4");
@@ -115,22 +115,21 @@ describe("sidebar top row", () => {
     expect(html).toContain('title="New or share"');
   });
 
-  it.each(["mac-inset", "win-caption"] as const)("in Simple mode on %s keeps only the top corner: plain search and + at its right end, no drag region, no server pill, nothing on the edge", (windowChrome) => {
+  it.each(["mac-inset", "win-caption"] as const)("in Simple mode on %s, framed, keeps the inbox, the round search and + at the right end of a row that drags the window, and no server pill", (windowChrome) => {
     fixture.advanced = false;
     fixture.windowChrome = windowChrome;
     desktop();
     const html = render();
     const row = topRow(html);
-    expect(row, "the bot tiles rise into the rest of the corner: no drag region, no clicks but the buttons'").toMatch(/^data-sidebar-top-row="corner" class="[^"]*\bpointer-events-none\b[^"]*\bh-8.5[^"]*\bitems-start\b[^"]*">/);
-    expect(classesOf(row, "data-sidebar-top-row")).toEqual(expect.arrayContaining(["justify-end", "px-1.5", "pt-1.5"]));
+    expect(row).toMatch(/^data-sidebar-top-row="true" class="[^"]*" style="-webkit-app-region:drag"/);
+    expect(classesOf(row, "data-sidebar-top-row")).toEqual(expect.arrayContaining(["h-15", "pl-4", "pr-4", "pt-3"]));
     const { lights, slot, buttons } = order(row);
     expect(lights).toBe(-1);
     expect(buttons).toBeGreaterThan(slot);
-    expect(classesOf(row, "data-sidebar-top-buttons")).toEqual(expect.arrayContaining(["shrink-0", "pointer-events-auto"]));
-    expect(row.slice(buttons).match(/<button/g)).toHaveLength(2);
-    expect(row).toMatch(/data-sidebar-search-toggle="true" aria-label="Search bots and messages" aria-expanded="false" title="Search bots and messages" class="[^"]*\bsize-6.5[^"]*\brounded-lg\b[^"]*\btext-ink-secondary\b/);
-    expect(row, "no round box round either").not.toContain("bg-composer");
-    expect(html).toMatch(/aria-label="New or share" class="[^"]*\bsize-6.5[^"]*\brounded-lg\b/);
+    expect(row, "the buttons are cut out of what drags the window").toMatch(/data-sidebar-top-buttons="true" class="[^"]*\bgap-2\.5\b[^"]*" style="-webkit-app-region:no-drag"/);
+    expect(row.slice(buttons).match(/<button/g)).toHaveLength(3);
+    expect(row).toMatch(/data-sidebar-search-toggle="true" aria-label="Search bots and messages" aria-expanded="false" title="Search bots and messages" class="[^"]*\bsize-9\b[^"]*\brounded-full\b[^"]*\bbg-composer\b/);
+    expect(html).toMatch(/aria-label="New or share" class="[^"]*\bsize-9\b[^"]*\brounded-full\b/);
     expect(html).not.toContain("data-sidebar-edge-toggle");
     expect(html).not.toContain('title="Active Threads"');
     expect(html).not.toContain("data-sidebar-search-pill");
@@ -163,7 +162,7 @@ describe("sidebar top row", () => {
     expect(advanced.indexOf("data-traffic-light-space")).toBeLessThan(advanced.indexOf("data-sidebar-top-slot"));
     fixture.advanced = false;
     const simple = topRow(render());
-    expect(simple, "Simple keeps its own top row, not the frame's corner").toMatch(/^data-sidebar-top-row="true"/);
+    expect(simple, "Simple keeps its own top row").toMatch(/^data-sidebar-top-row="true"/);
     expect(simple.indexOf("data-traffic-light-space")).toBeLessThan(simple.indexOf("data-sidebar-top-slot"));
     fixture.density = "icons";
     expect(classesOf(render(), "data-traffic-light-space"), "the column of avatars keeps a strip above for them").toEqual(["h-5", "w-full"]);
@@ -187,7 +186,7 @@ describe("sidebar top row", () => {
     expect(buttons).toBeGreaterThan(slot);
   });
 
-  it("collapses Simple mode to a rail: round search and + on top (the frame's top bar holds the lights), nothing on the edge, and Apps and the account at the foot", () => {
+  it("collapses Simple mode to a rail: nothing on top but what drags the window, and +, Apps and the account at the foot", () => {
     fixture.advanced = false;
     fixture.density = "icons";
     fixture.windowChrome = "mac-inset";
@@ -196,9 +195,7 @@ describe("sidebar top row", () => {
     const top = html.slice(html.indexOf("data-sidebar-top-row"), html.indexOf("data-sidebar-rail-footer"));
     expect(top).not.toContain("data-traffic-light-space");
     expect(top).not.toContain("data-sidebar-top-buttons");
-    expect(top.indexOf('aria-label="Search bots and messages"')).toBeLessThan(top.indexOf('aria-label="New or share"'));
-    expect(top).toMatch(/data-sidebar-rail-top="true" class="flex flex-col items-center gap-2 pt-1"/);
-    expect(top).toMatch(/aria-label="New or share" class="[^"]*\bsize-9\b[^"]*\brounded-full\b/);
+    expect(top.slice(0, top.indexOf("data-sidebar-pin-area"))).not.toContain("<button");
     const foot = html.slice(html.indexOf("data-sidebar-rail-footer"));
     const at = (marker: string) => {
       const index = foot.indexOf(marker);
@@ -207,7 +204,9 @@ describe("sidebar top row", () => {
     };
     expect(html).not.toContain("data-sidebar-edge-toggle");
     expect(foot).not.toContain('aria-label="Search bots and messages"');
+    expect(foot).toMatch(/aria-label="New or share" class="[^"]*\bsize-9\b[^"]*\brounded-full\b/);
     const positions = [
+      at('aria-label="New or share"'),
       at('data-sidebar-nav="apps"'),
       at("data-sidebar-account"),
     ];

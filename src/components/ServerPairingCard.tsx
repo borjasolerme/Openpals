@@ -9,6 +9,7 @@ import { lastSeen, minutesLeft } from "../lib/pairing-time";
 import { revealPhonePairing } from "../lib/phone-pairing";
 import { SettingRow, SIMPLE_CARD } from "./SettingsPrimitives";
 import { Card } from "./ui/Card";
+import { Radio } from "./ui/Checkbox";
 import { Select } from "./Select";
 import { cn } from "@/lib/cn";
 import { ComputerNameRow } from "./ComputerNameRow";
@@ -218,11 +219,11 @@ export function ServerPairingCard({ initialSession = null, initialPairingCodes =
       {nameRow("mt-3")}
       {pairingCodes ? <div className="mt-3 flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-1.5 text-base text-ink">
-          <input type="radio" name="server-pairing-scope" checked={scope === "admin"} onChange={() => setScope("admin")} />
+          <Radio name="server-pairing-scope" checked={scope === "admin"} onChange={() => setScope("admin")} />
           {t("remote.serverPairing.scope.admin")}
         </label>
         <label className="flex items-center gap-1.5 text-base text-ink">
-          <input type="radio" name="server-pairing-scope" checked={scope === "client"} onChange={() => setScope("client")} />
+          <Radio name="server-pairing-scope" checked={scope === "client"} onChange={() => setScope("client")} />
           {t("remote.serverPairing.scope.client")}
         </label>
         <button type="button" data-phone-pairing-action onClick={() => void create()} disabled={busy} className={button}>

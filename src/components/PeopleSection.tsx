@@ -153,7 +153,7 @@ export function PortalPeople({ peopleUrl, people }: { peopleUrl: string | null; 
             href={peopleUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className={buttonClass({ size: "lg" }, "w-fit")}
+            className={buttonClass({  }, "w-fit")}
           >
             {t("people.portal.open")} <ExternalLink size={14} aria-hidden="true" />
           </a>

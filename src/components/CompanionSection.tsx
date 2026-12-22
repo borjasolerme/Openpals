@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
 import { t } from "@/lib/i18n";
 import {
-  Loader2,
   ShieldCheck,
   Smartphone,
   Trash2,
@@ -19,6 +18,7 @@ import { PhonesList } from "./PhonesList";
 import { ConnectionDetail } from "./ConnectionDetail";
 import { Switch } from "./SettingsPrimitives";
 import { Button } from "./ui/Button";
+import { Spinner } from "./ui/Spinner";
 import { Card } from "./ui/Card";
 import { IconButton } from "./ui/IconButton";
 import { productName } from "../lib/brand";
@@ -134,7 +134,7 @@ export function CompanionSection({ focusRequest = 0 }: { focusRequest?: number }
   if (!state) {
     return (
       <Card title={t("remote.title")} subtitle={t("remote.checking")}>
-        <Loader2 size={15} className="animate-spin text-ink-secondary" />
+        <Spinner size={15} className="text-ink-secondary" />
       </Card>
     );
   }

@@ -40,16 +40,13 @@ export function removePointedChip(threadId: string, id: string): void {
   set({ ...chips, [threadId]: list.filter((chip) => chip.id !== id) });
 }
 
-/** The chips a send carries, taken out of the composer; `restore` puts them back when the send fails. */
-export function takePointedChips(threadId: string): { pointed: PointedElement[]; restore(): void } | null {
+/** The chips a send carries, taken out of the composer. */
+export function takePointedChips(threadId: string): PointedElement[] | null {
   const list = chips[threadId];
   if (!list?.length) return null;
   const { [threadId]: _taken, ...rest } = chips;
   set(rest);
-  return {
-    pointed: list.map(({ id: _id, title: _title, ...element }) => element),
-    restore: () => set({ ...chips, [threadId]: [...list, ...(chips[threadId] ?? EMPTY)].slice(-POINT_LIMITS.perMessage) }),
-  };
+  return list.map(({ id: _id, title: _title, ...element }) => element);
 }
 
 export function forgetPointedChips(): void {

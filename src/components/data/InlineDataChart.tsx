@@ -1,10 +1,10 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { Loader2 } from "lucide-react";
 import type { DataCard } from "../../../shared/data-surface";
 import { useStore } from "@/state/store";
 import { useColorScheme } from "@/lib/color-scheme";
 import { t } from "@/lib/i18n";
 import { DataChart } from "./DataChart";
+import { Spinner } from "../ui/Spinner";
 
 const loads = new Map<string, "loading" | "failed">();
 const listeners = new Set<() => void>();
@@ -43,7 +43,7 @@ export function InlineDataChart({ botId, cardId, title }: { botId: string; cardI
       {card?.status === "ready" && card.vegaLite
         ? <DataChart botId={botId} cardId={card.id} spec={card.vegaLite} rowCount={card.rowCount} theme={theme} revision={card.result ?? card.updatedAt} inline />
         : <div className="flex flex-1 items-center justify-center gap-2 text-sm text-ink-secondary" role="status">
-            <Loader2 size={14} className="animate-spin" aria-hidden="true" />{t("data.chart.loading")}
+            <Spinner size={14} />{t("data.chart.loading")}
           </div>}
     </div>
   );

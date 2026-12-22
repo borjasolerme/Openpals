@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { setLocale } from "@/lib/i18n";
 import { SIDEBAR_WIDTH_KEY } from "@/lib/sidebar-preferences";
-import { AVATARS_BELOW, nextEdgeDrag, SidebarResizeHandle, useSidebarWidth } from "./SidebarResizeHandle";
+import { AVATARS_BELOW, SidebarResizeHandle, edgeShowsAvatars, useSidebarWidth } from "./SidebarResizeHandle";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -55,14 +55,11 @@ afterEach(async () => {
 });
 
 describe("a drag of the sidebar's edge", () => {
-  it("is the column of avatars below its threshold, and open above it: at the width it had until the pointer reaches that edge", () => {
-    const open = { avatars: false, following: true };
-    expect(nextEdgeDrag(open, 300, 320)).toEqual(open);
-    expect(nextEdgeDrag(open, AVATARS_BELOW - 1, 320)).toEqual({ avatars: true, following: false });
-    const opened = nextEdgeDrag({ avatars: true, following: false }, AVATARS_BELOW, 320);
-    expect(opened).toEqual({ avatars: false, following: false });
-    expect(nextEdgeDrag(opened, 250, 320), "short of the edge it opened at").toEqual({ avatars: false, following: false });
-    expect(nextEdgeDrag(opened, 320, 320)).toEqual({ avatars: false, following: true });
+  it("is the column of avatars below its threshold, and open a little above it, so it does not flicker", () => {
+    expect(edgeShowsAvatars(false, AVATARS_BELOW)).toBe(false);
+    expect(edgeShowsAvatars(false, AVATARS_BELOW - 1)).toBe(true);
+    expect(edgeShowsAvatars(true, AVATARS_BELOW + 5)).toBe(true);
+    expect(edgeShowsAvatars(true, 221)).toBe(false);
   });
 
   it("narrower than the threshold, becomes the column of avatars, and the sidebar keeps the width it had for when it opens", async () => {
@@ -84,18 +81,18 @@ describe("a drag of the sidebar's edge", () => {
     expect(document.body.style.userSelect).toBe("");
   });
 
-  it("out of the column of avatars, opens the sidebar at its last width, then follows the pointer past that edge, and keeps where it is left", async () => {
+  it("out of the column of avatars, opens the sidebar under the pointer, never narrower than it goes, and keeps where it is left", async () => {
     localStorage.setItem(SIDEBAR_WIDTH_KEY, "300");
     await mount(true);
     expect(edge().getAttribute("aria-valuenow"), "as avatars, the edge reports the column's width").toBe("80");
     await pointer("pointerdown", 80);
     await pointer("pointermove", AVATARS_BELOW - 10);
     expect(seen).toEqual([]);
-    await pointer("pointermove", 200);
+    await pointer("pointermove", 230);
     expect(seen).toEqual([false]);
-    expect(width()).toBe("300px");
+    expect(width()).toBe("240px");
     await pointer("pointermove", 250);
-    expect(width(), "the pointer hasn't reached the open sidebar's edge").toBe("300px");
+    expect(width()).toBe("250px");
     await pointer("pointermove", 340);
     expect(width()).toBe("340px");
     await pointer("pointerup", 340);
@@ -107,11 +104,11 @@ describe("a drag of the sidebar's edge", () => {
     await mount();
     await pointer("pointerdown", 320);
     await pointer("pointermove", 120);
-    await pointer("pointermove", 220);
+    await pointer("pointermove", 230);
     expect(seen).toEqual([true, false]);
-    expect(width()).toBe("320px");
-    await pointer("pointerup", 220);
-    expect(localStorage.getItem(SIDEBAR_WIDTH_KEY)).toBe("320");
+    expect(width()).toBe("240px");
+    await pointer("pointerup", 230);
+    expect(localStorage.getItem(SIDEBAR_WIDTH_KEY)).toBe("240");
   });
 
   it("left open, keeps the width it leaves", async () => {
@@ -137,5 +134,18 @@ describe("the sidebar's edge from the keyboard", () => {
     await key("ArrowRight");
     expect(seen).toEqual([true, false]);
     expect(width()).toBe("240px");
+  });
+
+  it("goes to either end with Home and End, and back to its own width with a double click", async () => {
+    localStorage.setItem(SIDEBAR_WIDTH_KEY, "256");
+    await mount();
+    await key("End");
+    expect(width()).toBe("480px");
+    await key("Home");
+    expect(seen.at(-1)).toBe(true);
+    await act(async () => { edge().dispatchEvent(new MouseEvent("dblclick", { bubbles: true })); });
+    expect(seen.at(-1)).toBe(false);
+    expect(width()).toBe("320px");
+    expect(localStorage.getItem(SIDEBAR_WIDTH_KEY)).toBe("320");
   });
 });

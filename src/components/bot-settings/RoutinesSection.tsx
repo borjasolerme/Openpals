@@ -15,8 +15,8 @@ export function RoutinesSection({ bot, routines, runs, defaultRunOn }: { bot: Bo
     <div className="rounded-xl bg-card p-4">
       <div className="flex items-center gap-2"><CalendarClock size={16} className="text-accent" /><h2 className="min-w-0 flex-1 text-lg font-medium text-ink">{t("computer.tab.routines")}</h2><span className="text-sm text-ink-secondary">{routines.length}</span></div>
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button variant="primary" size="lg" onClick={() => setEditing("new")} className="flex-1"><Plus size={14} />{t("computer.routines.create")}</Button>
-        <Button size="lg" onClick={() => dispatch({ type: "showRoutines", section: "logs", botId: bot.id })}><FileText size={13} />{t("routines.logs")}</Button>
+        <Button variant="primary" onClick={() => setEditing("new")} className="flex-1"><Plus size={14} />{t("computer.routines.create")}</Button>
+        <Button onClick={() => dispatch({ type: "showRoutines", section: "logs", botId: bot.id })}><FileText size={13} />{t("routines.logs")}</Button>
       </div>
     </div>
     <RoutineList routines={routines} runs={runs} loading={state.routinesLoadState === "loading" && routines.length === 0} error={state.routinesLoadState === "error"} onOpen={setEditing} onLogs={(routine) => dispatch({ type: "showRoutines", section: "logs", botId: bot.id, routineId: routine.id })} onToggle={(routine) => dispatch({ type: "updateRoutine", routineId: routine.id, patch: { enabled: !routine.enabled } })} />

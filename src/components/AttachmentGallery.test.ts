@@ -2,7 +2,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PREVIEW_MAX_BYTES } from "@/lib/composer-attachments";
-import { AttachmentGallery, collectMessageFiles, isAudioAttachment, isVideoAttachment, loadMessageAudio, loadMessageVideo, MessageAttachmentGallery, splitMessageAttachments } from "./AttachmentGallery";
+import { loadMessageAudio, loadMessageVideo, loadMessageVideoLink } from "@/lib/message-media";
+import { AttachmentGallery, collectMessageFiles, isAudioAttachment, isVideoAttachment, MessageAttachmentGallery, splitMessageAttachments } from "./AttachmentGallery";
 
 const message = { threadId: "thread/one", messageId: "message two" };
 const file = { path: "/workspace/demo.mp4", name: "demo.mp4", linked: true };
@@ -144,13 +145,13 @@ describe("message gallery", () => {
     expect(isVideoAttachment("file:///work/demo%23one.mp4")).toBe(true);
   });
 
-  it("shows one compact collection, keeps file actions explicit, and never eagerly loads videos", () => {
+  it("shows one compact collection, keeps file actions explicit, and asks for no video before it is near the screen", () => {
     const markup = renderToStaticMarkup(createElement(AttachmentGallery, {
       images: [image], files: [file, { path: "/workspace/report.pdf", name: "report.pdf", linked: true }], message,
     }));
     expect(markup).toContain("3 attachments");
     expect(markup).toContain("Overview.png");
-    expect(markup).toContain("Load video");
+    expect(markup).toContain("Preview demo.mp4");
     expect(markup).toContain("Save a copy of demo.mp4");
     expect(markup).toContain("Save a copy of report.pdf");
     expect(markup).toContain("loading=\"lazy\"");
@@ -165,9 +166,9 @@ describe("message gallery", () => {
       message,
     }));
     expect(markup).toContain("6 attachments");
-    expect(markup).toContain("Show 2 more");
+    expect(markup).toContain("+1 more");
     expect(markup).toContain("aria-expanded=\"false\"");
-    expect(markup).not.toContain("file3.pdf");
+    expect(markup).toContain("file3.pdf");
     expect(markup).not.toContain("file4.pdf");
   });
 
@@ -176,13 +177,13 @@ describe("message gallery", () => {
     expect(markup).toContain("Old.png");
     expect(markup).toContain("demo.mp4");
     expect(markup).toContain("Unavailable");
-    expect(markup).not.toContain("Load video");
+    expect(markup).not.toContain("Preview demo.mp4");
     expect(markup).not.toContain("<button");
     expect(markup).not.toContain("<img");
   });
 });
 
-describe("explicit local video preview", () => {
+describe("local video preview", () => {
   const route = "/api/threads/thread%2Fone/messages/message%20two/file";
   const linkResponse = (body: unknown) => new Response(JSON.stringify(body), {
     headers: { "content-type": "application/json", "x-openpals-media": "1" },
@@ -216,6 +217,16 @@ describe("explicit local video preview", () => {
       vi.stubGlobal("fetch", vi.fn(async () => linkResponse(body)));
       await expect(loadMessageVideo(file, message, new AbortController().signal)).rejects.toThrow("cannot be played");
     }
+  });
+
+  it("reads nothing for a poster from a server without streaming links", async () => {
+    const cancel = vi.fn();
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(new ReadableStream({ cancel }), { headers: { "content-type": "video/mp4" } })));
+    expect(await loadMessageVideoLink(file, message, new AbortController().signal)).toBeNull();
+    expect(cancel).toHaveBeenCalledOnce();
+    const url = `${route}?media=c`;
+    vi.stubGlobal("fetch", vi.fn(async () => linkResponse({ url, mime: "video/mp4" })));
+    expect(await loadMessageVideoLink(file, message, new AbortController().signal)).toBe(url);
   });
 
   it("falls back to the authorized response bytes from a server without streaming links", async () => {

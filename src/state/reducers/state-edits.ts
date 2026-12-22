@@ -1,7 +1,11 @@
 import type { MascotMotion } from "@/lib/mascot";
 import { placeUnreadDivider, unreadDividerFor } from "@/lib/unread-divider";
-import type { OptionCardData, Message, Task, Bot, TaskUpdatePatch, AppState } from "../store-types";
+import type { OptionCardData, Message, Task, Bot, SidePanelKind, TaskUpdatePatch, AppState } from "../store-types";
 import { currentTaskBot } from "../current-task-bot";
+
+export function withoutPanel(state: AppState, kind: SidePanelKind): AppState {
+  return state.sidePanel === kind ? { ...state, sidePanel: null } : state;
+}
 
 export function taskPatchFields(patch: TaskUpdatePatch): Partial<Task> {
   const { acknowledgeLocalAuto: _localAck, updateBotDefault: _modelDefault, resetApprovalToAsk, projectId, archivedAt, snoozedUntil, surface, pinned, link, ...fields } = patch;

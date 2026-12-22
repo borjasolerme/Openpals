@@ -2,12 +2,14 @@
 // area never clips it, and the focus stays in the search box while the arrow keys walk the rows.
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Check, ChevronDown, Loader2, Search } from "lucide-react";
+import { Check, ChevronDown, Search } from "lucide-react";
 
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import { usePopoverDismiss } from "@/hooks/use-popover-dismiss";
 import { useMenuMotion } from "./MenuMotion";
+import { Spinner } from "./ui/Spinner";
+import { Skeleton } from "./ui/Skeleton";
 
 export interface PickerVoice {
   id: string;
@@ -198,9 +200,9 @@ export function VoicePicker({
     body = (
       <div role="status" aria-label={t("voice.loading")}>
         {Array.from({ length: SKELETON_ROWS }, (_, row) => (
-          <div key={row} data-voice-skeleton className="animate-pulse px-2.5 py-2">
-            <span className="block h-3.5 w-2/5 rounded bg-raised" />
-            <span className="mt-1.5 block h-3 w-4/5 rounded bg-raised/70" />
+          <div key={row} data-voice-skeleton className="px-2.5 py-2">
+            <Skeleton className="h-3.5 w-2/5" />
+            <Skeleton className="mt-1.5 h-3 w-4/5" />
           </div>
         ))}
       </div>
@@ -264,7 +266,7 @@ export function VoicePicker({
       <div className="shrink-0 p-1.5">
         <div className="flex items-center gap-2 rounded-lg border border-hairline/40 bg-inset px-2.5 py-1.5 focus-within:border-focus">
           {loading ? (
-            <Loader2 size={13} aria-hidden className="shrink-0 animate-spin text-ink-secondary" />
+            <Spinner size={13} className="shrink-0 text-ink-secondary" />
           ) : (
             <Search size={13} aria-hidden className="shrink-0 text-ink-secondary" />
           )}
@@ -335,7 +337,7 @@ export function VoicePicker({
         </span>
         {pending && <span className="shrink-0 text-sm text-ink-secondary">{t("voice.adding")}</span>}
         {pending ? (
-          <Loader2 size={14} aria-hidden className="shrink-0 animate-spin text-ink-secondary" />
+          <Spinner size={14} className="shrink-0 text-ink-secondary" />
         ) : (
           <ChevronDown size={14} aria-hidden className={cn("shrink-0 text-ink-secondary transition-transform", open && "rotate-180")} />
         )}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Loader2, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { api, useStore, type ConfigStatus } from "@/state/store";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
@@ -83,14 +83,14 @@ function BudgetCard({ budget }: { budget: BudgetState | null }) {
       <form className="flex flex-wrap items-end gap-3" onSubmit={(event) => { event.preventDefault(); void save(); }}>
         <label className="flex flex-col gap-1 text-sm text-ink-secondary">
           {t("usage.budget.monthly")}
-          <Input size="lg" value={monthly} onChange={(e) => setMonthly(e.target.value)} inputMode="decimal" placeholder="0" aria-label={t("usage.budget.monthly")} disabled={saving} className="w-32 tabular-nums" />
+          <Input value={monthly} onChange={(e) => setMonthly(e.target.value)} inputMode="decimal" placeholder="0" aria-label={t("usage.budget.monthly")} disabled={saving} className="w-32 tabular-nums" />
         </label>
         <label className="flex flex-col gap-1 text-sm text-ink-secondary">
           {t("usage.budget.warnAt")}
-          <Input size="lg" value={warnAt} onChange={(e) => setWarnAt(e.target.value)} inputMode="numeric" aria-label={t("usage.budget.warnAt")} disabled={saving} className="w-20 tabular-nums" />
+          <Input value={warnAt} onChange={(e) => setWarnAt(e.target.value)} inputMode="numeric" aria-label={t("usage.budget.warnAt")} disabled={saving} className="w-20 tabular-nums" />
         </label>
-        <Button type="submit" size="lg" disabled={saving}>
-          {saving && <Loader2 size={13} className="animate-spin" />}{t("common.save")}
+        <Button type="submit" pending={saving}>
+          {t("common.save")}
         </Button>
       </form>
       <p className="mt-2 text-sm leading-relaxed text-ink-secondary">{t("usage.budget.hint")}</p>
@@ -191,8 +191,8 @@ function PricesCard() {
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <Button onClick={() => setRows((current) => [...current, { key: "", input: "", output: "", cached: "" }])} disabled={saving}><Plus size={13} />{t("usage.prices.add")}</Button>
-        <Button onClick={() => void save()} disabled={saving} className="ml-auto">
-          {saving && <Loader2 size={13} className="animate-spin" />}{t("common.save")}
+        <Button pending={saving} onClick={() => void save()} className="ml-auto">
+          {t("common.save")}
         </Button>
       </div>
       <p className="mt-2 text-sm leading-relaxed text-ink-secondary">{t("usage.prices.hint")}</p>

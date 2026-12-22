@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
-import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { setAdvancedMode, useAdvancedMode } from "@/lib/interface-mode";
 import { markSimpleModePromptSeen } from "@/lib/simple-mode-prompt";
@@ -56,7 +55,7 @@ export function SimpleModePrompt({ onClose }: { onClose: () => void }) {
     <div className="ui-scrim ui-scrim-light fixed inset-0 z-50 flex items-center justify-center p-4 motion-reduce:animate-none"
       onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
       <div role="dialog" aria-modal="true" aria-labelledby={TITLE} aria-describedby="simple-mode-prompt-body" data-simple-mode-prompt=""
-        className="ui-modal animate-pop-in relative w-[min(440px,calc(100vw-32px))] border-0 px-6 pb-5 pt-6 text-ink motion-reduce:animate-none">
+        className="ui-modal animate-dialog-in relative w-[min(440px,calc(100vw-32px))] border-0 px-6 pb-5 pt-6 text-ink motion-reduce:animate-none">
         {/* Focus lands on the title, which is no control: it shows no ring. */}
         <h2 id={TITLE} tabIndex={-1} className="pe-8 text-xl font-medium leading-6 tracking-tight outline-none!">
           {t(openedSimple ? "simpleModePrompt.titleOn" : "simpleModePrompt.title")}
@@ -70,21 +69,17 @@ export function SimpleModePrompt({ onClose }: { onClose: () => void }) {
           aria-describedby="simple-mode-switch-hint"
           data-simple-mode-switch=""
           onClick={flip}
-          className="mt-5 flex min-h-14 w-full items-center gap-4 rounded-xl bg-fill-subtle px-4 py-3 text-left transition-colors hover:bg-fill focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:transition-none"
+          className="mt-5 flex min-h-14 w-full items-center gap-4 rounded-xl bg-fill-subtle px-4 py-3 text-left transition-colors hover:bg-fill motion-reduce:transition-none"
         >
           <span className="min-w-0 flex-1">
             <span id="simple-mode-switch-label" className="block text-lg font-medium leading-5">{t("simpleModePrompt.switch")}</span>
             <span id="simple-mode-switch-hint" className="mt-0.5 block text-base text-ink-secondary">{t("simpleModePrompt.switchHint")}</span>
           </span>
-          <span aria-hidden="true" className={cn("relative h-7 w-12 shrink-0 rounded-full transition-colors motion-reduce:transition-none",
-            simple ? "bg-accent" : "bg-fill-bold ring-1 ring-inset ring-ink/40")}>
-            <span className={cn("absolute top-0.5 size-6 rounded-full bg-white shadow-sm transition-[left] motion-reduce:transition-none",
-              simple ? "left-5.5" : "left-0.5")} />
-          </span>
+          <span aria-hidden="true" className="ui-switch"><span className="ui-switch-knob" /></span>
         </button>
         <p className="mt-3 text-base text-ink-tertiary">{t("simpleModePrompt.where")}</p>
         <div className="mt-5 flex justify-end">
-          <Button variant="primary" data-primary="" onClick={close} className="ui-button-pill min-w-22">
+          <Button variant="primary" data-primary="" onClick={close} className="min-w-22">
             {t("common.done")}
           </Button>
         </div>

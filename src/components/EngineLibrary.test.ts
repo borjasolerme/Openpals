@@ -48,7 +48,6 @@ describe("engine library", () => {
     expect(html).toContain('<details data-engine-card="claude"');
     expect(html).toContain("<summary");
     expect(html).toContain('aria-label="Path draft"');
-    expect(html).toContain("focus-visible:ring-2");
     expect(html).not.toContain('open=""');
   });
 

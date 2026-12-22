@@ -3,6 +3,7 @@ export interface ChatLinkAddress {
   /** A bot's or a room's id. */
   botId?: string;
   threadId?: string;
+  messageId?: string;
 }
 
 const LINK_SCHEMES = ["openpals", FORMER_URL_SCHEME];
@@ -37,7 +38,7 @@ function chatUrl(value: string, host: string): { url: URL; id: string } | null {
   return plain ? { url, id: plain } : null;
 }
 
-/** openpals://thread/<thread-id>?bot=<owner-id> and openpals://bot/<owner-id> (or openpals://, the scheme from
+/** openpals://thread/<thread-id>?bot=<owner-id>&message=<message-id> and openpals://bot/<owner-id> (or openpals://, the scheme from
  * before the rename), the links Electron forwards. */
 export function parseChatLink(value: string): ChatLinkAddress | null {
   const bot = chatUrl(value, "bot");
@@ -45,9 +46,14 @@ export function parseChatLink(value: string): ChatLinkAddress | null {
   const thread = chatUrl(value, "thread");
   if (!thread) return null;
   const keys = [...thread.url.searchParams.keys()];
-  if (keys.some((key) => key !== "bot") || keys.length > 1) return null;
-  const owner = thread.url.searchParams.get("bot");
-  if (owner === null) return { threadId: thread.id };
-  const botId = plainId(owner);
-  return botId ? { threadId: thread.id, botId } : null;
+  if (keys.some((key) => key !== "bot" && key !== "message") || new Set(keys).size !== keys.length) return null;
+  const address: ChatLinkAddress = { threadId: thread.id };
+  for (const [key, field] of [["bot", "botId"], ["message", "messageId"]] as const) {
+    const value = thread.url.searchParams.get(key);
+    if (value === null) continue;
+    const id = plainId(value);
+    if (!id) return null;
+    address[field] = id;
+  }
+  return address;
 }

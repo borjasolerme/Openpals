@@ -38,6 +38,9 @@ describe("the voice note's transcript disclosure", () => {
 
       flushSync(() => toggle.click());
       expect(toggle.getAttribute("aria-expanded")).toBe("false");
+      const panel = toggle.nextElementSibling as HTMLElement;
+      expect(panel.inert).toBe(true);
+      flushSync(() => panel.dispatchEvent(new Event("transitionend", { bubbles: true })));
       expect(container.textContent).not.toContain("Deploy is green");
     } finally {
       root.unmount();

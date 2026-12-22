@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { t } from "./i18n";
-import { CHROME_GRADIENT, colorSwatch, BOT_COLOR_LABEL, BOT_COLOR_NAMES, BOT_COLORS, stateForBot } from "./mascot";
+import { BOT_COLOR_LABEL, BOT_COLOR_NAMES, BOT_COLORS, stateForBot } from "./mascot";
 
 describe("stateForBot", () => {
   it("still alerts on a failed tool call when a digest receipt follows it", () => {
@@ -50,13 +50,8 @@ describe("silver", () => {
 });
 
 describe("chrome", () => {
-  it("is a colour every picker offers, named Chrome, whose swatch is smooth polished steel", () => {
+  it("is a colour every picker offers, named Chrome", () => {
     expect(BOT_COLOR_NAMES).toContain("chrome");
     expect(t(BOT_COLOR_LABEL.chrome)).toBe("Chrome");
-    const swatch = colorSwatch("chrome");
-    expect(swatch.startsWith("radial-gradient(")).toBe(true);
-    expect(swatch).not.toContain("repeating");
-    for (const tone of CHROME_GRADIENT) expect(swatch).toContain(tone);
-    expect(colorSwatch("blue")).toBe(BOT_COLORS.blue);
   });
 });

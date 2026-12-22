@@ -63,3 +63,8 @@ export function routineRunsOn({ roomGoal, runOn, computer }: {
   if (computer === "cloud") return { label: t("routines.runsOn.botCloud"), hint };
   return { label: t("routines.runsOn.local"), hint };
 }
+
+/** The ones that are on first, the soonest to run at the top. */
+export function routinesInOrder(routines: readonly Routine[]): Routine[] {
+  return [...routines].sort((a, b) => Number(b.enabled) - Number(a.enabled) || (a.nextRunAt ?? Infinity) - (b.nextRunAt ?? Infinity) || a.name.localeCompare(b.name));
+}

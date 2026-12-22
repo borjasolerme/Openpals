@@ -1,4 +1,4 @@
-import { normalizeReaction, REACTIONS, type Reaction, type ReactionDelivery } from "../../shared/reactions.ts";
+import { normalizeReaction, type Reaction, type ReactionDelivery } from "../../shared/reactions.ts";
 import type { Reactor } from "../reactions.ts";
 import type { RequestAuth } from "../request-auth.ts";
 import type { Message } from "../store.ts";
@@ -18,7 +18,7 @@ export function createReactionRoutes(deps: ReactionRouteDeps): RouteHandler {
     if (!m || method !== "POST") return PASS;
     const body = await readBody(req);
     const emoji = normalizeReaction(body?.emoji);
-    if (!emoji) return json(res, 400, { error: `emoji must be one of ${REACTIONS.join(" ")}` });
+    if (!emoji) return json(res, 400, { error: "emoji must be a single emoji" });
     if (body.on !== undefined && typeof body.on !== "boolean") return json(res, 400, { error: "on must be true or false" });
     try {
       return json(res, 200, await deps.react({ auth, threadId: m[1], messageId: m[2], emoji, reactor: deps.reactorFor(auth), on: body.on }));

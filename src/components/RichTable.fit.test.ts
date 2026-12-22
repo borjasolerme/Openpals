@@ -62,8 +62,9 @@ describe("a table in a reply", () => {
     const needed = minimums.reduce((sum, width) => sum + width + 24, 0);
     expect(fitsColumns({ wrap: true, virtual: false, minimums, available: needed })).toBe(true);
     expect(fitsColumns({ wrap: true, virtual: false, minimums, available: needed - 1 })).toBe(false);
-    let report: () => void = () => undefined;
-    vi.stubGlobal("ResizeObserver", class { constructor(callback: () => void) { report = callback; } observe() {} disconnect() {} });
+    const reports: (() => void)[] = [];
+    const report = () => reports.forEach((resized) => resized());
+    vi.stubGlobal("ResizeObserver", class { constructor(callback: () => void) { reports.push(callback); } observe() {} disconnect() {} });
     const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (this: HTMLElement) {
       return this.getAttribute("role") === "region" ? 300 : 0;
     });

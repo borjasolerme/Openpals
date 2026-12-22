@@ -1,317 +1,188 @@
-import { Children, isValidElement, type EffectCallback, type ReactElement, type ReactNode } from "react";
+// @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AppState, Bot, Group } from "@/state/store-types";
+import type { AppState } from "@/state/store-types";
 
-const fixture = vi.hoisted(() => ({
-  values: [] as unknown[], index: 0, effects: [] as EffectCallback[], advanced: false,
-  state: {} as AppState, dispatch: vi.fn(), storage: new Map<string, string>(),
+const fixture = vi.hoisted(() => ({ advanced: false }));
+vi.mock("@/lib/interface-mode", async (original) => ({
+  ...await original<typeof import("@/lib/interface-mode")>(),
+  useAdvancedMode: () => fixture.advanced,
 }));
-vi.mock("react", async (original) => ({
-  ...await original<typeof import("react")>(),
-  useState: (initial: unknown) => {
-    const index = fixture.index++;
-    if (!(index in fixture.values)) fixture.values[index] = typeof initial === "function" ? (initial as () => unknown)() : initial;
-    return [fixture.values[index], (next: unknown) => {
-      fixture.values[index] = typeof next === "function" ? (next as (value: unknown) => unknown)(fixture.values[index]) : next;
-    }];
-  },
-  useRef: (initial: unknown) => {
-    const index = fixture.index++;
-    if (!(index in fixture.values)) fixture.values[index] = { current: initial };
-    return fixture.values[index];
-  },
-  useCallback: (callback: unknown) => callback,
-  useSyncExternalStore: (_subscribe: unknown, snapshot: () => unknown) => snapshot(),
-  useEffect: (effect: EffectCallback) => { fixture.effects.push(effect); },
-  useLayoutEffect: () => {},
-}));
-vi.mock("react-dom", () => ({ createPortal: (node: ReactNode) => node }));
 vi.mock("@/lib/use-owner-or-admin", () => ({ useOwnerOrAdmin: () => true }));
-vi.mock("./MenuMotion", () => ({
-  useMenuMotion: (open: boolean) => ({ shown: open, closing: false, className: "", exitProps: {} }),
-  useHeldMenuMotion: (value: unknown) => ({ shown: value !== null, value, closing: false, className: "", exitProps: {} }),
-}));
-vi.mock("./DesktopCapabilities", async () => {
-  const { initialDesktopCapabilities } = await import("@/lib/desktop");
-  return { useDesktopCapabilities: () => ({ capabilities: initialDesktopCapabilities() }), windowFramed: () => false };
-});
-vi.mock("@/lib/interface-mode", () => ({ useAdvancedMode: () => fixture.advanced, setAdvancedMode: () => {} }));
-vi.mock("@/state/store-select", async (importOriginal) => (await import("@/testing/plain-store-select")).plainStoreSelect(await importOriginal()));
-vi.mock("@/state/store", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@/state/store")>();
-  return { ...original, useStore: () => ({ state: fixture.state, dispatch: fixture.dispatch }) };
-});
 
-import { initialState } from "@/state/store";
 import { BOTS_SECTION_ID, CHANNELS_SECTION_ID, PINNED_SECTION_ID } from "@/lib/sidebar-layout";
-import { SIDEBAR_COLLAPSED_SECTIONS_KEY, SIDEBAR_DENSITY_KEY, SIDEBAR_SECTION_ORDER_KEY, SIDEBAR_WIDTH_KEY, SIMPLE_SIDEBAR_SECTION_ORDER_KEY, SIMPLE_SIDEBAR_WIDTH_KEY, setSidebarDensity } from "@/lib/sidebar-preferences";
-import { Sidebar } from "./Sidebar";
-import { PinnedBotRoster } from "./PinnedCircles";
-const drawSidebar = (Sidebar as unknown as { type: (props: import("react").ComponentProps<typeof Sidebar>) => import("react").ReactNode }).type;
-import { SidebarFooter } from "./SidebarFooter";
-import { SidebarResizeHandle } from "./SidebarResizeHandle";
-import { GlassScrollFrame } from "./GlassScrollFrame";
-import { SidebarSectionHeader } from "./SidebarSectionHeader";
-import { SidebarSearchPill, SidebarSearchToggle } from "./SidebarSimpleTop";
-import { SidebarRailSeparator, SimpleRailFooter } from "./SidebarSimpleRail";
-import { MenuItem } from "./ui/MenuItem";
+import {
+  SIDEBAR_COLLAPSED_SECTIONS_KEY, SIDEBAR_DENSITY_KEY, SIDEBAR_SECTION_ORDER_KEY, SIDEBAR_WIDTH_KEY, SIMPLE_SIDEBAR_SECTION_ORDER_KEY,
+  SIMPLE_SIDEBAR_WIDTH_KEY, pinnedCircles, setSidebarDensity, universalPins,
+} from "@/lib/sidebar-preferences";
+import { mountSidebar, testBot, testRoom, type MountedSidebar } from "@/testing/sidebar-dom";
 
-const bot = (id: string, extra: Partial<Bot> = {}): Bot => ({
-  id, threadId: `${id}-thread`, name: id, title: "", description: "", notifications: true,
-  color: "green", unread: false, modelSelection: { instanceId: "fake", model: "m" }, messages: [], ...extra,
-});
-const room: Group = {
-  id: "room", threadId: "room-thread", name: "Launch room", memberIds: ["atlas"], messages: [],
-  defaultResponder: { kind: "mentions" }, bulletin: "", unread: false, createdAt: 1,
+let sidebar: MountedSidebar;
+const resize = (width: number) => (window as unknown as { happyDOM: { setViewport(size: { width: number }): void } }).happyDOM.setViewport({ width });
+const base = (): Partial<AppState> => ({ bots: [testBot("atlas"), testBot("bea"), testBot("dodo")], groups: [testRoom("room", { name: "Launch room" })] });
+const mount = async (over: Partial<AppState> = {}, props: { collapseToIcons?: boolean } = {}) => { sidebar = await mountSidebar({ ...base(), ...over }, props); };
+const again = async (over: Partial<AppState> = {}, props: { collapseToIcons?: boolean } = {}) => {
+  await sidebar.unmount();
+  await mount(over, props);
+};
+const root = () => sidebar.find("[data-sidebar]")!;
+const sections = () => sidebar.all("[data-sidebar-section-id]").map((section) => section.dataset.sidebarSectionId);
+const headings = () => sidebar.all("[data-section]").map((heading) => heading.dataset.section);
+const edge = () => sidebar.find("[data-sidebar-resize]");
+const width = () => root().style.getPropertyValue("--sidebar-width");
+const pinned = () => sidebar.all("[data-sidebar-pins] [data-sidebar-item]").map((tile) => tile.dataset.sidebarItem);
+const key = (target: EventTarget, name: string, init: KeyboardEventInit = {}) =>
+  sidebar.fire(target, new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true, ...init }));
+const type = async (input: HTMLInputElement, value: string) => {
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
+  await sidebar.fire(input, new Event("input", { bubbles: true }));
 };
 
-type Props = { children?: ReactNode; className?: string; style?: Record<string, string>; [key: string]: unknown };
-function nodes(value: ReactNode): ReactElement<Props>[] {
-  return Children.toArray(value).flatMap((child) => {
-    if (!isValidElement<Props>(child)) return [];
-    return [child, ...nodes(child.props.children)];
-  });
-}
-function render(collapseToIcons = false) {
-  fixture.index = 0;
-  fixture.effects = [];
-  const root = drawSidebar({ open: false, onClose: () => {}, collapseToIcons }) as ReactElement<Props>;
-  return { root, tree: [root, ...nodes(root.props.children)] };
-}
-const sectionOrder = (tree: ReactElement<Props>[]) => tree.map((node) => node.props["data-sidebar-section-id"]).filter(Boolean);
-const headers = (tree: ReactElement<Props>[]) => tree.filter((node) => node.type === SidebarSectionHeader) as ReactElement<Parameters<typeof SidebarSectionHeader>[0]>[];
-const listedBots = (tree: ReactElement<Props>[]) => tree.map((node) => (node.props.bot as Bot | undefined)?.id).filter(Boolean);
-
 beforeEach(() => {
-  fixture.values = [];
+  localStorage.clear();
   fixture.advanced = false;
-  fixture.storage = new Map();
-  fixture.dispatch.mockClear();
-  fixture.state = {
-    ...initialState,
-    bots: [bot("atlas"), bot("bea"), bot("dodo")],
-    groups: [room],
-  };
-  vi.stubGlobal("window", Object.assign(new EventTarget(), { innerWidth: 1280, innerHeight: 800, ogb: undefined, setTimeout, clearTimeout }));
-  vi.stubGlobal("document", { body: {} });
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => fixture.storage.get(key) ?? null,
-    setItem: (key: string, value: string) => { fixture.storage.set(key, value); },
-    removeItem: (key: string) => { fixture.storage.delete(key); },
-  });
+  resize(1280);
+  vi.stubGlobal("fetch", () => new Promise(() => {}));
 });
-afterEach(() => {
+afterEach(async () => {
+  await sidebar.unmount();
   setSidebarDensity("comfortable");
+  pinnedCircles.set(true);
+  universalPins.set(false);
   vi.unstubAllGlobals();
 });
 
 describe("Simple-mode sidebar layout", () => {
-  it("lists every bot in one flat list with no heading, then group chats under a quiet heading with no count", () => {
-    const { tree } = render();
-    expect(sectionOrder(tree)).toEqual([BOTS_SECTION_ID, CHANNELS_SECTION_ID]);
-    expect(listedBots(tree)).toEqual(["atlas", "bea", "dodo"]);
-    const lines = headers(tree);
-    expect(lines.map((header) => [header.props.name, header.props.line])).toEqual([["Group chats", true]]);
-    expect(lines.every((header) => !("count" in header.props))).toBe(true);
+  it("lists every bot in one flat list with no heading, then group chats under a quiet heading with their number", async () => {
+    await mount();
+    expect(sections()).toEqual([BOTS_SECTION_ID, CHANNELS_SECTION_ID]);
+    expect(sidebar.items()).toEqual(["atlas", "bea", "dodo", "room"]);
+    expect(headings()).toEqual(["Group chats"]);
+    expect(sidebar.find("[data-section]")!.textContent).toContain("1");
   });
 
-  it("shows the pinned bots under Pinned and the rest as rows, with no big tiles", () => {
-    fixture.state = { ...fixture.state, bots: [bot("cleo"), bot("atlas", { pinned: true }), bot("bea"), bot("dodo", { pinned: true })] };
-    const { tree } = render();
-    expect(sectionOrder(tree)).toEqual([PINNED_SECTION_ID, BOTS_SECTION_ID, CHANNELS_SECTION_ID]);
-    expect(listedBots(tree)).toEqual(["cleo", "bea"]);
-    const roster = tree.find((node) => node.type === PinnedBotRoster)!.props as Parameters<typeof PinnedBotRoster>[0];
-    expect(roster.bots.map((candidate) => candidate.id)).toEqual(["atlas", "dodo"]);
+  it.each([false, true])("shows what is pinned as tiles above the list, with no heading of its own (advanced: %s)", async (advanced) => {
+    fixture.advanced = advanced;
+    await mount({ bots: [testBot("cleo"), testBot("atlas", { pinned: true, pinRank: 1 }), testBot("bea")], groups: [testRoom("room", { pinned: true, pinRank: 0 })] });
+    expect(sidebar.find('[data-sidebar-pins="grid"]')).not.toBeNull();
+    expect(pinned()).toEqual(["room", "atlas"]);
+    expect(headings()).not.toContain("Pinned");
+    expect(sections()).not.toContain(PINNED_SECTION_ID);
+    expect(sidebar.items()).toEqual(["room", "atlas", "cleo", "bea"]);
   });
 
-  it("fades the list's edges in both modes", () => {
-    fixture.state = { ...fixture.state, bots: [bot("cleo", { pinned: true }), bot("atlas", { pinned: true }), bot("bea")] };
-    const simple = render();
-    expect(simple.tree.find((node) => node.type === GlassScrollFrame)!.props.fade).toBe(true);
-    expect(simple.root.props.className).toContain("max-md:[--scroll-fade-surface:var(--color-app)]");
+  it("lists them as rows under Pinned when the tiles are turned off", async () => {
+    pinnedCircles.set(false);
+    await mount({ bots: [testBot("cleo"), testBot("atlas", { pinned: true })] });
+    expect(sections()).toContain(PINNED_SECTION_ID);
+    expect(headings()).toContain("Pinned");
+    expect(sidebar.find('[data-sidebar-pins="column"] [data-sidebar-item="atlas"]')).not.toBeNull();
+  });
+
+  it.each([false, true])("keeps the pins still above the scrolling list when asked to, in both modes (advanced: %s)", async (advanced) => {
+    fixture.advanced = advanced;
+    universalPins.set(true);
+    await mount({ bots: [testBot("cleo"), testBot("atlas", { pinned: true })] });
+    expect(sidebar.find('[data-sidebar-universal-pins] [data-sidebar-item="atlas"]')).not.toBeNull();
+    expect(sidebar.find('[data-sidebar-scroll] [data-sidebar-item="atlas"]')).toBeNull();
+  });
+
+  it("keeps Advanced's headings and order", async () => {
     fixture.advanced = true;
-    const advanced = render();
-    expect(advanced.tree.find((node) => node.type === GlassScrollFrame)!.props.fade).toBe(true);
-    expect(advanced.root.props.className).toContain("max-md:[--scroll-fade-surface:var(--color-app)]");
+    await mount();
+    expect(sections()).toEqual([CHANNELS_SECTION_ID, BOTS_SECTION_ID]);
+    expect(headings()).toEqual(["Group chats", "Bots", "Tools"]);
   });
 
-  it("keeps Advanced's Pinned heading and rows", () => {
-    fixture.advanced = true;
-    fixture.state = { ...fixture.state, bots: [bot("cleo"), bot("atlas", { pinned: true }), bot("bea")] };
-    const { tree } = render();
-    expect(sectionOrder(tree)).toContain(PINNED_SECTION_ID);
-    expect(listedBots(tree)).toEqual(["cleo", "bea"]);
-    const roster = tree.find((node) => node.type === PinnedBotRoster)!.props as Parameters<typeof PinnedBotRoster>[0];
-    expect(roster.bots.map((candidate) => candidate.id)).toEqual(["atlas"]);
-    expect(headers(tree).map((header) => header.props.name)).toContain("Pinned");
+  it("moves group chats above the bots, which then get their own heading, and leaves Advanced's order alone", async () => {
+    await mount();
+    await key(sidebar.find('[data-section="Group chats"] button')!, "ArrowUp", { altKey: true });
+    expect(sections()).toEqual([CHANNELS_SECTION_ID, BOTS_SECTION_ID]);
+    expect(headings()).toEqual(["Group chats", "Bots"]);
+    expect(localStorage.getItem(SIDEBAR_SECTION_ORDER_KEY)).toBeNull();
+    expect(JSON.parse(localStorage.getItem(SIMPLE_SIDEBAR_SECTION_ORDER_KEY)!)).toEqual([CHANNELS_SECTION_ID, BOTS_SECTION_ID]);
   });
 
-  it("draws the same faint edge in both modes, with the Simple footer in Simple mode and Advanced's footer in Advanced", () => {
-    const footer = (tree: ReactElement<Props>[]) => (tree.find((node) => node.type === SidebarFooter)!.props as Parameters<typeof SidebarFooter>[0]).simple;
-    const simple = render();
-    expect(simple.root.props.className).toContain("border-r-[0.5px] border-edge");
-    expect(simple.root.props.className).not.toContain("border-hairline");
-    expect(footer(simple.tree)).toBe(true);
-    fixture.values = [];
-    fixture.advanced = true;
-    const advanced = render();
-    expect(advanced.root.props.className).toContain("border-r-[0.5px] border-edge");
-    expect(footer(advanced.tree)).toBe(false);
+  it("never hides the heading-less bots behind a collapse saved in Advanced", async () => {
+    localStorage.setItem(SIDEBAR_COLLAPSED_SECTIONS_KEY, JSON.stringify([BOTS_SECTION_ID, CHANNELS_SECTION_ID]));
+    await mount();
+    expect(sidebar.items()).toEqual(["atlas", "bea", "dodo"]);
+    expect(sidebar.find('[data-section="Group chats"] button')!.getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("keeps Advanced's headings and order", () => {
-    fixture.advanced = true;
-    const { tree } = render();
-    expect(sectionOrder(tree)).toEqual([CHANNELS_SECTION_ID, BOTS_SECTION_ID]);
-    const all = headers(tree);
-    expect(all.map((header) => header.props.name)).toEqual(["Group chats", "Bots"]);
-    for (const header of all) expect(header.props.line).toBe(false);
+  it("toggles a search pill from the round search button, and closing it clears the filter", async () => {
+    const input = () => sidebar.find('[data-sidebar] input') as HTMLInputElement | null;
+    const toggle = () => sidebar.find("[data-sidebar-search-toggle]");
+    await mount();
+    expect(input()).toBeNull();
+    await sidebar.click(toggle());
+    await type(input()!, "béa");
+    expect(sidebar.items(), "accents do not matter").toEqual(["bea"]);
+    await sidebar.click(toggle());
+    expect(input()).toBeNull();
+    expect(sidebar.items()).toHaveLength(4);
   });
 
-  it("moves group chats above the bots, which then get their own heading, and leaves Advanced's order alone", () => {
-    const chats = () => headers(render().tree).find((header) => header.props.name === "Group chats")!;
-    expect(chats().props.reorderable).toBe(true);
-    chats().props.onMove!(-1);
-    const { tree } = render();
-    expect(sectionOrder(tree)).toEqual([CHANNELS_SECTION_ID, BOTS_SECTION_ID]);
-    expect(headers(tree).map((header) => header.props.name)).toEqual(["Group chats", "Bots"]);
-    expect(listedBots(tree)).toEqual(["atlas", "bea", "dodo"]);
-    expect(fixture.storage.get(SIDEBAR_SECTION_ORDER_KEY)).toBeUndefined();
-    expect(JSON.parse(fixture.storage.get(SIMPLE_SIDEBAR_SECTION_ORDER_KEY)!)).toEqual([CHANNELS_SECTION_ID, BOTS_SECTION_ID]);
-  });
-
-  it("never hides the heading-less bots behind a collapse saved in Advanced", () => {
-    fixture.storage.set(SIDEBAR_COLLAPSED_SECTIONS_KEY, JSON.stringify([BOTS_SECTION_ID, CHANNELS_SECTION_ID]));
-    const { tree } = render();
-    expect(listedBots(tree)).toEqual(["atlas", "bea", "dodo"]);
-    expect(headers(tree).find((header) => header.props.name === "Group chats")!.props.collapsed).toBe(true);
-  });
-
-  it("toggles a search pill from the round search button, and closing it clears the filter", () => {
-    const toggle = () => render().tree.find((node) => node.type === SidebarSearchToggle)!.props as Parameters<typeof SidebarSearchToggle>[0];
-    const pill = () => render().tree.find((node) => node.type === SidebarSearchPill)?.props as Parameters<typeof SidebarSearchPill>[0] | undefined;
-    expect(render().tree.some((node) => node.props["aria-label"] === "Search bots and messages" && node.type === "input")).toBe(false);
-    expect(pill()).toBeUndefined();
-    expect(toggle().open).toBe(false);
-    toggle().onToggle();
-    expect(toggle().open).toBe(true);
-    pill()!.onQuery("bea");
-    expect(pill()!.query).toBe("bea");
-    expect(listedBots(render().tree)).toEqual(["bea"]);
-    pill()!.onClose();
-    expect(pill()).toBeUndefined();
-    expect(listedBots(render().tree)).toEqual(["atlas", "bea", "dodo"]);
-    toggle().onToggle();
-    pill()!.onQuery("atlas");
-    toggle().onToggle();
-    expect(pill()).toBeUndefined();
-    expect(listedBots(render().tree)).toHaveLength(3);
-  });
-
-  it("opens at 280px in Simple and 320px in Advanced, each remembering its own resized width", () => {
-    const width = () => render().root.props.style!["--sidebar-width"];
+  it("opens at 280px in Simple and 320px in Advanced, each remembering its own resized width", async () => {
+    await mount();
     expect(width()).toBe("280px");
-    expect(render().root.props.className).toContain("w-70");
-    fixture.values = [];
-    fixture.advanced = true;
-    expect(width()).toBe("320px");
-    fixture.storage.set(SIDEBAR_WIDTH_KEY, "360");
-    fixture.storage.set(SIMPLE_SIDEBAR_WIDTH_KEY, "300");
-    fixture.values = [];
-    expect(width()).toBe("360px");
-    fixture.values = [];
-    fixture.advanced = false;
+    localStorage.setItem(SIDEBAR_WIDTH_KEY, "360");
+    localStorage.setItem(SIMPLE_SIDEBAR_WIDTH_KEY, "300");
+    await again();
     expect(width()).toBe("300px");
-    const handle = render().tree.find((node) => node.type === SidebarResizeHandle)!.props as Parameters<typeof SidebarResizeHandle>[0];
-    expect(handle.sizing.defaultWidth).toBe(280);
-    expect(handle.sizing.valueNow).toBe(300);
-    fixture.storage.set(SIMPLE_SIDEBAR_WIDTH_KEY, "460");
-    fixture.values = [];
-    expect(width()).toBe("400px");
-    fixture.storage.set(SIMPLE_SIDEBAR_WIDTH_KEY, "300");
-    fixture.values = [];
+    expect(edge()!.getAttribute("aria-valuenow")).toBe("300");
     fixture.advanced = true;
-    render();
-    for (const effect of fixture.effects) {
-      try { effect(); } catch {}
-    }
+    await again();
     expect(width()).toBe("360px");
-  });
-  const edge = (tree: ReactElement<Props>[]) => tree.find((node) => node.type === SidebarResizeHandle)?.props as Parameters<typeof SidebarResizeHandle>[0] | undefined;
-
-  it("becomes a rail when its edge is dragged narrow, keeping the Simple order with a hairline between sections", () => {
-    const handle = edge(render().tree)!;
-    expect(handle.avatars).toBe(false);
-    handle.onAvatars(true);
-    expect(fixture.storage.get(SIDEBAR_DENSITY_KEY)).toBe("avatars");
-    const { root, tree } = render();
-    expect(root.props.className).toContain("w-23");
-    expect(sectionOrder(tree)).toEqual([BOTS_SECTION_ID, CHANNELS_SECTION_ID]);
-    expect(listedBots(tree)).toEqual(["atlas", "bea", "dodo"]);
-    expect(headers(tree)).toEqual([]);
-    expect(tree.filter((node) => node.type === SidebarRailSeparator)).toHaveLength(1);
-    expect(tree.some((node) => node.type === SidebarSearchToggle)).toBe(false);
-    expect(edge(tree)?.avatars, "the rail keeps its edge, to drag it open again").toBe(true);
-    expect(edge(tree)?.avatarsWidth).toBe(92);
-    expect(tree.some((node) => node.props["data-sidebar-top-buttons"] !== undefined)).toBe(false);
+    localStorage.removeItem(SIDEBAR_WIDTH_KEY);
+    await again();
+    expect(width()).toBe("320px");
   });
 
-  it("puts round search and the same + menu at the top of the rail, and dragging its edge out opens it again", () => {
+  it("becomes a rail from its edge, keeping the Simple order with a hairline between sections, and opens again from it", async () => {
+    await mount();
+    await key(edge()!, "Home");
+    expect(localStorage.getItem(SIDEBAR_DENSITY_KEY)).toBe("avatars");
+    expect(root().className).toContain("w-22");
+    expect(sections()).toEqual([BOTS_SECTION_ID, CHANNELS_SECTION_ID]);
+    expect(headings()).toEqual([]);
+    expect(sidebar.all("[data-sidebar-rail-separator]")).toHaveLength(1);
+    expect(edge()!.getAttribute("aria-valuenow")).toBe("88");
+    await key(edge()!, "ArrowRight");
+    expect(localStorage.getItem(SIDEBAR_DENSITY_KEY)).toBe("comfortable");
+    expect(sidebar.find("[data-sidebar-rail-footer]")).toBeNull();
+  });
+
+  it("is the rail while the window leaves the chat too little, without forgetting it was open, and opens as wide as fits", async () => {
+    localStorage.setItem(SIMPLE_SIDEBAR_WIDTH_KEY, "400");
+    resize(800);
+    await mount();
+    expect(root().className).toContain("w-22");
+    expect(localStorage.getItem(SIDEBAR_DENSITY_KEY)).toBeNull();
+    await key(edge()!, "ArrowRight");
+    expect(root().className).not.toContain("w-22");
+    expect(width()).toBe("376px");
+  });
+
+  it("opens the + menu beside the rail", async () => {
     setSidebarDensity("icons");
-    const top = () => render().tree.find((node) => node.props["data-sidebar-rail-top"] !== undefined)!;
-    const plus = () => nodes(top().props.children).find((node) => node.type === "button" && node.props["aria-label"] === "New or share")!;
-    expect(plus().props.className).toEqual(expect.stringContaining("size-9"));
-    (plus().props.onClick as () => void)();
-    const menu = nodes(top().props.children).find((node) => /\bmin-w-50/.test(node.props.className ?? ""))!;
-    expect(menu.props.className).toEqual(expect.stringContaining("left-full top-0"));
-    expect(menu.props.className).toEqual(expect.stringContaining("menu-surface"));
-    const item = (label: string) => nodes(top().props.children).find((node) => node.type === MenuItem ? node.props.label === label : node.type === "button" && nodes(node.props.children).concat(node).some((part) => Children.toArray(part.props.children).includes(label)));
-    expect(item("New chat"), "a new conversation starts from the bot panel").toBeUndefined();
-    expect(item("New bot")).toBeDefined();
-    expect(item("New group chat")).toBeDefined();
-    expect(item("Templates")).toBeDefined();
-    edge(render().tree)!.onAvatars(false);
-    expect(fixture.storage.get(SIDEBAR_DENSITY_KEY)).toBe("comfortable");
-    expect(render().tree.some((node) => node.type === SimpleRailFooter)).toBe(false);
+    await mount();
+    await sidebar.click(sidebar.control("New or share"));
+    const menu = sidebar.find('[role="menu"]')!;
+    expect(menu.className).toContain("left-full");
+    expect(sidebar.control("New chat"), "a new conversation starts from the bot panel").toBeUndefined();
+    for (const name of ["New bot", "New group chat", "Templates"]) expect(sidebar.control(name), name).toBeDefined();
   });
 
-  it("New Bot makes a bot at once in both modes; Advanced keeps Templates", () => {
-    fixture.state = { ...fixture.state, bots: [bot("atlas"), bot("bea")] };
-    const openMenu = () => {
-      const plus = () => render().tree.find((node) => node.type === "button" && node.props["aria-label"] === "New or share")!;
-      (plus().props.onClick as () => void)();
-      const tree = render().tree;
-      return (label: string) => tree.find((node) => node.type === MenuItem ? node.props.label === label : node.type === "button" && nodes(node.props.children).concat(node).some((part) => Children.toArray(part.props.children).includes(label)));
-    };
-    (openMenu()("New bot")!.props.onClick as () => void)();
-    expect(fixture.dispatch.mock.calls.map(([action]) => action)).toEqual([{ type: "newBot" }]);
-    fixture.dispatch.mockClear();
-    fixture.values = [];
-    fixture.advanced = true;
-    const item = openMenu();
-    expect(item("Templates")).toBeDefined();
-    (item("New Bot")!.props.onClick as () => void)();
-    expect(fixture.dispatch.mock.calls.map(([action]) => action)).toEqual([{ type: "newBot" }]);
+  it("makes a bot at once from the + menu", async () => {
+    await mount();
+    await sidebar.click(sidebar.control("New or share"));
+    await sidebar.click(sidebar.control("New bot"));
+    expect(sidebar.actions).toEqual([{ type: "newBot" }]);
   });
 
-  const railSearch = (tree: ReactElement<Props>[]) => tree.find((node) => node.type === "button" && node.props["aria-label"] === "Search bots and messages")!.props.onClick as () => void;
-
-  it("opens the search pill from the rail's search button by expanding the sidebar", () => {
-    setSidebarDensity("icons");
-    expect(render().tree.some((node) => node.type === SidebarSearchPill)).toBe(false);
-    railSearch(render().tree)();
-    const { tree } = render();
-    expect(tree.some((node) => node.type === SimpleRailFooter)).toBe(false);
-    expect(tree.some((node) => node.type === SidebarSearchPill)).toBe(true);
-  });
-
-  it("opens the command palette instead when a side panel holds the sidebar collapsed", () => {
-    const opened = vi.fn();
-    window.addEventListener("openpals:open-command-palette", opened);
-    const search = railSearch(render(true).tree);
-    expect(edge(render(true).tree), "no edge to drag while a side panel holds it collapsed").toBeUndefined();
-    search();
-    expect(opened).toHaveBeenCalledOnce();
-    expect(render(true).tree.some((node) => node.type === SimpleRailFooter)).toBe(true);
+  it("stays the rail, with no edge to drag, while a side panel holds it collapsed", async () => {
+    await mount({}, { collapseToIcons: true });
+    expect(edge()).toBeNull();
+    expect(sidebar.find("[data-sidebar-rail-footer]")).not.toBeNull();
   });
 });

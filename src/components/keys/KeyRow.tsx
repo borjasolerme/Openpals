@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { Check, CircleAlert, ExternalLink, Eye, EyeOff, Loader2, TriangleAlert } from "lucide-react";
+import { Check, CircleAlert, ExternalLink, Eye, EyeOff, TriangleAlert } from "lucide-react";
 import { useStore } from "@/state/store";
 import { installCommandFor } from "@/state/engine-install";
 import { cn } from "@/lib/cn";
@@ -7,10 +7,11 @@ import { t } from "@/lib/i18n";
 import { imeComposing } from "@/lib/send-key";
 import { InstanceProviderMark } from "../ProviderIcons";
 import { fieldClass } from "../ui/Input";
+import { Spinner } from "../ui/Spinner";
 import { keyEntry, keyForInstance, looksLikeOtherKey, savedState, setOutsideApp, type KeyEntry, type KeyId, type SavedState } from "./key-catalog";
 import { checkKey, cleanKey, looksLikeKey, saveKey } from "./key-save";
 
-export const KEY_FIELD = fieldClass("lg", "content-center font-mono");
+export const KEY_FIELD = fieldClass("md", "content-center font-mono");
 export const KEY_ROW = "group flex scroll-mt-24 flex-col gap-2 rounded-lg px-4 py-2.5 transition-[background-color,box-shadow] duration-500 data-[key-highlight]:bg-accent/10 data-[key-highlight]:ring-1 data-[key-highlight]:ring-accent/40 motion-reduce:transition-none";
 const MASK = "••••••••";
 
@@ -28,7 +29,7 @@ export type KeyStatus = { tone: "busy" | "ok" | "bad"; text: string } | null;
 function KeyStatusChip({ status }: { status: KeyStatus }) {
   return (
     <span aria-live="polite" className="flex min-h-5 shrink-0 items-center gap-1 text-sm leading-5 text-ink-secondary">
-      {status?.tone === "busy" && <Loader2 size={12} aria-hidden="true" className="animate-spin" />}
+      {status?.tone === "busy" && <Spinner size={12} />}
       {status?.tone === "ok" && <Check size={13} aria-hidden="true" className="text-success" />}
       {status?.tone === "bad" && <CircleAlert size={13} aria-hidden="true" className="text-danger" />}
       {status && <span className={cn(status.tone === "bad" && "text-danger")}>{status.text}</span>}

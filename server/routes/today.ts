@@ -9,17 +9,16 @@ export interface TodayRouteDeps {
   now?: () => number;
 }
 
+export const todayViewer = (visible: VisibleSet, auth: RequestAuth): TodayViewer => ({
+  admin: auth.scopes.includes("admin"),
+  thread: (threadId) => visible.thread(threadId),
+  routine: (run) => routineVisible(run, visible),
+});
+
 /** GET /api/today?since=<epoch ms>: `since` is the viewer's local midnight, or the start of a longer window.
  * GET /api/needs-you: only what needs this person now. */
 export function createTodayRoutes(deps: TodayRouteDeps): RouteHandler {
-  const viewerFor = (auth: RequestAuth): TodayViewer => {
-    const visible = deps.visibleFor(auth);
-    return {
-      admin: auth.scopes.includes("admin"),
-      thread: (threadId) => visible.thread(threadId),
-      routine: (run) => routineVisible(run, visible),
-    };
-  };
+  const viewerFor = (auth: RequestAuth) => todayViewer(deps.visibleFor(auth), auth);
   return async ({ res, path, method, url, auth, json }) => {
     if (path === "/api/needs-you") {
       if (method !== "GET") return json(res, 405, { error: "method not allowed" });

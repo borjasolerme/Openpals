@@ -24,6 +24,7 @@ import {
 import { reducedMotion } from "@/lib/onboarding";
 import {
   JUMP_TO_LATEST_DELAY_MS,
+  JUMP_TO_LATEST_DISTANCE,
   initialTranscriptFollow,
   readTranscriptPosition,
   rememberTranscriptPosition,
@@ -42,7 +43,8 @@ const AUTO_EXPAND_TOP_THRESHOLD = 250;
 
 const WIDGETS_WITH_OWN_ARROW_KEYS = '[role="menu"], [role="menubar"], [role="listbox"], [role="tree"], [role="grid"], [role="tablist"], [role="radiogroup"], [role="slider"], select, [contenteditable="true"]';
 
-const atEndOf = (el: HTMLElement | null) => !el || el.scrollHeight - el.scrollTop - el.clientHeight < BOTTOM_FOLLOW_THRESHOLD;
+const fromEnd = (el: HTMLElement) => el.scrollHeight - el.scrollTop - el.clientHeight;
+const atEndOf = (el: HTMLElement | null) => !el || fromEnd(el) < BOTTOM_FOLLOW_THRESHOLD;
 
 interface TranscriptVisit {
   key: string;
@@ -146,9 +148,14 @@ export function useTranscriptViewport<T extends { id: string; role?: string }>({
   const setBottomFollow = useCallback((next: boolean) => followEvent({ type: next ? "followEnd" : "navigated" }), [followEvent]);
 
   const nearEnd = () => atEndOf(scrollRef.current);
+  const [farFromEnd, setFarFromEnd] = useState(false);
+  const noteDistance = useCallback(() => {
+    if (scrollRef.current) setFarFromEnd(fromEnd(scrollRef.current) > JUMP_TO_LATEST_DISTANCE);
+  }, []);
   const noteEnd = useCallback(() => {
+    noteDistance();
     if (scrollRef.current) followEvent({ type: atEndOf(scrollRef.current) ? "reachedEnd" : "leftEnd" });
-  }, [followEvent]);
+  }, [followEvent, noteDistance]);
 
   const recordFrame = useRef(false);
   const recordPosition = () => {
@@ -166,8 +173,9 @@ export function useTranscriptViewport<T extends { id: string; role?: string }>({
 
   // Content growing under a released reader can only take the end away from them; their own scroll brings it back.
   const noteLeftEnd = useCallback(() => {
+    noteDistance();
     if (!atEndOf(scrollRef.current)) followEvent({ type: "leftEnd" });
-  }, [followEvent]);
+  }, [followEvent, noteDistance]);
   const onTranscriptResize = useCallback(() => {
     const el = scrollRef.current;
     if (el && !followBottomGrowth(el, followRef.current, smoothFollow())) noteLeftEnd();
@@ -178,8 +186,10 @@ export function useTranscriptViewport<T extends { id: string; role?: string }>({
   const newestId = messages.at(-1)?.id;
   const sentLast = Boolean(newestId?.startsWith("optimistic-"));
   useLayoutEffect(() => {
-    if (sentLast) setBottomFollow(true);
-  }, [newestId, sentLast, setBottomFollow]);
+    if (!sentLast) return;
+    setBottomFollow(true);
+    if (windowRef.current.end !== null) setTranscriptWindow({ key: windowRef.current.key, start: tailWindowStart(messages.length), end: null });
+  }, [newestId, sentLast, setBottomFollow, messages.length]);
 
   // A remembered row is put back before the first paint and held while late layout settles; any move of the reader's
   // own stops that.
@@ -382,7 +392,7 @@ export function useTranscriptViewport<T extends { id: string; role?: string }>({
     transcriptKey,
     following,
     /** The reader left the end a moment ago and has not come back: offer the way down. */
-    showJumpToLatest: wantsJump && jumpShown,
+    showJumpToLatest: wantsJump && jumpShown && farFromEnd,
     windowedMessages,
     hiddenCount,
     laterCount,

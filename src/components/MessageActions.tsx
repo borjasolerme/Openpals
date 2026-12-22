@@ -5,30 +5,15 @@ import { cn } from "@/lib/cn";
 import { useCopyFeedback } from "@/lib/copy-text";
 import { t } from "@/lib/i18n";
 import { MENU_SHEET } from "./menu-recipe";
-import { IconButton, iconButtonClass } from "./ui/IconButton";
+import { ACTION_ICON, MESSAGE_ROW, messageActionClass, type MessageMenuItem } from "./message-action";
+import { keepsNativeMenu, MessageContextMenu, selectedTextIn, type MessageBasics } from "./MessageContextMenu";
+import { IconButton } from "./ui/IconButton";
 import { MenuItem } from "./ui/MenuItem";
 import { StreamingReplyContext } from "@/state/live-reply";
-
-export const ACTION_ICON = { size: 16, strokeWidth: 1.5 } as const;
-
-export const messageActionClass = iconButtonClass("md", "rounded-full text-ink-tertiary");
-
-export type MessageMenuItem = {
-  key: string;
-  icon: ReactNode;
-  label: string;
-  onSelect: () => void;
-  title?: string;
-  disabled?: boolean;
-  /** Offered only while the chat's turn is not running. */
-  idleOnly?: boolean;
-};
 
 /** Whether the chat's turn is running, apart from the row values every message reads: a turn starting or ending
  * re-renders only the few rows that show it, not every message. */
 export const ChatBusyContext = createContext(false);
-
-export const MESSAGE_ROW = "data-message-row";
 
 const INTERACTIVE = "a, button, input, textarea, select, summary, label, [role=button], [contenteditable=true]";
 const LONG_PRESS_MS = 450;
@@ -69,12 +54,15 @@ export function MessageActions({
   forceOpen = false,
   className,
   menu: items = [],
+  basics,
   children,
 }: {
   side: "user" | "bot";
   forceOpen?: boolean;
   className?: string;
   menu?: MessageMenuItem[];
+  /** With these, a right click on the row opens the whole menu at the pointer. */
+  basics?: MessageBasics;
   children?: ReactNode;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -83,8 +71,9 @@ export function MessageActions({
   const menuRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [pointerMenu, setPointerMenu] = useState<{ x: number; y: number; selected: string } | null>(null);
   // use() may run conditionally: a closed menu has no reason to follow the turn.
-  const busy = menuOpen && items.some((item) => item.idleOnly) ? use(ChatBusyContext) : false;
+  const busy = (menuOpen || pointerMenu) && items.some((item) => item.idleOnly) ? use(ChatBusyContext) : false;
   const menu = busy ? items.filter((item) => !item.idleOnly) : items;
   const [hovered, setHovered] = useState(false);
   const [keyboardFocus, setKeyboardFocus] = useState(false);
@@ -93,6 +82,8 @@ export function MessageActions({
   const [menuFlipped, setMenuFlipped] = useState(false);
   const mirrored = side === "user";
   const streaming = use(StreamingReplyContext);
+  const offersMenu = useRef(false);
+  offersMenu.current = Boolean(basics) && !streaming;
   const shown = !streaming && (forceOpen || menuOpen || hovered || keyboardFocus || tapped);
 
   useEffect(() => {
@@ -133,6 +124,16 @@ export function MessageActions({
       if (window.getSelection()?.toString()) return;
       setTapped((value) => !value);
     };
+    let touched = false;
+    const pointed = (event: PointerEvent) => { touched = event.pointerType === "touch"; };
+    const context = (event: MouseEvent) => {
+      if (!offersMenu.current || touched || event.defaultPrevented || inside(event.target) || keepsNativeMenu(event)) return;
+      event.preventDefault();
+      setMenuOpen(false);
+      setPointerMenu({ x: event.clientX, y: event.clientY, selected: selectedTextIn(row) });
+    };
+    row.addEventListener("pointerdown", pointed);
+    row.addEventListener("contextmenu", context);
     row.addEventListener("pointerenter", enter);
     row.addEventListener("pointerleave", leave);
     row.addEventListener("focusin", focusIn);
@@ -143,6 +144,8 @@ export function MessageActions({
     row.addEventListener("pointercancel", cancel);
     return () => {
       if (press) clearTimeout(press.timer);
+      row.removeEventListener("pointerdown", pointed);
+      row.removeEventListener("contextmenu", context);
       row.removeEventListener("pointerenter", enter);
       row.removeEventListener("pointerleave", leave);
       row.removeEventListener("focusin", focusIn);
@@ -194,8 +197,9 @@ export function MessageActions({
     <div
       ref={rootRef}
       className={cn(
-        "relative flex items-center gap-0.5 self-end pb-0.5 transition-opacity duration-fast",
+        "message-tray relative flex items-center gap-0.5 self-center transition-opacity duration-fast sm:sticky sm:top-[calc(var(--glass-top,0px)+0.5rem)] sm:bottom-32 sm:w-0",
         mirrored && "flex-row-reverse",
+        Boolean(basics?.message.reactions?.length) && (mirrored ? "sm:me-2.5" : "sm:ms-2.5"),
         shown ? "opacity-100" : "pointer-events-none opacity-0 max-sm:absolute max-sm:start-0 max-sm:top-0",
         className,
       )}
@@ -217,7 +221,8 @@ export function MessageActions({
           aria-haspopup="menu"
           aria-expanded={menuOpen}
           aria-controls={menuOpen ? menuId : undefined}
-          className={cn("rounded-full text-ink-tertiary", menuOpen && "bg-fill text-ink")}
+          size="sm"
+          className={cn("shrink-0 rounded-md text-ink-tertiary", menuOpen && "bg-fill text-ink")}
           icon={<Ellipsis {...ACTION_ICON} aria-hidden="true" />}
         />
       )}
@@ -250,18 +255,22 @@ export function MessageActions({
           ))}
         </div>
       )}
+      {pointerMenu && basics && (
+        <MessageContextMenu at={pointerMenu} basics={basics} selected={pointerMenu.selected} items={menu} onClose={() => setPointerMenu(null)} />
+      )}
     </div>
   );
 }
 
 export function ReplyAction({ onReply }: { onReply: () => void }) {
   return (
-    <IconButton onClick={onReply} label={t("chat.replyToMessage")} title={t("chat.reply")} className="rounded-full text-ink-tertiary"
-      icon={<Reply {...ACTION_ICON} aria-hidden="true" />} />
+    <button type="button" onClick={onReply} aria-label={t("chat.replyToMessage")} title={t("chat.reply")} className={messageActionClass}>
+      <Reply {...ACTION_ICON} aria-hidden="true" />
+    </button>
   );
 }
 
-export function CopyButton({ text, className }: { text: string; className?: string }) {
+export function CopyButton({ text }: { text: string }) {
   const { state, copy } = useCopyFeedback(text);
   const label = t(state === "copied" ? "chat.copyMessageDone" : state === "failed" ? "chat.copyMessageFailed" : "chat.copyMessage");
   return (
@@ -269,11 +278,11 @@ export function CopyButton({ text, className }: { text: string; className?: stri
       onClick={copy}
       aria-label={label}
       title={label}
-      className={iconButtonClass("md", cn(
+      className={cn(
+        messageActionClass,
         "opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 touch:opacity-100",
         state !== "idle" && "opacity-100",
-        className,
-      ))}
+      )}
     >
       {state === "copied" ? <Check {...ACTION_ICON} className="text-success" /> : state === "failed" ? <X {...ACTION_ICON} className="text-danger" /> : <Copy {...ACTION_ICON} />}
     </button>

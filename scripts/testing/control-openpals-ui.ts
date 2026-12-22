@@ -40,7 +40,7 @@ const ENTRIES = {
   settings: { entry: "/src/testing/bot-settings.tsx", route: "/__bot-settings.html", title: "Isolated Bot Settings" },
 } as const satisfies Record<string, Parameters<typeof mountPreview>[1]>;
 const FAKE_MODES = ["happy", "exit-early", "hang", "malformed", "stream", "not-logged-in", "slow", "slow-write", "background-result"];
-const FINISHED_FIRST_RUN = { completedAt: new Date(0).toISOString(), version: WELCOME_VERSION, hintsSeen: [...SPOTLIGHTS] };
+export const FINISHED_FIRST_RUN = { completedAt: new Date(0).toISOString(), version: WELCOME_VERSION, hintsSeen: [...SPOTLIGHTS] };
 const SEEDED_BOT = "Pepper";
 const PLATFORM_ENV = ["SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT", "LANG", "LC_ALL", "TZ"];
 // Where `agent-browser install` unpacks Chrome for Testing below `$HOME/.agent-browser/browsers/chrome-<version>/`.

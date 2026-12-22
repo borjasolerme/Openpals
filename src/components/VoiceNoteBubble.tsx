@@ -1,12 +1,11 @@
-// No playback during a Live call: the call's microphone would pick the note up.
-import { useEffect, useRef, useState } from "react";
-import { ChevronRight, Pause, Play } from "lucide-react";
+import { useState } from "react";
+import { ChevronRight } from "lucide-react";
 
 import { attachmentAudioUrl } from "@/lib/composer-attachments";
-import { t } from "@/lib/i18n";
-import { isLiveCallRunning, useLiveMedia } from "@/lib/live-call-media";
-import { speaker } from "@/lib/tts";
 import { cn } from "@/lib/cn";
+import { t } from "@/lib/i18n";
+import { reducedMotion } from "@/lib/reduced-motion";
+import { AudioPlayer } from "./MediaPlayer";
 
 export interface VoiceNoteAttachment {
   kind: "audio";
@@ -17,137 +16,55 @@ export interface VoiceNoteAttachment {
   text?: string;
 }
 
-function clock(seconds: number): string {
-  if (!Number.isFinite(seconds) || seconds <= 0) return "0:00";
-  const whole = Math.floor(seconds);
-  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+/** The words open under the note; they leave the page once it has closed over them. */
+function Transcript({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const [shown, setShown] = useState(false);
+  const toggle = () => {
+    setOpen(!open);
+    setShown(!open || !reducedMotion());
+  };
+  return (
+    <>
+      <button
+        type="button"
+        onClick={toggle}
+        data-test-voice-note-transcript=""
+        aria-expanded={open}
+        className="mt-1 flex items-center gap-0.5 self-start text-sm text-ink-secondary transition-colors hover:text-ink"
+      >
+        <ChevronRight size={12} aria-hidden="true" className={cn("transition-transform duration-fast", open && "rotate-90")} />
+        {t("chat.voiceNote.transcript")}
+      </button>
+      <div
+        inert={!open}
+        onTransitionEnd={(event) => { if (event.target === event.currentTarget && !open) setShown(false); }}
+        className={cn("grid grid-cols-1 transition-[grid-template-rows,opacity] duration-slower ease-standard", open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")}
+      >
+        <div className="min-h-0 overflow-hidden">
+          {shown && (
+            <p className="mt-1 max-h-42 overflow-y-auto whitespace-pre-wrap pb-5 text-base leading-snug text-ink [mask-image:linear-gradient(#000_calc(100%-24px),transparent)]">{text}</p>
+          )}
+        </div>
+      </div>
+    </>
+  );
 }
 
-export function VoiceNoteBubble({
-  attachment,
-  className,
-}: {
-  attachment: VoiceNoteAttachment;
-  className?: string;
-}) {
+export function VoiceNoteBubble({ attachment, className }: { attachment: VoiceNoteAttachment; className?: string }) {
   const url = attachmentAudioUrl(attachment.path);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const releaseRef = useRef<(() => void) | null>(null);
-  const [playing, setPlaying] = useState(false);
-  const [duration, setDuration] = useState<number | null>(
-    typeof attachment.durationMs === "number" && attachment.durationMs > 0
-      ? attachment.durationMs / 1000
-      : null,
-  );
-  const [time, setTime] = useState(0);
-  const [transcriptOpen, setTranscriptOpen] = useState(false);
-  const transcript = attachment.text?.trim() ?? "";
-  const onLiveCall = isLiveCallRunning(useLiveMedia().phase);
-
-  useEffect(() => () => releaseRef.current?.(), []);
-
   if (!url) return null;
-
-  const giveBackVoice = (release?: () => void) => {
-    if (release && releaseRef.current !== release) return;
-    releaseRef.current?.();
-    releaseRef.current = null;
-  };
-
-  const toggle = () => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    // The element's paused state, not the flag: play events are queued, so a second click before onPlay must still
-    // pause.
-    if (!audio.paused) {
-      audio.pause();
-      return;
-    }
-    if (onLiveCall) return;
-    // Claim before play: the Speaker's stop() silences call mode and any other note first.
-    releaseRef.current?.();
-    const release = speaker.claimExternalVoice(() => audio.pause());
-    releaseRef.current = release;
-    // A refused play() never fires pause, so the claim comes back here, if this attempt's claim is still the active
-    // one.
-    void audio.play().catch(() => giveBackVoice(release));
-  };
-
-  const seek = (next: number) => {
-    const audio = audioRef.current;
-    if (audio && Number.isFinite(next)) audio.currentTime = next;
-    setTime(next);
-  };
-
+  const transcript = attachment.text?.trim() ?? "";
+  const { durationMs } = attachment;
   return (
-    <div
-      className={cn("flex w-full flex-col rounded-xl bg-inset/60 px-3 py-2", className)}
-      data-test-voice-note=""
-    >
-      <div className="flex w-full items-center gap-3">
-        <audio
-          ref={audioRef}
-          src={url}
-          preload="metadata"
-          onLoadedMetadata={(event) => {
-            const loaded = event.currentTarget.duration;
-            if (Number.isFinite(loaded) && loaded > 0) setDuration(loaded);
-          }}
-          onTimeUpdate={(event) => setTime(event.currentTarget.currentTime)}
-          onPlay={() => setPlaying(true)}
-          onPause={(event) => {
-            // A queued pause can land after playback already resumed.
-            if (!event.currentTarget.paused) return;
-            setPlaying(false);
-            giveBackVoice();
-          }}
-          onEnded={() => {
-            setPlaying(false);
-            giveBackVoice();
-          }}
-        />
-        <button
-          type="button"
-          onClick={toggle}
-          disabled={onLiveCall && !playing}
-          aria-label={playing ? t("chat.voiceNote.pause") : onLiveCall ? t("chat.voiceNote.onLiveCall") : t("chat.voiceNote.play")}
-          title={playing ? t("chat.voiceNote.pause") : onLiveCall ? t("chat.voiceNote.onLiveCall") : t("chat.voiceNote.play")}
-          className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-white transition-opacity hover:opacity-90 disabled:opacity-40"
-        >
-          {playing ? <Pause size={13} className="fill-current" /> : <Play size={13} className="translate-x-px fill-current" />}
-        </button>
-        <input
-          type="range"
-          aria-label={t("chat.voiceNote.seek")}
-          min={0}
-          max={duration ?? 0}
-          step={0.1}
-          value={Math.min(time, duration ?? time)}
-          onChange={(event) => seek(Number(event.currentTarget.value))}
-          disabled={!duration}
-          className="h-1 flex-1 accent-accent"
-        />
-        <span className="shrink-0 text-xs tabular-nums text-ink-secondary">
-          {clock(time)} / {duration === null ? "--:--" : clock(duration)}
-        </span>
-      </div>
-      {transcript && (
-        <>
-          <button
-            type="button"
-            onClick={() => setTranscriptOpen((open) => !open)}
-            data-test-voice-note-transcript=""
-            aria-expanded={transcriptOpen}
-            className="mt-1 flex items-center gap-0.5 self-start text-sm text-ink-secondary transition-colors hover:text-ink"
-          >
-            <ChevronRight size={12} aria-hidden="true" className={cn("transition-transform duration-fast", transcriptOpen && "rotate-90")} />
-            {t("chat.voiceNote.transcript")}
-          </button>
-          {transcriptOpen && (
-            <p className="mt-1 whitespace-pre-wrap text-base leading-snug text-ink">{transcript}</p>
-          )}
-        </>
-      )}
+    <div className={cn("flex w-full flex-col rounded-xl bg-inset/60 px-3 py-2", className)} data-test-voice-note="">
+      <AudioPlayer
+        src={url}
+        countdown
+        knownDuration={typeof durationMs === "number" && durationMs > 0 ? durationMs / 1000 : null}
+        labels={{ play: t("chat.voiceNote.play"), pause: t("chat.voiceNote.pause"), seek: t("chat.voiceNote.seek"), blocked: t("chat.voiceNote.onLiveCall") }}
+      />
+      {transcript && <Transcript text={transcript} />}
     </div>
   );
 }

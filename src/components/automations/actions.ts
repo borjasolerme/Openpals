@@ -1,5 +1,5 @@
 // What a person can do to an automation, the same from the page, its panel and the chat card.
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import type { Automation } from "@/lib/automations";
 import { copyText } from "@/lib/copy-text";
@@ -12,19 +12,21 @@ import { api, openBot, useStore } from "@/state/store";
 export function useAutomationActions() {
   const { state, dispatch } = useStore();
   const [busy, setBusy] = useState<string | null>(null);
+  const inFlight = useRef(false);
   const [error, setError] = useState("");
   /** What the error is about, e.g. "toggle:<id>", so it shows beside the thing that was clicked. */
   const [errorFor, setErrorFor] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
 
   const attempt = async (key: string, work: () => Promise<unknown>) => {
-    if (busy) return;
+    if (inFlight.current) return;
+    inFlight.current = true;
     setBusy(key);
     setError("");
     setErrorFor(null);
     try { await work(); }
     catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); setErrorFor(key); }
-    finally { setBusy(null); }
+    finally { inFlight.current = false; setBusy(null); }
   };
 
   const toggle = (automation: Automation) => attempt(`toggle:${automation.id}`, async () => {

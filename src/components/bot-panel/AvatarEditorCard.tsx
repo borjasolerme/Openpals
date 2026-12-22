@@ -4,17 +4,18 @@ import { ChevronDown, ImagePlus, Loader2, Trash2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
-import { colorSwatch, BOT_COLOR_LABEL, BOT_COLOR_NAMES, PICKABLE_STATES, type MascotState } from "@/lib/mascot";
+import { BOT_COLORS, BOT_COLOR_LABEL, BOT_COLOR_NAMES, PICKABLE_STATES, type MascotState } from "@/lib/mascot";
 import type { Bot } from "@/state/store-types";
 import { DEFAULT_MASCOT_BODY, MASCOT_BODIES, MASCOT_BODY_IDS } from "../../../shared/mascot-bodies";
 import type { BotBodyId } from "../../../shared/bot-body";
 import { MascotAvatar } from "../Avatar";
 import { AvatarImageGenerator } from "../AvatarImageGenerator";
 import { AvatarFraming, RESET_MASCOT_PATCH, useAvatarImage, type AvatarPatch } from "../avatar-editing";
-import { Segmented } from "./rows";
+import { SegmentedControl } from "../ui/SegmentedControl";
+import { tabPanelProps, Tabs } from "../ui/Tabs";
 import { MascotFaceColorPicker } from "../MascotFaceColorPicker";
 import { Button } from "../ui/Button";
-import { Chip, chipClass } from "../ui/Chip";
+import { Chip } from "../ui/Chip";
 import { IconButton } from "../ui/IconButton";
 
 export type AvatarEditorTab = "bot" | "generate" | "upload";
@@ -101,32 +102,21 @@ export function AvatarEditorCard({ bot, activeState, onPatch, onClose }: {
       onKeyDown={onKeyDown}
       className="popover-surface absolute -inset-x-1 top-20 z-30 overflow-hidden rounded-2xl border border-line bg-menu text-left shadow-lg shadow-black/50"
     >
-      <div ref={tabsRef} className="flex items-center gap-0.5 border-b border-line-subtle p-2">
-        {TABS.map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            data-avatar-tab={id}
-            onClick={() => setTab(id)}
-            className={chipClass()}
-          >
-            {t(label)}
-          </button>
-        ))}
+      <div ref={tabsRef} className="flex items-center justify-between gap-2 border-b border-line-subtle p-2">
+        <Tabs id="avatar-editor" label={t("botPanel.avatar.edit")} value={tab} onChange={setTab}
+          options={TABS.map(([id, label]) => ({ value: id, label: t(label), attrs: { "data-avatar-tab": id } }))} />
         <Button
           variant="ghost"
           data-avatar-reset
           disabled={busy}
           onClick={() => onPatch(RESET_MASCOT_PATCH)}
-          className="ml-auto"
+          className="shrink-0"
         >
           {t("botPanel.avatar.reset")}
         </Button>
       </div>
 
-      <div className="p-3">
+      <div {...tabPanelProps("avatar-editor", tab)} className="p-3">
         {tab === "bot" && (
           <>
             <div className="grid grid-cols-5 gap-1.5">
@@ -146,7 +136,7 @@ export function AvatarEditorCard({ bot, activeState, onPatch, onClose }: {
                     "size-6 rounded-full disabled:opacity-50",
                     bot.color === color && "ring-2 ring-ink/80 ring-offset-2 ring-offset-menu",
                   )}
-                  style={{ background: colorSwatch(color) }}
+                  style={{ background: BOT_COLORS[color] }}
                 />
               ))}
             </div>
@@ -224,7 +214,8 @@ export function AvatarEditorCard({ bot, activeState, onPatch, onClose }: {
             </button>
             <div className="mt-2.5 flex items-center gap-2.5">
               <span className="shrink-0 text-sm text-ink-secondary">{t("botPanel.avatar.shape")}</span>
-              <Segmented
+              <SegmentedControl
+                fill
                 attr="data-avatar-crop"
                 label={t("botPanel.avatar.shape")}
                 value={showsImage ? crop : null}

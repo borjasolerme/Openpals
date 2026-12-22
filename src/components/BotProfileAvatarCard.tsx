@@ -1,11 +1,11 @@
-import { ImagePlus, Loader2, Trash2 } from "lucide-react";
+import { ImagePlus, Trash2 } from "lucide-react";
 
 import type { Bot } from "@/state/store-types";
 import { cn } from "@/lib/cn";
 import {
   PICKABLE_STATES,
   BOT_COLOR_LABEL,
-  colorSwatch,
+  BOT_COLORS,
   BOT_COLOR_NAMES,
   type MascotMotion,
   type MascotState,
@@ -67,8 +67,8 @@ export function BotProfileAvatarCard({
             className="sr-only"
             onChange={(event) => void upload(event.target.files?.[0])}
           />
-          <Button size="lg" onClick={() => fileRef.current?.click()} disabled={busy} className="flex-1">
-            {uploading ? <Loader2 size={14} className="animate-spin" /> : <ImagePlus size={14} />}
+          <Button pending={uploading} onClick={() => fileRef.current?.click()} disabled={busy} className="flex-1">
+            <ImagePlus size={14} />
             {t("botIdentity.uploadImage")}
           </Button>
           {bot.avatarUrl && (
@@ -144,7 +144,7 @@ export function BotProfileAvatarCard({
                 "size-10 rounded-full border-2 border-transparent transition-transform hover:scale-110 disabled:opacity-50",
                 bot.color === color && "ring-2 ring-accent-border ring-offset-2 ring-offset-card",
               )}
-              style={{ background: colorSwatch(color) }}
+              style={{ background: BOT_COLORS[color] }}
               title={t(BOT_COLOR_LABEL[color])}
               aria-label={`Use ${color} mascot color`}
             />

@@ -2,12 +2,12 @@
 import { Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@/lib/i18n";
-import { useModalDialog } from "@/hooks/use-modal-dialog";
 import { useStore } from "@/state/store";
 import { Switch } from "./SettingsPrimitives";
 import { Card } from "./ui/Card";
 import { Button } from "./ui/Button";
 import { Chip } from "./ui/Chip";
+import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogPanel } from "./ui/Dialog";
 import type { SkillsLibrarySkillWire } from "../../shared/wire";
 import { Select } from "./Select";
 
@@ -339,7 +339,7 @@ export function SkillsSection() {
           />
           <div className="flex items-center justify-between gap-2">
             {importMessage ? <div className="text-sm text-ink-secondary">{importMessage}</div> : <span />}
-            <Button type="submit" size="lg" disabled={importing || Boolean(working) || !importText.trim()} className="shrink-0">
+            <Button type="submit" disabled={importing || Boolean(working) || !importText.trim()} className="shrink-0">
               {importing ? t("skills.library.importing") : t("skills.library.importButton")}
             </Button>
           </div>
@@ -358,36 +358,25 @@ function SkillSourceDialog({ viewing, error, working, onClose, onEnable }: {
   onClose: () => void;
   onEnable: () => void;
 }) {
-  const dialogRef = useRef<HTMLDivElement>(null);
-  useModalDialog(dialogRef, onClose);
   return (
-        <div
-          ref={dialogRef}
-          tabIndex={-1}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="skills-library-view-title"
-          className="sheet-frame fixed inset-0 z-[90] flex items-center justify-center bg-black/45 p-6"
-        >
-          <div className="sheet flex max-h-[min(760px,90vh)] w-full max-w-2xl flex-col rounded-2xl bg-card p-5 shadow-lg">
-            <div className="flex items-center justify-between gap-3">
-              <div id="skills-library-view-title" className="text-xl font-semibold text-ink">{viewing.review ? `Review ${viewing.skill.name} before enabling` : viewing.skill.name}</div>
-              <Button variant="ghost" disabled={working} onClick={onClose}>
-                {t("skills.library.close")}
-              </Button>
-            </div>
-            {viewing.review && <LibrarySkillMeta skill={viewing.skill} />}
-            {viewing.skill.warnings.length > 0 && <div className="mt-2 text-sm text-warning">{viewing.skill.warnings.join(" · ")}</div>}
-            <pre
-              tabIndex={0}
-              aria-label={`${t("skills.library.view", { skill: viewing.skill.name })}`}
-              className="mt-3 min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-inset p-3 font-mono text-sm leading-relaxed text-ink"
-            >
-              {viewing.text}
-            </pre>
-            {error && <div role="alert" className="mt-2 text-sm text-danger">{error}</div>}
-            {viewing.review && <Button variant="primary" size="lg" disabled={working} onClick={onEnable} className="mt-4 self-end">Enable reviewed skill</Button>}
-          </div>
-        </div>
+    <Dialog open onClose={onClose} busy={working}>
+      {(panelRef, close) => <DialogPanel ref={panelRef} size="xl">
+        <DialogHeader title={viewing.review ? `Review ${viewing.skill.name} before enabling` : viewing.skill.name} onClose={close} closeLabel={t("skills.library.close")} closeDisabled={working}>
+          {viewing.review && <LibrarySkillMeta skill={viewing.skill} />}
+          {viewing.skill.warnings.length > 0 && <div className="mt-2 text-sm text-warning">{viewing.skill.warnings.join(" · ")}</div>}
+        </DialogHeader>
+        <DialogBody>
+          <pre
+            tabIndex={0}
+            aria-label={t("skills.library.view", { skill: viewing.skill.name })}
+            className="overflow-x-auto whitespace-pre-wrap break-words rounded-xl bg-inset p-3 font-mono text-sm leading-relaxed text-ink"
+          >
+            {viewing.text}
+          </pre>
+          {error && <div role="alert" className="mt-2 text-sm text-danger">{error}</div>}
+        </DialogBody>
+        {viewing.review && <DialogFooter><Button variant="primary" pending={working} onClick={onEnable}>Enable reviewed skill</Button></DialogFooter>}
+      </DialogPanel>}
+    </Dialog>
   );
 }

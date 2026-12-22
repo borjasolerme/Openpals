@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ExternalLink, Loader2, LogIn } from "lucide-react";
+import { ExternalLink, LogIn } from "lucide-react";
 import { api, ApiError, useStore } from "@/state/store";
 import { t } from "@/lib/i18n";
 import { openExternalLink } from "@/lib/app-links";
@@ -144,7 +144,6 @@ export function ClaudeSignIn({ instanceId, autoStart = false, onDone }: {
           <label className="block text-sm font-medium text-ink" htmlFor={`claude-code-${instanceId}`}>{t("accounts.claude.step2")}</label>
           <div className="flex gap-2">
             <Input
-              size="lg"
               id={`claude-code-${instanceId}`}
               value={code}
               onChange={(event) => setCode(event.target.value)}
@@ -154,8 +153,7 @@ export function ClaudeSignIn({ instanceId, autoStart = false, onDone }: {
               placeholder={t("accounts.claude.codePlaceholder")}
               className="flex-1 font-mono"
             />
-            <Button type="submit" variant="primary" size="lg" disabled={busy !== null || code.trim().length < 8} className="shrink-0">
-              {busy === "finish" && <Loader2 size={13} className="animate-spin" />}
+            <Button type="submit" variant="primary" disabled={busy !== null || code.trim().length < 8} className="shrink-0" pending={busy === "finish"}>
               {busy === "finish" ? t("engineSetup.claude.finishing") : t("accounts.claude.finish")}
             </Button>
           </div>
@@ -179,15 +177,15 @@ export function ClaudeSignIn({ instanceId, autoStart = false, onDone }: {
       <div className="flex flex-wrap items-center gap-2">
         <Button
           variant="primary"
-          size="lg"
           disabled={busy !== null}
+          pending={busy === "start"}
           onClick={() => void start()}
         >
-          {busy === "start" ? <Loader2 size={14} className="animate-spin" /> : <LogIn size={14} />}
+          <LogIn size={14} />
           {busy === "start" ? t("engineSetup.claude.starting") : auth || error ? t("engineSetup.device.tryAgain") : t("engineSetup.claude.start")}
         </Button>
         {onDone && (auth || error) && busy === null && (
-          <Button variant="ghost" size="lg" onClick={() => onDone(false)}>{t("common.cancel")}</Button>
+          <Button variant="ghost" onClick={() => onDone(false)}>{t("common.cancel")}</Button>
         )}
       </div>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}

@@ -2,6 +2,7 @@ import { t } from "@/lib/i18n";
 import type { Bot } from "@/state/store-types";
 import { REPLY_STYLES, type ReplyStyle } from "../../../shared/reply-style";
 import type { BotPatch } from "./useBotSettingsDerived";
+import { Radio } from "../ui/Checkbox";
 
 const LABELS = {
   default: ["botSettings.replyStyle.default", "botSettings.replyStyle.defaultHint"],
@@ -19,9 +20,7 @@ export function ReplyStyleField({ bot, patch }: { bot: Bot; patch: (patch: BotPa
       <div role="radiogroup" aria-label={t("botSettings.replyStyle.title")} className="flex flex-col gap-2">
         {REPLY_STYLES.map((style) => (
           <label key={style} className="flex cursor-pointer items-start gap-2 text-base text-ink">
-            <input
-              type="radio"
-              className="mt-1"
+            <Radio className="mt-1"
               name={`reply-style-${bot.id}`}
               value={style}
               checked={current === style}

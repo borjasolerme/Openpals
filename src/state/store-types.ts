@@ -1,3 +1,4 @@
+import type { ChatNotice } from "@/lib/chat-notice";
 import type { BotVisibility, CardAnswerer, CloudBackend, ConnectorToolGrant, EffortLevel, InstalledPackageMetadata, LiveCallState, GroupThreadUsage, SteerQueueReason, WireBot, WireGroup, WireTask, OptionCardData as WireOptionCard } from "../../shared/wire";
 import type { DataSheet, DataTable } from "../../shared/data-surface";
 import type { NotificationLogEntry } from "../../shared/notification";
@@ -110,7 +111,7 @@ export interface Message extends Pick<import("../../shared/wire").WireMessage, "
 
 export type GroupDefaultResponder = import("../../shared/wire").GroupDefaultResponder;
 
-export interface Group extends Pick<WireGroup, "memberContext" | "queue"> {
+export interface Group extends Pick<WireGroup, "memberContext" | "queue" | "pinned" | "pinRank"> {
   usage?: GroupThreadUsage | null;
   id: string;
   threadId: string;
@@ -217,7 +218,7 @@ export interface TaskUsage {
   context?: { tokens: number; window?: number };
 }
 
-export interface Bot extends Pick<WireBot, "mascotFaceColor"> {
+export interface Bot extends Pick<WireBot, "mascotFaceColor" | "pinRank"> {
   toolScope?: ToolScope;
   waitingForTeammates?: boolean;
   id: string;
@@ -400,6 +401,9 @@ interface ModelVariantSession {
   variants?: { options: ModelVariantOption[]; currentValue?: string };
 }
 
+/** `settings` is the chat's own panel: the bot's, or the room's when a room is on screen. */
+export type SidePanelKind = "settings" | "computer" | "inspector" | "activity" | "notifications";
+
 export interface AppState {
   bots: Bot[];
   groups: Group[];
@@ -419,17 +423,14 @@ export interface AppState {
   webhooks: WebhookTrigger[];
   webhookAttempts: WebhookAttempt[];
   webhookIngress: WebhookIngressStatus | null;
-  settingsOpen: boolean;
+  /** The panel beside the chat. One at a time: opening another takes its place. */
+  sidePanel: SidePanelKind | null;
   pluginsOpen: boolean;
   pluginsSurface: "apps" | "mcp";
   botCreationPending: boolean;
   /** New bot asked "Where does this bot work?": the request waiting on that answer. */
   newBotStep: Extract<Action, { type: "newBot" }> | null;
-  computerOpen: boolean;
-  inspectorOpen: boolean;
-  activityOpen: boolean;
-  /** Shared across bots. Unpinned, it closes on a chat switch and when another side panel opens; pinned, it stays open. */
-  notificationsOpen: boolean;
+  /** Pinned, the notifications panel stays open across a chat switch. */
   notificationsPinned: boolean;
   notifications: NotificationLogEntry[];
   appSettingsOpen: boolean;
@@ -455,7 +456,6 @@ export interface AppState {
   connected: boolean;
   hydrated?: true;
   error: string | null;
-  notice: { kind: "thread-gone" | "bot-gone" | "steer-images" | "note"; botName: string | null; text?: string } | null;
   revealThread: { threadId: string; nonce: number } | null;
   mascotMotion: {
     botId: string;
@@ -486,6 +486,7 @@ export type Action =
     }
   | { type: "botQueues"; queues: AppState["pendingQueued"] }
   | { type: "botsOrdered"; botIds: string[] }
+  | { type: "pinsArranged"; pinned: string[]; unpinned: string[] }
   | { type: "showRoutines"; section?: "schedule" | "logs"; view?: "calendar" | "list"; botId?: string; routineId?: string; runStatus?: RoutineRunStatusFilter }
   | { type: "showWebPanel"; id: string }
   | { type: "showChat" }
@@ -496,6 +497,7 @@ export type Action =
   | { type: "routineRunPatched"; run: RoutineRun }
   | NotificationFeedAction
   | { type: "toggleNotifications"; open?: boolean }
+  | { type: "closeSidePanel" }
   | { type: "toggleNotificationsPinned"; pinned?: boolean }
   | { type: "webhooksHydrated"; webhooks: WebhookTrigger[]; attempts: WebhookAttempt[]; ingress: WebhookIngressStatus }
   | { type: "webhookPatched"; webhook: WebhookTrigger }
@@ -530,7 +532,7 @@ export type Action =
   | {
       type: "patchGroup";
       groupId: string;
-      patch: Partial<Pick<Group, "name" | "bulletin" | "description" | "memberIds" | "defaultResponder" | "pinnedMessageId">>;
+      patch: Partial<Pick<Group, "name" | "bulletin" | "description" | "memberIds" | "defaultResponder" | "pinnedMessageId" | "unread">>;
     }
   | { type: "deleteGroup"; groupId: string }
   | { type: "newGroupTask"; groupId: string }
@@ -614,7 +616,7 @@ export type Action =
   | { type: "interrupt"; botId: string; threadId?: string; onError?: () => void }
   | { type: "connected"; value: boolean }
   | { type: "error"; message: string | null }
-  | { type: "notice"; notice: AppState["notice"] }
+  | { type: "notice"; notice: ChatNotice }
   | { type: "revealThread"; threadId: string }
   | { type: "toggleSettings"; open?: boolean; section?: BotSettingsSection; botId?: string }
   | { type: "togglePlugins"; open?: boolean; surface?: "apps" | "mcp" }

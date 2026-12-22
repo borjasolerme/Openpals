@@ -106,7 +106,7 @@ export function WriteCommandCard({ bot, taken, onSaved }: { bot: Bot; taken: rea
           <div className="min-w-0 text-sm text-ink-secondary">
             {touched && problem ? t(PROBLEM_KEY[problem]) : message}
           </div>
-          <Button type="submit" size="lg" disabled={saving || Boolean(problem)} className="shrink-0">
+          <Button type="submit" disabled={saving || Boolean(problem)} className="shrink-0">
             {saving ? t("skills.write.saving") : t("skills.write.save")}
           </Button>
         </div>

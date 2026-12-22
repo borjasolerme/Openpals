@@ -82,32 +82,43 @@ if (!enabled) console.log("skipping usage details UI: set OPENPALS_UI_E2E=1 to i
       await ui("screenshot", "--out", `${handle.logPath}.header-${width}.png`);
       await ui("press", "--keys", "Escape");
     }
-    await agentBrowser(browser.binary, sessionEnv(browser), ["set", "viewport", "1100", "900"]);
-    await expect.poll(() => evaluate("innerWidth")).toBe(1100);
+    // One panel beside the chat at a time; the sidebar narrows to icons where the two do not fit, and widens again after.
+    const setWidth = async (width: number) => {
+      await agentBrowser(browser.binary, sessionEnv(browser), ["set", "viewport", String(width), "900"]);
+      await expect.poll(() => evaluate("innerWidth")).toBe(width);
+    };
+    const panel = () => evaluate("(({ moving, state, sidePanel }) => moving !== undefined ? 'moving' : state === 'open' ? sidePanel : state)(document.querySelector('.side-panel').dataset)");
+    const sidebarWidth = () => evaluate("document.querySelector('[data-sidebar]').getBoundingClientRect().width");
+    const openUsage = async () => {
+      await ui("click", "--name", "More");
+      let usage: string | undefined;
+      await expect.poll(async () => {
+        const { refs } = await ui("snapshot", "--interactive");
+        usage = Object.entries(refs as Record<string, { name: string; role: string }>).find(([, entry]) => entry.role === "menuitem" && entry.name.startsWith("Usage"))?.[0];
+        return usage;
+      }).toBeDefined();
+      await ui("click", "--ref", `@${usage}`);
+      await expect.poll(panel).toBe("settings");
+    };
+    await setWidth(960);
     const density = await evaluate("localStorage.getItem('openpals.sidebarDensity')");
-    await ui("click", "--name", "More");
-    const snapshot = await ui("snapshot", "--interactive");
-    const usage = Object.entries(snapshot.refs as Record<string, { name: string; role: string }>).find(([, entry]) => entry.role === "menuitem" && entry.name.startsWith("Usage"))!;
-    await ui("click", "--ref", `@${usage[0]}`);
-    await expect.poll(() => evaluate("document.querySelector('[data-sidebar]').getBoundingClientRect().width")).toBe(80);
+    await openUsage();
+    await expect.poll(sidebarWidth).toBe(80);
     expect(await evaluate("localStorage.getItem('openpals.sidebarDensity')")).toBe(density);
-    await ui("screenshot", "--out", `${handle.logPath}.settings-1100.png`);
-    expect(await evaluate("Boolean(document.querySelector('[role=dialog]'))")).toBe(true);
+    await ui("screenshot", "--out", `${handle.logPath}.settings-960.png`);
     await ui("press", "--keys", "Escape");
-    await expect.poll(() => evaluate("document.querySelector('[data-sidebar]').getBoundingClientRect().width")).toBe(320);
+    await expect.poll(panel).toBe("closed");
+    await expect.poll(sidebarWidth).toBe(320);
+    await setWidth(1100);
     await ui("click", "--name", "More");
     await ui("click", "--name", "Inspector");
-    await ui("click", "--name", "More");
-    const withInspector = await ui("snapshot", "--interactive");
-    const usageWithInspector = Object.entries(withInspector.refs as Record<string, { name: string; role: string }>).find(([, entry]) => entry.role === "menuitem" && entry.name.startsWith("Usage"))!;
-    await ui("click", "--ref", `@${usageWithInspector[0]}`);
-    await expect.poll(() => evaluate("getComputedStyle(document.querySelector('[role=dialog]')).position")).toBe("absolute");
-    expect(await evaluate("document.querySelector('main').getBoundingClientRect().width")).toBeGreaterThan(400);
-    await ui("screenshot", "--out", `${handle.logPath}.two-panels-1100.png`);
-    await agentBrowser(browser.binary, sessionEnv(browser), ["set", "viewport", "1600", "900"]);
-    await expect.poll(() => evaluate("getComputedStyle(document.querySelector('[role=dialog]')).position")).toBe("static");
+    await expect.poll(panel).toBe("inspector");
+    await openUsage();
+    expect(await sidebarWidth()).toBe(320);
+    await expect.poll(() => evaluate("document.querySelector('main').getBoundingClientRect().width")).toBeGreaterThan(300);
+    expect(await evaluate("document.querySelectorAll('[data-panel-close]').length")).toBe(1);
     await ui("press", "--keys", "Escape");
-    expect(await evaluate("Boolean(document.querySelector('[aria-label=Inspector]'))")).toBe(true);
+    await expect.poll(panel).toBe("closed");
     const consoleResult = await ui("console");
     expect((consoleResult.messages ?? []).filter((row: { type?: string }) => row.type === "error")).toEqual([]);
     const evidence = handle.logPath + ".usage-details.json";

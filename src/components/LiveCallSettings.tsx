@@ -8,6 +8,7 @@ import type { LiveSettings } from "../../shared/wire";
 import { LiveKeySetup } from "./LiveKeySetup";
 import { KeysLink } from "./keys/KeysLink";
 import { Select } from "./Select";
+import { Checkbox } from "./ui/Checkbox";
 
 const IDLE_CHOICES = [1, 2, 3, 5, 10, 15, 30, 60];
 
@@ -81,8 +82,7 @@ export function LiveCallSettings({ onClose }: { onClose: () => void }) {
       <div className="-mt-2 text-sm text-ink-tertiary">{t("call.live.voiceNext")}</div>
       <label className="flex items-center justify-between gap-2">
         <span className="text-ink-secondary">{t("call.live.readTyped")}</span>
-        <input
-          type="checkbox"
+        <Checkbox
           checked={live.readTypedReplies}
           disabled={saving}
           aria-describedby={typedHintId}

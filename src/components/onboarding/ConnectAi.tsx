@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, LoaderCircle, RefreshCw, X } from "lucide-react";
+import { Check, ChevronDown, RefreshCw, X } from "lucide-react";
 import { EngineSetup } from "@/components/EngineSetup";
 import { engineReady } from "@/components/EngineLibrary";
 import { InstanceProviderMark } from "@/components/ProviderIcons";
 import { Button } from "@/components/ui/Button";
+import { Spinner } from "@/components/ui/Spinner";
 import { IconButton } from "@/components/ui/IconButton";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
@@ -103,7 +104,7 @@ export function ConnectAi({ tested }: { tested: WelcomeAiNow | null }) {
         </p>
       ) : tested?.state === "testing" ? (
         <p role="status" data-ai-checking className="animate-rise flex items-center gap-2 text-lg text-ink-secondary">
-          <LoaderCircle size={15} aria-hidden="true" className="shrink-0 animate-spin" />
+          <Spinner size={15} />
           {t("onboarding.engines.checkingAnswer", { name: tested.instance.displayName })}
         </p>
       ) : (
@@ -164,7 +165,7 @@ export function ConnectAiDialog({ tested, onClose }: { tested: WelcomeAiNow | nu
           event.stopPropagation();
           onClose();
         }}
-        className="ui-modal sheet animate-pop-in flex max-h-[min(640px,calc(100vh-32px))] w-110 max-w-full flex-col overflow-hidden text-left [--sheet-pad-end:0px]"
+        className="ui-modal sheet flex max-h-[min(640px,calc(100vh-32px))] w-110 max-w-full flex-col overflow-hidden text-left [--sheet-pad-end:0px]"
       >
         <div className="flex h-13 shrink-0 items-center justify-between pl-4 pr-3">
           <h2 id="connect-ai-title" className="text-lg font-semibold text-ink">{t("onboarding.ai.connectAi")}</h2>

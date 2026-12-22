@@ -1,5 +1,5 @@
 import { Pin, X } from "lucide-react";
-import type { Bot, Message } from "@/state/store-types";
+import type { Message } from "@/state/store-types";
 import { t } from "@/lib/i18n";
 import { peerLine } from "@/lib/peer-message";
 import { citationPreviewText } from "@/lib/citations";
@@ -7,13 +7,14 @@ import { IconButton } from "./ui/IconButton";
 
 /** The chat's pinned message above the transcript: who said it, a one-line preview that jumps to it, and Unpin. */
 export function PinnedBanner({
-  bot,
+  fallbackName,
   pinnedId,
   messages,
   onJump,
   onUnpin,
 }: {
-  bot: Bot;
+  /** Names a bot's message that does not say who sent it. */
+  fallbackName: string;
   pinnedId?: string;
   messages: Message[];
   onJump: (messageId: string) => void;
@@ -23,11 +24,11 @@ export function PinnedBanner({
   if (!pinned || pinned.kind !== "text") return null;
   const pinnedPeer = peerLine(pinned);
   const sender =
-    pinned.role === "user" ? (pinnedPeer?.name ?? t("chat.you")) : (pinned.from?.name ?? bot.name);
+    pinned.role === "user" ? (pinnedPeer?.name ?? t("chat.you")) : (pinned.from?.name ?? fallbackName);
   const text = citationPreviewText(pinnedPeer?.body ?? pinned.text ?? "").replace(/\s+/g, " ").trim();
   if (!text) return null;
   return (
-    <div className="w-full px-5">
+    <div className="chat-gutter w-full">
       <div className="mb-2 flex items-center gap-2 rounded-xl bg-composer py-2 ps-3 pe-2 shadow-(--shadow-float) ring-[0.5px] ring-line">
         <Pin size={14} aria-hidden="true" className="shrink-0 text-ink-tertiary" />
         <button

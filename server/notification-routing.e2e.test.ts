@@ -299,6 +299,7 @@ describe("a reply that tags the person", () => {
         groupId: room.id,
         title: "Tagger in Spec Review mentioned you",
         body: "@you three open questions are blocking Section 2 & 3.",
+        messageId: expect.any(String),
         id: expect.any(String),
         at: expect.any(Number),
         read: false,

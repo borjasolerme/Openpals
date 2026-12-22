@@ -32,13 +32,14 @@ import { bootFailureMessage, listeningSignal, pollServerIdentity, SERVER_BOOT_TI
 import { createServerSupervisor } from "./server-supervisor.mjs";
 import { serverChildLaunch } from "./server-child-launch.mjs";
 import { packageUrlFromCommandLine, packageUrlFromDeepLink } from "./package-link.mjs";
-import { chatLinkFrom, chatLinkFromCommandLine } from "./chat-link.mjs";
+import { chatLinkFrom, chatLinkFromCommandLine, createChatLinkQueue, threadLink } from "./chat-link.mjs";
 import { resolveDataDir, URL_SCHEMES } from "./app-identity.mjs";
 import { windowBackground, windowChromeOptions } from "./window-chrome.mjs";
 import { createAllWindowsClosedQuit } from "./window-all-closed.mjs";
 import { createStartupScreen } from "./startup-screen.mjs";
 import { createSystemTray } from "./system-tray.mjs";
 import { createTodayPopover } from "./today-popover.mjs";
+import { createInboxTray } from "./inbox-tray.mjs";
 import { installLending } from "./lending-main.mjs";
 import { parseLendLink } from "./computer-sharing.mjs";
 import { createHostScreenLease } from "./host-screen-lease.mjs";
@@ -99,7 +100,7 @@ let desktopViewerWindow = null;
 let desktopViewerOwner = null;
 let desktopViewerContextId = null;
 let pendingPackageInstallUrl = packageUrlFromCommandLine(process.argv);
-let pendingChatLink = chatLinkFromCommandLine(process.argv);
+const chatLinks = createChatLinkQueue({ initial: chatLinkFromCommandLine(process.argv), send: sendToPage });
 let mainWindow = null;
 const serverUnavailableWindows = new WeakSet();
 let unreadCount = 0;
@@ -132,12 +133,12 @@ if (!app.requestSingleInstanceLock()) {
   process.exit(0);
 }
 
-/** To this computer's page only: while the window shows a server, the link waits. */
-function sendToPage(win, channel, value) {
+/** To this computer's page, or to `origin`'s when given: while the window shows another one, the value waits. */
+function sendToPage(win, channel, value, origin = null) {
   if (!win || win.isDestroyed() || win.webContents.isLoadingMainFrame()) return false;
   let shown = null;
   try { shown = new URL(win.webContents.getURL()).origin; } catch {}
-  if (shown !== rendererOrigin()) return false;
+  if (shown !== (origin ?? rendererOrigin())) return false;
   win.webContents.send(channel, value);
   return true;
 }
@@ -146,18 +147,16 @@ function deliverPackageInstall(win = mainWindow) {
   if (pendingPackageInstallUrl && sendToPage(win, "package:install", pendingPackageInstallUrl)) pendingPackageInstallUrl = null;
 }
 
-function deliverChatLink(win = mainWindow) {
-  if (pendingChatLink && sendToPage(win, "chat:open", pendingChatLink)) pendingChatLink = null;
-}
-
 let openWindowForLink = null;
-let todayPopover = null;
+let todayPopover = null, inboxTray = null;
+/** The windows a person sees as the app; the menu bar's own window is not one. */
+const appWindows = () => BrowserWindow.getAllWindows().filter((win) => !todayPopover?.owns(win));
 const todayUrl = () => { const server = activeServer(placeState); return server ? `${server.origin}/today` : app.isPackaged ? (serverReady ? `http://127.0.0.1:${SERVER_PORT}/today` : null) : `${new URL(DEV_URL).origin}/today`; };
 
 /** macOS open-url does not fire activate, so a link that finds no window opens one. */
 function revealForLink() {
   if (desktopTray?.show()) return;
-  const appWindow = !startupScreen && mainWindow && !mainWindow.isDestroyed() ? [mainWindow] : BrowserWindow.getAllWindows();
+  const appWindow = !startupScreen && mainWindow && !mainWindow.isDestroyed() ? [mainWindow] : appWindows();
   if (activateExistingWindow(appWindow)) return;
   openWindowForLink?.();
 }
@@ -171,14 +170,20 @@ function queuePackageInstall(rawLink) {
   return true;
 }
 
-function queueChatLink(rawLink) {
+function queueChatLink(rawLink, origin) {
   const link = chatLinkFrom(rawLink);
   if (!link) return false;
-  pendingChatLink = link;
+  chatLinks.hold(link, origin);
   revealForLink();
-  deliverChatLink();
+  chatLinks.deliver(mainWindow);
   return true;
 }
+
+const inboxActions = {
+  onOpenThread: (target, origin) => queueChatLink(threadLink(target), origin),
+  onOpenApp: () => { showHome(); revealForLink(); },
+  onQuit: () => app.quit(),
+};
 
 app.on("open-url", (event, url) => {
   if (!queuePackageInstall(url) && !queueChatLink(url)) return;
@@ -189,10 +194,10 @@ app.on("second-instance", (_event, commandLine) => {
   const packageUrl = packageUrlFromCommandLine(commandLine);
   if (packageUrl) pendingPackageInstallUrl = packageUrl;
   const chatLink = chatLinkFromCommandLine(commandLine);
-  if (chatLink) pendingChatLink = chatLink;
+  if (chatLink) chatLinks.hold(chatLink);
   revealForLink();
   deliverPackageInstall();
-  deliverChatLink();
+  chatLinks.deliver(mainWindow);
 });
 
 let serverProc = null;
@@ -801,6 +806,10 @@ ipcMain.on("screen:preview-intent", localOnlySync("screen:preview-intent", (even
   event.returnValue = displayMediaGuard.begin(event.senderFrame);
 }));
 
+ipcMain.on("inbox:tray", (event, value) => {
+  if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) return;
+  inboxTray?.show(value, new URL(event.sender.getURL()).origin);
+});
 ipcMain.on("desktop:unread-count", (event, value) => {
   const sender = BrowserWindow.fromWebContents(event.sender);
   if (!sender || sender !== mainWindow || sender.isDestroyed()) return;
@@ -1169,7 +1178,7 @@ function createWindow() {
   // Not did-finish-load: Electron still reports the main frame as loading then.
   win.webContents.on("did-stop-loading", () => {
     deliverPackageInstall(win);
-    deliverChatLink(win);
+    chatLinks.deliver(win);
   });
 
   // Electron has no default context menu.
@@ -1804,8 +1813,13 @@ app.whenReady().then(async () => {
   if (process.platform === "darwin") {
     try {
       todayPopover = createTodayPopover({ Tray, Menu, nativeImage, BrowserWindow, screen, ipcMain, menuBarIconPath: MENU_BAR_ICON, preload: path.join(__dirname, "today-preload.cjs"), url: todayUrl,
-        onOpenThread: (botId, threadId) => queueChatLink(`openpals://thread/${encodeURIComponent(threadId)}?bot=${encodeURIComponent(botId)}`), onOpenApp: () => { showHome(); revealForLink(); }, onOpenIdeas: () => { showHome(); revealForLink(); mainWindow?.webContents.send("app:open-automation-ideas"); }, onQuit: () => app.quit() });
+        ...inboxActions, onOpenIdeas: () => { inboxActions.onOpenApp(); mainWindow?.webContents.send("app:open-automation-ideas"); } });
     } catch (error) { slog(`menu bar item unavailable: ${error?.message ?? error}`); }
+  }
+  if (process.platform === "linux") {
+    try {
+      inboxTray = createInboxTray({ Tray, Menu, nativeImage, iconPath: APP_ICON, ...inboxActions });
+    } catch (error) { slog(`tray icon unavailable: ${error?.message ?? error}`); }
   }
   androidDevice.registerIpc(ipcMain);
   desktopPrefs = createDesktopPrefs(jsonFile(path.join(app.getPath("userData"), "desktop-prefs.json")));
@@ -1847,7 +1861,7 @@ app.whenReady().then(async () => {
   powerMonitor.on("resume", () => updateSchedule.poke());
   app.on("activate", () => {
     if (desktopTray?.show()) return;
-    if (BrowserWindow.getAllWindows().length === 0) openWindowForLink();
+    if (appWindows().length === 0) openWindowForLink();
   });
 }).finally(() => allWindowsClosedQuit.settleStartup());
 
@@ -1913,6 +1927,6 @@ function releaseDesktopDataDirLease() {
 
 // before-quit is too early (this app defers it); will-quit is Electron's last boundary, and the process hook covers app.exit().
 app.on("will-quit", releaseDesktopDataDirLease);
-app.on("will-quit", () => { desktopTray?.destroy(); todayPopover?.destroy(); });
+app.on("will-quit", () => { desktopTray?.destroy(); todayPopover?.destroy(); inboxTray?.destroy(); });
 app.on("will-quit", () => lending?.close());
 process.once("exit", releaseDesktopDataDirLease);

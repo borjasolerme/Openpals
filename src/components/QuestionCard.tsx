@@ -1,9 +1,8 @@
 // A bot's question to the person, whatever asked it: a pick from its choices, its own words, or both.
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { Check } from "lucide-react";
 import { useStore } from "@/state/store";
 import type { Message } from "@/state/store-types";
-import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import {
   answerWithoutPreamble,
@@ -20,13 +19,13 @@ import {
   AskReply,
   AskSettledLine,
   ASK_QUIET_BUTTON,
-  ASK_SMALL_PILL,
   askPrimary,
   returnFocusToComposer,
   settledAnswer,
   type Asker,
 } from "./AskCard";
 import { ExpandableText } from "./ExpandableText";
+import { Tabs } from "./ui/Tabs";
 
 export { isQuestionCard } from "@/lib/question-card";
 
@@ -97,6 +96,7 @@ export function QuestionCard({
   const questions = useMemo(() => (card ? cardQuestions(card) : []), [card]);
   const [drafts, setDrafts] = useState<Record<number, Draft>>({});
   const [active, setActive] = useState(0);
+  const tabsId = useId();
   const [sent, setSent] = useState<{ answer: string; label?: string } | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -171,21 +171,11 @@ export function QuestionCard({
     >
       {card.questionRequest?.origin === "output" && <p className="-mt-1 mb-2 text-sm text-ink-secondary">{t("question.origin.badge")}</p>}
       {questions.length > 1 && (
-        <div role="tablist" aria-label={t("question.aria.tabs")} className="-mt-1 mb-3 flex flex-wrap items-center gap-1.5">
-          {questions.map((question, index) => (
-            <button
-              key={`${index}-${question.question}`}
-              type="button"
-              role="tab"
-              aria-selected={index === currentIndex}
-              onClick={() => setActive(index)}
-              className={cn(ASK_SMALL_PILL, index === currentIndex ? "bg-fill text-ink" : "text-ink-secondary hover:bg-fill hover:text-ink")}
-            >
-              {answered[index] && <Check size={13} strokeWidth={2.4} className="text-success" />}
-              {tabLabel(question, index)}
-            </button>
-          ))}
-        </div>
+        <Tabs id={tabsId} label={t("question.aria.tabs")} value={currentIndex} onChange={setActive} className="-mt-1 mb-3"
+          options={questions.map((question, index) => ({
+            value: index,
+            label: <>{answered[index] && <Check size={13} strokeWidth={2.4} className="text-success" />}{tabLabel(question, index)}</>,
+          }))} />
       )}
       {!title && <ExpandableText text={current.question} className="mb-3 text-lg text-ink" />}
       {multi && <p className="-mt-1 mb-2 text-sm text-ink-tertiary">{t("question.multiHint")}</p>}

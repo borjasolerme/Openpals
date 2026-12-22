@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Loader2, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { api } from "@/state/store";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import { SIMPLE_CARD } from "./SettingsPrimitives";
 import { Card } from "./ui/Card";
+import { Spinner } from "./ui/Spinner";
 import { IconButton } from "./ui/IconButton";
 import { formatPlanSpend, type PlanSpend } from "@/lib/plan-spend";
 import { formatResetDistance } from "@/lib/reset-distance";
@@ -253,7 +254,7 @@ export function PlanUsage() {
           onClick={() => void load(true)}
           disabled={loading}
           label={t("planUsage.refresh")}
-          icon={loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
+          icon={loading ? <Spinner size={14} /> : <RefreshCw size={14} />}
         />
       </div>
       {loading && !report && <p role="status" className="text-base text-ink-secondary">{t("planUsage.loading")}</p>}

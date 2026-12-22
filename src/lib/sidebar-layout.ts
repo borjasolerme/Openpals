@@ -22,12 +22,6 @@ const GOAL_RUN_PREVIEW_LABEL = {
   failed: "Failed",
 } satisfies Record<GroupGoalRunCardData["status"], string>;
 
-export type SidebarBot = {
-  id: string;
-  pinned?: boolean;
-  hidden?: boolean;
-};
-
 export type SidebarGroup = {
   id: string;
   dm?: boolean;
@@ -80,19 +74,11 @@ export function sidebarSectionCollapsed(
   return sidebarLayoutInteractive(density, query) && collapsedIds.includes(id);
 }
 
-export function partitionSidebarBots<T extends SidebarBot>(bots: T[]) {
-  const visible = bots.filter((bot) => !bot.hidden);
-  return { pinnedBots: visible.filter((bot) => Boolean(bot.pinned)), bots: visible.filter((bot) => !bot.pinned) };
-}
-
-/** Bots that are working or waiting on the person move to the top of their own list (pinned, main), keeping the
- * person's order among them; the rest follow in that same order. Only how the list is shown changes. */
-export function activeBotsFirst<T>(parts: { pinnedBots: T[]; bots: T[] }, active: (bot: T) => boolean) {
-  const first = (bots: T[]) => {
-    const flags = bots.map(active);
-    return [...bots.filter((_, index) => flags[index]), ...bots.filter((_, index) => !flags[index])];
-  };
-  return { pinnedBots: first(parts.pinnedBots), bots: first(parts.bots) };
+/** Bots that are working or waiting on the person move to the top, keeping the person's order among them; the rest follow
+ * in that same order. Only how the list is shown changes. */
+export function activeBotsFirst<T>(bots: readonly T[], active: (bot: T) => boolean): T[] {
+  const flags = bots.map(active);
+  return [...bots.filter((_, index) => flags[index]), ...bots.filter((_, index) => !flags[index])];
 }
 
 export function partitionSidebarGroups<T extends SidebarGroup>(groups: T[]) {

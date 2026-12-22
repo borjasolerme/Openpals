@@ -1,12 +1,13 @@
 // Security: the key is write-only; the server reports configured-or-not, never the value.
 import { useEffect, useState } from "react";
-import { Check, ExternalLink, Loader2 } from "lucide-react";
+import { Check, ExternalLink } from "lucide-react";
 import { api, useStore, type ConfigStatus } from "@/state/store";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
 import { SettingRow, Switch } from "./SettingsPrimitives";
 import { Button } from "./ui/Button";
+import { Spinner } from "./ui/Spinner";
 import { Card } from "./ui/Card";
 import { Input } from "./ui/Input";
 import { Select } from "./Select";
@@ -282,7 +283,6 @@ export function DecisionModelSettings() {
         )}
         <div className="flex gap-2">
           <Input
-            size="lg"
             type="password"
             value={value}
             onChange={(event) => { setVerdict(null); setError(null); setValue(event.target.value); }}
@@ -294,18 +294,16 @@ export function DecisionModelSettings() {
             spellCheck={false}
           />
           <Button
-            size="lg"
             data-testid="decider-save"
             onClick={() => void save()}
             disabled={saving || (!draft && !ownKey)}
             title={clearing ? t("keys.removeKey") : t("common.save")}
             className={cn("w-18 shrink-0", clearing && "text-danger")}
           >
-            {saving ? <Loader2 size={13} className="animate-spin" /> : clearing ? t("keys.clear") : <><Check size={13} />{t("common.save")}</>}
+            {saving ? <Spinner size={13} /> : clearing ? t("keys.clear") : <><Check size={13} />{t("common.save")}</>}
           </Button>
           <Button
             variant="ghost"
-            size="lg"
             data-testid="decider-test"
             onClick={() => void test()}
             disabled={testing || saving || (!draft && !configured)}

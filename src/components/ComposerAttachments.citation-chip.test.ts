@@ -16,17 +16,13 @@ const classesOf = (html: string, label: string) => {
 };
 
 describe("quote chip in the composer", () => {
-  // The composer floats over the transcript, so a see-through chip lets chat text show through it.
-  it("sits on the thread colour, so chat text scrolling under the composer does not show through", () => {
+  it("sits in the composer's own row, with the same tint as a sent quote", () => {
     const html = renderToStaticMarkup(createElement(ComposerAttachments, {
-      items: [citation], onAdd: noop, onRemove: noop, onChangeCitation: noop, onDisplayInChatBox: noop,
-      notice: null, onNotice: noop, uploadImage: async () => null,
+      items: [citation], onRemove: noop, onReorder: noop, onChangeCitation: noop, onDisplayInChatBox: noop,
     }));
     const chip = classesOf(html, "Open citation");
-    const remove = classesOf(html, "Remove citation");
-    expect(chip).toContain("bg-app");
-    expect(chip).not.toContain("bg-accent/10");
-    expect(remove).toContain("bg-app");
+    expect(chip).toContain("bg-accent/10");
+    expect(classesOf(html, "Remove citation").length).toBeGreaterThan(0);
   });
 
   it("keeps the see-through tint on a sent message's quote, which sits on its own surface", () => {

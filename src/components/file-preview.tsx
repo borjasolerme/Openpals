@@ -4,12 +4,12 @@ import type { MessageAttachmentContext, useLocalFileSave } from "./AttachmentPre
 import { openFileStage, stageKind, type StageKind } from "@/lib/file-stage";
 import { t } from "@/lib/i18n";
 
-const LABELS: Record<StageKind, "html.preview" | "table.preview" | "document.preview" | "image.preview" | "text.preview"> = {
+const LABELS: Record<StageKind, "html.preview" | "table.preview" | "document.preview" | "image.preview" | "text.preview" | "video.preview" | "audio.preview"> = {
   html: "html.preview", table: "table.preview", markdown: "document.preview", pdf: "document.preview", docx: "document.preview",
-  sheet: "document.preview", image: "image.preview", text: "text.preview",
+  sheet: "document.preview", image: "image.preview", text: "text.preview", json: "text.preview", video: "video.preview", audio: "audio.preview",
 };
 
-/** Whether a file opens in the file stage beside the chat, under what name, and the call that opens it. */
+/** Whether a file opens in the file stage, under what name, and the call that opens it. */
 export function filePreview(path: string, name: string, message?: MessageAttachmentContext) {
   const kind = message ? stageKind({ path, name }) : null;
   return {

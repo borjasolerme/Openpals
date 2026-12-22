@@ -100,13 +100,14 @@ describe("ordered list start", () => {
   });
 });
 
-describe("spoilers", () => {
-  it("hides only double-tilde spans, not text between ranges written with a single tilde", () => {
+describe("struck text", () => {
+  it("strikes only double-tilde spans, not text between ranges written with a single tilde", () => {
     const ranges = renderToStaticMarkup(createElement(ChatMarkdown, { text: "Episodes 77~82 first, then 77~80." }));
-    expect(ranges).not.toContain("Reveal spoiler");
+    expect(ranges).not.toContain("<del");
     expect(ranges).toContain("Episodes 77~82 first, then 77~80.");
-    const spoiler = renderToStaticMarkup(createElement(ChatMarkdown, { text: "The answer is ~~42~~." }));
-    expect(spoiler).toContain("Reveal spoiler");
+    const struck = renderToStaticMarkup(createElement(ChatMarkdown, { text: "The answer is ~~42~~." }));
+    expect(struck).toMatch(/<del class="text-ink-tertiary">42<\/del>/);
+    expect(struck).not.toContain("<button");
   });
 });
 
@@ -1353,7 +1354,7 @@ describe("bidi: message content carries its own direction", () => {
 
     expect(html).toContain("list-disc space-y-1 ps-5");
     expect(html).toContain("list-decimal space-y-1 ps-5");
-    expect(html).toContain("border-s-2 border-hairline ps-3");
+    expect(html).toContain("relative ps-3 before:absolute before:inset-y-0 before:start-0");
     expect(html).toContain('scope="col"');
     expect(html).not.toMatch(/class="[^"]*\bpl-5\b/);
     expect(html).not.toMatch(/class="[^"]*\bborder-l-2\b/);
@@ -1484,7 +1485,7 @@ describe("Simple mode's code block", () => {
 
   it("drops the header bar for a quiet surface, with Copy and a ⋯ menu on a hover plate", () => {
     const html = simple(() => renderToStaticMarkup(createElement(CodeBlock, { code: "const a = 1;", lang: "js" })));
-    expect(html).toMatch(/class="chat-code-block group\/code relative my-2\.5 overflow-hidden rounded-lg bg-fill-subtle"/);
+    expect(html).toMatch(/class="chat-code-block group\/code relative my-2\.5 overflow-hidden rounded-xl bg-fill-subtle ring-\[0\.5px\] ring-inset ring-line"/);
     expect(html).not.toContain("border-hairline");
     expect(html).not.toContain('aria-label="Wrap long lines"');
     const plate = html.match(/<div data-code-plate="[^"]*" class="([^"]*)"/)?.[1] ?? "";

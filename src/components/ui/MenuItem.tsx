@@ -32,7 +32,7 @@ export function MenuItem({
       type={type}
       role={role}
       className={cn(
-        "flex min-h-8 w-full items-center gap-2 rounded-menu-row px-2 py-1 text-start text-lg leading-5 touch:min-h-touch",
+        "flex min-h-8 w-full items-center gap-1.5 rounded-menu-row px-2 py-1 text-start text-lg leading-5 touch:min-h-touch",
         "focus-visible:bg-menu-hover focus-visible:outline-none disabled:opacity-60",
         active ? "bg-menu-active" : "enabled:hover:bg-menu-hover",
         danger ? "text-danger" : "text-ink",
@@ -41,8 +41,7 @@ export function MenuItem({
       {...props}
     >
       {icon && (
-        <span className={cn("flex size-4 shrink-0 items-center justify-center [&>svg]:size-4", wrap && "h-4.5 self-start",
-          danger ? "text-danger" : active ? "text-accent" : "text-ink-secondary")}>
+        <span className={cn("flex size-4.5 shrink-0 items-center justify-center [&>svg]:size-4", wrap && "self-start", danger ? "text-danger" : "text-ink-secondary")}>
           {icon}
         </span>
       )}

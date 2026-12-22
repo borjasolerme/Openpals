@@ -1,4 +1,4 @@
-import { Check, Loader2 } from "lucide-react";
+import { Check } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/cn";
@@ -8,6 +8,7 @@ import { t } from "@/lib/i18n";
 import { mcpSignInLink } from "@/lib/mcp-sign-in";
 import { api } from "@/state/store";
 import type { GrokPlanApp } from "../../shared/grok-import";
+import { Spinner } from "./ui/Spinner";
 
 const LINE = "text-base leading-relaxed text-ink-secondary";
 
@@ -72,7 +73,7 @@ export function GrokMoveApps({ apps }: { apps: readonly GrokPlanApp[] }) {
                 ) : (
                   <button type="button" data-grok-move-connect={toolkit} disabled={busy !== null} onClick={() => void connect({ ...app, toolkit })}
                     className={cn("ui-button min-h-8 shrink-0 px-3 text-base", "inline-flex items-center gap-2")}>
-                    {busy === toolkit && <Loader2 size={14} className="animate-spin" />}
+                    {busy === toolkit && <Spinner size={14} />}
                     {opened.has(toolkit) ? t("grokMove.connectAgain") : t("grokMove.connect")}
                   </button>
                 )}

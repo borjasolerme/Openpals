@@ -54,6 +54,7 @@ describe("trust controls in the real renderer", () => {
     await expect.poll(snapshot, { timeout: 10_000 }).toContain("Ran a command");
     await ui("screenshot", "--out", `${info.logPath}.activity.png`);
     await click("Close activity");
+    await expect.poll(() => evaluate("document.querySelector('.side-panel')?.dataset.state"), { timeout: 5_000 }).toBe("closed");
 
     const interactive = await ui("snapshot", "--interactive");
     const profile = Object.entries(interactive.refs as Record<string, { role: string; name: string }>)
@@ -99,8 +100,7 @@ describe("trust controls in the real renderer", () => {
     });
     expect(seeded.ok).toBe(true);
     await click("Model");
-    expect(await snapshot()).toContain("Automatic recovery is off. This list stays inactive");
-    expect(await snapshot()).toContain("Work that may have run is not replayed");
+    await expect.poll(snapshot, { timeout: 10_000 }).toContain("Work that may have run is not replayed");
     await expect.poll(() => evaluate("Boolean(document.querySelector('button[aria-label$=\"from the fallback list\"]'))"), { timeout: 10_000 }).toBe(true);
     await evaluate("document.querySelector('button[aria-label$=\"from the fallback list\"]').click(); true");
     await expect.poll(async () => (await saved()).fallback, { timeout: 10_000 }).toEqual([]);

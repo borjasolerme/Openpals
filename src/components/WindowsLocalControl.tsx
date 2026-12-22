@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { AlertTriangle, Loader2, MonitorX } from "lucide-react";
+import { AlertTriangle, MonitorX } from "lucide-react";
 import { useDesktopCapabilities } from "./DesktopCapabilities";
 import { t } from "@/lib/i18n";
+import { Spinner } from "./ui/Spinner";
 
 /** On a PC whose screen control isn't running: that bots can't use its apps and screen, why, and the one fix. */
 export function WindowsLocalControl() {
@@ -52,7 +53,7 @@ export function WindowsLocalControl() {
               disabled={pending}
               className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-base font-medium text-white hover:brightness-110 disabled:opacity-50"
             >
-              {pending && <Loader2 size={13} className="animate-spin" aria-hidden="true" />}
+              {pending && <Spinner size={13} />}
               {t(pending ? "computer.windows.starting" : "computer.windows.start")}
             </button>
           </div>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, Loader2, Sparkles } from "lucide-react";
+import { Check, Sparkles } from "lucide-react";
 
 import { api, useStore, type ConfigStatus } from "@/state/store";
 import { normalizeImageGenerationUrl, type AvatarImageProvider } from "../../shared/image-generation";
@@ -155,7 +155,6 @@ export function AvatarImageGenerator({
           <label className="block text-sm text-ink-secondary">
             {t("botIdentity.ai.baseUrl")}
             <Input
-              size="lg"
               type="url"
               value={customUrl}
               disabled={busy}
@@ -168,7 +167,6 @@ export function AvatarImageGenerator({
           <label className="block text-sm text-ink-secondary">
             {t("botIdentity.ai.imageModel")}
             <Input
-              size="lg"
               value={customModel}
               disabled={busy}
               onChange={(event) => setModelDraft(event.target.value)}
@@ -185,7 +183,6 @@ export function AvatarImageGenerator({
       <label className="block text-sm text-ink-secondary">
         {t(provider === "openai" ? "botIdentity.ai.openaiKey" : provider === "xai" ? "botIdentity.ai.xaiKey" : "botIdentity.ai.customKey")}{provider === "custom" ? ` (${t("botIdentity.ai.optional")})` : ""}
         <Input
-          size="lg"
           type="password"
           value={imageKey}
           disabled={busy}
@@ -214,11 +211,11 @@ export function AvatarImageGenerator({
           </button>
         )}
         <Button
-          size="lg"
+          pending={saving}
           onClick={() => void saveConnection()}
           disabled={busy || (provider === "custom" ? !customUrl.trim() || !customModel.trim() || (!unsaved && configured) : !imageKey.trim())}
         >
-          {saving ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}
+          <Check size={13} />
           {provider === "custom" ? t("botIdentity.ai.saveConnection") : t("botIdentity.ai.saveKey")}
         </Button>
       </div>
@@ -264,6 +261,7 @@ export function AvatarImageGenerator({
         <span className="text-xs tabular-nums text-ink-secondary">{direction.length}/400</span>
         <Button
           variant="primary"
+          pending={generating}
           onClick={() => {
             if (!busy && configured && !unsaved) {
               setError(null);
@@ -272,7 +270,7 @@ export function AvatarImageGenerator({
           }}
           disabled={busy || !configured || unsaved}
         >
-          {generating ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
+          <Sparkles size={13} />
           {generating ? t("botIdentity.ai.generating") : t("botIdentity.ai.generate")}
         </Button>
       </div>

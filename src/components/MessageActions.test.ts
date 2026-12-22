@@ -1,7 +1,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { MessageActions, menuOpensAbove, type MessageMenuItem } from "./MessageActions";
+import { MessageActions, menuOpensAbove } from "./MessageActions";
+import type { MessageMenuItem } from "./message-action";
 
 type Props = Parameters<typeof MessageActions>[0];
 

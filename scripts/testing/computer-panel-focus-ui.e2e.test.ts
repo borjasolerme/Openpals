@@ -37,11 +37,11 @@ if (!enabled) console.info("skipping computer panel focus UI e2e: set OPENPALS_U
       const tabs = document.querySelector('[data-testid="computer-tabs"]');
       return {
         tab: Boolean(active && tabs && tabs.contains(active) && active.getAttribute('aria-selected') === 'true'),
-        close: Boolean(active && active.hasAttribute('data-computer-panel-close')),
+        close: Boolean(active && active.hasAttribute('data-panel-close')),
         ring: Boolean(active && active.matches(':focus-visible')),
       };
     })()`);
-    const panelOpen = () => visible('[data-computer-panel-close]');
+    const panelOpen = () => visible('[data-panel-close]');
 
     // The chat header only carries the computer button in advanced mode.
     await evaluate("(async () => { const mode = await import('/src/lib/interface-mode.ts'); mode.setAdvancedMode(true); return true; })()");
@@ -54,15 +54,15 @@ if (!enabled) console.info("skipping computer panel focus UI e2e: set OPENPALS_U
     await expect.poll(entryFocus, { timeout: 5_000 }).toMatchObject({ tab: true, close: false, ring: true });
 
     // Enter on the panel's own close button hands focus back to the chat button.
-    await evaluate("document.querySelector('[data-computer-panel-close]').focus(); true");
+    await evaluate("document.querySelector('[data-panel-close]').focus(); true");
     await ui("press", "--keys", "Enter");
     await expect.poll(panelOpen, { timeout: 5_000 }).toBe(false);
     await expect.poll(() => evaluate("document.activeElement.getAttribute('data-tour')"), { timeout: 5_000 }).toBe("computer");
 
-    // A pointer click carries no keyboard intent: the panel must not take focus.
+    // A pointer click carries no keyboard intent: the panel takes focus, none of its controls does.
     await ui("click", "--name", "Bot's screen");
     await expect.poll(panelOpen, { timeout: 15_000 }).toBe(true);
-    await expect.poll(() => evaluate("document.activeElement.getAttribute('data-tour')"), { timeout: 5_000 }).toBe("computer");
+    await expect.poll(() => evaluate("document.activeElement.getAttribute('data-side-panel')"), { timeout: 5_000 }).toBe("computer");
     expect(await entryFocus()).toMatchObject({ tab: false, close: false });
   } finally {
     await waitForExit(child, { signal: "SIGINT", graceMs: 30_000 });

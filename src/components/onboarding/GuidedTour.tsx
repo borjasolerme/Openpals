@@ -66,7 +66,7 @@ export function GuidedTour() {
     (effect: TourEffect | undefined) => {
       switch (effect) {
         case "openComputer":
-          if (!state.computerOpen) dispatch({ type: "toggleComputer", open: true });
+          if (state.sidePanel !== "computer") dispatch({ type: "toggleComputer", open: true });
           return;
         case "closeComputer":
           dispatch({ type: "toggleComputer", open: false });
@@ -92,7 +92,7 @@ export function GuidedTour() {
           return;
       }
     },
-    [dispatch, state.computerOpen],
+    [dispatch, state.sidePanel],
   );
 
   const save = useCallback(
@@ -131,12 +131,12 @@ export function GuidedTour() {
     if (closed.current) return;
     closed.current = true;
     setDismissed(true);
-    if (state.computerOpen) run("closeComputer");
+    if (state.sidePanel === "computer") run("closeComputer");
     if (state.pluginsOpen) run("closeApps");
     run("backToChat");
     void save(true).catch(() => {});
     dispatch({ type: "toggleTour", open: false });
-  }, [state.computerOpen, state.pluginsOpen, run, save, dispatch]);
+  }, [state.sidePanel, state.pluginsOpen, run, save, dispatch]);
 
   // Only ever started from Settings (Replay tour): the welcome no longer hands over to it, now or after a reload.
   const active = !dismissed && state.tourOpen && Boolean(record?.completedAt) && !state.welcomeOpen && step !== null;

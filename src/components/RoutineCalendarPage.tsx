@@ -17,7 +17,6 @@ import {
   ExternalLink,
   FileText,
   Laptop,
-  Loader2,
   Paperclip,
   Pause,
   Play,
@@ -70,6 +69,8 @@ import { LimitResetFields, type LimitResetChoice } from "./routines/LimitResetFi
 import { DAY_NAMES, durationLabel, niceDate, niceTime, scheduleLabel } from "@/lib/schedule-label";
 import { Select } from "./Select";
 import { Button } from "./ui/Button";
+import { Checkbox } from "./ui/Checkbox";
+import { Spinner } from "./ui/Spinner";
 import { Chip } from "./ui/Chip";
 import { IconButton } from "./ui/IconButton";
 import { Input, TextArea } from "./ui/Input";
@@ -591,8 +592,8 @@ export function EventEditor({
                 <div className="flex flex-wrap items-center gap-2">
                   {kind === "routine" && recurrence === "none" && <span className="text-sm font-medium text-ink-secondary">Starts</span>}
                   {kind === "routine" && recurrence === "weekly" && <span className="text-sm font-medium text-ink-secondary">On</span>}
-                  {(kind === "call" || recurrence === "none" || recurrence === "weekly") && <Input size="lg" type="date" value={date} onChange={(event) => setDate(event.target.value)} className="w-auto [color-scheme:var(--code-color-scheme)]" />}
-                  <Input size="lg" type="time" step={CALENDAR_SLOT_MINUTES * 60} value={startTime} onChange={(event) => setStartTime(event.target.value)} className="w-auto [color-scheme:var(--code-color-scheme)]" />
+                  {(kind === "call" || recurrence === "none" || recurrence === "weekly") && <Input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="w-auto [color-scheme:var(--code-color-scheme)]" />}
+                  <Input type="time" step={CALENDAR_SLOT_MINUTES * 60} value={startTime} onChange={(event) => setStartTime(event.target.value)} className="w-auto [color-scheme:var(--code-color-scheme)]" />
                   {kind === "call" && <>
                     <span className="text-sm text-ink-secondary">to</span>
                     <span className="rounded-lg border border-hairline/40 bg-inset/60 px-3 py-2 text-base text-ink">{niceTime(endAt)}</span>
@@ -641,7 +642,6 @@ export function EventEditor({
                     </Select>
                     {!INTERVAL_PRESETS.includes(intervalMinutes) && (
                       <Input
-                        size="lg"
                         type="number"
                         min={5}
                         max={1_440}
@@ -733,16 +733,16 @@ export function EventEditor({
                   {intervalWindow === "custom" && (
                     <div className="flex flex-wrap items-center gap-2 text-sm text-ink">
                       <span className="font-medium text-ink-secondary">Run between</span>
-                      <Input size="lg" aria-label="Interval window start" aria-invalid={intervalWindowInvalid} aria-describedby={intervalWindowInvalid ? "routine-interval-window-error" : undefined} type="time" step={CALENDAR_SLOT_MINUTES * 60} value={intervalWindowStart} onChange={(event) => setIntervalWindowStart(event.target.value)} className="w-auto [color-scheme:var(--code-color-scheme)]" />
+                      <Input aria-label="Interval window start" aria-invalid={intervalWindowInvalid} aria-describedby={intervalWindowInvalid ? "routine-interval-window-error" : undefined} type="time" step={CALENDAR_SLOT_MINUTES * 60} value={intervalWindowStart} onChange={(event) => setIntervalWindowStart(event.target.value)} className="w-auto [color-scheme:var(--code-color-scheme)]" />
                       <span className="text-ink-secondary">and</span>
-                      <Input size="lg" aria-label="Interval window end" aria-invalid={intervalWindowInvalid} aria-describedby={intervalWindowInvalid ? "routine-interval-window-error" : undefined} type="time" step={CALENDAR_SLOT_MINUTES * 60} value={intervalWindowEnd} onChange={(event) => setIntervalWindowEnd(event.target.value)} className="w-auto [color-scheme:var(--code-color-scheme)]" />
+                      <Input aria-label="Interval window end" aria-invalid={intervalWindowInvalid} aria-describedby={intervalWindowInvalid ? "routine-interval-window-error" : undefined} type="time" step={CALENDAR_SLOT_MINUTES * 60} value={intervalWindowEnd} onChange={(event) => setIntervalWindowEnd(event.target.value)} className="w-auto [color-scheme:var(--code-color-scheme)]" />
                     </div>
                   )}
 
                   {intervalEnd === "on-date" && (
                     <label className="flex flex-wrap items-center gap-2 text-sm text-ink">
                       <span className="font-medium text-ink-secondary">Stop scheduling after</span>
-                      <Input size="lg" aria-label="Interval end date" aria-invalid={intervalEndInvalid} aria-describedby={intervalEndInvalid ? "routine-interval-end-error" : undefined} type="date" min={toLocalDateInput(intervalEndMinimumAt)} value={intervalEndDate} onChange={(event) => setIntervalEndDate(event.target.value)} className="w-auto [color-scheme:var(--code-color-scheme)]" />
+                      <Input aria-label="Interval end date" aria-invalid={intervalEndInvalid} aria-describedby={intervalEndInvalid ? "routine-interval-end-error" : undefined} type="date" min={toLocalDateInput(intervalEndMinimumAt)} value={intervalEndDate} onChange={(event) => setIntervalEndDate(event.target.value)} className="w-auto [color-scheme:var(--code-color-scheme)]" />
                     </label>
                   )}
 
@@ -788,7 +788,7 @@ export function EventEditor({
                       <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">{t(overlap === "queue" ? "routines.overlapQueueHelp" : "routines.overlapSkipHelp")}</p>
                     </div>}
                     {recurrence !== "none" && <label className="mt-3 flex items-start gap-2 text-sm text-ink">
-                      <input type="checkbox" aria-label={t("routines.runOnStartupLabel")} checked={runOnStartup} onChange={(event) => setRunOnStartup(event.target.checked)} className="mt-0.5 accent-accent" />
+                      <Checkbox aria-label={t("routines.runOnStartupLabel")} checked={runOnStartup} onChange={(event) => setRunOnStartup(event.target.checked)} className="mt-0.5" />
                       <span>
                         <span className="block">{t("routines.runOnStartupLabel")}</span>
                         <span className="mt-1 block text-xs leading-relaxed text-ink-secondary">{t("routines.runOnStartupHelp")}</span>
@@ -799,7 +799,7 @@ export function EventEditor({
               );
   const continuityControl = kind === "routine" && !isRoomGoal && recurrence !== "none" && (
           <label className={cn("flex items-start gap-3 rounded-xl border border-hairline/40 bg-fill-subtle px-3.5 py-3", advanced && "ml-8")}>
-            <input type="checkbox" aria-label={t("routines.continuityLabel")} checked={continuity} onChange={(event) => setContinuity(event.target.checked)} className="mt-0.5 accent-accent" />
+            <Checkbox aria-label={t("routines.continuityLabel")} checked={continuity} onChange={(event) => setContinuity(event.target.checked)} className="mt-0.5" />
             <span>
               <span className="block text-base font-medium text-ink">{t("routines.continuityLabel")}</span>
               <span className="mt-1 block text-xs leading-relaxed text-ink-secondary">{t("routines.continuityHelp")}</span>
@@ -816,7 +816,7 @@ export function EventEditor({
               </div>
             ) : <div className="min-w-0 flex-1 space-y-2">
               <input ref={fileInput} type="file" multiple className="hidden" onChange={(event) => { void pickFiles(event.target.files); event.target.value = ""; }} />
-              <Button size="lg" onClick={() => fileInput.current?.click()}>Add attachment</Button>
+              <Button onClick={() => fileInput.current?.click()}>Add attachment</Button>
               <AttachmentChips attachments={attachments} onRemove={(id) => setAttachments((current) => current.filter((attachment) => attachment.id !== id))} />
               <div className="text-xs leading-relaxed text-ink-secondary">
                 {kind === "routine"
@@ -988,8 +988,8 @@ export function EventEditor({
 
 
         <div className="sticky bottom-0 flex items-center justify-end gap-2 border-t border-hairline/40 bg-panel/95 px-5 py-3.5 backdrop-blur">
-          <Button variant="ghost" size="lg" onClick={onClose}>{t("common.cancel")}</Button>
-          <Button variant="primary" size="lg" onClick={save} disabled={saving || attachmentPending || !valid}>{(saving || attachmentPending) && <Loader2 size={14} className="animate-spin" />}{attachmentPending ? "Attaching…" : existingRoutine || existingCall || (kind === "routine" && !isRoomGoal) ? t("automations.editor.app.save") : kind === "call" ? "Schedule call" : "Schedule team goal"}</Button>
+          <Button variant="ghost" onClick={onClose}>{t("common.cancel")}</Button>
+          <Button variant="primary" pending={(saving || attachmentPending)} onClick={save} disabled={saving || attachmentPending || !valid}>{attachmentPending ? "Attaching…" : existingRoutine || existingCall || (kind === "routine" && !isRoomGoal) ? t("automations.editor.app.save") : kind === "call" ? "Schedule call" : "Schedule team goal"}</Button>
         </div>
       </div>
     </div>
@@ -1128,8 +1128,8 @@ export function QuickComposer({
         {error && <div className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">{error}</div>}
       </div>
       <div className="flex items-center justify-end gap-2 border-t border-hairline/40 px-4 py-3">
-        <Button variant="ghost" size="lg" onClick={() => onMore({ ...seed, kind, botIds, name, description, durationMinutes })} title="Choose repeating schedules and other options">More options</Button>
-        <Button variant="primary" size="lg" onClick={save} disabled={!valid || working}>{working && <Loader2 size={13} className="animate-spin" />}Save</Button>
+        <Button variant="ghost" onClick={() => onMore({ ...seed, kind, botIds, name, description, durationMinutes })} title="Choose repeating schedules and other options">More options</Button>
+        <Button variant="primary" pending={working} onClick={save} disabled={!valid}>Save</Button>
       </div>
     </div>
   );
@@ -1403,7 +1403,7 @@ export function EventDetails({
       </div>
 
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
-        {run && <div role="status" aria-live="polite" className="rounded-xl border border-hairline/40 bg-inset p-3"><div className="flex items-center gap-2 text-sm font-medium text-ink">{run.status === "running" && <Loader2 size={13} className="animate-spin text-accent" />}{routineRunLabel(run)}</div>{run.output && <div className="mt-2 max-h-48 overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed text-ink-secondary">{run.output}</div>}{run.error && <div className={cn("mt-2 text-sm", partlyDone(run) ? "text-warning" : "text-danger")}>{run.error}</div>}</div>}
+        {run && <div role="status" aria-live="polite" className="rounded-xl border border-hairline/40 bg-inset p-3"><div className="flex items-center gap-2 text-sm font-medium text-ink">{run.status === "running" && <Spinner size={13} className="text-accent" />}{routineRunLabel(run)}</div>{run.output && <div className="mt-2 max-h-48 overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed text-ink-secondary">{run.output}</div>}{run.error && <div className={cn("mt-2 text-sm", partlyDone(run) ? "text-warning" : "text-danger")}>{run.error}</div>}</div>}
         {run?.attention && <div className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning/10 px-3 py-2.5 text-warning"><CircleAlert size={15} className="mt-0.5 shrink-0" /><div className="min-w-0 whitespace-pre-wrap text-sm leading-relaxed">{run.attention}</div></div>}
         {run?.status === "waiting" && !run.attention && <div className="rounded-xl border border-warning/30 bg-warning/10 px-3 py-2.5 text-sm text-warning">This run is waiting.</div>}
 
@@ -1442,13 +1442,13 @@ export function EventDetails({
       <div className="space-y-2 border-t border-hairline/40 px-4 py-3">
         {routine && (
           <div className="flex items-center gap-2">
-            <Button variant="primary" size="lg" onClick={runRoutineNow} disabled={working} className="flex-1">{starting ? <Loader2 size={13} className="animate-spin" /> : <Play size={13} />}{starting ? t("routines.starting") : t("routines.runNow")}</Button>
-            <Button size="lg" disabled={working} onClick={() => void invoke(`/api/routines/${routine.id}`, "PATCH", { enabled: !routine.enabled })} title={routine.enabled ? "Pause routine" : "Resume routine"} className="flex-1">{routine.enabled ? <Pause size={13} /> : <Play size={13} />}{routine.enabled ? t("routines.pause") : t("routines.resume")}</Button>
+            <Button variant="primary" pending={starting} onClick={runRoutineNow} disabled={working} className="flex-1"><Play size={13} />{starting ? t("routines.starting") : t("routines.runNow")}</Button>
+            <Button disabled={working} onClick={() => void invoke(`/api/routines/${routine.id}`, "PATCH", { enabled: !routine.enabled })} title={routine.enabled ? "Pause routine" : "Resume routine"} className="flex-1">{routine.enabled ? <Pause size={13} /> : <Play size={13} />}{routine.enabled ? t("routines.pause") : t("routines.resume")}</Button>
           </div>
         )}
         <div className="flex flex-wrap items-center gap-1">
-          {roomId && <Button variant="primary" size="lg" onClick={() => onOpenRoom(roomId)}><ExternalLink size={13} />Join group</Button>}
-          {call && call.botIds.length > 1 && <Button variant="primary" size="lg" onClick={joinRoom} disabled={working}><ExternalLink size={13} />Join group</Button>}
+          {roomId && <Button variant="primary" onClick={() => onOpenRoom(roomId)}><ExternalLink size={13} />Join group</Button>}
+          {call && call.botIds.length > 1 && <Button variant="primary" onClick={joinRoom} disabled={working}><ExternalLink size={13} />Join group</Button>}
           {isRoomGoal && goalGroup && !executionThreadId && <Button variant="ghost" onClick={() => { onOpenRoom(goalGroup.id); onClose(); }}><ExternalLink size={13} />Open group</Button>}
           {canOpenGoalThread && <Button variant="ghost" onClick={openGoalThread}><ExternalLink size={13} />Open group thread</Button>}
           {run && ["queued", "running", "waiting"].includes(run.status) && <Button variant="ghost" onClick={() => void invoke(`/api/routine-runs/${run.id}/cancel`)} disabled={working}><X size={13} />Cancel run</Button>}
@@ -1500,7 +1500,7 @@ function RecentRunRow({ run, current, onOpen }: { run: RoutineRun; current: bool
         : problem
           ? partlyDone(run) ? <CircleAlert size={14} className="shrink-0 text-warning" aria-hidden="true" /> : <XCircle size={14} className="shrink-0 text-danger" aria-hidden="true" />
           : active
-            ? <Loader2 size={14} className="shrink-0 animate-spin text-accent" aria-hidden="true" />
+            ? <Spinner size={14} className="shrink-0 text-accent" />
             : <CircleAlert size={14} className="shrink-0 text-ink-tertiary" aria-hidden="true" />}
       <span className="min-w-0 flex-1 truncate text-sm text-ink">{new Date(at).toLocaleDateString([], { month: "short", day: "numeric" })}</span>
       <span className="shrink-0 text-xs tabular-nums text-ink-secondary">{niceTime(at)}{duration ? ` · ${duration}` : ""}</span>

@@ -41,6 +41,19 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("a room's pinned message", () => {
+  it("shows in the same banner as a bot chat's, leads to the message and can be unpinned", () => {
+    const pinned = { ...room, pinnedMessageId: "m1", messages: [{ id: "m1", role: "bot", kind: "text", at: 1, text: "Launch is Friday" }] } as Group;
+    flushSync(() => root.render(createElement(GroupView, { group: pinned })));
+    const jump = host.querySelector<HTMLButtonElement>('button[title="Jump to the pinned message"]')!;
+    expect(jump.textContent).toContain("Launch is Friday");
+    flushSync(() => jump.click());
+    expect(fixture.dispatch).toHaveBeenCalledWith({ type: "focusMessage", threadId: "room-thread", messageId: "m1" });
+    flushSync(() => host.querySelector<HTMLButtonElement>('button[aria-label="Unpin message"]')!.click());
+    expect(fixture.dispatch).toHaveBeenCalledWith({ type: "patchGroup", groupId: "room", patch: { pinnedMessageId: "" } });
+  });
+});
+
 describe("a room's find bar", () => {
   it("opens and closes for a request naming the room's thread, from a menu outside the room", () => {
     flushSync(() => root.render(createElement(GroupView, { group: room })));

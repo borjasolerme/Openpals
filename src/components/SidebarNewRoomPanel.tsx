@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useStore } from "@/state/store";
 import { t } from "@/lib/i18n";
 import { imeComposing } from "@/lib/send-key";
 import { BotPickerList } from "./BotPickerList";
 import { Button } from "./ui/Button";
+import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogPanel } from "./ui/Dialog";
 import { Input } from "./ui/Input";
 
 /** Sidebar → New channel: name it and pick its bots. */
@@ -19,6 +20,7 @@ export function NewRoomPanel({ onClose }: { onClose: () => void }) {
       else next.add(id);
       return next;
     });
+  const nameRef = useRef<HTMLInputElement>(null);
   const create = () => {
     if (!picked.size) return;
     dispatch({
@@ -29,22 +31,18 @@ export function NewRoomPanel({ onClose }: { onClose: () => void }) {
     onClose();
   };
   return (
-    <div
-      className="sheet-frame fixed inset-0 z-40 flex items-center justify-center bg-black/40"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
-    >
-      <div className="sheet w-85 rounded-2xl border border-hairline/50 bg-card p-4 shadow-lg [--sheet-pad-end:1rem]">
-        <div className="mb-3 text-lg font-semibold text-ink">{t("sidebar.newChannel.title")}</div>
+    <Dialog open onClose={onClose} initialFocusRef={nameRef}>
+      {(panelRef, close) => <DialogPanel ref={panelRef} size="sm">
+        <DialogHeader title={t("sidebar.newChannel.title")} onClose={close} />
+        <DialogBody>
         <Input
-          size="lg"
-          autoFocus
+          ref={nameRef}
           maxLength={100}
           value={name}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => {
             if (imeComposing(e.nativeEvent)) { e.stopPropagation(); return; }
             if (e.key === "Enter") create();
-            if (e.key === "Escape") onClose();
           }}
           aria-label={t("sidebar.newChannel.nameLabel")}
           placeholder={t("sidebar.newChannel.name")}
@@ -56,12 +54,13 @@ export function NewRoomPanel({ onClose }: { onClose: () => void }) {
           onToggle={toggle}
           emptyHint={t("sidebar.newChannel.emptyHint")}
         />
+        </DialogBody>
+        <DialogFooter>
         <Button
           variant="primary"
-          size="lg"
           onClick={create}
           disabled={!picked.size}
-          className="mt-3 w-full"
+          className="w-full"
         >
           {picked.size === 0
             ? t("sidebar.newChannel.create")
@@ -69,7 +68,8 @@ export function NewRoomPanel({ onClose }: { onClose: () => void }) {
               ? t("sidebar.newChannel.createOne")
               : t("sidebar.newChannel.createMany", { count: picked.size })}
         </Button>
-      </div>
-    </div>
+        </DialogFooter>
+      </DialogPanel>}
+    </Dialog>
   );
 }

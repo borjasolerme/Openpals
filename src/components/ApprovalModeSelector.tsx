@@ -8,6 +8,7 @@ import { MENU_SEPARATOR, MENU_SHEET } from "./menu-recipe";
 import { APPROVAL_LEVELS_URL, openExternalLink } from "@/lib/app-links";
 import { t } from "@/lib/i18n";
 import { fieldClass } from "./ui/Input";
+import { MenuItem } from "./ui/MenuItem";
 import {
   approvalModeOptions,
   approvalModeOptionsFor,
@@ -83,19 +84,15 @@ export function ApprovalModeSelector({
   const CurrentIcon = current.Icon;
   const modesDisabled = requiresLocalDesktop;
   const allowlistAction = onManageCommandAllowlist && (
-    <button
-      type="button"
-      role="menuitem"
+    <MenuItem
       onClick={() => {
         setOpen(false);
         triggerRef.current?.focus();
         onManageCommandAllowlist();
       }}
-      className="flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-lg text-ink hover:bg-menu-hover"
-    >
-      <ListChecks size={16} className="shrink-0 text-ink-secondary" />
-      {t("commandAllowlist.title")}
-    </button>
+      icon={<ListChecks size={16} />}
+      label={t("commandAllowlist.title")}
+    />
   );
   return (
     <div className={cn("relative flex items-center", wide && "w-full")} ref={wrapperRef}>
@@ -127,6 +124,7 @@ export function ApprovalModeSelector({
       {motion.shown && (
         <div
           role="menu"
+          data-side={menuDirection === "up" ? "top" : "bottom"}
           aria-label={t("approvalMode.menuAria", { provider: providerName })}
           {...motion.exitProps}
           className={cn(
@@ -151,39 +149,26 @@ export function ApprovalModeSelector({
             </button>
           </div>
           <div role="separator" className={MENU_SEPARATOR} />
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-0.5">
             {visibleOptions.map((option) => {
               const selected = option.mode === mode;
               const Icon = option.Icon;
               return (
                 <Fragment key={option.mode}>
-                  <button
-                    type="button"
+                  <MenuItem
                     role="menuitemradio"
                     aria-checked={selected}
                     disabled={modesDisabled}
                     title={requiresLocalDesktop ? t("approvalMode.customLocalOnly") : undefined}
                     onClick={() => {
-                      if (modesDisabled) return;
                       onSelect(option.mode);
                       setOpen(false);
                     }}
-                    className={cn(
-                      "flex items-start gap-2 rounded-md px-2 py-1.5 text-left hover:bg-menu-hover",
-                      modesDisabled && "cursor-not-allowed opacity-45 hover:bg-transparent",
-                    )}
-                  >
-                    <Icon size={16} className="mt-px shrink-0 text-ink-secondary" />
-                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="flex items-center justify-between gap-3 text-lg text-ink">
-                        {option.label}
-                        {selected && <Check size={14} className="shrink-0" />}
-                      </span>
-                      <span className="text-base leading-snug text-ink-secondary">
-                        {option.description}
-                      </span>
-                    </span>
-                  </button>
+                    icon={<Icon size={16} />}
+                    label={option.label}
+                    note={option.description}
+                    trailing={selected && <Check size={14} className="shrink-0" />}
+                  />
                   {option.mode === "full" && allowlistAction}
                 </Fragment>
               );

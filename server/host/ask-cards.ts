@@ -4,8 +4,8 @@
 // the person's inbox, which has the card itself. At Full access a teammate's question goes to its requester instead: its
 // card says who decides and what was picked, and blocks nothing. A card whose work ended, or that a newer question
 // replaced, closes, so nothing stale waits on the person.
-import { formatQuestionAnswers, isPersistentQuestionCard } from "../../shared/ask-question.ts";
-import { liveCardKind } from "../../shared/live-approval.ts";
+import { isPersistentQuestionCard } from "../../shared/ask-question.ts";
+import { answerableInWords, liveCardKind, typedAnswer } from "../../shared/live-approval.ts";
 import { allowsTool, type ToolIdentity } from "../../shared/tool-scope.ts";
 import type { OptionCardData } from "../../shared/wire.ts";
 import type { RuntimeEvent } from "../contracts.ts";
@@ -48,18 +48,6 @@ export function askToolName(bot: Pick<BotRecord, "modelSelection" | "toolScope">
   if (!bot || !tool || !allowsTool(bot.toolScope, tool)) return undefined;
   return tool.kind === "mcp" ? `mcp__${tool.server}__${tool.name}` : tool.name;
 }
-
-/** A question one line of words answers: one question, picked once. */
-export function answerableInWords(card: OptionCardData | undefined): card is OptionCardData & { requestId: string } {
-  if (liveCardKind(card) !== "question" || card!.fixedOptions) return false;
-  const questions = card!.questionRequest?.questions;
-  return !questions || (questions.length === 1 && !questions[0]!.multiSelect && questions[0]!.custom !== false);
-}
-
-const typedAnswer = (card: OptionCardData, text: string): string => {
-  const questions = card.questionRequest?.questions;
-  return questions ? formatQuestionAnswers(questions, [[text]]) : text;
-};
 
 /** The reply up to its NEEDS INPUT line; empty when the line is the whole reply. */
 function beforeQuestion(text: string): string {
@@ -195,6 +183,10 @@ export function createAskCards(deps: AskCardsDeps) {
     store.patchMessage(node.threadId, card.id, { card: { ...card.card, answeredBy: { kind: "bot", name: answerer }, answeredText: node.answer?.trim() ?? "" } });
   }
 
+  /** The handed-on work a question card speaks for; a bot's question in its own chat has none. */
+  const parkedNodeOf = (requestId: string | undefined): HandoffView | undefined =>
+    requestId?.startsWith(OPEN_QUESTION) ? deps.node(requestId.slice(OPEN_QUESTION.length).replace(/-\d+$/, "")) ?? undefined : undefined;
+
   const openQuestionIn = (threadId: string): Message | undefined => store.messagesFor(threadId).findLast((message) =>
     message.card?.requestId?.startsWith(OPEN_QUESTION) === true && answerableInWords(message.card));
 
@@ -239,8 +231,7 @@ export function createAskCards(deps: AskCardsDeps) {
   /** The person answered a parked question's card, or its copy: the work it waits on carries their answer, whether it waits
    * in a room or a bot's conversation. False when no work waits on that card. */
   function answerParked(threadId: string, requestId: string, text: string): boolean {
-    const id = requestId.startsWith(OPEN_QUESTION) ? requestId.slice(OPEN_QUESTION.length).replace(/-\d+$/, "") : "";
-    const node = id ? deps.node(id) : undefined;
+    const node = parkedNodeOf(requestId);
     const message = store.messagesFor(threadId).find((candidate) => candidate.card?.requestId === requestId);
     if (!node || node.status !== "waiting" || node.question === undefined || node.cards?.length || !message?.card || !deps.answerNode(node.id, text)) return false;
     store.patchMessage(threadId, message.id, { card: { ...message.card, answered: "answer", answeredText: text, answeredBy: undefined } });
@@ -254,6 +245,7 @@ export function createAskCards(deps: AskCardsDeps) {
     if (store.groupByThread(threadId)) return null;
     closeLeftQuestions(threadId, (message) => message.id === target?.id);
     if (isStopCommand(text)) return null;
+    if (!parkedNodeOf(openQuestionIn(threadId)?.card?.requestId)) answeredInWords(threadId, text);
     const delegator = delegatorOf(threadId);
     const handedOn = Boolean(delegator && delegator.threadId !== threadId);
     const asked = target

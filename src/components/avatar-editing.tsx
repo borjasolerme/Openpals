@@ -13,6 +13,7 @@ import {
 } from "../../shared/bot-avatar";
 import { BotAvatar } from "./Avatar";
 import { Button } from "./ui/Button";
+import { Slider } from "./ui/Slider";
 import { useBotEditor } from "./bot-settings/BotEditorContext";
 
 export type AvatarPatch = Partial<
@@ -76,20 +77,16 @@ export function AvatarFraming({
         <span className="text-sm font-medium uppercase tracking-caps text-ink-secondary">Zoom</span>
         <span className="tabular-nums text-sm text-ink-secondary">{Math.round(zoom * 100)}%</span>
       </div>
-      <input
-        type="range"
+      <Slider
         min={AVATAR_ZOOM_MIN}
         max={AVATAR_ZOOM_MAX}
         step={0.01}
         value={zoom}
         disabled={disabled}
         aria-label="Zoom avatar"
-        aria-valuemin={AVATAR_ZOOM_MIN}
-        aria-valuemax={AVATAR_ZOOM_MAX}
-        aria-valuenow={zoom}
         aria-valuetext={`${Math.round(zoom * 100)}%`}
         onChange={(event) => onPatch({ avatarZoom: clampAvatarZoom(Number(event.target.value)) })}
-        className="w-full accent-accent"
+        className="w-full"
       />
       <div className="mt-1.5 flex items-center justify-between gap-3 text-sm text-ink-secondary">
         <span>Drag the picture to reposition it. Scroll to zoom.</span>

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Loader2, Maximize2, Monitor } from "lucide-react";
+import { Maximize2, Monitor } from "lucide-react";
 
 import { t } from "@/lib/i18n";
 import { Button } from "./ui/Button";
+import { Spinner } from "./ui/Spinner";
 
 export function CloudScreenPreview({ src, name, error, starting, opening, disabled, refreshing = false, retry = 0, onOpen, onRetry }: {
   src: string | null;
@@ -43,7 +44,7 @@ export function CloudScreenPreview({ src, name, error, starting, opening, disabl
           />
           {visible && (
             <span className="absolute right-2 top-2 flex items-center gap-1 rounded-md bg-black/70 px-2 py-1 text-xs font-medium text-white">
-              {opening ? <Loader2 size={12} className="animate-spin" /> : <Maximize2 size={12} />}
+              {opening ? <Spinner size={12} /> : <Maximize2 size={12} />}
               {opening ? t("computer.preview.connecting") : t("computer.open")}
             </span>
           )}
@@ -51,13 +52,13 @@ export function CloudScreenPreview({ src, name, error, starting, opening, disabl
       )}
       {!visible && !problem && (
         <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center text-sm text-ink-secondary">
-          <Loader2 size={18} className="animate-spin" />
+          <Spinner size={18} />
           {starting ? t("computer.phase.starting") : t("computer.preview.connectingScreen")}
         </div>
       )}
       {visible && refreshing && !problem && (
         <div role="status" className="absolute bottom-2 left-2 flex items-center gap-1 rounded-md bg-black/70 px-2 py-1 text-xs text-white">
-          <Loader2 size={12} className="animate-spin" />
+          <Spinner size={12} />
           {t("computer.preview.connectingScreen")}
         </div>
       )}

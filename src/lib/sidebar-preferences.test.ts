@@ -1,11 +1,6 @@
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
-  PINNED_CIRCLES_KEY,
-  PINNED_CIRCLE_ORDER_KEY,
-  UNIVERSAL_PINS_KEY,
   SIDEBAR_COLLAPSED_SECTIONS_KEY,
   SIDEBAR_DENSITY_KEY,
   SIDEBAR_TOOLS_LAYOUT_KEY,
@@ -13,22 +8,17 @@ import {
   SIDEBAR_SECTION_ORDER_KEY,
   SIMPLE_SIDEBAR_WIDTH_KEY,
   clampSidebarWidth,
-  loadPinnedCircles,
-  loadPinnedCircleOrder,
-  loadUniversalPins,
+  forgetLocalPinOrder,
+  localPinOrder,
+  pinnedCircles,
   loadCollapsedSections,
   loadSectionOrder,
   loadSidebarDensity,
   loadSidebarToolsLayout,
   loadSidebarWidth,
-  parsePinnedCircles,
-  parseUniversalPins,
   parseSidebarDensity,
   parseSidebarToolsLayout,
   saveCollapsedSections,
-  savePinnedCircles,
-  setPinnedCircleOrder,
-  saveUniversalPins,
   saveSectionOrder,
   saveSidebarDensity,
   saveSidebarToolsLayout,
@@ -36,7 +26,6 @@ import {
   setSidebarToolsLayout,
   subscribeSidebarToolsLayout,
   toggleCollapsedSection,
-  usePinnedCircleOrder,
 } from "./sidebar-preferences";
 
 describe("sidebar density preferences", () => {
@@ -62,8 +51,9 @@ describe("sidebar density preferences", () => {
 
 describe("sidebar width preference", () => {
   it("keeps the chat usable and rejects invalid saved widths", () => {
-    expect(clampSidebarWidth(500, 900)).toBe(480);
-    expect(clampSidebarWidth(500, 768)).toBe(448);
+    expect(clampSidebarWidth(500, 1200)).toBe(480);
+    expect(clampSidebarWidth(500, 900)).toBe(476);
+    expect(clampSidebarWidth(500, 768)).toBe(344);
     expect(clampSidebarWidth(100, 900)).toBe(240);
     expect(loadSidebarWidth({ getItem: () => "360" })).toBe(360);
     for (const raw of ["NaN", "9999", "-1", "320.5"]) {
@@ -154,65 +144,24 @@ describe("sidebar section preferences", () => {
   });
 });
 
-describe("pinned circles preference", () => {
-  it("defaults off, stores the exact flag, and survives blocked storage", () => {
-    expect(parsePinnedCircles("true")).toBe(true);
-    expect(parsePinnedCircles("false")).toBe(false);
-    expect(parsePinnedCircles("yes")).toBe(false);
-    expect(parsePinnedCircles("1")).toBe(false);
-    expect(parsePinnedCircles(null)).toBe(false);
+describe("pins", () => {
+  afterEach(() => vi.unstubAllGlobals());
 
-    const setItem = vi.fn();
-    savePinnedCircles(true, { setItem });
-    savePinnedCircles(false, { setItem });
-    expect(setItem).toHaveBeenNthCalledWith(1, PINNED_CIRCLES_KEY, "true");
-    expect(setItem).toHaveBeenNthCalledWith(2, PINNED_CIRCLES_KEY, "false");
-    expect(loadPinnedCircles({ getItem: () => "true" })).toBe(true);
-    expect(loadPinnedCircles({ getItem: () => "false" })).toBe(false);
-    expect(loadPinnedCircles({ getItem: () => "untrusted" })).toBe(false);
-    expect(loadPinnedCircles({ getItem: () => { throw new Error("blocked"); } })).toBe(false);
-    expect(loadPinnedCircles(null)).toBe(false);
-    expect(() => savePinnedCircles(true, { setItem: () => { throw new Error("blocked"); } })).not.toThrow();
-    expect(() => savePinnedCircles(true, null)).not.toThrow();
+  it("are a grid until the person turns it off", () => {
+    vi.stubGlobal("localStorage", { getItem: () => null });
+    expect(pinnedCircles.get()).toBe(true);
+    vi.stubGlobal("localStorage", { getItem: (key: string) => (key === "openpals.pinnedCircles" ? "false" : null) });
+    expect(pinnedCircles.get()).toBe(false);
+  });
+
+  it("hand over this browser's own order once", () => {
+    const values = new Map([["openpals.pinnedCircleOrder.v1", JSON.stringify(["b", "a", "a"])]]);
+    vi.stubGlobal("localStorage", { getItem: (key: string) => values.get(key) ?? null, removeItem: (key: string) => void values.delete(key) });
+    expect(localPinOrder()).toEqual(["b", "a"]);
+    forgetLocalPinOrder();
+    expect(localPinOrder()).toEqual([]);
   });
 });
-
-describe("pinned circle order", () => {
-  it("keeps one deduplicated order, ignores a malformed list, and keeps the order for the session when storage is blocked", () => {
-    const setItem = vi.fn();
-    setPinnedCircleOrder(["b", "a", "a"], { setItem });
-    expect(setItem).toHaveBeenCalledWith(PINNED_CIRCLE_ORDER_KEY, JSON.stringify(["b", "a"]));
-    expect(loadPinnedCircleOrder({ getItem: () => JSON.stringify(["b", "a"]) })).toEqual(["b", "a"]);
-    expect(loadPinnedCircleOrder({ getItem: () => "nope" })).toEqual([]);
-    expect(loadPinnedCircleOrder({ getItem: () => { throw new Error("blocked"); } })).toEqual([]);
-    expect(() => setPinnedCircleOrder(["c", "b"], { setItem: () => { throw new Error("blocked"); } })).not.toThrow();
-    function Probe() { return createElement("i", null, usePinnedCircleOrder().join(",")); }
-    expect(renderToStaticMarkup(createElement(Probe))).toBe("<i>c,b</i>");
-  });
-});
-
-describe("universal pins preference", () => {
-  it("defaults off, stores the exact flag, and survives blocked storage", () => {
-    expect(parseUniversalPins("true")).toBe(true);
-    expect(parseUniversalPins("false")).toBe(false);
-    expect(parseUniversalPins("yes")).toBe(false);
-    expect(parseUniversalPins(null)).toBe(false);
-
-    const setItem = vi.fn();
-    saveUniversalPins(true, { setItem });
-    saveUniversalPins(false, { setItem });
-    expect(setItem).toHaveBeenNthCalledWith(1, UNIVERSAL_PINS_KEY, "true");
-    expect(setItem).toHaveBeenNthCalledWith(2, UNIVERSAL_PINS_KEY, "false");
-    expect(loadUniversalPins({ getItem: () => "true" })).toBe(true);
-    expect(loadUniversalPins({ getItem: () => "false" })).toBe(false);
-    expect(loadUniversalPins({ getItem: () => "untrusted" })).toBe(false);
-    expect(loadUniversalPins({ getItem: () => { throw new Error("blocked"); } })).toBe(false);
-    expect(loadUniversalPins(null)).toBe(false);
-    expect(() => saveUniversalPins(true, { setItem: () => { throw new Error("blocked"); } })).not.toThrow();
-    expect(() => saveUniversalPins(true, null)).not.toThrow();
-  });
-});
-
 
 describe("sidebar tools layout preference", () => {
   it("tools layout defaults to rows and ignores malformed values", () => {

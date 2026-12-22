@@ -84,7 +84,7 @@ describe("the menu's first row", () => {
     return {
       html,
       rows: html.split('role="menuitemradio"').slice(1).map((row) => ({
-        checked: row.startsWith(' aria-checked="true"'),
+        checked: row.slice(0, row.indexOf(">")).includes('aria-checked="true"'),
         text: row.slice(row.indexOf(">") + 1, row.indexOf("</button>"))
           .replace(/<[^>]*>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim(),
       })),

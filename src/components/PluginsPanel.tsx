@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, ChevronRight, Loader2, RefreshCw, Search, Server, TriangleAlert, X } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, RefreshCw, Search, Server, TriangleAlert, X } from "lucide-react";
 import { api, useStore } from "@/state/store";
 import type { Bot, InstanceInfo } from "@/state/store-types";
 import { cn } from "@/lib/cn";
@@ -39,6 +39,7 @@ import { openKeySettings } from "./keys/key-focus";
 import { lacksAdminScope } from "@/lib/admin-scope";
 import { SavedKeysReset } from "./SavedKeysReset";
 import { Button } from "./ui/Button";
+import { Spinner } from "./ui/Spinner";
 import { Chip, chipClass } from "./ui/Chip";
 import { IconButton } from "./ui/IconButton";
 import { Input } from "./ui/Input";
@@ -459,7 +460,7 @@ export function PluginsPanel() {
         aria-modal="true"
         aria-labelledby="plugins-title"
         tabIndex={-1}
-        className="glass-surface glass-popup animate-pop-in relative flex max-w-195 flex-col overflow-hidden rounded-2xl"
+        className="glass-surface glass-popup animate-dialog-in relative flex max-w-195 flex-col overflow-hidden rounded-2xl"
       >
         <header className="flex flex-col gap-4 px-5 pb-4 pt-5 sm:px-7 sm:pt-6">
           <div>
@@ -657,7 +658,7 @@ export function PluginsPanel() {
                   <>
                     {cards === null && (
                       <div className="flex items-center justify-center gap-2 py-24 text-base text-ink-secondary">
-                        <Loader2 size={14} className="animate-spin" /> {t("connectors.loadingCatalog")}
+                        <Spinner size={14} /> {t("connectors.loadingCatalog")}
                       </div>
                     )}
                     {allCapped && (
@@ -792,7 +793,7 @@ export function PluginsPanel() {
             className="min-w-16 shrink-0"
           >
             {busy ? (
-              <Loader2 size={14} className="animate-spin" />
+              <Spinner size={14} />
             ) : (
               connectorActionLabel(inventoryPhase, {
                 busy,
@@ -899,7 +900,6 @@ export function PluginsPanel() {
               }}
             >
               <Input
-                size="lg"
                 autoFocus
                 value={aliasDraft}
                 maxLength={64}

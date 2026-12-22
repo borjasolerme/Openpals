@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
+import { flagPreference } from "./flag-preference";
 
 /** The sidebar as it is, or "icons": the column of avatars the person dragged its edge down to. */
 export type SidebarDensity = "comfortable" | "icons";
@@ -15,9 +16,7 @@ export const SIMPLE_SIDEBAR_WIDTH_KEY = "openpals.sidebarWidth.simple";
 export const SIDEBAR_COLLAPSED_SECTIONS_KEY = "openpals.sidebarCollapsedSections.v1";
 export const SIDEBAR_SECTION_ORDER_KEY = "openpals.sidebarSectionOrder.v1";
 export const SIMPLE_SIDEBAR_SECTION_ORDER_KEY = "openpals.sidebarSectionOrder.simple.v1";
-export const PINNED_CIRCLES_KEY = "openpals.pinnedCircles";
-export const UNIVERSAL_PINS_KEY = "openpals.universalPins";
-export const PINNED_CIRCLE_ORDER_KEY = "openpals.pinnedCircleOrder.v1";
+const LOCAL_PIN_ORDER_KEY = "openpals.pinnedCircleOrder.v1";
 
 /** What the sidebar's key keeps for the column of avatars. The values an older app kept there ("compact", "icons") open
  * the sidebar as it is. */
@@ -170,8 +169,11 @@ export function useSidebarToolsLayout(): SidebarToolsLayout {
 /** The narrowest the open sidebar gets. */
 export const SIDEBAR_MIN_WIDTH = 240;
 
+/** What the open sidebar leaves the chat; with less, it is its column of avatars. */
+export const CHAT_MIN_WIDTH = 424;
+
 export function clampSidebarWidth(width: number, viewportWidth: number, max = 480): number {
-  return Math.max(SIDEBAR_MIN_WIDTH, Math.min(max, viewportWidth - 320, Math.round(width)));
+  return Math.max(SIDEBAR_MIN_WIDTH, Math.min(max, viewportWidth - CHAT_MIN_WIDTH, Math.round(width)));
 }
 
 export function loadSidebarWidth(storage?: Pick<Storage, "getItem"> | null, key = SIDEBAR_WIDTH_KEY): number | null {
@@ -194,167 +196,12 @@ export function saveSidebarWidth(width: number, storage?: Pick<Storage, "setItem
   }
 }
 
-export function parsePinnedCircles(value: string | null): boolean {
-  return value === "true";
-}
-
-let sessionPinnedCircles: boolean | undefined;
-const pinnedCircleListeners = new Set<() => void>();
-
-function notifyPinnedCircles(): void {
-  for (const listener of pinnedCircleListeners) listener();
-}
-
-function onPinnedCirclesStorage(event: StorageEvent): void {
-  if (event.key !== PINNED_CIRCLES_KEY && event.key !== null) return;
-  sessionPinnedCircles = undefined;
-  notifyPinnedCircles();
-}
-
-function subscribePinnedCircles(listener: () => void): () => void {
-  pinnedCircleListeners.add(listener);
-  if (
-    pinnedCircleListeners.size === 1 &&
-    typeof window !== "undefined" &&
-    typeof window.addEventListener === "function"
-  ) {
-    window.addEventListener("storage", onPinnedCirclesStorage);
-  }
-  return () => {
-    pinnedCircleListeners.delete(listener);
-    if (
-      pinnedCircleListeners.size === 0 &&
-      typeof window !== "undefined" &&
-      typeof window.removeEventListener === "function"
-    ) {
-      window.removeEventListener("storage", onPinnedCirclesStorage);
-    }
-  };
-}
-
-export function loadPinnedCircles(storage?: Pick<Storage, "getItem"> | null): boolean {
-  if (storage === undefined && sessionPinnedCircles !== undefined) return sessionPinnedCircles;
-  try {
-    const target = storage === undefined ? (globalThis.localStorage ?? null) : storage;
-    return parsePinnedCircles(target?.getItem(PINNED_CIRCLES_KEY) ?? null);
-  } catch {
-    return false;
-  }
-}
-
-export function savePinnedCircles(
-  enabled: boolean,
-  storage?: Pick<Storage, "setItem"> | null,
-): void {
-  try {
-    const target = storage === undefined ? (globalThis.localStorage ?? null) : storage;
-    target?.setItem(PINNED_CIRCLES_KEY, enabled ? "true" : "false");
-  } catch {
-  }
-}
-
-export function setPinnedCircles(enabled: boolean): void {
-  sessionPinnedCircles = enabled;
-  savePinnedCircles(enabled);
-  notifyPinnedCircles();
-}
-
-export function usePinnedCircles(): boolean {
-  return useSyncExternalStore(subscribePinnedCircles, loadPinnedCircles, () => false);
-}
-
-let sessionPinnedCircleOrder: string[] | undefined;
-const pinnedCircleOrderListeners = new Set<() => void>();
-
-function subscribePinnedCircleOrder(listener: () => void): () => void {
-  pinnedCircleOrderListeners.add(listener);
-  return () => { pinnedCircleOrderListeners.delete(listener); };
-}
-
-export function loadPinnedCircleOrder(storage?: Pick<Storage, "getItem"> | null): string[] {
-  return loadStringList(PINNED_CIRCLE_ORDER_KEY, storage);
-}
-
-export function setPinnedCircleOrder(ids: string[], storage?: Pick<Storage, "setItem"> | null): void {
-  sessionPinnedCircleOrder = saveStringList(PINNED_CIRCLE_ORDER_KEY, ids, storage);
-  for (const listener of pinnedCircleOrderListeners) listener();
-}
-
-const currentPinnedCircleOrder = (): string[] => (sessionPinnedCircleOrder ??= loadPinnedCircleOrder());
-
-export function usePinnedCircleOrder(): string[] {
-  return useSyncExternalStore(subscribePinnedCircleOrder, currentPinnedCircleOrder, currentPinnedCircleOrder);
-}
-
-export function parseUniversalPins(value: string | null): boolean {
-  return value === "true";
-}
-
-let sessionUniversalPins: boolean | undefined;
-const universalPinListeners = new Set<() => void>();
-
-function notifyUniversalPins(): void {
-  for (const listener of universalPinListeners) listener();
-}
-
-function onUniversalPinsStorage(event: StorageEvent): void {
-  if (event.key !== UNIVERSAL_PINS_KEY && event.key !== null) return;
-  sessionUniversalPins = undefined;
-  notifyUniversalPins();
-}
-
-function subscribeUniversalPins(listener: () => void): () => void {
-  universalPinListeners.add(listener);
-  if (
-    universalPinListeners.size === 1 &&
-    typeof window !== "undefined" &&
-    typeof window.addEventListener === "function"
-  ) {
-    window.addEventListener("storage", onUniversalPinsStorage);
-  }
-  return () => {
-    universalPinListeners.delete(listener);
-    if (
-      universalPinListeners.size === 0 &&
-      typeof window !== "undefined" &&
-      typeof window.removeEventListener === "function"
-    ) {
-      window.removeEventListener("storage", onUniversalPinsStorage);
-    }
-  };
-}
-
-export function loadUniversalPins(storage?: Pick<Storage, "getItem"> | null): boolean {
-  if (storage === undefined && sessionUniversalPins !== undefined) return sessionUniversalPins;
-  try {
-    const target = storage === undefined ? (globalThis.localStorage ?? null) : storage;
-    return parseUniversalPins(target?.getItem(UNIVERSAL_PINS_KEY) ?? null);
-  } catch {
-    return false;
-  }
-}
-
-export function saveUniversalPins(
-  enabled: boolean,
-  storage?: Pick<Storage, "setItem"> | null,
-): void {
-  try {
-    const target = storage === undefined ? (globalThis.localStorage ?? null) : storage;
-    target?.setItem(UNIVERSAL_PINS_KEY, enabled ? "true" : "false");
-  } catch {
-  }
-}
-
-export function setUniversalPins(enabled: boolean): void {
-  sessionUniversalPins = enabled;
-  saveUniversalPins(enabled);
-  notifyUniversalPins();
-}
-
-export function useUniversalPins(): boolean {
-  return useSyncExternalStore(subscribeUniversalPins, loadUniversalPins, () => false);
-}
-
+/** Pinned bots and groups as a grid of large avatars; off, they are rows under a heading of their own. */
+export const pinnedCircles = flagPreference("openpals.pinnedCircles", true);
+/** Pins stay in place while the rest of the list scrolls. */
+export const universalPins = flagPreference("openpals.universalPins", false);
+/** The list shows only what is unread, and whatever is open. */
+export const unreadOnly = flagPreference("openpals.sidebarUnreadOnly", false);
 
 const stringListSchema = z.array(z.string().min(1).max(240));
 
@@ -432,6 +279,18 @@ export function saveSimpleSectionOrder(
   storage?: Pick<Storage, "setItem"> | null,
 ): void {
   saveStringList(SIMPLE_SIDEBAR_SECTION_ORDER_KEY, ids, storage);
+}
+
+/** The order of the pins as this browser alone kept it before the server did. */
+export function localPinOrder(): string[] {
+  return loadStringList(LOCAL_PIN_ORDER_KEY);
+}
+
+export function forgetLocalPinOrder(): void {
+  try {
+    globalThis.localStorage?.removeItem(LOCAL_PIN_ORDER_KEY);
+  } catch {
+  }
 }
 
 const hiddenListeners = new Set<() => void>();

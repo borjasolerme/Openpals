@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy, ExternalLink, Loader2, LogIn, X } from "lucide-react";
+import { Check, Copy, ExternalLink, LogIn, X } from "lucide-react";
 import { api, ApiError, useStore } from "@/state/store";
 import { t } from "@/lib/i18n";
 import { openExternalLink } from "@/lib/app-links";
@@ -8,6 +8,7 @@ import type { LocaleKey } from "@/locales";
 import { deviceSignInHasCode, deviceSignInLink, isDeviceSignInCode, type DeviceSignInProvider } from "../../shared/device-sign-in";
 import { CodexMark } from "./ProviderIcons";
 import { Button, buttonClass } from "./ui/Button";
+import { Spinner } from "./ui/Spinner";
 import { IconButton } from "./ui/IconButton";
 
 export interface DeviceSignInStatus {
@@ -132,12 +133,12 @@ export function DeviceSignInProgress({ auth, browserPkce = false, provider = "co
       </div></>}
       <a href={link} target="_blank" rel="noopener noreferrer" onClick={(event) => {
         if (window.ogb?.openExternal) { event.preventDefault(); void openExternalLink(link); }
-      }} className={browserPkce ? chatgptButton : buttonClass({ variant: "primary", size: "lg" }, "flex")}>
+      }} className={browserPkce ? chatgptButton : buttonClass({ variant: "primary" }, "flex")}>
         {browserPkce && <CodexMark size={16} className="fill-current" />}
         {t(browserPkce ? "engineSetup.chatgpt.start" : copy.open)} <ExternalLink size={13} />
       </a>
       <p role="status" className="flex items-center gap-1.5 text-sm text-ink-secondary">
-        <Loader2 size={12} className="animate-spin" /> {t("engineSetup.device.waiting")}
+        <Spinner size={12} /> {t("engineSetup.device.waiting")}
       </p>
       {auth.expiresAt && Number.isFinite(Date.parse(auth.expiresAt)) && (
         <p className="text-xs text-ink-secondary">{t(!codeShown ? "engineSetup.chatgpt.expires" : "engineSetup.device.expires", { time: new Date(auth.expiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) })}</p>
@@ -248,12 +249,12 @@ export function DeviceSignIn({ instanceId, browserPkce = false, provider = "code
     <div className="mt-3 space-y-2" data-device-sign-in={provider} data-chatgpt-plan-sign-in={browserPkce || undefined}>
       {auth && <DeviceSignInProgress auth={auth} browserPkce={browserPkce} provider={provider} />}
       {auth?.phase === "waiting" ? (
-        <Button size="lg" disabled={busy} onClick={() => void cancel()} className="w-full">
+        <Button disabled={busy} onClick={() => void cancel()} className="w-full">
           {busy ? t("engineSetup.device.cancelling") : t("engineSetup.device.cancel")}
         </Button>
       ) : auth?.phase !== "succeeded" && (
-        <button type="button" disabled={busy} onClick={() => void start()} className={browserPkce ? chatgptButton : buttonClass({ variant: "primary", size: "lg" }, "w-full")}>
-          {busy ? <Loader2 size={14} className="animate-spin" /> : browserPkce ? <CodexMark size={16} className="fill-current" /> : <LogIn size={14} />}
+        <button type="button" disabled={busy} onClick={() => void start()} className={browserPkce ? chatgptButton : buttonClass({ variant: "primary" }, "w-full")}>
+          {busy ? <Spinner size={14} /> : browserPkce ? <CodexMark size={16} className="fill-current" /> : <LogIn size={14} />}
           {startLabel}
         </button>
       )}

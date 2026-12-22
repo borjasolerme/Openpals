@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { isCitationAttachment } from "./citations";
-import { cellBox, cellRangeLabel, cellRangeText, columnLetter, fileCitation, fileQuote, FILE_QUOTE_MAX_CHARS, trimQuote } from "./file-quote";
+import { cellBox, cellRangeLabel, cellRangeText, columnLetter, commentedText, FILE_QUOTE_MAX_CHARS, fileCitation, fileQuote, isFileComment, trimQuote } from "./file-quote";
 
 describe("trimQuote", () => {
   it("drops trailing spaces and runs of blank lines", () => {
@@ -29,8 +29,8 @@ describe("fileQuote", () => {
     expect(fileQuote({ name: "berth-agreement.docx", text: "The berth fee is 1,850 per day" })).toBe("berth-agreement.docx:\nThe berth fee is 1,850 per day");
   });
 
-  it("quotes nothing for a blank selection", () => {
-    expect(fileQuote({ name: "a.pdf", place: "page 1", text: " \n " })).toBeNull();
+  it("names only the place for something without text, such as part of a picture", () => {
+    expect(fileQuote({ name: "a.png", place: "point 10, 20 px", text: " \n " })).toBe("a.png, point 10, 20 px");
   });
 });
 
@@ -54,7 +54,7 @@ describe("cell addresses", () => {
 
 describe("fileCitation", () => {
   it("is a quote chip the composer accepts, tied to the message that carries the file", () => {
-    const quote = fileQuote({ name: "terminal-figures.xlsx", place: "cells B2:C3", text: "North\t3100\nSouth\t3410" })!;
+    const quote = fileQuote({ name: "terminal-figures.xlsx", place: "cells B2:C3", text: "North\t3100\nSouth\t3410" });
     const citation = fileCitation({ ownerType: "bot", ownerId: "bot-1", threadId: "thread-1", messageId: "message-1" }, quote);
     expect(isCitationAttachment(citation)).toBe(true);
     expect(citation.source).toMatchObject({ ownerType: "bot", ownerId: "bot-1", threadId: "thread-1", messageId: "message-1" });
@@ -62,7 +62,25 @@ describe("fileCitation", () => {
   });
 
   it("stays valid for the longest selection a quote keeps", () => {
-    const quote = fileQuote({ name: "long.pdf", place: "pages 1 to 9", text: "line of text\n".repeat(400) })!;
+    const quote = fileQuote({ name: "long.pdf", place: "pages 1 to 9", text: "line of text\n".repeat(400) });
     expect(isCitationAttachment(fileCitation({ ownerType: "group", ownerId: "g", threadId: "t", messageId: "m" }, quote))).toBe(true);
+  });
+});
+
+describe("file comments", () => {
+  const target = { ownerType: "bot", ownerId: "b", threadId: "t", messageId: "m" } as const;
+  const file = { path: "/files/a.xlsx", name: "a.xlsx", place: "cells B2:C3", spot: {} };
+  const citation = fileCitation(target, fileQuote({ ...file, text: "North\t3100" }), file);
+
+  it("are the quotes of a file that carry a note, also after a draft is saved and read back", () => {
+    expect(isFileComment(citation)).toBe(false);
+    const comment = { ...citation, comment: "Check this" };
+    expect(isFileComment(JSON.parse(JSON.stringify(comment)))).toBe(true);
+    expect(isFileComment({ ...comment, file: undefined })).toBe(false);
+  });
+
+  it("find their text without the file and place in front, and none for a part without text", () => {
+    expect(commentedText(citation)).toBe("North\t3100");
+    expect(commentedText({ quote: "a.png, point 10, 20 px" })).toBe("");
   });
 });

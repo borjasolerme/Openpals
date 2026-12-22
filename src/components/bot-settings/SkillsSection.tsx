@@ -2,7 +2,7 @@ import { BookOpen, MoreHorizontal } from "lucide-react";
 import { t } from "@/lib/i18n";
 import { skillImportLines } from "@/lib/skill-import";
 import type { SkillImportSummary } from "../../../shared/skill-import";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useStore } from "@/state/store";
 import type { Bot } from "@/state/store-types";
@@ -13,6 +13,7 @@ import { inputCls } from "./field";
 import { WriteCommandCard } from "./WriteCommandCard";
 import { Select } from "../Select";
 import { Button } from "../ui/Button";
+import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogPanel } from "../ui/Dialog";
 import { iconButtonClass } from "../ui/IconButton";
 import { SidebarPopoverMenu, type SidebarMenuItem } from "../SidebarPopoverMenu";
 import { readSkillText, useSkillActions } from "./skill-actions";
@@ -186,54 +187,32 @@ export function SkillReviewDialog({
   onCancel: () => void;
   onEnable: () => void;
 }) {
-  const dialogRef = useRef<HTMLDivElement>(null);
-  useDialogFocus(dialogRef, () => {
-    if (!working) onCancel();
-  });
-
   return (
-    <div
-      ref={dialogRef}
-      tabIndex={-1}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="skill-review-title"
-      className="sheet-frame fixed inset-0 z-[90] flex items-center justify-center bg-black/45 p-6"
-    >
-      <div className="sheet flex max-h-[min(760px,90vh)] w-full max-w-2xl flex-col rounded-2xl bg-card p-5 shadow-lg">
-        <div id="skill-review-title" className="text-xl font-semibold text-ink">
-          Review {skill.name} before enabling
-        </div>
-        <div className="mt-1 break-all text-sm text-ink-secondary">
-          Source: {skill.source}
-        </div>
-        {changed ? (
-          <div className="mt-2 rounded-lg bg-warning/10 px-3 py-2 text-sm text-warning">
-            {t("skills.review.changed")}
-          </div>
-        ) : skill.warnings.length > 0 && (
-          <div className="mt-2 rounded-lg bg-warning/10 px-3 py-2 text-sm text-warning">
-            {skill.warnings.join(" · ")}
-          </div>
-        )}
-        <pre
-          tabIndex={0}
-          aria-label={`Full SKILL.md for ${skill.name}`}
-          className="mt-3 min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-inset p-3 font-mono text-sm leading-relaxed text-ink"
-        >
-          {text}
-        </pre>
-        {error && <div role="alert" className="mt-2 text-sm text-danger">{error}</div>}
-        <div className="mt-4 flex justify-end gap-2">
-          <Button variant="ghost" size="lg" disabled={working} onClick={onCancel}>
-            Cancel
-          </Button>
-          <Button variant="primary" size="lg" disabled={working} onClick={onEnable}>
-            Enable reviewed skill
-          </Button>
-        </div>
-      </div>
-    </div>
+    <Dialog open onClose={onCancel} busy={working}>
+      {(panelRef, close) => <DialogPanel ref={panelRef} size="xl">
+        <DialogHeader title={`Review ${skill.name} before enabling`} description={<span className="break-all">Source: {skill.source}</span>}>
+          {(changed || skill.warnings.length > 0) && (
+            <div className="mt-3 rounded-lg bg-warning/10 px-3 py-2 text-sm text-warning">
+              {changed ? t("skills.review.changed") : skill.warnings.join(" · ")}
+            </div>
+          )}
+        </DialogHeader>
+        <DialogBody>
+          <pre
+            tabIndex={0}
+            aria-label={`Full SKILL.md for ${skill.name}`}
+            className="overflow-x-auto whitespace-pre-wrap break-words rounded-xl bg-inset p-3 font-mono text-sm leading-relaxed text-ink"
+          >
+            {text}
+          </pre>
+          {error && <div role="alert" className="mt-2 text-sm text-danger">{error}</div>}
+        </DialogBody>
+        <DialogFooter>
+          <Button disabled={working} onClick={close}>Cancel</Button>
+          <Button variant="primary" pending={working} onClick={onEnable}>Enable reviewed skill</Button>
+        </DialogFooter>
+      </DialogPanel>}
+    </Dialog>
   );
 }
 
@@ -333,7 +312,7 @@ export function SkillsSection({ bot }: { bot: Bot }) {
           <div className="mt-3 flex flex-col gap-1.5">
             {libraryPool.length > 0 ? (
               <div className="flex items-center gap-2">
-                <Select size="lg" className="flex-1"
+                <Select className="flex-1"
                   aria-label={t("skills.library.addLabel")}
                   value={addFromLibrary}
                   disabled={Boolean(working)}
@@ -345,7 +324,6 @@ export function SkillsSection({ bot }: { bot: Bot }) {
                   ))}
                 </Select>
                 <Button
-                  size="lg"
                   disabled={!addFromLibrary || Boolean(working)}
                   onClick={() => void addToBot()}
                   className="shrink-0"
@@ -376,7 +354,6 @@ export function SkillsSection({ bot }: { bot: Bot }) {
               />
               <Button
                 type="submit"
-                size="lg"
                 disabled={importing || !source.trim()}
                 className="shrink-0"
               >
@@ -463,69 +440,22 @@ export function SkillsSection({ bot }: { bot: Bot }) {
   );
 }
 
-function useDialogFocus(dialogRef: RefObject<HTMLDivElement | null>, onEscape: () => void) {
-  const escape = useRef(onEscape);
-  escape.current = onEscape;
-  useEffect(() => {
-    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const dialog = dialogRef.current;
-    const parentDialog = dialog?.parentElement?.closest<HTMLElement>('[role="dialog"]');
-    dialog?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        escape.current();
-      }
-      if (event.key !== "Tab" || !dialog) return;
-      const controls = dialog.querySelectorAll<HTMLElement>('button:not([disabled]), [tabindex="0"]');
-      const first = controls[0];
-      const last = controls[controls.length - 1];
-      if (!first || !last) return;
-      if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      if (previousFocus && previousFocus !== document.body && previousFocus.isConnected) previousFocus.focus();
-      else parentDialog?.focus();
-    };
-  }, [dialogRef]);
-}
-
 export function SkillViewDialog({ name, text, onClose }: { name: string; text: string; onClose: () => void }) {
-  const dialogRef = useRef<HTMLDivElement>(null);
-  useDialogFocus(dialogRef, onClose);
   return (
-    <div
-      ref={dialogRef}
-      tabIndex={-1}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="skill-view-title"
-      className="sheet-frame fixed inset-0 z-[90] flex items-center justify-center bg-black/45 p-6"
-    >
-      <div className="sheet flex max-h-[min(760px,90vh)] w-full max-w-2xl flex-col rounded-2xl bg-card p-5 shadow-lg">
-        <div className="flex items-center justify-between gap-3">
-          <div id="skill-view-title" className="text-xl font-semibold text-ink">{name}</div>
-          <Button variant="ghost" onClick={onClose}>
-            {t("common.close")}
-          </Button>
-        </div>
-        <pre
-          tabIndex={0}
-          aria-label={`Full SKILL.md for ${name}`}
-          className="mt-3 min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-inset p-3 font-mono text-sm leading-relaxed text-ink"
-        >
-          {text}
-        </pre>
-      </div>
-    </div>
+    <Dialog open onClose={onClose}>
+      {(panelRef, close) => <DialogPanel ref={panelRef} size="xl">
+        <DialogHeader title={name} onClose={close} />
+        <DialogBody>
+          <pre
+            tabIndex={0}
+            aria-label={`Full SKILL.md for ${name}`}
+            className="overflow-x-auto whitespace-pre-wrap break-words rounded-xl bg-inset p-3 font-mono text-sm leading-relaxed text-ink"
+          >
+            {text}
+          </pre>
+        </DialogBody>
+      </DialogPanel>}
+    </Dialog>
   );
 }
 

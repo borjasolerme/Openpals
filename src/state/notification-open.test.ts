@@ -46,7 +46,7 @@ let state: AppState;
 let dispatch: (action: Action) => void;
 
 const { StoreProvider, useStore, openBot } = await import("./store");
-const { landOnSearchHit } = await import("@/lib/focus-message");
+const { landOnSearchHit } = await import("@/lib/open-message");
 const { setAdvancedMode } = await import("@/lib/interface-mode");
 
 let root: Root;

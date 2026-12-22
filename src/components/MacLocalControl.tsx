@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { AlertTriangle, Loader2, Shield } from "lucide-react";
+import { AlertTriangle, Shield } from "lucide-react";
 import { Button } from "./ui/Button";
 import { useDesktopCapabilities } from "./DesktopCapabilities";
 import { macCuaPermissionMessage, missingMacCuaPermissions } from "@/lib/mac-cua-permissions";
@@ -101,8 +101,7 @@ export function MacLocalControl() {
                 Open System Settings
               </Button>
             )}
-            <Button onClick={() => void retry()} disabled={pending}>
-              {pending && <Loader2 size={13} className="animate-spin" />}
+            <Button pending={pending} onClick={() => void retry()}>
               Retry
             </Button>
             {!pending && <NotNowButton onClick={hideMacLocalControlUntilRelaunch} />}

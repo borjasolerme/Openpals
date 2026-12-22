@@ -105,7 +105,7 @@ export function DesktopViewer() {
   const focusSoon = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.focus());
   const togglePanel = (next: "keyboard" | "clipboard") => setPanel(value => value === next ? null : next);
   const slide = "transition-[width,translate,opacity] duration-slow ease-standard motion-reduce:transition-none";
-  const action = "ui-button min-h-11 rounded-xl focus-visible:outline-2 focus-visible:outline-focus";
+  const action = "ui-button min-h-11 rounded-xl";
 
   return (
     <div className="relative flex h-dvh overflow-hidden bg-app text-lg text-ink" style={{ paddingLeft: "env(safe-area-inset-left)", paddingRight: "env(safe-area-inset-right)" }}>
@@ -180,7 +180,7 @@ function ViewerTool({ id, label, icon: Icon, disabled, active, expanded, onClick
   id?: string; label: string; icon: LucideIcon; disabled?: boolean; active?: boolean; expanded?: boolean; onClick: () => void;
 }) {
   return <button id={id} type="button" title={label} aria-label={label} aria-pressed={active} aria-expanded={expanded} disabled={disabled} onClick={onClick} className={cn(
-    "ui-icon-button size-11 min-h-11 shrink-0 rounded-xl focus-visible:outline-2 focus-visible:outline-focus",
+    "ui-icon-button size-11 min-h-11 shrink-0 rounded-xl",
     active ? "bg-accent/15 text-accent-text hover:bg-accent/25" : "text-ink-secondary hover:bg-raised-hover hover:text-ink",
   )}><Icon size={19} strokeWidth={1.75} aria-hidden="true" /></button>;
 }

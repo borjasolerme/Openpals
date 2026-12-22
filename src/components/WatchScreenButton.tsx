@@ -13,12 +13,12 @@ import { Button } from "./ui/Button";
  * the tab that shows that tool (Browser or Screen), not the tab last viewed. */
 export function WatchScreenButton({ botId, messages, liveTools, place }: { botId: string; messages: readonly Message[]; liveTools: ReadonlySet<string>; place: EffectivePlace }) {
   const { state, dispatch } = useStore();
-  const screen = state.computerOpen ? null : liveScreenPlace(messages, liveTools, place);
+  const screen = state.sidePanel === "computer" ? null : liveScreenPlace(messages, liveTools, place);
   if (!screen) return null;
   return (
     <Button
       data-testid="watch-screen"
-      onClick={(event) => { writeComputerPanelView(botId, screen === "browser" ? "browser" : "computer"); rememberComputerPanelOpen({ botId, opener: event.currentTarget, tabs: event.detail === 0 }); dispatch({ type: "toggleComputer", open: true }); }}
+      onClick={(event) => { writeComputerPanelView(botId, screen === "browser" ? "browser" : "computer"); rememberComputerPanelOpen({ botId, tabs: event.detail === 0 }); dispatch({ type: "toggleComputer", open: true }); }}
       className={COMPACT_BUBBLE}
       title={t("chat.watchScreenHint")}
     >

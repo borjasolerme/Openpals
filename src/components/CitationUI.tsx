@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { cn } from "@/lib/cn";
 import { Quote, X } from "lucide-react";
 import {
   CITATION_MAX_COMMENT_LENGTH,
@@ -10,6 +9,7 @@ import {
   type CitationAttachment,
 } from "@/lib/citations";
 import { captureCitationSelection, citationShortcutHint, citationTabShortcut, isCitationShortcut } from "@/lib/citations-dom";
+import { t } from "@/lib/i18n";
 import { isMacPlatform } from "@/lib/keyboard-shortcuts";
 import { sendsMessage, useSendKey } from "@/lib/send-key";
 import { Button } from "./ui/Button";
@@ -21,6 +21,15 @@ function place(element: HTMLElement, point: Point): void {
   const rect = element.getBoundingClientRect();
   element.style.left = `${Math.max(8, Math.min(point.left, window.innerWidth - rect.width - 8))}px`;
   element.style.top = `${Math.max(8, Math.min(point.top, window.innerHeight - rect.height - 8))}px`;
+}
+
+const ANCHOR_GAP = 8;
+
+/** Centred above the anchor, or below it when there is no room. */
+function placeAbove(element: HTMLElement, anchor: DOMRect): void {
+  const { width, height } = element.getBoundingClientRect();
+  const above = anchor.top - ANCHOR_GAP - height;
+  place(element, { left: anchor.left + (anchor.width - width) / 2, top: above >= ANCHOR_GAP ? above : anchor.bottom + ANCHOR_GAP });
 }
 
 export function focusComposer(): void {
@@ -63,7 +72,7 @@ function CitationEditor({
     <div
       ref={ref}
       role="dialog"
-      aria-label="Comment on citation"
+      aria-label={t("cite.editor")}
       className="fixed z-50 w-[min(28rem,calc(100vw-1rem))] rounded-xl border border-hairline/50 bg-panel p-3 text-ink shadow-lg"
       style={point}
       onKeyDown={(event) => {
@@ -75,7 +84,7 @@ function CitationEditor({
       }}
     >
       <div className="mb-2 max-h-36 overflow-auto rounded-lg border border-hairline/30 bg-inset px-3 py-2">
-        <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-secondary">Quoted message</div>
+        <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-secondary">{t("cite.quoted")}</div>
         <pre dir="auto" className="whitespace-pre-wrap break-words font-sans text-sm leading-relaxed">{citation.quote}</pre>
       </div>
       <TextArea
@@ -83,9 +92,9 @@ function CitationEditor({
         dir="auto"
         value={comment}
         rows={3}
-        aria-label="Comment on selected text"
+        aria-label={t("cite.comment")}
         aria-invalid={tooLong || undefined}
-        placeholder="Add an optional comment…"
+        placeholder={t("cite.commentHint")}
         onChange={(event) => setComment(event.target.value)}
         onKeyDown={(event) => {
           if (sendsMessage(event.nativeEvent, sendKey)) {
@@ -95,10 +104,10 @@ function CitationEditor({
         }}
         className="resize-none"
       />
-      {tooLong && <p role="status" className="mt-1 text-xs text-danger">Comments can contain up to {CITATION_MAX_COMMENT_LENGTH.toLocaleString()} characters.</p>}
+      {tooLong && <p role="status" className="mt-1 text-xs text-danger">{t("cite.commentTooLong", { count: CITATION_MAX_COMMENT_LENGTH.toLocaleString() })}</p>}
       <div className="mt-2 flex justify-end gap-2">
-        <Button variant="ghost" onClick={onCancel}>Cancel</Button>
-        <Button variant="primary" disabled={tooLong} onClick={() => onSave(withCitationComment(citation, comment))}>Save</Button>
+        <Button variant="ghost" onClick={onCancel}>{t("common.cancel")}</Button>
+        <Button variant="primary" disabled={tooLong} onClick={() => onSave(withCitationComment(citation, comment))}>{t("common.save")}</Button>
       </div>
     </div>,
     document.body,
@@ -118,7 +127,8 @@ export function CitationSelectionToolbar({
   const isMac = useRef(isMacPlatform()).current;
   const [captured, setCaptured] = useState<{
     citation: CitationAttachment;
-    point: Point;
+    anchor: DOMRect;
+    editorPoint: Point;
   } | null>(null);
   const [editing, setEditing] = useState(false);
 
@@ -144,7 +154,8 @@ export function CitationSelectionToolbar({
               source: { ownerType, ownerId, threadId, messageId, ...selection.selector },
               size: selection.selector.text.length,
             },
-        point: { left: rect.left, top: rect.bottom + 8 },
+        anchor: selection.range.getBoundingClientRect(),
+        editorPoint: { left: rect.left, top: rect.bottom + ANCHOR_GAP },
       });
     };
     document.addEventListener("selectionchange", update);
@@ -177,7 +188,7 @@ export function CitationSelectionToolbar({
 
   useLayoutEffect(() => {
     if (!captured || editing) return;
-    const update = () => { if (floatRef.current) place(floatRef.current, captured.point); };
+    const update = () => { if (floatRef.current) placeAbove(floatRef.current, captured.anchor); };
     update();
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
@@ -186,7 +197,7 @@ export function CitationSelectionToolbar({
   if (editing) {
     return <CitationEditor
       citation={captured.citation}
-      point={captured.point}
+      point={captured.editorPoint}
       onCancel={() => { setEditing(false); setCaptured(null); focusComposer(); }}
       onSave={(citation) => {
         onAdd(citation);
@@ -200,14 +211,14 @@ export function CitationSelectionToolbar({
   const tooLong = captured.citation.quote.length > CITATION_MAX_QUOTE_LENGTH;
   const shortcut = citationShortcutHint(isMac);
   return createPortal(
-    <div ref={floatRef} className="fixed z-50 rounded-full border border-hairline/50 bg-panel shadow-base" style={captured.point}>
+    <div ref={floatRef} className="fixed z-50 rounded-full border border-hairline/50 bg-panel shadow-base">
       <Button
         ref={buttonRef}
         variant="ghost"
         disabled={tooLong}
-        aria-label={tooLong ? "Selection is too long to cite" : "Cite selected text"}
+        aria-label={tooLong ? t("cite.tooLong") : t("cite.add")}
         aria-keyshortcuts={tooLong ? undefined : isMac ? "Meta+L" : "Control+L"}
-        title={tooLong ? undefined : `Cite selected text (${shortcut})`}
+        title={tooLong ? undefined : `${t("cite.add")} (${shortcut})`}
         onPointerDown={(event) => event.preventDefault()}
         onClick={() => setEditing(true)}
         onKeyDown={(event) => {
@@ -215,7 +226,7 @@ export function CitationSelectionToolbar({
         }}
         className="text-ink disabled:text-danger disabled:opacity-100"
       >
-        <Quote size={13} aria-hidden="true" /> {tooLong ? "Shorten selection" : "Cite"}
+        <Quote size={13} aria-hidden="true" /> {t(tooLong ? "cite.shorten" : "cite.add")}
         {!tooLong && <kbd aria-hidden="true" className="font-sans text-xs font-normal text-ink-secondary">{shortcut}</kbd>}
       </Button>
     </div>,
@@ -228,14 +239,11 @@ export function CitationBadge({
   onChange,
   onRemove,
   onNavigate,
-  solid = false,
 }: {
   citation: CitationAttachment;
   onChange?: (citation: CitationAttachment) => void;
   onRemove?: () => void;
   onNavigate?: () => Promise<boolean>;
-  /** Paint the tint on the thread colour: the composer floats over the transcript, and a see-through chip lets chat text show through it. */
-  solid?: boolean;
 }) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const detailsRef = useRef<HTMLDivElement>(null);
@@ -275,19 +283,19 @@ export function CitationBadge({
         type="button"
         onClick={() => { setUnavailable(false); setOpen((value) => !value); }}
         aria-expanded={open}
-        aria-label={`Open citation: ${citation.quote.slice(0, 80)}`}
-        className={cn("inline-flex max-w-64 items-center gap-1.5 rounded-full border border-accent/30 px-2.5 py-1 text-xs text-accent-text hover:border-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/60", solid ? "bg-app bg-linear-to-r from-accent/10 to-accent/10" : "bg-accent/10")}
+        aria-label={t("cite.open", { quote: citation.quote.slice(0, 80) })}
+        className="inline-flex max-w-64 items-center gap-1.5 rounded-full border border-accent/30 bg-accent/10 px-2.5 py-1 text-xs text-accent-text hover:border-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/60"
       >
         <Quote size={11} className="shrink-0" aria-hidden="true" />
         <span className="truncate">{citation.quote.replace(/\s+/g, " ")}</span>
       </button>
       {onRemove && (
-        <button type="button" onClick={onRemove} aria-label="Remove citation" className={cn("flex size-5 items-center justify-center rounded-full text-ink-secondary hover:bg-fill hover:text-ink", solid && "bg-app")}><X size={11} /></button>
+        <button type="button" onClick={onRemove} aria-label={t("cite.remove")} className="flex size-5 items-center justify-center rounded-full text-ink-secondary hover:bg-fill hover:text-ink"><X size={11} /></button>
       )}
       {open && createPortal(
         <div
           role="dialog"
-          aria-label="Citation details"
+          aria-label={t("cite.details")}
           className="fixed z-50 w-[min(30rem,calc(100vw-1rem))] rounded-xl border border-hairline/50 bg-panel p-3 text-left text-ink shadow-lg"
           style={point}
           ref={(element) => {
@@ -299,15 +307,15 @@ export function CitationBadge({
           }}
         >
           <div className="max-h-56 overflow-auto rounded-lg bg-inset px-3 py-2">
-            <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-secondary">Quoted message</div>
+            <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-secondary">{t("cite.quoted")}</div>
             <pre dir="auto" className="whitespace-pre-wrap break-words font-sans text-sm leading-relaxed">{citation.quote}</pre>
           </div>
-          {citation.comment && <div className="mt-2 text-sm"><span className="font-semibold">Comment:</span> <span className="whitespace-pre-wrap">{citation.comment}</span></div>}
-          {unavailable && <p role="status" className="mt-2 text-xs text-warning">Source unavailable or changed. The saved quote is still available.</p>}
+          {citation.comment && <div className="mt-2 text-sm"><span className="font-semibold">{t("cite.commentLabel")}</span> <span className="whitespace-pre-wrap">{citation.comment}</span></div>}
+          {unavailable && <p role="status" className="mt-2 text-xs text-warning">{t("cite.sourceGone")}</p>}
           <div className="mt-3 flex justify-end gap-2">
-            {onNavigate && <Button onClick={() => { void onNavigate().then((found) => { setUnavailable(!found); if (found) setOpen(false); }); }}>Go to source</Button>}
-            {onChange && <Button onClick={() => { setOpen(false); setEditing(true); }}>Edit comment</Button>}
-            <Button variant="primary" onClick={() => { setOpen(false); restoreTriggerFocus(); }}>Close</Button>
+            {onNavigate && <Button onClick={() => { void onNavigate().then((found) => { setUnavailable(!found); if (found) setOpen(false); }); }}>{t("cite.goToSource")}</Button>}
+            {onChange && <Button onClick={() => { setOpen(false); setEditing(true); }}>{t("cite.editComment")}</Button>}
+            <Button variant="primary" onClick={() => { setOpen(false); restoreTriggerFocus(); }}>{t("common.close")}</Button>
           </div>
         </div>,
         document.body,

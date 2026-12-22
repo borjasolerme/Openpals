@@ -174,7 +174,4 @@ export function plainSignIn(instance: SignInStep): boolean {
     : Boolean(instance.install?.server || instance.install?.managed);
 }
 
-export function reducedMotion(): boolean {
-  if (typeof document !== "undefined" && document.documentElement.dataset.reducedMotion === "true") return true;
-  return globalThis.window?.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-}
+export { reducedMotion } from "./reduced-motion";

@@ -239,7 +239,7 @@ function Steps({ onDone, onClose, replay = false, initialBeat, embedded = false,
         tabIndex={-1}
         onKeyDown={onKeyDown}
         data-welcome={beat}
-        className={cn("welcome-screen ui-modal sheet animate-pop-in relative flex max-h-full w-full max-w-150 flex-col overflow-hidden rounded-4xl outline-none [--sheet-pad-end:0px]",
+        className={cn("welcome-screen ui-modal sheet relative flex max-h-full w-full max-w-150 flex-col overflow-hidden rounded-4xl outline-none [--sheet-pad-end:0px]",
           beats.length > 1 && "min-h-[min(560px,100%)]")}
       >
         <div className="flex shrink-0 items-center justify-between gap-3 pl-4 pr-3 pt-3 sm:pl-6">

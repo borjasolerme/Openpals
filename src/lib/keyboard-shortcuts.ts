@@ -1,135 +1,167 @@
+import type { LocaleKey } from "@/locales";
+import { t } from "./i18n";
 import type { SendKey } from "./send-key";
 
 export interface ShortcutItem {
   id: string;
-  description: string;
+  labelKey: LocaleKey;
   macKeys: string[];
   winKeys: string[];
 }
 
 export interface ShortcutGroup {
-  category: string;
+  labelKey: LocaleKey;
   items: ShortcutItem[];
 }
 
 export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
   {
-    category: "Navigation",
+    labelKey: "shortcuts.group.navigation",
     items: [
       {
         id: "command-palette",
-        description: "Open command palette (switcher & transcript search)",
+        labelKey: "shortcuts.commandPalette",
         macKeys: ["⌘", "K"],
         winKeys: ["Ctrl", "K"],
       },
       {
         id: "new-bot",
-        description: "Create a new bot",
+        labelKey: "shortcuts.newBot",
         macKeys: ["⌘", "N"],
         winKeys: ["Ctrl", "N"],
       },
       {
+        id: "new-room",
+        labelKey: "shortcuts.newRoom",
+        macKeys: ["⌘", "⇧", "N"],
+        winKeys: ["Ctrl", "Shift", "N"],
+      },
+      {
+        id: "cycle-chats",
+        labelKey: "shortcuts.cycleChats",
+        macKeys: ["⌃", "Tab"],
+        winKeys: ["Ctrl", "Tab"],
+      },
+      {
+        id: "chat-history",
+        labelKey: "shortcuts.backForward",
+        macKeys: ["⌘", "[ / ]"],
+        winKeys: ["Ctrl", "[ / ]"],
+      },
+      {
         id: "jump-bot",
-        description: "Jump to bot 1–9 in the roster",
+        labelKey: "shortcuts.jumpBot",
         macKeys: ["⌘", "1–9"],
         winKeys: ["Ctrl", "1–9"],
       },
       {
         id: "toggle-sidebar",
-        description: "Collapse or expand the sidebar",
+        labelKey: "shortcuts.toggleSidebar",
         macKeys: ["⌘", "\\"],
         winKeys: ["Ctrl", "\\"],
       },
       {
         id: "hide-sidebar",
-        description: "Hide or show the sidebar",
+        labelKey: "shortcuts.hideSidebar",
         macKeys: ["⌘", "B"],
         winKeys: ["Ctrl", "B"],
       },
       {
         id: "switch-bot",
-        description: "Switch to previous / next bot",
+        labelKey: "shortcuts.switchBot",
         macKeys: ["⌘", "⇧", "[ / ]"],
         winKeys: ["Ctrl", "Shift", "[ / ]"],
       },
       {
         id: "find-conversation",
-        description: "Find in conversation",
+        labelKey: "shortcuts.findConversation",
         macKeys: ["⌘", "F"],
         winKeys: ["Ctrl", "F"],
       },
     ],
   },
   {
-    category: "Chat & Composer",
+    labelKey: "shortcuts.group.chat",
     items: [
       {
         id: "send-message",
-        description: "Send message",
+        labelKey: "shortcuts.sendMessage",
         macKeys: ["Return"],
         winKeys: ["Enter"],
       },
       {
         id: "new-line",
-        description: "Insert new line without sending",
+        labelKey: "shortcuts.newLine",
         macKeys: ["⇧", "Return"],
         winKeys: ["Shift", "Enter"],
       },
       {
         id: "send-follow-up",
-        description: "While a bot works: queue instead of steering, or the other way round",
+        labelKey: "shortcuts.sendFollowUp",
         macKeys: ["⌘", "Return"],
         winKeys: ["Ctrl", "Enter"],
       },
       {
+        id: "dictate",
+        labelKey: "shortcuts.dictate",
+        macKeys: ["⌘", "D"],
+        winKeys: ["Ctrl", "D"],
+      },
+      {
+        id: "move-attachment",
+        labelKey: "shortcuts.moveAttachment",
+        macKeys: ["⌥", "← / →"],
+        winKeys: ["Alt", "← / →"],
+      },
+      {
         id: "edit-last-message",
-        description: "Edit last message (when composer is empty)",
+        labelKey: "shortcuts.editLastMessage",
         macKeys: ["↑"],
         winKeys: ["↑"],
       },
       {
         id: "close-panel",
-        description: "Close active drawer, modal, or find bar",
+        labelKey: "shortcuts.closePanel",
         macKeys: ["Esc"],
         winKeys: ["Esc"],
       },
       {
         id: "shortcuts-cheat-sheet",
-        description: "Show keyboard shortcuts cheat sheet",
+        labelKey: "shortcuts.showShortcuts",
         macKeys: ["⌘", "/"],
         winKeys: ["Ctrl", "/"],
       },
     ],
   },
   {
-    category: "Calls",
+    labelKey: "shortcuts.group.calls",
     items: [
       {
         id: "live-call-mute",
-        description: "Mute or unmute a Live call",
+        labelKey: "shortcuts.callMute",
         macKeys: ["⌘", "⇧", "M"],
         winKeys: ["Ctrl", "Shift", "M"],
       },
       {
         id: "live-call-hang-up",
-        description: "Hang up a Live call",
+        labelKey: "shortcuts.callHangUp",
         macKeys: ["⌘", "⇧", "H"],
         winKeys: ["Ctrl", "Shift", "H"],
       },
     ],
   },
   {
-    category: "Management & Groups",
+    labelKey: "shortcuts.group.manage",
     items: [
       {
         id: "save-bulletin",
-        description: "Save group instruction changes",
+        labelKey: "shortcuts.saveInstructions",
         macKeys: ["⌘", "Return"],
         winKeys: ["Ctrl", "Enter"],
       },
       {
         id: "reorder-section",
-        description: "Reorder sidebar sections (focus a section heading)",
+        labelKey: "shortcuts.reorderSection",
         macKeys: ["⌥", "↑ / ↓"],
         winKeys: ["Alt", "↑ / ↓"],
       },
@@ -206,6 +238,12 @@ export function shortcutKeysForPlatform(
   return isMac ? item.macKeys : item.winKeys;
 }
 
+/** A shortcut's keys on this computer, or nothing for an id that is not in the list. */
+export function shortcutKeys(id: string): string[] | undefined {
+  const item = SHORTCUT_GROUPS.flatMap((group) => group.items).find((entry) => entry.id === id);
+  return item && shortcutKeysForPlatform(item);
+}
+
 export function filterShortcutGroups(
   groups: readonly ShortcutGroup[],
   query: string,
@@ -219,8 +257,8 @@ export function filterShortcutGroups(
       const filteredItems = group.items.filter((item) => {
         const keys = shortcutKeysForPlatform(item, isMac).join(" ").toLowerCase();
         return (
-          item.description.toLowerCase().includes(normalized) ||
-          group.category.toLowerCase().includes(normalized) ||
+          t(item.labelKey).toLowerCase().includes(normalized) ||
+          t(group.labelKey).toLowerCase().includes(normalized) ||
           keys.includes(normalized)
         );
       });

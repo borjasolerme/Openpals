@@ -1,4 +1,4 @@
-import { ChevronDown, Loader2, Zap } from "lucide-react";
+import { ChevronDown, Zap } from "lucide-react";
 
 import { cn } from "@/lib/cn";
 import { routineDateTime } from "@/lib/routine-display";
@@ -7,6 +7,7 @@ import { liveCardKind } from "../../shared/live-approval";
 import type { AutomationLine, RoutineRunCardData } from "../../shared/routine-run";
 import { formatTime, useStore } from "@/state/store";
 import type { Message } from "@/state/store-types";
+import { Spinner } from "./ui/Spinner";
 
 const DETAIL_LIMIT = 280;
 
@@ -59,7 +60,7 @@ function RunHead({ message, copy }: { message: Run; copy: RunCopy }) {
   const at = run.scheduledFor ?? message.at;
   return <>
     {run.status === "running" && !run.goalStatus
-      ? <Loader2 aria-hidden="true" className="size-3 shrink-0 animate-spin text-accent" />
+      ? <Spinner className="size-3 shrink-0 text-accent" />
       : <span aria-hidden="true" className={cn("mx-0.5 size-2 shrink-0 rounded-full", copy.dot)} />}
     <h3 className="min-w-0 truncate text-lg font-medium text-ink">{run.routineName}</h3>
     <span aria-live="polite" className={cn("shrink-0 text-sm font-medium", copy.tone)}>{copy.label}</span>

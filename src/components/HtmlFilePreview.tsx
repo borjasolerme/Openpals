@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { Check, Code2, Download, ExternalLink, Eye, LoaderCircle, RotateCcw } from "lucide-react";
-import { requestMessageFile, type useLocalFileSave, type MessageAttachmentContext } from "./AttachmentPreview";
-import { watchSelection } from "./file-stage/selection";
-import { StageLoading, StageMessage } from "./file-stage/StageParts";
-import { useShownZoom, useStage, useStageMatches } from "./file-stage/stage-context";
+import { Check, Download, ExternalLink, LoaderCircle, RotateCcw } from "lucide-react";
+import type { useLocalFileSave } from "./AttachmentPreview";
+import { StageLoading, StageProblemState } from "./file-stage/StageParts";
+import { StagePill, StagePillButton } from "./file-stage/StageHeader";
+import { useStage, useStageZoom } from "./file-stage/stage-context";
+import { Code } from "./file-stage/TextFile";
+import { useStageFile, type StageFileProps } from "./file-stage/use-stage-file";
 import { readTableResponse } from "./TableFilePreview";
-import { Button } from "./ui/Button";
-import { findRanges, paintFind, revealRange } from "@/lib/find-in-dom";
+import { SegmentedControl } from "./ui/SegmentedControl";
 import { t } from "@/lib/i18n";
 import { desktopShowsOtherServer } from "@/lib/other-server";
 
@@ -53,77 +54,55 @@ export function SaveIconButton({ name, save, retryable }: { name: string; save: 
 export function OpenInBrowserButton({ source, name, onError }: { source: string; name: string; onError: (reason: string) => void }) {
   const open = htmlBrowserBridge();
   if (!open) return null;
-  const label = t("html.openInBrowser", { name });
-  return <button type="button" className="table-action" aria-label={label} title={label} onClick={() => {
+  return <StagePillButton label={t("html.openInBrowser", { name })} onClick={() => {
     onError("");
     open(source, name).catch((reason: unknown) => onError(reason instanceof Error && reason.message ? reason.message : t("html.openFailed")));
-  }}><ExternalLink size={14} /></button>;
+  }}><ExternalLink size={15} /></StagePillButton>;
 }
 
-export function HtmlFileContent({ path, name, message }: { path: string; name: string; message: MessageAttachmentContext }) {
-  const { zoom, actions } = useStage();
-  const [attempt, setAttempt] = useState(0);
-  const [source, setSource] = useState<string | null>(null);
-  const [error, setError] = useState<"size" | "load" | null>(null);
-  const [showSource, setShowSource] = useState(false);
+const readPage = (response: Response, signal: AbortSignal) => readTableResponse(response, signal, HTML_PREVIEW_MAX_BYTES);
+
+type HtmlView = "page" | "source";
+
+export function HtmlFileContent({ path, name, message }: StageFileProps) {
+  const { actions, commenting, takeFocus } = useStage();
+  const page = useRef<HTMLDivElement>(null);
+  const zoom = useStageZoom();
+  const [view, setView] = useState<HtmlView>("page");
   const [openFailed, setOpenFailed] = useState("");
-  const factor = zoom === "fit" ? 1 : zoom;
-  useShownZoom(Math.round(factor * 100));
+  const { value: source, problem, retry } = useStageFile({ path, message }, readPage);
   useEffect(() => {
-    const controller = new AbortController();
-    setError(null);
-    setSource(null);
-    void (async () => {
-      try {
-        const response = await requestMessageFile(path, message, controller.signal);
-        const text = await readTableResponse(response, controller.signal, HTML_PREVIEW_MAX_BYTES);
-        if (!controller.signal.aborted) setSource(text);
-      } catch (reason) {
-        if (!controller.signal.aborted) setError(reason instanceof Error && reason.message === "size" ? "size" : "load");
-      }
-    })();
-    return () => controller.abort();
-  }, [path, message.threadId, message.messageId, attempt]);
-  if (error) return <StageMessage><p role="alert">{t(error === "size" ? "html.tooLarge" : "html.loadFailed")}</p><Button size="lg" onClick={() => setAttempt(attempt + 1)}>{t("chat.retry")}</Button></StageMessage>;
+    // The sandboxed page keeps its keys, so a click on it would leave Escape and Find unheard. Chromium hands the frame
+    // its focus only after `blur`, so taking it back has to wait for that.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const giveBack = () => {
+      timer = setTimeout(() => { if (document.activeElement && page.current?.contains(document.activeElement)) takeFocus(); });
+    };
+    window.addEventListener("blur", giveBack);
+    return () => { clearTimeout(timer); window.removeEventListener("blur", giveBack); };
+  }, [takeFocus]);
+  if (problem) return <StageProblemState problem={problem} onRetry={retry} />;
   if (source === null) return <StageLoading label={t("html.loading")} />;
   return <>
     {actions && createPortal(<>
-      <button type="button" className="table-action" aria-pressed={showSource} aria-label={t(showSource ? "html.rendered" : "html.source")} title={t(showSource ? "html.rendered" : "html.source")} onClick={() => setShowSource(!showSource)}>{showSource ? <Eye size={14} /> : <Code2 size={14} />}</button>
-      <button type="button" className="table-action" aria-label={t("html.reload")} title={t("html.reload")} onClick={() => setAttempt(attempt + 1)}><RotateCcw size={14} /></button>
-      <OpenInBrowserButton source={source} name={name} onError={setOpenFailed} />
+      <SegmentedControl label={t("html.view")} value={view} onChange={setView} className="h-9 max-lg:hidden"
+        options={[{ value: "page", label: t("html.page") }, { value: "source", label: t("html.code") }]} />
+      <StagePill>
+        <StagePillButton label={t("html.reload")} onClick={retry}><RotateCcw size={15} /></StagePillButton>
+        <OpenInBrowserButton source={source} name={name} onError={setOpenFailed} />
+      </StagePill>
     </>, actions)}
-    {openFailed && <p role="alert" className="shrink-0 border-b border-hairline/40 bg-panel px-4 py-1.5 text-end text-sm text-danger">{openFailed}</p>}
-    {showSource ? <HtmlSource source={source} name={name} factor={factor} /> : <HtmlPreviewFrame source={source} name={name} zoom={factor} />}
+    {openFailed && <p role="alert" className="absolute inset-x-0 top-15 z-[2] px-4 text-end text-sm text-danger">{openFailed}</p>}
+    {view === "source"
+      ? <Code text={source} label={t("html.sourceOf", { name })} language="html" wrap zoom={zoom} />
+      : <div className="stage-inset flex min-h-0 flex-1 flex-col">
+        <div ref={page} className="relative flex min-h-0 flex-1">
+          <HtmlPreviewFrame source={source} name={name} zoom={zoom} />
+          {/* Security: the page's own document stays out of reach, so a comment on it is on an area of this cover. */}
+          {commenting && <div data-stage-ground="" className="absolute inset-0" />}
+        </div>
+      </div>}
   </>;
-}
-
-const SOURCE_FONT_SIZE = 13;
-
-function lineAt(node: Node, offset: number): number {
-  return (node.textContent ?? "").slice(0, offset).split("\n").length;
-}
-
-function sourceLines(range: Range): string {
-  const first = lineAt(range.startContainer, range.startOffset), last = lineAt(range.endContainer, range.endOffset);
-  return last > first ? t("stage.place.lines", { first, last }) : t("stage.place.line", { line: first });
-}
-
-function HtmlSource({ source, name, factor }: { source: string; name: string; factor: number }) {
-  const { query, match, offerComment } = useStage();
-  const [code, setCode] = useState<HTMLPreElement | null>(null);
-  const ranges = useMemo(() => (code && query.trim() ? findRanges(code, query) : []), [code, query, source]);
-  useStageMatches(ranges.length);
-  useEffect(() => {
-    const active = ranges[match] ?? null;
-    paintFind(window, ranges, active);
-    if (active && code) revealRange(active, code);
-  }, [ranges, match, code, factor]);
-  useEffect(() => () => paintFind(window, [], null), []);
-  useEffect(() => {
-    if (code) return watchSelection({ document, root: code, place: sourceLines, offer: offerComment });
-  }, [code, offerComment]);
-  return <pre ref={setCode} tabIndex={0} aria-label={t("html.sourceOf", { name })} style={{ fontSize: SOURCE_FONT_SIZE * factor }}
-    className="min-h-0 flex-1 overflow-auto bg-panel p-4 font-mono leading-normal whitespace-pre-wrap break-words text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/60">{source}</pre>;
 }
 
 /** Security: the frame's sandbox stays empty, so the window around it can scale the page but never reach into it. */

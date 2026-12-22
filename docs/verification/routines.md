@@ -285,7 +285,7 @@ the card in Pepper's chat and check that it shows the script's code and
 - `send tick`: the file red, `outcome: "sent"`, one run whose prompt ends with
   the script's text as records, and `botTurnsAdded: 1`;
 - `remind tick` and `today list`: the file yellow, `outcome: "reminded"`, no
-  run, `botTurnsAdded: 0`, and the script's line in `/api/nudges`;
+  run, `botTurnsAdded: 0`, and the script's line in the bot's chat and in `/api/inbox`;
 - `new code test run` and `throwing tick`: code that throws fails its test run
   and its tick and sets `checkTrouble`; since its test failed, that first
   failed check already has the bot do the whole job without the script: one

@@ -271,6 +271,7 @@ export function SidebarProfileMenu({ iconOnly = false, rail = false, circle = fa
   const nameless = simple && initials === "?" ? <UserRound size={18} strokeWidth={1.75} aria-hidden /> : undefined;
   const label = accountLabel(name, { automationsNeedYou: needsYou });
   const dot = accountDot({ automationsNeedYou: needsYou });
+  const slidesName = simple && !rail;
 
   return (
     <>
@@ -278,17 +279,28 @@ export function SidebarProfileMenu({ iconOnly = false, rail = false, circle = fa
         items={items}
         ariaLabel={name}
         onOpenChange={simple ? setMenuOpen : undefined}
-        triggerClassName={iconOnly || simple ? cn("shrink-0", circle || simple ? "rounded-full" : "rounded-xl") : "w-full"}
-        triggerTitle={iconOnly || simple ? label : undefined}
+        triggerClassName={iconOnly || simple ? cn("shrink-0", circle || simple ? "rounded-full" : "rounded-xl", slidesName && "group/account") : "w-full"}
+        triggerTitle={(iconOnly || simple) && !(slidesName && label === name) ? label : undefined}
         triggerLabel={label}
         renderTrigger={({ open }) => simple ? (
           <span
             ref={triggerRef}
             data-sidebar-account=""
-            className={cn("relative flex size-9 items-center justify-center rounded-full ring-2 transition-shadow", open ? "ring-line-strong" : "ring-transparent hover:ring-line")}
+            className={cn("flex items-center rounded-full ring-2 transition-[background-color,box-shadow] duration-fast",
+              open ? "ring-line-strong" : slidesName ? "ring-transparent hover:bg-fill" : "ring-transparent hover:ring-line")}
           >
-            <InitialsAvatar initials={initials} avatarUrl={profile?.avatarUrl} size={36} fallback={nameless} fontSize={14} className="ring-1 ring-inset ring-line-subtle" />
-            {dot && <span aria-hidden data-account-dot={dot} className={cn("absolute -right-0.5 -top-0.5 size-2.5 rounded-full ring-2 ring-panel", DOT_COLOR[dot])} />}
+            <span className="relative flex size-9 shrink-0">
+              <InitialsAvatar initials={initials} avatarUrl={profile?.avatarUrl} size={36} fallback={nameless} fontSize={14} className="ring-1 ring-inset ring-line-subtle" />
+              {dot && <span aria-hidden data-account-dot={dot} className={cn("absolute -right-0.5 -top-0.5 size-2.5 rounded-full ring-2 ring-panel", DOT_COLOR[dot])} />}
+            </span>
+            {slidesName && (
+              <span data-account-name="" className={cn(
+                "grid text-lg font-medium text-ink transition-[grid-template-columns,opacity] duration-panel ease-panel motion-reduce:transition-none",
+                open ? "grid-cols-[1fr]" : "grid-cols-[0fr] opacity-0 group-hover/account:grid-cols-[1fr] group-hover/account:opacity-100 group-focus-visible/account:grid-cols-[1fr] group-focus-visible/account:opacity-100",
+              )}>
+                <span className="min-w-0 overflow-hidden"><span className="block max-w-32 truncate pe-3 ps-2">{name}</span></span>
+              </span>
+            )}
           </span>
         ) : iconOnly ? (
           <span

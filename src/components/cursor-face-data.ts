@@ -91,7 +91,7 @@ export const MOUTHS: number[][] = [
   [17,-7,18,0],
   [15,5,20,0],
   [12,3,20,0],
-  [14,1,20,0],
+  [16,6,20,0],
   [23,12,13,0],
   [12,2,20,0],
   [16,-3,22,0],
@@ -105,10 +105,10 @@ export const MOUTHS: number[][] = [
   [12,4,18,0],
   [16,-3,22,0],
   [15,-5,20,7],
-  [11,6,20,0],
+  [14,8,20,0],
 ]
 
-export const MOUTH_STROKE = 7.5
+export const MOUTH_STROKE = 9
 
 export function mouthFrame(rings: Ring[], spec: number[]) {
   const c0 = ringCentre(rings[0])

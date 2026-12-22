@@ -58,6 +58,7 @@ async function connect(url: string) {
     if (!tools.chrome) throw new Error("This recipe needs the pinned Chrome for Testing");
     fixture = await launchVerificationServer({}, undefined, undefined, undefined, undefined, [], undefined, build);
     const { url, dataDir, logPath } = fixture.info;
+    await fetch(`${url}/api/config`, { method: "PATCH", headers: { "content-type": "application/json", origin: url }, body: JSON.stringify({ language: "en" }) });
     const { bot } = await runControlOpenpals(["new-bot", "--name", "Pepper", "--url", url]) as { bot: { id: string; activeTaskId: string } };
     const profile = join(dataDir, "chrome");
     mkdirSync(profile, { recursive: true });

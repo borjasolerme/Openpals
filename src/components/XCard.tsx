@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, ExternalLink, Loader2 } from "lucide-react";
+import { Check, ExternalLink } from "lucide-react";
 
 import { api, useStore, type ConfigStatus } from "@/state/store";
 import { t } from "@/lib/i18n";
 import { Button } from "@/components/ui/Button";
+import { Spinner } from "@/components/ui/Spinner";
 import { Input } from "@/components/ui/Input";
 import { isXConnectorStatus, type XConnectorStatus } from "../../shared/x-connector";
 import { looksLikeKey, saveCredential, tregVerdict } from "./keys/key-save";
@@ -137,10 +138,10 @@ export function XCard({ refreshKey = 0, onConnection }: {
         {status === null ? (
           loadFailed
             ? <Button onClick={() => void load(true)} className={pill}>{t("connectors.action.retry")}</Button>
-            : <Button disabled className={pill} aria-label={t("common.checking")}><Loader2 size={14} className="animate-spin" /></Button>
+            : <Button disabled className={pill} aria-label={t("common.checking")}><Spinner size={14} /></Button>
         ) : own ? (
           <Button disabled={busy !== null} onClick={() => void test()} className={pill}>
-            {busy === "test" ? <Loader2 size={14} className="animate-spin" /> : t("keys.test")}
+            {busy === "test" ? <Spinner size={14} /> : t("keys.test")}
           </Button>
         ) : null}
       </div>
@@ -150,7 +151,7 @@ export function XCard({ refreshKey = 0, onConnection }: {
         )}
         {own && (
           <button type="button" disabled={busy !== null} onClick={() => void remove()} className="mt-1.5 inline-flex items-center gap-1.5 text-sm text-danger underline underline-offset-2 disabled:opacity-50">
-            {busy === "remove" && <Loader2 size={12} className="animate-spin" aria-hidden="true" />}
+            {busy === "remove" && <Spinner size={12} />}
             {t("apps.x.remove")}
           </button>
         )}
@@ -159,7 +160,6 @@ export function XCard({ refreshKey = 0, onConnection }: {
             <p className="text-sm leading-relaxed text-ink-secondary">{t("apps.x.addKeyHelp")}</p>
             <div className="flex items-center gap-2">
               <Input
-                size="lg"
                 type="password"
                 autoComplete="off"
                 spellCheck={false}
@@ -171,7 +171,7 @@ export function XCard({ refreshKey = 0, onConnection }: {
                 onPaste={() => { saveAfterPaste.current = true; }}
               />
               <Button type="submit" disabled={busy !== null || !key.trim()} className={pill}>
-                {busy === "save" ? <Loader2 size={14} className="animate-spin" /> : t("common.save")}
+                {busy === "save" ? <Spinner size={14} /> : t("common.save")}
               </Button>
             </div>
             <a href={TREG_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-accent-text hover:underline">

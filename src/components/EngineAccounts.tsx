@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Check, Loader2, MoreHorizontal, Plus } from "lucide-react";
+import { Check, MoreHorizontal, Plus } from "lucide-react";
 import { api, useStore } from "@/state/store";
 import type { InstanceInfo } from "@/state/store-types";
 import { t } from "@/lib/i18n";
@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import type { LocaleKey } from "@/locales";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { MenuItem } from "./ui/MenuItem";
+import { Spinner } from "./ui/Spinner";
 import { Button } from "./ui/Button";
 import { IconButton } from "./ui/IconButton";
 import { Input } from "./ui/Input";
@@ -119,7 +120,7 @@ function AccountMenu({ group, instance, onRename }: { group: AccountGroup; insta
       </Button>}
       <IconButton size="lg" onClick={() => setOpen((value) => !value)} disabled={busy} aria-haspopup="menu" aria-expanded={open}
         label={t("accounts.menu", { name: instance.displayName })}
-        icon={busy ? <Loader2 size={14} className="animate-spin" /> : <MoreHorizontal size={16} />} />
+        icon={busy ? <Spinner size={14} /> : <MoreHorizontal size={16} />} />
       {open && (
         <div role="menu" className={cn("absolute right-0 top-full z-40 mt-1 w-55 overflow-hidden text-base", MENU_SHEET)}>
           <MenuItem onClick={() => { setOpen(false); onRename(); }} label={t("accounts.rename")} />
@@ -177,7 +178,7 @@ function RenameForm({ instance, onDone }: { instance: InstanceInfo; onDone: () =
           onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); onDone(); } }}
           className="flex-1" />
         <Button type="submit" disabled={saving || !name.trim()}>
-          {saving ? <Loader2 size={13} className="animate-spin" /> : t("common.save")}
+          {saving ? <Spinner size={13} /> : t("common.save")}
         </Button>
         <Button variant="ghost" onClick={onDone} disabled={saving}>{t("common.cancel")}</Button>
       </div>
@@ -285,7 +286,7 @@ export function AddAccount({ label, endpoint, extra, folder: offerFolder = false
 
   if (!open) {
     return (
-      <Button variant="ghost" size="lg" onClick={() => setOpen(true)} aria-describedby={describedBy} className="w-fit">
+      <Button variant="ghost" onClick={() => setOpen(true)} aria-describedby={describedBy} className="w-fit">
         <Plus size={14} />{label}
       </Button>
     );
@@ -294,13 +295,13 @@ export function AddAccount({ label, endpoint, extra, folder: offerFolder = false
     <form data-add-account={endpoint} className="space-y-2.5 rounded-xl border border-hairline/50 bg-app p-3" onSubmit={(event) => { event.preventDefault(); void add(); }}>
       <label className="flex flex-col gap-1 text-sm font-medium text-ink">
         {t("accounts.nameLabel")}
-        <Input size="lg" value={name} onChange={(event) => setName(event.target.value)} placeholder={t("accounts.namePlaceholder")} maxLength={80} autoFocus required disabled={saving} aria-describedby={describedBy}
+        <Input value={name} onChange={(event) => setName(event.target.value)} placeholder={t("accounts.namePlaceholder")} maxLength={80} autoFocus required disabled={saving} aria-describedby={describedBy}
           className="font-normal" />
       </label>
       {offerFolder && (
         <details className="text-sm text-ink-secondary">
           <summary className="cursor-pointer select-none hover:text-ink">{t("accounts.folderToggle")}</summary>
-          <Input size="lg" value={folder} onChange={(event) => setFolder(event.target.value)} placeholder="~/.claude-work" maxLength={4096} spellCheck={false} disabled={saving}
+          <Input value={folder} onChange={(event) => setFolder(event.target.value)} placeholder="~/.claude-work" maxLength={4096} spellCheck={false} disabled={saving}
             aria-label={t("accounts.folderToggle")}
             className="mt-2 font-mono" />
           <p className="mt-1 leading-relaxed">{t("accounts.folderHint")}</p>
@@ -309,8 +310,8 @@ export function AddAccount({ label, endpoint, extra, folder: offerFolder = false
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <div className="flex justify-end gap-2">
         <Button variant="ghost" onClick={() => { setOpen(false); setError(null); }} disabled={saving}>{t("common.cancel")}</Button>
-        <Button variant="primary" type="submit" disabled={saving || !name.trim()}>
-          {saving && <Loader2 size={13} className="animate-spin" />}{t("accounts.addSubmit")}
+        <Button variant="primary" type="submit" disabled={saving || !name.trim()} pending={saving}>
+          {t("accounts.addSubmit")}
         </Button>
       </div>
     </form>

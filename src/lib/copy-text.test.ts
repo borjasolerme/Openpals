@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { COPY_FEEDBACK_MS, WEB_WRITE_TIMEOUT_MS, copyText, createCopyFeedback, type CopyFeedback, type CopyResult } from "./copy-text";
+import { COPY_FEEDBACK_MS, WEB_WRITE_TIMEOUT_MS, copyFormatted, copyText, createCopyFeedback, type CopyFeedback, type CopyResult } from "./copy-text";
 
 const setEnv = (writeText: ((t: string) => Promise<void>) | undefined, bridge?: (t: string) => Promise<boolean>) => {
   vi.stubGlobal("navigator", writeText ? { clipboard: { writeText } } : {});
@@ -54,6 +54,45 @@ describe("copyText", () => {
     expect(await copyText("  \n ")).toBe("empty");
     expect(writeText).not.toHaveBeenCalled();
     expect(bridge).not.toHaveBeenCalled();
+  });
+});
+
+describe("copyFormatted", () => {
+  const table = { html: "<table></table>", text: "a\tb" };
+  const setClipboard = (write: () => Promise<void>) => {
+    const writeText = vi.fn(async () => {});
+    vi.stubGlobal("ClipboardItem", class { constructor(readonly parts: Record<string, Blob>) {} });
+    vi.stubGlobal("navigator", { clipboard: { write, writeText } });
+    return writeText;
+  };
+
+  it("writes the formatted and the plain version together", async () => {
+    const write = vi.fn(async (_items: { parts: Record<string, Blob> }[]) => {});
+    const writeText = setClipboard(write as unknown as () => Promise<void>);
+    expect(await copyFormatted(table)).toBe("copied");
+    const { parts } = write.mock.calls[0]![0][0]!;
+    expect(await parts["text/html"]!.text()).toBe(table.html);
+    expect(await parts["text/plain"]!.text()).toBe(table.text);
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
+  it("copies the plain version when the formatted write is refused, never settles or does not exist", async () => {
+    const refused = setClipboard(async () => { throw new Error("denied"); });
+    expect(await copyFormatted(table)).toBe("copied");
+    expect(refused).toHaveBeenCalledWith(table.text);
+
+    vi.useFakeTimers();
+    const stuck = setClipboard(() => new Promise(() => {}));
+    const result = copyFormatted(table);
+    await vi.advanceTimersByTimeAsync(WEB_WRITE_TIMEOUT_MS);
+    expect(await result).toBe("copied");
+    expect(stuck).toHaveBeenCalledWith(table.text);
+
+    const writeText = vi.fn(async () => {});
+    setEnv(writeText);
+    vi.stubGlobal("ClipboardItem", undefined);
+    expect(await copyFormatted(table)).toBe("copied");
+    expect(writeText).toHaveBeenCalledWith(table.text);
   });
 });
 

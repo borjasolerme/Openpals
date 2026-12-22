@@ -1,24 +1,23 @@
 import type { ReactNode, Ref } from "react";
-import { Check, ChevronLeft, ChevronRight, Trash2, type LucideIcon } from "lucide-react";
+import { Check, ChevronRight, Trash2, type LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/cn";
 import { useAdvancedMode } from "@/lib/interface-mode";
 import { BOT_COLORS, type BotColor } from "@/lib/mascot";
-import { ELEVATED_CONTROL, ELEVATED_HOVER } from "../elevated";
 import { Switch } from "../SettingsPrimitives";
 import { Button, buttonClass } from "../ui/Button";
 import { IconButton } from "../ui/IconButton";
 import { Input } from "../ui/Input";
 
-export const rowCls = "flex min-h-11.5 items-center gap-2.5 px-3.5 py-2.5";
-export const roundButtonCls = `flex size-8.5 shrink-0 items-center justify-center rounded-full text-ink ${ELEVATED_CONTROL} ${ELEVATED_HOVER} [:root[data-skin=daylight]_&]:shadow-sm`;
-const titleCls = "text-lg font-medium text-ink";
-const hintCls = "mt-px text-base leading-snug text-ink-secondary";
-export const buttonCls = buttonClass({ size: "lg" }, "shrink-0");
+export const rowCls = "flex min-h-11.5 items-center gap-2.5 px-3.5 py-2.5 md:min-h-8 md:gap-1.5 md:rounded-lg md:px-2 md:py-1.5";
+export const titleCls = "text-lg font-medium text-ink md:text-base md:font-normal";
+export const rowIconCls = "flex size-8 shrink-0 items-center justify-center rounded-full bg-fill-subtle text-ink-secondary md:size-6 md:bg-transparent";
+const hintCls = "mt-px text-base leading-snug text-ink-secondary md:text-sm md:text-ink-tertiary";
+export const buttonCls = buttonClass({  }, "shrink-0");
 
 export function CardLabel({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="mx-1 mb-2 mt-5 flex min-h-5 items-center justify-between gap-3 text-base text-ink-secondary">
+    <div className="mx-1 mb-2.5 mt-5.5 flex min-h-5 items-center justify-between gap-3 text-base text-ink-secondary md:mx-3">
       <span className="min-w-0 truncate">{children}</span>
       {action}
     </div>
@@ -41,8 +40,8 @@ export function Card({ label, action, anchor, children }: { label?: ReactNode; a
       <div
         data-panel-card-surface=""
         className={cn(
-          "divide-y divide-line-subtle overflow-hidden max-md:rounded-4xl max-md:border-hairline max-md:bg-card",
-          advanced ? "rounded-2xl border border-line-subtle bg-fill-subtle" : "rounded-xl bg-composer ring-1 ring-inset ring-line-subtle max-md:border max-md:ring-0",
+          "border-[0.5px] border-line-subtle max-md:divide-y max-md:divide-line-subtle max-md:overflow-hidden max-md:rounded-4xl md:p-1",
+          advanced ? "rounded-2xl bg-fill-subtle" : "rounded-xl bg-composer",
         )}
       >
         {children}
@@ -62,8 +61,8 @@ export function RowText({ title, hint, clampHint = false }: { title: ReactNode; 
 
 export function RowIcon({ icon: Icon }: { icon: LucideIcon }) {
   return (
-    <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-fill-subtle text-ink-secondary max-md:size-8 max-md:rounded-full" aria-hidden="true">
-      <Icon size={15} />
+    <span className={rowIconCls} aria-hidden="true">
+      <Icon size={16} />
     </span>
   );
 }
@@ -131,9 +130,9 @@ export function NavRow({ title, hint, value, icon, onClick, drill = true, danger
         {hint && <div className={hintCls}>{hint}</div>}
       </div>
       {value !== undefined && value !== null && value !== "" && (
-        <span className="inline-flex min-w-0 max-w-[45%] items-center gap-1 text-base text-ink-secondary"><span className="truncate">{value}</span></span>
+        <span className="inline-flex min-w-0 max-w-[45%] items-center gap-1 text-base text-ink-secondary md:text-sm"><span className="truncate">{value}</span></span>
       )}
-      {drill && <ChevronRight size={15} className="shrink-0 text-ink-tertiary" aria-hidden="true" />}
+      {drill && <ChevronRight size={14} className="shrink-0 text-ink-tertiary" aria-hidden="true" />}
     </button>
   );
 }
@@ -145,7 +144,7 @@ export function ColRow({ children, ...rest }: { children: ReactNode; "data-panel
 export function NoteRow({ children, tone }: { children: ReactNode; tone?: "warn" }) {
   return (
     <div className={rowCls}>
-      <div className={cn("text-base leading-snug", tone === "warn" ? "text-warning" : "text-ink-secondary")}>{children}</div>
+      <div className={cn("text-base leading-snug md:text-xs", tone === "warn" ? "text-warning" : "text-ink-secondary")}>{children}</div>
     </div>
   );
 }
@@ -157,47 +156,10 @@ export function LinkRow({ children, onClick, icon: Icon = ChevronRight, ...rest 
   "data-panel-link"?: string;
 }) {
   return (
-    <button type="button" {...rest} onClick={onClick} className="flex w-full items-center gap-2 px-3.5 py-2.5 text-left text-base text-ink-secondary hover:text-ink">
+    <button type="button" {...rest} onClick={onClick} className={cn(rowCls, "w-full text-left text-base text-ink-secondary hover:bg-fill hover:text-ink md:text-sm")}>
       <span className="min-w-0 flex-1">{children}</span>
       <Icon size={14} className="shrink-0" aria-hidden="true" />
     </button>
-  );
-}
-
-export interface SegmentOption<V extends string> {
-  value: V;
-  label: ReactNode;
-  disabled?: boolean;
-  tooltip?: string;
-}
-
-export function Segmented<V extends string>({ options, value, onChange, label, attr }: {
-  options: readonly SegmentOption<V>[];
-  value: string | null | undefined;
-  onChange: (value: V) => void;
-  label: string;
-  attr: string;
-}) {
-  return (
-    <div role="group" aria-label={label} className="flex w-full rounded-full bg-fill-subtle p-0.75">
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          {...{ [attr]: option.value }}
-          aria-pressed={value === option.value}
-          disabled={option.disabled}
-          title={option.tooltip}
-          onClick={() => onChange(option.value)}
-          className={cn(
-            "min-w-0 flex-auto truncate whitespace-nowrap rounded-full px-1.5 py-1.5 text-base transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-            value === option.value ? "bg-fill-bold text-ink" : "text-ink-secondary enabled:hover:text-ink",
-          )}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
   );
 }
 
@@ -263,7 +225,6 @@ export function TextRow({ value, placeholder, label, action, disabled, onChange,
       }}
     >
       <Input
-        size="lg"
         value={value}
         placeholder={placeholder}
         aria-label={label}
@@ -271,20 +232,7 @@ export function TextRow({ value, placeholder, label, action, disabled, onChange,
         onChange={(event) => onChange(event.target.value)}
         className="flex-1"
       />
-      <Button type="submit" size="lg" disabled={disabled || !value.trim()} className="shrink-0">{action}</Button>
+      <Button type="submit" disabled={disabled || !value.trim()} className="shrink-0">{action}</Button>
     </form>
-  );
-}
-
-export function PageHeader({ back, title, intro, onBack }: { back: string; title: string; intro?: ReactNode; onBack: () => void }) {
-  return (
-    <div>
-      <Button variant="ghost" data-panel-back onClick={onBack} className="-ms-2 mt-0.5 gap-0.5">
-        <ChevronLeft size={15} aria-hidden="true" />
-        <span>{back}</span>
-      </Button>
-      <h3 className="mx-1 mt-1.5 text-2xl font-semibold text-ink">{title}</h3>
-      {intro && <p className="mx-1 mt-1.5 text-base leading-normal text-ink-secondary">{intro}</p>}
-    </div>
   );
 }

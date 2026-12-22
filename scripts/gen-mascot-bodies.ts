@@ -108,7 +108,7 @@ const TINT_FILL = { light: `fill="#fff" fill-opacity=".34"`, dark: `fill="#000" 
 function bodyMarkup(def: BodyDef): string {
   return (def.layers ?? [{ d: def.d }])
     .map(layer => {
-      const base = `<path fill="{{GRADIENT}}" d="${layer.d}"/>`
+      const base = `<path fill="{{FILL}}" d="${layer.d}"/>`
       return layer.tint ? base + `<path ${TINT_FILL[layer.tint]} d="${layer.d}"/>` : base
     })
     .join("")
@@ -192,7 +192,7 @@ export interface MascotBody {
   name: string;
   /** Transform mapping the outline into the face box. */
   fit: string;
-  /** Body markup, drawn back to front. Every \`{{GRADIENT}}\` is replaced with the bot's own gradient; a ring, brim, fins or flame carry a light or dark tint over it. */
+  /** Body markup, drawn back to front. Every \`{{FILL}}\` is replaced with the bot's own colour; a ring, brim, fins or flame carry a light or dark tint over it. */
   body: string;
   /** The whole outline without a fill, used as the clip region. */
   clip: string;

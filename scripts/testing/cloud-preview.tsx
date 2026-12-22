@@ -1,3 +1,4 @@
+import { SidePanelSlot } from "../../src/components/side-panel/SidePanelSlot";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { LocalComputerSection } from "../../src/components/LocalComputerSection";
@@ -123,6 +124,7 @@ window.fetch = async (input, init) => {
 
 function Fixture() {
   const { state, dispatch } = useStore();
+  const closePanel = () => dispatch({ type: "closeSidePanel" });
   const bot = state.bots[0];
   const [busy, setBusy] = useState(false);
   const [generation, setGeneration] = useState(0);
@@ -158,7 +160,7 @@ function Fixture() {
       </select></label>
       {/* Stays mounted while the panel is up, like the chat header's own button. */}
       <button onClick={(event) => {
-        if (fixtureBot) rememberComputerPanelOpen({ botId: fixtureBot.id, opener: event.currentTarget, tabs: event.detail === 0 });
+        if (fixtureBot) rememberComputerPanelOpen({ botId: fixtureBot.id, tabs: event.detail === 0 });
         dispatch({ type: "toggleComputer", open: true });
       }}>Open computer panel</button>
       <label>Conversation<select aria-label="Conversation surface" value={scenario} onChange={(event) => setScenario(event.target.value)}>
@@ -172,10 +174,11 @@ function Fixture() {
         kind: "screen", botId: fixtureBot.id, threadId: fixtureBot.threadId, png: frame("New live frame", "#312e81"), mime: "image/png",
       })}>Publish live frame</button>
     </div>
-    {state.settingsOpen && bot && <BotSettingsDialog key={bot.id} bot={bot} />}
-    {state.computerOpen && fixtureBot && (panel === "computer"
-      ? <ComputerPanel key={generation} bot={fixtureBot} />
-      : <div className="w-180 overflow-y-auto"><LocalComputerSection /></div>)}
+    <SidePanelSlot kind={bot ? state.sidePanel : null} onClose={closePanel} render={(kind) => {
+      if (kind === "settings") return bot && <BotSettingsDialog key={bot.id} bot={bot} onClose={closePanel} />;
+      if (!fixtureBot) return null;
+      return panel === "computer" ? <ComputerPanel key={generation} bot={fixtureBot} onClose={closePanel} /> : <div className="overflow-y-auto"><LocalComputerSection /></div>;
+    }} />
   </div>;
 }
 applySkin(readSkin());

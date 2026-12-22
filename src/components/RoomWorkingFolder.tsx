@@ -62,11 +62,11 @@ export function RoomWorkingFolder({ group, heading = true }: { group: Group; hea
           <div className="min-w-0 flex-1 truncate rounded-lg border border-hairline/40 bg-inset px-3 py-2 font-mono text-base text-ink" title={group.cwd}>
             {group.cwd ? shortPath(group.cwd, home) : <span className="text-ink-secondary">{t("room.folder.own")}</span>}
           </div>
-          <Button size="lg" onClick={() => void pick()} disabled={saving} className="shrink-0">
+          <Button onClick={() => void pick()} disabled={saving} className="shrink-0">
             <FolderOpen size={14} /> {t("room.folder.choose")}
           </Button>
           {group.cwd && (
-            <Button variant="ghost" size="lg" onClick={() => void save(null)} disabled={saving} className="shrink-0">
+            <Button variant="ghost" onClick={() => void save(null)} disabled={saving} className="shrink-0">
               {t("keys.clear")}
             </Button>
           )}
@@ -80,14 +80,13 @@ export function RoomWorkingFolder({ group, heading = true }: { group: Group; hea
           }}
         >
           <Input
-            size="lg"
             className="font-mono"
             aria-label={t("room.folder.title")}
             placeholder={t("room.folder.placeholder")}
             value={draft ?? group.cwd ?? ""}
             onChange={(e) => setDraft(e.target.value)}
           />
-          <Button type="submit" size="lg" disabled={saving || draft === null} className="shrink-0">
+          <Button type="submit" disabled={saving || draft === null} className="shrink-0">
             {t("common.save")}
           </Button>
         </form>

@@ -4,9 +4,17 @@
  * instead of being rebuilt from `state.bots`.
  */
 export function shownBotIds(root: ParentNode | null | undefined): string[] {
-  if (!root) return [];
-  const ids = [...root.querySelectorAll<HTMLElement>("[data-sidebar-bot-row]")].map((row) => row.dataset.sidebarBotRow ?? "");
+  const ids = shownRows(root, "[data-sidebar-bot-row]").map((row) => row.dataset.sidebarBotRow ?? "");
   return [...new Set(ids.filter(Boolean))];
+}
+
+/** Every bot and room drawn as a row or tile, in order; those of a collapsed section are not. */
+export function shownItems(root: ParentNode | null | undefined): HTMLElement[] {
+  return shownRows(root, "[data-sidebar-item]");
+}
+
+function shownRows(root: ParentNode | null | undefined, selector: string): HTMLElement[] {
+  return [...(root?.querySelectorAll<HTMLElement>(selector) ?? [])].filter((row) => !row.closest?.("[inert]"));
 }
 
 /** `bots` in the sidebar's order; with no sidebar on screen, `bots` as they are. */

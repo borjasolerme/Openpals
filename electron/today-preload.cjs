@@ -7,8 +7,8 @@ contextBridge.exposeInMainWorld("openpalsToday", {
   setCount(count) {
     if (Number.isInteger(count) && count >= 0 && count < 100) ipcRenderer.send("today:count", count);
   },
-  openThread(botId, threadId) {
-    if (id(botId) && id(threadId)) ipcRenderer.send("today:open-thread", { botId, threadId });
+  openThread(botId, threadId, messageId) {
+    if (id(botId) && id(threadId)) ipcRenderer.send("today:open-thread", { botId, threadId, ...(id(messageId) ? { messageId } : {}) });
   },
   openApp() {
     ipcRenderer.send("today:open-app");

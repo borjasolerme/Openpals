@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
-import { getDocument, GlobalWorkerOptions, TextLayer, version, type PDFDocumentProxy, type PDFPageProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
-import PdfWorker from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?worker";
+import { getDocument, PDFWorker, TextLayer, version, type PDFDocumentProxy, type PDFPageProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
+import PdfWorkerThread from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?worker";
 
 import type { DocumentViewerProps } from "./DocumentFilePreview";
+import { PdfLinks } from "./PdfLinks";
+import { areaRect, lineRects, pagesPlace } from "../file-stage/comment-target";
 import { watchSelection } from "../file-stage/selection";
 import { StageLoading, StageNotice } from "../file-stage/StageParts";
-import { useShownZoom, useStage, useStageMatches } from "../file-stage/stage-context";
+import { useStage, useStageJump, useStageKeys, useStageMatches, useStageZoom } from "../file-stage/stage-context";
+import { quotedRange } from "../file-stage/use-stage-text";
 import { PDF_MAX_PAGES } from "@/lib/document-preview";
+import type { StageJump } from "@/lib/file-stage";
 import { findRanges, paintFind, revealRange } from "@/lib/find-in-dom";
 import { findMatches, locateMatch } from "@/lib/find-in-text";
 import { PDF_CSS_UNITS, pdfDocumentOptions, pdfPageText } from "@/lib/pdf-document";
@@ -14,15 +18,15 @@ import { t } from "@/lib/i18n";
 import "./pdf-preview.css";
 
 const MAX_CANVAS_PIXELS = 4096 * 4096;
-const PAGE_GAP = 12;
+const PAGE_GAP = 16;
+const FIT = { min: 0.25, max: 4 };
+/** How far down the view a page has to start to be the current one. */
+const CURRENT_LINE_PX = 140;
 
-let worker: Worker | null = null;
+let worker: PDFWorker | null = null;
 
-/** One pdf.js worker for the session, shared by every document it opens. */
-function connectPdfWorker() {
-  worker ??= new PdfWorker();
-  GlobalWorkerOptions.workerPort = worker;
-}
+/** One pdf.js worker for the session. A document given a worker leaves it running when it closes. */
+const pdfWorker = () => worker ??= PDFWorker.create({ port: new PdfWorkerThread() });
 
 /** Vite serves pdf.js's own files from node_modules in development and a build copies them under assets/. */
 function pdfjsFiles(): string {
@@ -31,19 +35,8 @@ function pdfjsFiles(): string {
 
 interface PageSize { width: number; height: number }
 
-function pageOf(node: Node): number {
-  const element = node.nodeType === 1 ? node as Element : node.parentElement;
-  return Number(element?.closest<HTMLElement>("[data-page]")?.dataset.page ?? 0);
-}
-
-function selectionPages(range: Range): string | undefined {
-  const first = pageOf(range.startContainer), last = pageOf(range.endContainer);
-  if (!first) return undefined;
-  return last > first ? t("stage.place.pages", { first, last }) : t("stage.place.page", { page: first });
-}
-
 export default function PdfPreview({ bytes, name, onProblem }: DocumentViewerProps) {
-  const { zoom, query, match, showPages, offerComment } = useStage();
+  const { query, match, showPages, offerComment } = useStage();
   const [pdf, setPdf] = useState<{ document: PDFDocumentProxy; firstPage: PageSize } | null>(null);
   const [width, setWidth] = useState(0);
   const [current, setCurrent] = useState(1);
@@ -56,8 +49,7 @@ export default function PdfPreview({ bytes, name, onProblem }: DocumentViewerPro
   const revealed = useRef("");
 
   useEffect(() => {
-    connectPdfWorker();
-    const task = getDocument(pdfDocumentOptions(bytes, pdfjsFiles()));
+    const task = getDocument({ ...pdfDocumentOptions(bytes, pdfjsFiles()), worker: pdfWorker() });
     let live = true;
     task.promise.then(async (opened) => {
       const viewport = (await opened.getPage(1)).getViewport({ scale: 1 });
@@ -81,13 +73,13 @@ export default function PdfPreview({ bytes, name, onProblem }: DocumentViewerPro
   }, [pdf]);
 
   useEffect(() => {
-    if (root) return watchSelection({ document, root, place: selectionPages, offer: offerComment });
+    if (root) return watchSelection({ document, root, place: pagesPlace, offer: offerComment });
   }, [root, offerComment]);
 
-  const fitScale = pdf && width ? Math.max(0.25, (width - 2 * PAGE_GAP) / pdf.firstPage.width) : PDF_CSS_UNITS;
-  const scale = zoom === "fit" ? fitScale : zoom * PDF_CSS_UNITS;
+  const zoom = useStageZoom();
+  const fit = pdf && width ? Math.min(FIT.max, Math.max(FIT.min, (width - 2 * PAGE_GAP) / pdf.firstPage.width)) : PDF_CSS_UNITS;
+  const scale = fit * zoom;
   const pages = pdf ? Math.min(pdf.document.numPages, PDF_MAX_PAGES) : 0;
-  useShownZoom(Math.round((scale / PDF_CSS_UNITS) * 100));
 
   useLayoutEffect(() => {
     const element = scroller.current;
@@ -98,7 +90,7 @@ export default function PdfPreview({ bytes, name, onProblem }: DocumentViewerPro
     const element = scroller.current;
     if (!element) return;
     scrolled.current = element.scrollHeight ? element.scrollTop / element.scrollHeight : 0;
-    const line = element.scrollTop + element.clientHeight / 3;
+    const line = element.scrollTop + CURRENT_LINE_PX;
     const children = element.querySelectorAll<HTMLElement>("[data-page]");
     let low = 0, high = children.length - 1, found = 0;
     while (low <= high) {
@@ -113,6 +105,36 @@ export default function PdfPreview({ bytes, name, onProblem }: DocumentViewerPro
     scroller.current?.querySelector(`[data-page="${target}"]`)?.scrollIntoView({ block: "start" });
     setCurrent(target);
   }, [pages]);
+
+  const sought = useRef<StageJump | null>(null);
+  useStageJump((jump) => {
+    if (!root || !width) return null;
+    const { page, area } = jump.spot;
+    const ground = page && root.querySelector(`[data-page="${page}"]`);
+    if (!ground) return { rects: () => [] };
+    if (sought.current !== jump) {
+      sought.current = jump;
+      goTo(page);
+    }
+    if (area) {
+      const rect = areaRect(ground, area), view = root.getBoundingClientRect();
+      root.scrollBy({ top: rect.top + rect.height / 2 - (view.top + root.clientHeight / 2), behavior: "instant" });
+      return { rects: () => [areaRect(ground, area)] };
+    }
+    const layer = layers.current.get(page);
+    if (!layer) return null;
+    const range = quotedRange(layer, jump.text);
+    if (range) revealRange(range, root);
+    return { rects: () => range ? lineRects(range) : [], lines: true };
+  });
+
+  useStageKeys((event) => {
+    const step = event.key === "PageDown" || event.key === "ArrowRight" ? 1 : event.key === "PageUp" || event.key === "ArrowLeft" ? -1 : 0;
+    const sideways = event.key.startsWith("Arrow") && scroller.current && scroller.current.scrollWidth > scroller.current.clientWidth;
+    if (!step || sideways || event.metaKey || event.ctrlKey || event.altKey) return false;
+    goTo(current + step);
+    return true;
+  });
 
   useEffect(() => {
     if (!pages) return;
@@ -170,19 +192,18 @@ export default function PdfPreview({ bytes, name, onProblem }: DocumentViewerPro
   useEffect(() => () => paintFind(window, [], null), []);
 
   if (!pdf) return <StageLoading label={t("document.loading")} />;
-  return <>
+  return <div ref={scroller} onScroll={onScroll} tabIndex={0} role="region" aria-label={t("document.frameTitle", { name })}
+    className="stage-scroll relative min-h-0 flex-1 overflow-auto bg-panel">
     {pdf.document.numPages > pages && <StageNotice>{t("document.pagesCut", { shown: pages.toLocaleString(), total: pdf.document.numPages.toLocaleString() })}</StageNotice>}
-    <div ref={scroller} onScroll={onScroll} tabIndex={0} role="region" aria-label={t("document.frameTitle", { name })}
-      className="relative min-h-0 flex-1 overflow-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/60">
-      <div className="flex w-max min-w-full flex-col items-center" style={{ gap: PAGE_GAP, padding: PAGE_GAP }}>
-        {Array.from({ length: pages }, (_, index) => <PdfPage key={index} document={pdf.document} number={index + 1} scale={scale} fallback={pdf.firstPage} root={root} onLayer={onLayer} />)}
-      </div>
+    <div className="flex w-max min-w-full flex-col items-center" style={{ gap: PAGE_GAP, padding: PAGE_GAP }}>
+      {Array.from({ length: pages }, (_, index) => <PdfPage key={index} document={pdf.document} number={index + 1} scale={scale} fallback={pdf.firstPage} root={root} onLayer={onLayer} onPage={goTo} />)}
     </div>
-  </>;
+  </div>;
 }
 
-function PdfPage({ document, number, scale, fallback, root, onLayer }: {
+function PdfPage({ document, number, scale, fallback, root, onLayer, onPage }: {
   document: PDFDocumentProxy; number: number; scale: number; fallback: PageSize; root: HTMLElement | null; onLayer: (number: number, layer: HTMLElement | null) => void;
+  onPage: (page: number) => void;
 }) {
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -233,9 +254,10 @@ function PdfPage({ document, number, scale, fallback, root, onLayer }: {
   const width = viewport?.width ?? fallback.width * scale;
   const height = viewport?.height ?? fallback.height * scale;
   const style = { width, height, "--total-scale-factor": viewport ? viewport.scale * viewport.userUnit : scale, "--scale-round-x": "1px", "--scale-round-y": "1px" } as CSSProperties;
-  return <div ref={frame} data-page={number} role="group" aria-label={t("document.page", { page: number })} className="pdf-page relative shrink-0 bg-white shadow-sm" style={style}>
+  return <div ref={frame} data-page={number} role="group" aria-label={t("document.page", { page: number })} className="pdf-page stage-page relative shrink-0 bg-white" style={style}>
     {near && <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 size-full" />}
     {near && <div ref={text} className="textLayer" />}
+    {near && page && viewport && <PdfLinks document={document} page={page} viewport={viewport} onPage={onPage} />}
     {failed && <p role="alert" className="absolute inset-0 flex items-center justify-center bg-panel p-4 text-center text-sm text-ink-secondary">{t("document.pageFailed")}</p>}
   </div>;
 }

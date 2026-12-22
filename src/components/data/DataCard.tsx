@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode, type RefObject } from "react";
-import { ChevronDown, Download, Loader2 } from "lucide-react";
+import { ChevronDown, Download } from "lucide-react";
 import { DATA_ROUTES, type DataCard as DataCardModel, type DataColumn, type DataExportFormat, type DataExportRequest, type DataReduction } from "../../../shared/data-surface";
 import { api } from "@/state/store";
 import type { Bot } from "@/state/store-types";
@@ -10,6 +10,7 @@ import { copyText } from "@/lib/copy-text";
 import type { ColorScheme } from "@/lib/color-scheme";
 import { ChatMarkdown } from "../ChatMarkdown";
 import { Button, buttonClass } from "../ui/Button";
+import { Spinner } from "../ui/Spinner";
 import { Chip } from "../ui/Chip";
 import { DataGrid, DataResultFooter, type DataGridHandle } from "./DataGrid";
 import { DataChart } from "./DataChart";
@@ -26,7 +27,7 @@ export interface DataCardProps {
 
 export function RunningStatus({ onCancel }: { onCancel: () => void }) {
   return <span className="flex items-center gap-2 text-sm text-ink-secondary" role="status">
-    <Loader2 size={13} className="animate-spin" aria-hidden="true" />{t("data.card.running")}
+    <Spinner size={13} />{t("data.card.running")}
     <Button size="sm" onClick={onCancel}>{t("data.card.cancel")}</Button>
   </span>;
 }
@@ -72,7 +73,7 @@ function ExportMenu({ formats, busy, onExport, onCopyMarkdown }: { formats: Data
   return (
     <details className="relative">
       <summary role="button" className={buttonClass({ variant: "ghost", size: "sm" }, "list-none cursor-pointer hover:bg-fill-strong hover:text-ink [&::-webkit-details-marker]:hidden")} aria-label={t("data.card.export")} title={t("data.card.export")}>
-        {busy ? <Loader2 size={13} className="animate-spin" aria-hidden="true" /> : <Download size={13} aria-hidden="true" />}<span className="hidden @min-[460px]/data:inline">{t("data.card.export")}</span><ChevronDown size={11} aria-hidden="true" />
+        {busy ? <Spinner size={13} /> : <Download size={13} aria-hidden="true" />}<span className="hidden @min-[460px]/data:inline">{t("data.card.export")}</span><ChevronDown size={11} aria-hidden="true" />
       </summary>
       <div className="absolute right-0 bottom-full z-20 mb-1 flex max-h-[min(20rem,calc(100cqh-3rem))] w-52 flex-col overflow-y-auto rounded-xl border border-hairline/50 bg-menu p-1.5 shadow-popup">
         {formats.map((format) => (
@@ -118,7 +119,7 @@ export function DataCard({ bot, card, theme, controls, running, onCancel }: Data
 
   const table = card.status === "ready" && card.kind !== "text" && !(card.kind === "chart" && card.vegaLite && view === "chart");
   const body = card.status === "running"
-    ? <div className="flex min-h-0 flex-1 items-center justify-center text-sm text-ink-secondary"><Loader2 size={18} className="animate-spin" aria-hidden="true" /></div>
+    ? <div className="flex min-h-0 flex-1 items-center justify-center text-sm text-ink-secondary"><Spinner size={18} /></div>
     : card.status === "failed"
       ? <div role="alert" className="min-h-0 flex-1 overflow-auto px-3 py-2 text-sm text-danger" data-testid="card-error">
           <div className="font-medium">{t("data.card.failed")}{card.error?.line ? ` · ${t("data.card.line", { line: card.error.line })}` : ""}</div>

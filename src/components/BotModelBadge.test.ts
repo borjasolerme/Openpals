@@ -18,7 +18,7 @@ vi.mock("@/state/store", async (importOriginal) => {
 });
 
 import { BotModelBadge, botModel } from "./BotModelBadge";
-import { BotListItem, botRowProps, type BotRowProps } from "./Sidebar";
+import { BotListItem, botRowProps, type BotRowProps } from "./SidebarBotRow";
 
 const claude = {
   instanceId: "claude", driverKind: "claudeAgent", displayName: "Claude", snapshot: { state: "available" },

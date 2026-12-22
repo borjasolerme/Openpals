@@ -1,25 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
-import { ChevronRight, FileText, Folder, MessagesSquare, Users, X } from "lucide-react";
+import { ChevronRight, FileText, Folder, MessagesSquare, Users } from "lucide-react";
 
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
-import { closeRoomPanel } from "@/lib/room-panel";
+import { BOT_PANEL_ID } from "@/lib/side-panel";
 import { responderShortLabel } from "@/lib/room-responder";
 import type { LocaleKey } from "@/locales";
 import { useStore } from "@/state/store";
 import type { Bot, Group } from "@/state/store-types";
 import { BotAvatar } from "../Avatar";
-import { useCaptionChrome } from "../DesktopCapabilities";
 import { ManageMembersPanel } from "../ManageMembersPanel";
 import { useBulletinEditor } from "../RoomBulletin";
 import { RoomMoreMenu } from "../RoomMoreMenu";
 import { RoomWorkingFolder, roomWorkingFolder } from "../RoomWorkingFolder";
-import { buttonCls, Card, ColRow, NavRow, PageHeader, roundButtonCls, rowCls, RowText } from "../bot-panel/rows";
-import { sidePanelCls } from "../bot-panel/side-panel";
+import { buttonCls, Card, ColRow, NavRow, rowCls, RowIcon, RowText } from "../bot-panel/rows";
 import { ResponderPage } from "./ResponderPage";
 import { TextArea } from "../ui/Input";
-import { SidePanelHandle, useSidePanelResize } from "../SidePanelResize";
+import { SidePanel, SidePanelHeader } from "../side-panel/SidePanel";
 
 type RoomPage = "responder" | "folder";
 
@@ -102,11 +100,9 @@ function InstructionsRow({ group }: { group: Group }) {
       data-panel-edit="instructions"
       aria-label={`${t("botSettings.simple.edit")}: ${t("room.panel.instructions")}`}
       onClick={bulletin.start}
-      className={cn(rowCls, "w-full text-left hover:bg-fill-subtle")}
+      className={cn(rowCls, "w-full text-left hover:bg-fill")}
     >
-      <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-fill-subtle text-ink-secondary max-md:size-8 max-md:rounded-full" aria-hidden="true">
-        <FileText size={15} />
-      </span>
+      <RowIcon icon={FileText} />
       <RowText
         title={t("room.panel.instructions")}
         hint={<span dir="auto" className="line-clamp-1">{firstLine || t("room.panel.instructionsHint")}</span>}
@@ -116,13 +112,11 @@ function InstructionsRow({ group }: { group: Group }) {
   );
 }
 
-export function RoomPanel({ group, overlay = false }: { group: Group; overlay?: boolean }) {
+export function RoomPanel({ group, onClose }: { group: Group; onClose: () => void }) {
   const { state } = useStore();
-  const { dragProps } = useCaptionChrome();
-  const resize = useSidePanelResize("room");
   const [page, setPage] = useState<RoomPage | null>(null);
   const [membersOpen, setMembersOpen] = useState(false);
-  const dialogRef = useRef<HTMLElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const membersRowRef = useRef<HTMLButtonElement>(null);
   const leftPage = useRef<RoomPage | null>(null);
@@ -146,25 +140,12 @@ export function RoomPanel({ group, overlay = false }: { group: Group; overlay?: 
   // next Escape still lands in the panel.
   useEffect(() => {
     if (page !== null) {
-      bodyRef.current?.querySelector<HTMLElement>("[data-panel-back]")?.focus();
+      panelRef.current?.querySelector<HTMLElement>("[data-panel-back]")?.focus();
     } else if (leftPage.current) {
       bodyRef.current?.querySelector<HTMLElement>(`[data-panel-page="${leftPage.current}"]`)?.focus();
       leftPage.current = null;
     }
   }, [page]);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    dialog?.focus();
-    const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
-      if (dialog && event.target instanceof Node && !dialog.contains(event.target)) return;
-      event.preventDefault();
-      closeRoomPanel({ refocus: true });
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key !== "Escape" || event.defaultPrevented || page === null) return;
@@ -175,22 +156,9 @@ export function RoomPanel({ group, overlay = false }: { group: Group; overlay?: 
 
   return (
     <>
-      <aside
-        ref={dialogRef}
-        role="dialog"
-        aria-labelledby="room-panel-title"
-        tabIndex={-1}
-        data-room-panel
-        {...(overlay ? {} : resize.panel)}
-        onKeyDown={onKeyDown}
-        className={sidePanelCls(overlay, true)}
-      >
-        <div {...dragProps} className="flex h-13 shrink-0 items-center justify-end gap-2 px-3.5">
-          <RoomMoreMenu group={group} />
-          <button type="button" onClick={() => closeRoomPanel({ refocus: true })} aria-label={t("botSettings.simple.close")} className={roundButtonCls}>
-            <X size={16} className="pointer-events-none" />
-          </button>
-        </div>
+      <SidePanel ref={panelRef} id={BOT_PANEL_ID} aria-labelledby="room-panel-title" data-room-panel onKeyDown={onKeyDown}>
+        <SidePanelHeader title={page && t(PAGES[page].title)} back={page ? { label: group.name, onBack: back } : undefined}
+          actions={page === null && <RoomMoreMenu group={group} />} closeLabel={t("botSettings.simple.close")} onClose={onClose} />
 
         <div ref={bodyRef} className="@container relative min-h-0 flex-1 overflow-y-auto px-5 pb-7">
           {page === null ? (
@@ -226,15 +194,14 @@ export function RoomPanel({ group, overlay = false }: { group: Group; overlay?: 
           ) : (
             <div data-panel-page-view={page}>
               <span id="room-panel-title" className="sr-only">{group.name}</span>
-              <PageHeader back={group.name} title={t(PAGES[page].title)} intro={t(PAGES[page].intro)} onBack={back} />
+              <p className="mx-1 text-base leading-normal text-ink-secondary">{t(PAGES[page].intro)}</p>
               <div className="mt-4 flex flex-col gap-3">
                 {page === "responder" ? <ResponderPage group={group} members={members} /> : <RoomWorkingFolder group={group} heading={false} />}
               </div>
             </div>
           )}
         </div>
-        {!overlay && <SidePanelHandle handle={resize.handle} />}
-      </aside>
+      </SidePanel>
       {membersOpen && createPortal(
         <ManageMembersPanel group={group} onClose={closeMembers} triggerRef={membersRowRef} />,
         document.body,

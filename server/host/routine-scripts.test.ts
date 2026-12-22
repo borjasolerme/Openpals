@@ -402,7 +402,7 @@ describe("a script's failed calls", () => {
 });
 
 describe("a script's reminder", () => {
-  it("goes to the person's Today list with no AI run, once per run that returns it, and never from a test run", async () => {
+  it("is handed over with no AI run, once per run that returns it, and never from a test run", async () => {
     const h = harness({ test: true });
     const routine = h.create("return { state: { n: (state?.n ?? 0) + 1 }, remind: { text: 'La factura de netcup vence mañana' } };");
     await h.settle();

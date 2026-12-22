@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Archive, ChartNoAxesColumn, Coins, Download, FlaskConical, Gauge, Info, KeyRound, LockKeyhole, Monitor, Palette, ScrollText, Search, Settings, Sparkles, TabletSmartphone, Terminal, User, Users, X, Building2, Zap, BookOpen } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { useStore } from "@/state/store";
 import type { AppSettingsSection } from "@/state/store-types";
 import { skillsLibraryEnabled } from "@/lib/feature-flags";
-import { type LocaleKey } from "@/locales";
 import { t } from "@/lib/i18n";
 import { AdminOnly } from "./AdminOnly";
 import { KeysPage } from "./keys/KeysPage";
@@ -29,12 +28,11 @@ import { BuiltInBrowserRow, ServerSitesRow } from "./BrowserSettingsRows";
 import { LoginsSettings } from "./LoginsSettings";
 import { BotsPlaceSection } from "./BotsPlaceSection";
 import { WindowFrameRow } from "./WindowFrameRow";
-import { SettingsGroup, SIMPLE_BUTTONS } from "./SettingsPrimitives";
+
 import { Card } from "./ui/Card";
-import { shortcutLabel } from "./ShortcutHint";
 import { UsageSection } from "./UsageSection";
 import { SkillsSection } from "./SkillsSection";
-import { WorkspacesSection, workspacesAvailable } from "./WorkspacesSection";
+import { WorkspacesSection } from "./WorkspacesSection";
 import { SkinPicker } from "./SkinPicker";
 import { ThemeRow } from "./ThemeRow";
 import { ChatWidthRow, SidebarToolsLayoutRow } from "./AppearanceSelectRows";
@@ -55,71 +53,12 @@ import { useAdvancedMode } from "@/lib/interface-mode";
 import { Select } from "./Select";
 import { SavedStepsRow } from "./SavedStepsRow";
 import { AutomationIdeasRow } from "./AutomationIdeasRow";
-import { NudgesRow } from "./NudgesRow";
 import { BrowserProfilesRow, ColorUserBubblesRow, AdvancedModeRow, ExperimentalFeaturesRow, LanguageRow, NewBotEffortRow, PinnedCirclesRow, ReplayTourRow, RunCardRow, FollowUpRow, SendKeyRow, ToolCallsRow, UniversalPinsRow } from "./AppSettingsRows";
 import { SIMPLE_ADVANCED_ONLY, SimpleAiPage, SimpleBillingPage, SimpleComputerPage, SimpleGeneralPage, SimpleLooksPage, SimpleAboutPage, VersionRow, type Disclose, type SimpleDisclosureId } from "./SettingsSimplePages";
+import { useSheetClose } from "./ui/Dialog";
 import { IconButton } from "./ui/IconButton";
 import { Row, rowClass } from "./ui/Row";
-
-// labelKey, not a label: t() reads the active pack when called, so a label resolved at module scope would freeze the
-// boot language.
-
-export type SettingsGroup = "you" | "ai" | "computers" | "account";
-
-export const SETTINGS_GROUPS: Array<{ id: SettingsGroup; labelKey: LocaleKey }> = [
-  { id: "you", labelKey: "settings.group.you" },
-  { id: "ai", labelKey: "settings.group.ai" },
-  { id: "computers", labelKey: "settings.group.computers" },
-  { id: "account", labelKey: "settings.group.account" },
-];
-
-export const SECTIONS: Array<{
-  id: AppSettingsSection;
-  group: SettingsGroup;
-  labelKey: LocaleKey;
-  icon: typeof User;
-  keywords: string[];
-}> = [
-  { id: "general", group: "you", labelKey: "settings.section.general", icon: User, keywords: ["profile", "pinned panels", "web panel", "dashboard", "pin a page", "name", "email", "about me", "suggestions", "suggested", "memory", "analytics", "effort", "new bots", "reasoning", "attachments", "clear attachments", "routines", "conversation", "schedule", "storage", "saved steps", "repeat", "computer tasks", "without ai", "forget", "tools", "tool calls", "run", "this run", "run card", "commands", "notifications", "sound", "sounds", "mute", "silent", "chime", "send", "enter", "return", "shift+enter", "ctrl+enter", "cmd+enter", "⌘+enter", "new line", "keyboard", "ime", "japanese"] },
-  { id: "appearance", group: "you", labelKey: "settings.section.appearance", icon: Palette, keywords: ["skin", "theme", "appearance", "chat width", "width", "wide", "full width", "bubble", "bubbles", "threads", "show threads", "hide threads", "sidebar", "display", "pinned", "circles", "universal", "groups", "top", "message color", "my messages", "toolbar", "tools layout", "footer", "routines", "triggers", "team map", "color", "colour", "frame", "window frame", "title bar"] },
-  { id: "companion", group: "you", labelKey: "settings.section.companion", icon: TabletSmartphone, keywords: ["companion", "device", "phone", "desktop", "client", "host", "pair", "pairing", "mobile", "https", "secure", "tailscale", "wifi", "remote", "advanced", "domain", "dns", "self-hosted", "server", "vps", "boat", "connect", "caddy", "where", "live"] },
-  { id: "engines", group: "ai", labelKey: "settings.section.engines", icon: Terminal, keywords: ["models", "model providers", "engines", "claude", "codex", "grok", "providers", "cli", "sign in", "subscription"] },
-  { id: "connections", group: "ai", labelKey: "settings.section.connections", icon: KeyRound, keywords: ["keys", "api", "api key", "api keys", "connections", "composio", "box", "xai", "mistral", "cerebras", "meta", "muse", "vps", "router", "openrouter", "base url", "openai", "anthropic", "groq", "greenference", "opencode", "deepseek", "provider", "lm studio", "lmstudio", "llm studio", "llmstudio", "bionic"] },
-  { id: "decisionModel", group: "ai", labelKey: "settings.section.decisionModel", icon: Zap, keywords: ["decision", "extraction", "jev", "typesafe", "cloudflare", "workers ai", "clef", "clairic", "email", "routing", "auto", "rooms", "who answers"] },
-  { id: "limits", group: "ai", labelKey: "settings.section.limits", icon: Gauge, keywords: ["limit", "limits", "timeout", "time limit", "group turns", "tool time", "mcp", "threads", "parallel", "concurrency", "automatic recovery", "backup model", "fallback"] },
-  { id: "skills", group: "ai", labelKey: "settings.section.skills", icon: BookOpen, keywords: ["skills", "library", "assign", "agent skills", "skill md"] },
-  { id: "computer", group: "computers", labelKey: "settings.section.computer", icon: Monitor, keywords: ["desktop", "browser", "built-in browser", "profiles", "browser profiles"] },
-  { id: "logins", group: "computers", labelKey: "settings.section.logins", icon: LockKeyhole, keywords: ["logins", "login", "passwords", "password", "sign in", "2fa", "one-time code", "totp", "fill_login", "1password", "vault"] },
-  { id: "usage", group: "account", labelKey: "settings.section.usage", icon: Coins, keywords: ["tokens", "cost", "billing", "plan", "quota", "remaining", "weekly", "5-hour", "model", "used"] },
-  { id: "backups", group: "account", labelKey: "settings.section.backups", icon: Archive, keywords: ["export", "import", "restore", "full backup", "password", "recovery"] },
-  { id: "import", group: "account", labelKey: "settings.section.import", icon: Download, keywords: ["import", "grok", "grok bot", "move", "cursor", "claude code", "codex", "gemini", "skills", "mcp", "tools", "bring"] },
-  { id: "people", group: "account", labelKey: "settings.section.people", icon: Users, keywords: ["people", "users", "sign in", "members", "admins", "access"] },
-  { id: "activity", group: "account", labelKey: "settings.section.activity", icon: ScrollText, keywords: ["activity", "audit", "log", "history", "who changed", "approvals", "decisions", "admin"] },
-  { id: "workspaces", group: "account", labelKey: "settings.section.workspaces", icon: Building2, keywords: ["clients", "tenants", "fleet", "workspaces", "installation", "installations"] },
-  { id: "experimental", group: "account", labelKey: "settings.section.experimental", icon: FlaskConical, keywords: ["early", "preview", "learn", "skill", "authoring"] },
-  { id: "about", group: "account", labelKey: "settings.simple.page.about", icon: Info, keywords: ["about", "version", "welcome", "tour", "replay", "diagnostics", "logs", "support"] },
-];
-
-export type SimpleSettingsPage = {
-  id: string;
-  labelKey: LocaleKey;
-  icon: typeof User;
-  sections: AppSettingsSection[];
-  keywords?: string[];
-};
-
-export const SIMPLE_PAGES: SimpleSettingsPage[] = [
-  { id: "general", labelKey: "settings.section.general", icon: Settings, sections: ["general", "appearance", "people", "import"],
-    keywords: ["account", "theme", "looks", "open at login", "startup", "advanced mode"] },
-  { id: "ai", labelKey: "settings.group.ai", icon: Sparkles, sections: ["engines", "connections"] },
-  { id: "computer", labelKey: "settings.simple.page.computer", icon: Monitor, sections: ["companion", "computer", "logins"] },
-  { id: "billing", labelKey: "settings.simple.page.billing", icon: ChartNoAxesColumn, sections: ["usage"], keywords: ["billing", "plan", "quota", "weekly"] },
-  { id: "about", labelKey: "settings.simple.page.about", icon: Info, sections: ["about"],
-    keywords: ["about", "version", "welcome", "tour", "diagnostics", "logs", "support"] },
-];
-
-export const SIMPLE_HIDDEN_SECTIONS: readonly AppSettingsSection[] = ["backups", "experimental", "workspaces", "skills", "decisionModel", "limits", "activity"];
-
+import { SECTIONS, SETTINGS_GROUPS, SIMPLE_HIDDEN_SECTIONS, SIMPLE_PAGES, availableSettingsSections, type SimpleSettingsPage } from "./settings-sections";
 
 export const SIMPLE_FOLDED: Partial<Record<AppSettingsSection, SimpleDisclosureId>> = {
   connections: "ai-keys",
@@ -166,6 +105,8 @@ function keySearchResults(query: string): KeyEntry[] {
 
 const openKeyResult = (entry: KeyEntry) => entry.uses ? openKeySettings(entry.uses, entry.id) : openKeySettings(entry.id);
 
+const RAIL_ROW = "gap-2.25 px-2.25 py-1.75 text-base";
+
 export function SettingsModal() {
   const { state, dispatch } = useStore();
   const advanced = useAdvancedMode();
@@ -181,10 +122,7 @@ export function SettingsModal() {
   useEffect(() => window.ogb?.onOpenAppSettings?.(() => setQuery("")), []);
   const q = query.trim().toLowerCase();
   const ownerOrAdmin = useOwnerOrAdmin();
-  const baseSections = SECTIONS.filter((entry) => entry.id !== "workspaces" || workspacesAvailable(state.config))
-    .filter((entry) => entry.id !== "people" || !window.ogb)
-    .filter((entry) => entry.id !== "activity" || (!window.ogb && ownerOrAdmin === true));
-  const availableSections = baseSections.filter((entry) => entry.id !== "skills" || skillsLibraryEnabled(state.config));
+  const availableSections = availableSettingsSections(state.config, ownerOrAdmin);
   const visibleSections = availableSections.filter((entry) => sectionMatches(entry, q));
 
   const simpleAvailable = new Set<AppSettingsSection>([...availableSections.map((entry) => entry.id), "about" as const]);
@@ -212,6 +150,7 @@ export function SettingsModal() {
     const open = q !== "" || (folds[id] ?? SIMPLE_FOLDED[requested] === id);
     return { id, open, onToggle: () => setFolds((current) => ({ ...current, [id]: !open })) };
   };
+  const { close, frameProps } = useSheetClose(() => dispatch({ type: "toggleAppSettings", open: false }));
   const [looks, setLooks] = useState(false);
   const [reveal, setReveal] = useState<string | null>(null);
   const advancedMatches = advanced || !q ? [] : SIMPLE_ADVANCED_ONLY.filter((key) => t(key).toLowerCase().includes(q));
@@ -255,7 +194,7 @@ export function SettingsModal() {
         .some(child => child.getClientRects().length))) return;
       if (event.key === "Escape") {
         event.preventDefault();
-        dispatch({ type: "toggleAppSettings", open: false });
+        close();
         return;
       }
       if (event.key !== "Tab" || !dialog) return;
@@ -288,7 +227,7 @@ export function SettingsModal() {
       window.removeEventListener("keydown", onKey);
       previousFocus?.focus();
     };
-  }, [dispatch]);
+  }, [close]);
 
   const openSection = (id: AppSettingsSection) => dispatch({ type: "toggleAppSettings", open: true, section: id });
 
@@ -325,7 +264,6 @@ export function SettingsModal() {
             <NewBotEffortRow />
             <SavedStepsRow />
             <AutomationIdeasRow />
-            <NudgesRow />
             <DefaultBotSettings />
             <AttachmentStorageSettings />
             <PinnedPanelsSettings />
@@ -394,7 +332,6 @@ export function SettingsModal() {
     }
   };
 
-  const close = () => dispatch({ type: "toggleAppSettings", open: false });
   const searchField = (className: string, inputClassName: string) => (
     <div className={className}>
       <Search size={15} aria-hidden="true" className="shrink-0 text-ink-secondary" />
@@ -425,6 +362,7 @@ export function SettingsModal() {
         data-settings-look="simple"
         style={glassPopupFrameStyle()}
         onMouseDown={(e) => e.target === e.currentTarget && close()}
+      {...frameProps}
       >
         <div aria-hidden="true" className="glass-scrim pointer-events-none absolute inset-0" />
         <div
@@ -434,7 +372,7 @@ export function SettingsModal() {
           aria-labelledby="app-settings-title"
           tabIndex={-1}
           style={{ outline: "none" }}
-          className="glass-surface glass-popup animate-pop-in relative flex overflow-hidden rounded-2xl text-ink"
+          className="glass-surface glass-popup animate-dialog-in relative flex overflow-hidden rounded-2xl text-ink"
         >
           <span id="app-settings-title" className="sr-only">{t("settings.title")}</span>
           <nav aria-label={t("settings.title")} className="glass-rail hidden min-h-0 w-49.5 shrink-0 flex-col gap-0.5 overflow-y-auto px-3 py-4 sm:flex">
@@ -455,6 +393,7 @@ export function SettingsModal() {
                   onClick={() => goTo(page.sections[0]!)}
                   aria-current={current ? "page" : undefined}
                   selected={current}
+                  className={RAIL_ROW}
                   leading={<Icon aria-hidden="true" />}
                   title={t(page.labelKey)}
                 />
@@ -466,12 +405,12 @@ export function SettingsModal() {
                 type="button"
                 data-settings-advanced-only={key}
                 onClick={() => { setQuery(""); goTo("general"); setReveal("advanced-mode"); }}
-                className={rowClass()}
+                className={rowClass(false, RAIL_ROW)}
               >
                 <span>{t(key)} <span className="text-ink-secondary">· {t("settings.simple.advanced")}</span></span>
               </button>
             ))}
-            {keyResultButtons(rowClass())}
+            {keyResultButtons(rowClass(false, RAIL_ROW))}
           </nav>
 
           <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
@@ -496,8 +435,9 @@ export function SettingsModal() {
             <IconButton
               onClick={close}
               label={t("settings.close")}
-              title={`${t("settings.close")} (${shortcutLabel("close-panel")})`}
-              className="absolute right-3 top-3 rounded-full"
+              data-shortcut="close-panel"
+              size="lg"
+              className="absolute end-2.5 top-2.5"
               icon={<X size={16} aria-hidden="true" />}
             />
 
@@ -506,7 +446,6 @@ export function SettingsModal() {
               data-settings-scroll
               className={cn(
                 "flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto px-4 pb-8 pt-4 sm:px-8 sm:pb-7 sm:pt-5.5",
-                SIMPLE_BUTTONS,
                 "[&_.uppercase]:normal-case [&_.uppercase]:tracking-normal",
               )}
             >
@@ -525,6 +464,7 @@ export function SettingsModal() {
       data-settings-look="advanced"
       style={glassPopupFrameStyle()}
       onMouseDown={(e) => e.target === e.currentTarget && close()}
+      {...frameProps}
     >
       {/* A sibling, not the parent: a backdrop-filter on an ancestor would stop the pop-up's own glass from seeing the app behind it. */}
       <div aria-hidden="true" className="glass-scrim pointer-events-none absolute inset-0" />
@@ -534,7 +474,7 @@ export function SettingsModal() {
         aria-modal="true"
         aria-labelledby="app-settings-title"
         tabIndex={-1}
-        className="glass-surface glass-popup animate-pop-in relative flex overflow-hidden rounded-2xl outline-none"
+        className="glass-surface glass-popup animate-dialog-in relative flex overflow-hidden rounded-2xl outline-none"
       >
         <span id="app-settings-title" className="sr-only">{t("settings.title")}</span>
         <nav className="glass-rail hidden min-h-0 w-50 shrink-0 flex-col gap-1 overflow-y-auto border-r border-hairline/30 p-3 sm:flex">
@@ -565,6 +505,7 @@ export function SettingsModal() {
                     onClick={() => openSection(id)}
                     aria-current={section === id ? "page" : undefined}
                     selected={section === id}
+                    className={RAIL_ROW}
                     leading={<Icon aria-hidden="true" />}
                     title={t(labelKey)}
                   />
@@ -572,7 +513,7 @@ export function SettingsModal() {
               </div>
             );
           })}
-          {keyResultButtons(rowClass())}
+          {keyResultButtons(rowClass(false, RAIL_ROW))}
         </nav>
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -602,8 +543,7 @@ export function SettingsModal() {
             <IconButton
               onClick={close}
               label={t("settings.close")}
-              title={`${t("settings.close")} (${shortcutLabel("close-panel")})`}
-              className="max-md:rounded-full max-md:border max-md:border-hairline max-md:bg-card"
+              data-shortcut="close-panel"
               icon={<X size={16} />}
             />
           </div>

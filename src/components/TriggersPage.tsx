@@ -21,7 +21,7 @@ import { Switch } from "./SettingsPrimitives";
 import { WebhookEditor } from "./WebhookTrigger";
 import { Button } from "./ui/Button";
 import { IconButton } from "./ui/IconButton";
-import { SegmentedControl } from "./ui/SegmentedControl";
+import { tabPanelProps, Tabs } from "./ui/Tabs";
 
 /** The bot filter earns its place only on a long list shared by several bots. */
 const FILTER_FROM = 9;
@@ -69,15 +69,15 @@ export function TriggersPage({ onBack, onOpenRoom }: { onBack: () => void; onOpe
           <h1 data-tour="automations-page" className="min-w-0 flex-1 truncate text-xl font-medium text-ink">{t("automations.title")}</h1>
           {showFilter && view === "list" && (
             <div className="max-w-45 max-sm:order-last max-sm:max-w-none max-sm:basis-full" style={windowNoDragStyle}>
-              <Select size="lg" aria-label={t("automations.allBots")} value={botFilter} onChange={(event) => setBotFilter(event.target.value)} className="w-full">
+              <Select aria-label={t("automations.allBots")} value={botFilter} onChange={(event) => setBotFilter(event.target.value)} className="w-full">
                 <option value="all">{t("automations.allBots")}</option>
                 {visibleBots.map((bot) => <option key={bot.id} value={bot.id}>{bot.name}</option>)}
               </Select>
             </div>
           )}
           <div className="flex shrink-0 items-center gap-2 sm:gap-3" style={windowNoDragStyle}>
-            <SegmentedControl
-              kind="tabs"
+            <Tabs
+              id="automations"
               label={t("automations.view")}
               options={[
                 { value: "list", label: phoneIconLabel(<List size={15} aria-hidden="true" />, t("automations.list")) },
@@ -85,14 +85,13 @@ export function TriggersPage({ onBack, onOpenRoom }: { onBack: () => void; onOpe
               ]}
               value={view}
               onChange={(option) => dispatch({ type: "showRoutines", view: option, botId: botFilter === "all" ? undefined : botFilter })}
-              className="h-control-lg"
             />
-            <Button variant="primary" size="lg" onClick={() => setNewText("")} className="max-sm:px-2"><Plus size={14} aria-hidden="true" /><span className="max-sm:sr-only">{t("automations.new")}</span></Button>
+            <Button variant="primary" onClick={() => setNewText("")} className="max-sm:px-2"><Plus size={14} aria-hidden="true" /><span className="max-sm:sr-only">{t("automations.new")}</span></Button>
           </div>
         </div>
       </header>
 
-      <div className="relative flex min-h-0 flex-1">
+      <div {...tabPanelProps("automations", view)} className="relative flex min-h-0 flex-1">
         {view === "calendar" ? <AutomationsCalendar botFilter={botFilter} selectedAutomationId={openId} onOpenAutomation={setOpenId} onOpenRoom={onOpenRoom} /> : (
           <div className="min-h-0 flex-1 overflow-y-auto">
             <div className="mx-auto w-full max-w-3xl p-4 sm:p-6">
@@ -101,7 +100,7 @@ export function TriggersPage({ onBack, onOpenRoom }: { onBack: () => void; onOpe
                 <div data-automations-empty className="flex flex-col items-start gap-1 rounded-xl bg-composer px-4 py-4 ring-[0.5px] ring-line">
                   <p className="flex items-center gap-2 text-base text-ink"><Zap size={15} aria-hidden="true" className="shrink-0 text-ink-secondary" />{t("automations.empty.title")}</p>
                   <button type="button" onClick={() => setNewText(t("automations.empty.example"))} className="rounded-sm text-left text-sm text-ink-tertiary underline-offset-2 hover:text-ink hover:underline">{t("automations.empty.try")}</button>
-                  <Button variant="primary" pill size="sm" onClick={() => setNewText("")} className="mt-2"><Plus size={14} aria-hidden="true" />{t("automations.new")}</Button>
+                  <Button variant="primary" size="sm" onClick={() => setNewText("")} className="mt-2"><Plus size={14} aria-hidden="true" />{t("automations.new")}</Button>
                 </div>
               ) : (
                 <ul aria-label={t("automations.title")} className="flex flex-col rounded-xl bg-composer p-1 ring-[0.5px] ring-line">

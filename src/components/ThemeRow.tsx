@@ -4,7 +4,7 @@ import { SKINS, THEME_SKINS, applySkinChoice, readSkinChoice, subscribeSkin, typ
 import { SettingRow } from "./SettingsPrimitives";
 import { SegmentedControl } from "./ui/SegmentedControl";
 
-const THEMES = [
+export const THEMES = [
   { choice: "system", label: "settings.theme.system" },
   { choice: THEME_SKINS.light, label: "settings.theme.light" },
   { choice: THEME_SKINS.dark, label: "settings.theme.dark" },

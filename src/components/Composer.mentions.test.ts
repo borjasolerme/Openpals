@@ -98,14 +98,15 @@ describe("a room's @ list", () => {
     expect(sent().map((action) => action.mentions)).toEqual([[analyst.id], []]);
   });
 
-  it("keeps the pick with words a failed send hands back", () => {
-    type(drafts[0]!, "@Qu");
-    pick("Quill", "Editor");
+  it("says when no bot matches a single word, never while a message goes on after a name, and still sends", () => {
+    const empty = () => [...container.querySelectorAll("[data-composer-menu-empty]")].some((row) => !row.closest("[inert]"));
+    type(drafts[0]!, "@Quill thanks");
+    expect(empty()).toBe(false);
+    type(drafts[0]!, "@zzz");
+    expect(empty()).toBe(true);
     send();
-    flushSync(() => sent()[0]!.onError());
-    expect(input().value).toBe("@Quill ");
-    send();
-    expect(sent().map((action) => action.mentions)).toEqual([[editor.id], [editor.id]]);
+    expect(sent()).toEqual([expect.objectContaining({ text: "@zzz" })]);
+    expect(empty()).toBe(false);
   });
 });
 

@@ -9,13 +9,15 @@ import {
   type ReactNode,
 } from "react";
 import { cn } from "@/lib/cn";
-import { CHROME_EYES, CHROME_GRADIENT, BOT_COLORS, type BotColor, type MascotMotion, type MascotState } from "@/lib/mascot";
+import { CHROME_EYES, BOT_COLORS, type BotColor, type MascotMotion, type MascotState } from "@/lib/mascot";
 import { CursorAvatar, type CursorAvatarHandle } from "./CursorAvatar";
 import { avatarCropRadius, botAvatarProfile, clampAvatarFocus, clampAvatarZoom, mascotFaceInk, type BotAvatarCrop, type MascotFaceColor } from "../../shared/bot-avatar";
 import { MASCOT_BODIES } from "../../shared/mascot-bodies";
 import { botBodyId, type BotBodyId } from "../../shared/bot-body";
 
 const POINTER_GAZE = { forward: 1, authored: 0.25 };
+/** How much of each face's own glance a mascot looking at the reader keeps. */
+const FORWARD_GLANCE = 0.3;
 
 interface MotionFaces
   extends Partial<
@@ -39,34 +41,6 @@ const MOTION_FACE: MotionFaces = {
 
 const MOTION_FACE_MS = 1400;
 
-function mix(hex: string, toward: string, t: number): string {
-  const a = Number.parseInt(hex.slice(1), 16);
-  const b = Number.parseInt(toward.slice(1), 16);
-  const channel = (shift: number) => {
-    const va = (a >> shift) & 0xff;
-    const vb = (b >> shift) & 0xff;
-    return Math.round(va + (vb - va) * t);
-  };
-  return `#${[channel(16), channel(8), channel(0)]
-    .map((part) => part.toString(16).padStart(2, "0"))
-    .join("")}`;
-}
-
-const gradientFor = (color: BotColor): [string, string, string] => {
-  if (color === "chrome") return CHROME_GRADIENT;
-  const fill = BOT_COLORS[color] ?? BOT_COLORS.green;
-  return [mix(fill, "#ffffff", 0.55), fill, mix(fill, "#000000", 0.42)];
-};
-
-function roomAvatarGradient(color: BotColor): [string, string, string] {
-  const fill = `var(--identity-${color})`;
-  return [
-    `color-mix(in srgb, ${fill} 82%, #ffffff)`,
-    fill,
-    `color-mix(in srgb, ${fill} 82%, #000000)`,
-  ];
-}
-
 export type MascotAvatarHandle = CursorAvatarHandle;
 
 export type MascotAvatarProps = {
@@ -88,7 +62,7 @@ export type MascotAvatarProps = {
   trackPointer?: boolean;
   animated?: boolean;
   bodyId?: BotBodyId;
-  gradient?: [string, string, string];
+  fill?: string;
   faceColor?: MascotFaceColor | null;
 };
 
@@ -112,7 +86,7 @@ function MascotAvatarComponent(
     trackPointer = true,
     animated = true,
     bodyId,
-    gradient,
+    fill,
     faceColor,
   }: MascotAvatarProps,
   ref: React.Ref<MascotAvatarHandle>,
@@ -162,10 +136,10 @@ function MascotAvatarComponent(
         expression={expression}
         size={size}
         silhouette={silhouette}
-        gradient={gradient ?? gradientFor(color)}
+        fill={fill ?? BOT_COLORS[color] ?? BOT_COLORS.green}
         eyeColor={mascotFaceInk(faceColor) ?? (color === "chrome" ? CHROME_EYES : undefined)}
         title={label ?? null}
-        lookAround={lookAround ?? (forward ? 0 : 1)}
+        lookAround={lookAround ?? (forward ? FORWARD_GLANCE : 1)}
         gaze={{ x: (gaze?.x ?? 0) + pointer.x, y: (gaze?.y ?? 0) + pointer.y }}
         turn={turn}
         spring={spring}
@@ -180,7 +154,7 @@ function MascotAvatarComponent(
 
 export const MascotAvatar = memo(forwardRef(MascotAvatarComponent));
 
-export type BotAvatarProps = Omit<MascotAvatarProps, "color" | "gradient"> & {
+export type BotAvatarProps = Omit<MascotAvatarProps, "color" | "fill"> & {
   readable?: boolean;
   bot: {
     name?: string;
@@ -195,7 +169,7 @@ export type BotAvatarProps = Omit<MascotAvatarProps, "color" | "gradient"> & {
   };
 };
 
-export type BotAvatarOutcome = "flatImage" | "gradientMascot";
+export type BotAvatarOutcome = "image" | "mascot";
 
 /** Mirrored name for name by resolveBotAvatarOutcome in ios/Sources/CompanionCore/BotAvatarRendering.swift. */
 export function resolveBotAvatarOutcome(params: {
@@ -204,10 +178,10 @@ export function resolveBotAvatarOutcome(params: {
   imageFailed: boolean;
 }): BotAvatarOutcome {
   const { avatarCrop, hasUrl, imageFailed } = params;
-  if (!hasUrl) return "gradientMascot";
-  if (avatarCrop === "mascot") return "gradientMascot";
-  if (imageFailed) return "gradientMascot";
-  return "flatImage";
+  if (!hasUrl) return "mascot";
+  if (avatarCrop === "mascot") return "mascot";
+  if (imageFailed) return "mascot";
+  return "image";
 }
 
 export function BotAvatar({ bot, size = 44, label, readable = false, ...mascotProps }: BotAvatarProps) {
@@ -222,14 +196,14 @@ export function BotAvatar({ bot, size = 44, label, readable = false, ...mascotPr
     imageFailed,
   });
 
-  if (outcome !== "flatImage") {
+  if (outcome !== "image") {
     return (
       <MascotAvatar
         bodyId={bot.mascotBody ?? undefined}
         {...mascotProps}
         color={bot.color}
         faceColor={bot.mascotFaceColor}
-        gradient={readable ? roomAvatarGradient(bot.color) : undefined}
+        fill={readable ? `var(--identity-${bot.color})` : undefined}
         size={size}
         label={label ?? bot.name}
       />

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 
 import {
   APP_NAME,
@@ -14,6 +14,7 @@ import { productName } from "@/lib/brand";
 import { t } from "@/lib/i18n";
 import { useOtherServerName } from "@/lib/other-server";
 import { Button } from "./ui/Button";
+import { Dialog, DialogPanel } from "./ui/Dialog";
 
 /** The app's own version first; `server` (useOtherServerName: set only when the app's window shows another server) adds a
  * line naming it with the version its page runs. A browser, or an app too old to say, keeps the page's version on one line. */
@@ -32,36 +33,13 @@ export function AboutDialog({ open, onClose }: { open: boolean; onClose: () => v
   const closeRef = useRef<HTMLButtonElement>(null);
   const server = useOtherServerName(open);
 
-  useEffect(() => {
-    if (!open) return;
-    closeRef.current?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
-
-  if (!open) return null;
-
   const [version, connected] = aboutVersionLines({ app: window.ogb?.app, bundle: appVersion(), platform: platformLabel(window.ogb?.platform), server });
 
   return (
-    <div
-      className="sheet-frame fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6"
-      onMouseDown={(event) => event.target === event.currentTarget && onClose()}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="about-dialog-title"
-        className="sheet w-full max-w-90 rounded-2xl border border-hairline/50 bg-panel p-6 text-center shadow-lg [--sheet-pad-end:1.5rem]"
-      >
+    <Dialog open={open} onClose={onClose} initialFocusRef={closeRef}>
+      {(panelRef, close) => <DialogPanel ref={panelRef} size="sm" aria-label={productName()} className="p-6 text-center">
         <img src="/app-icon.svg" alt="" width={56} height={56} className="mx-auto size-14" />
-        <h2 id="about-dialog-title" className="mt-3 text-xl font-semibold text-ink">
+        <h2 className="mt-3 text-xl font-medium">
           {productName()}
         </h2>
         <p className="mt-1 text-base text-ink-secondary">{version}</p>
@@ -75,11 +53,11 @@ export function AboutDialog({ open, onClose }: { open: boolean; onClose: () => v
           <AboutLink href={RELEASES_URL} label="Releases" />
           <AboutLink href={LICENSE_URL} label="License" />
         </div>
-        <Button ref={closeRef} size="lg" onClick={onClose} className="mt-5 w-full">
+        <Button ref={closeRef} onClick={close} className="mt-5 w-full">
           Close
         </Button>
-      </div>
-    </div>
+      </DialogPanel>}
+    </Dialog>
   );
 }
 

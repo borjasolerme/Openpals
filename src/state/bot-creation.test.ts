@@ -100,14 +100,15 @@ describe("setup navigation", () => {
   });
 
   it("puts the new bot's chat in front of any open settings, unless the caller keeps its own place", () => {
-    const start = { ...initialState, settingsOpen: true, appSettingsOpen: true, pluginsOpen: true, shortcutsOpen: true, computerOpen: true };
-    expect(reducer(start, { type: "newBot" })).toMatchObject({ settingsOpen: false, appSettingsOpen: false, pluginsOpen: false, shortcutsOpen: false, computerOpen: true });
+    const start = { ...initialState, sidePanel: "settings" as const, appSettingsOpen: true, pluginsOpen: true, shortcutsOpen: true };
+    expect(reducer(start, { type: "newBot" })).toMatchObject({ sidePanel: null, appSettingsOpen: false, pluginsOpen: false, shortcutsOpen: false });
+    expect(reducer({ ...start, sidePanel: "computer" }, { type: "newBot" }).sidePanel).toBe("computer");
     expect(reducer(start, { type: "newBot", preserveSelection: true })).toBe(start);
   });
 
   it("opens the requested Plugins surface and remembers it on reopen", () => {
-    const next = reducer({ ...initialState, settingsOpen: true }, { type: "togglePlugins", open: true, surface: "mcp" });
-    expect(next).toMatchObject({ pluginsOpen: true, pluginsSurface: "mcp", settingsOpen: false });
+    const next = reducer({ ...initialState, sidePanel: "settings" }, { type: "togglePlugins", open: true, surface: "mcp" });
+    expect(next).toMatchObject({ pluginsOpen: true, pluginsSurface: "mcp", sidePanel: null });
     const closed = reducer(next, { type: "togglePlugins", open: false });
     expect(reducer(closed, { type: "togglePlugins", open: true })).toMatchObject({ pluginsSurface: "mcp" });
   });

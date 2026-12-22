@@ -14,7 +14,7 @@ import { effortLabel } from "./ModelPicker";
 import { EFFORT_LEVELS, isEffortLevel } from "../../shared/wire";
 import { setColorUserBubbles, useColorUserBubbles } from "@/lib/user-bubble-preference";
 import { setAdvancedMode, useAdvancedMode } from "@/lib/interface-mode";
-import { setPinnedCircles, setUniversalPins, usePinnedCircles, useUniversalPins } from "@/lib/sidebar-preferences";
+import { pinnedCircles, universalPins } from "@/lib/sidebar-preferences";
 import { setShowRunCard, useShowRunCard } from "@/lib/run-card-preferences";
 import { parseSendKey, SEND_KEYS, sendKeyLabel, setSendKey, useSendKey } from "@/lib/send-key";
 import { alternateSendLabel, parseFollowUpDefault, setFollowUpDefault, useFollowUpDefault } from "@/lib/follow-up";
@@ -186,13 +186,13 @@ export function AdvancedModeRow({ simple = false }: { simple?: boolean }) {
 }
 
 export function PinnedCirclesRow() {
-  const enabled = usePinnedCircles();
+  const enabled = pinnedCircles.use();
   return (
     <SettingRow title={t("settings.pinnedCircles.title")} subtitle={t("settings.pinnedCircles.subtitle")}>
       <Switch
         checked={enabled}
         aria-label={t("settings.pinnedCircles.title")}
-        onClick={() => setPinnedCircles(!enabled)}
+        onClick={() => pinnedCircles.set(!enabled)}
       />
     </SettingRow>
   );
@@ -212,13 +212,13 @@ export function RunCardRow() {
 }
 
 export function UniversalPinsRow() {
-  const enabled = useUniversalPins();
+  const enabled = universalPins.use();
   return (
     <SettingRow title={t("settings.universalPins.title")} subtitle={t("settings.universalPins.subtitle")}>
       <Switch
         checked={enabled}
         aria-label={t("settings.universalPins.title")}
-        onClick={() => setUniversalPins(!enabled)}
+        onClick={() => universalPins.set(!enabled)}
       />
     </SettingRow>
   );

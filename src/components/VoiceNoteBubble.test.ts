@@ -27,8 +27,9 @@ describe("VoiceNoteBubble", () => {
     expect(markup).toContain('type="range"');
     expect(markup).toContain('aria-label="Seek voice note"');
     expect(markup).toContain('max="4.2"');
-    expect(markup).toContain("0:00");
-    expect(markup).toContain("0:04");
+    expect(markup).toContain(">0:04</span>");
+    expect(markup).toContain('aria-valuetext="0:00 / 0:04"');
+    expect(markup).toContain('aria-label="Playback speed: 1×"');
     expect(markup).not.toContain("autoplay");
     expect(markup).toContain('src="/api/attachments/123e4567-e89b-12d3-a456-426614174000.mp3"');
     expect(markup).toContain('preload="metadata"');

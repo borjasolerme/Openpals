@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { PlugZap, X } from "lucide-react";
 
 import { appName, configFromForm, eventName, loadAppTriggers, missingField, type AppEventField, type AppEventSchedule, type AppEventTriggerType } from "@/lib/app-events";
 import { preloadConnectedApps } from "@/lib/connected-apps";
@@ -11,8 +10,7 @@ import type { Bot } from "@/state/store-types";
 import { Select } from "../Select";
 import { loadAppCards } from "../bot-settings/useBotApps";
 import { Button } from "../ui/Button";
-import { Dialog, DialogPanel } from "../ui/Dialog";
-import { IconButton } from "../ui/IconButton";
+import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogPanel } from "../ui/Dialog";
 import { Input, TextArea } from "../ui/Input";
 
 type Events = { state: "loading" } | { state: "ready"; triggers: AppEventTriggerType[] } | { state: "failed"; error: string };
@@ -120,13 +118,9 @@ export function AppEventEditor({ routine, bots, initialBotId, onClose }: {
   return (
     <Dialog open onClose={onClose}>
       {(panelRef, close) => (
-        <DialogPanel ref={panelRef} aria-label={t(routine ? "automations.event.editTitle" : "automations.event.title")} data-app-event-editor className="max-w-140">
-          <div className="flex items-start justify-between gap-3">
-            <h2 className="flex items-center gap-2 text-xl font-semibold text-ink"><PlugZap size={18} className="text-accent" aria-hidden="true" />{t(routine ? "automations.event.editTitle" : "automations.event.title")}</h2>
-            <IconButton onClick={close} label={t("automations.event.cancel")} icon={<X size={16} />} />
-          </div>
-
-          <div className="mt-4 space-y-4">
+        <DialogPanel ref={panelRef} size="lg" data-app-event-editor>
+          <DialogHeader title={t(routine ? "automations.event.editTitle" : "automations.event.title")} onClose={close} closeLabel={t("automations.event.cancel")} />
+          <DialogBody className="space-y-4">
             {services === null ? <p className={HINT}>{t("automations.event.loadingApps")}</p> : connected.length === 0 ? (
               <div className="rounded-xl border border-hairline/45 bg-inset/50 p-3.5">
                 <p className="text-base text-ink">{t("automations.event.noApps")}</p>
@@ -192,12 +186,11 @@ export function AppEventEditor({ routine, bots, initialBotId, onClose }: {
               </>
             )}
             {error && <p role="alert" className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">{error}</p>}
-          </div>
-
-          <div className="mt-5 flex items-center justify-end gap-2">
-            <Button variant="ghost" onClick={close}>{t("automations.event.cancel")}</Button>
+          </DialogBody>
+          <DialogFooter>
+            <Button onClick={close}>{t("automations.event.cancel")}</Button>
             <Button variant="primary" disabled={working || !toolkit || !slug || !botId || !prompt.trim()} onClick={() => void save()}>{t("automations.event.save")}</Button>
-          </div>
+          </DialogFooter>
         </DialogPanel>
       )}
     </Dialog>

@@ -1,6 +1,6 @@
 // Security: the harness holds the cloud provider keys; the renderer never talks to ElevenLabs or Fish Audio itself.
 import { useEffect, useRef, useState } from "react";
-import { Check, Loader2, Volume2 } from "lucide-react";
+import { Check, Volume2 } from "lucide-react";
 
 import { api, useStore, type ConfigStatus } from "@/state/store";
 import type { Bot } from "@/state/store-types";
@@ -15,6 +15,7 @@ import { Select } from "./Select";
 import { Switch } from "./SettingsPrimitives";
 import { KeysLink } from "./keys/KeysLink";
 import { Button } from "./ui/Button";
+import { Spinner } from "./ui/Spinner";
 import { Chip } from "./ui/Chip";
 import { Input } from "./ui/Input";
 
@@ -273,7 +274,6 @@ export function VoiceSettings({
         </div>
         <div className="flex gap-2">
           <Input
-            size="lg"
             type="password"
             value={key}
             onChange={(e) => setKeyDraft({ provider: cloudProvider.id, value: e.target.value })}
@@ -282,8 +282,8 @@ export function VoiceSettings({
             aria-label={`${cloudProvider.name} key`}
             autoComplete="off"
           />
-          <Button size="lg" onClick={() => void saveKey()} disabled={saving || !key.trim()} className="w-18 shrink-0">
-            {saving ? <Loader2 size={13} className="animate-spin" /> : <><Check size={13} />{t("common.save")}</>}
+          <Button onClick={() => void saveKey()} disabled={saving || !key.trim()} className="w-18 shrink-0">
+            {saving ? <Spinner size={13} /> : <><Check size={13} />{t("common.save")}</>}
           </Button>
         </div>
         {!configured && (
@@ -334,7 +334,6 @@ export function VoiceSettings({
         </div>
         <div className="flex gap-2">
           <Input
-            size="lg"
             type="url"
             value={serverUrl}
             onChange={(e) => setServerUrl(e.target.value)}
@@ -344,12 +343,11 @@ export function VoiceSettings({
             autoComplete="off"
             spellCheck={false}
           />
-          <Button size="lg" onClick={() => void saveServer()} disabled={savingServer || !serverUrl.trim()} className="w-18 shrink-0">
-            {savingServer ? <Loader2 size={13} className="animate-spin" /> : <><Check size={13} />{t("common.save")}</>}
+          <Button onClick={() => void saveServer()} disabled={savingServer || !serverUrl.trim()} className="w-18 shrink-0">
+            {savingServer ? <Spinner size={13} /> : <><Check size={13} />{t("common.save")}</>}
           </Button>
         </div>
         <Input
-          size="lg"
           type="text"
           value={model}
           onChange={(e) => setModel(e.target.value)}
@@ -417,15 +415,15 @@ export function VoiceSettings({
               </Select>
             )}
             <Button
-              size="lg"
+              pending={preparingSample}
               onClick={() => void speaker.speak(SAMPLE, { voiceId: bot.voice, botId: bot.id })}
-              disabled={!ready || preparingSample}
+              disabled={!ready}
               aria-busy={preparingSample}
               title={ready ? t("voice.hear") : t("voice.pickFirst")}
               aria-label={t("voice.hear")}
               className="w-18 shrink-0"
             >
-              {preparingSample ? <Loader2 size={14} className="animate-spin" /> : <Volume2 size={14} />} {t("voice.try")}
+              <Volume2 size={14} /> {t("voice.try")}
             </Button>
           </div>
           {addError && <div role="alert" className="mt-1.5 text-sm text-danger">{addError}</div>}

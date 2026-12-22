@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy, Download, Share } from "lucide-react";
+import { Copy, Download, Share } from "lucide-react";
 
 import { cn } from "@/lib/cn";
+import { t } from "@/lib/i18n";
+import { toast } from "@/lib/toast";
 import { useMenuMotion } from "./MenuMotion";
 import {
   copyTranscriptToClipboard,
@@ -30,14 +32,8 @@ export function ExportTranscriptMenu({
 }: ExportTranscriptMenuProps) {
   const [open, setOpen] = useState(false);
   const motion = useMenuMotion(open);
-  const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-  const resetTimer = useRef<number | null>(null);
-
-  useEffect(() => () => {
-    if (resetTimer.current !== null) window.clearTimeout(resetTimer.current);
-  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -75,9 +71,8 @@ export function ExportTranscriptMenu({
     const success = await copyTranscriptToClipboard(markdown);
     setCopyFailed(!success);
     if (success) {
-      setCopied(true);
-      if (resetTimer.current !== null) window.clearTimeout(resetTimer.current);
-      resetTimer.current = window.setTimeout(() => setCopied(false), 2_000);
+      setOpen(false);
+      toast({ text: t("chat.export.copied"), tone: "success" });
     }
   };
 
@@ -115,6 +110,7 @@ export function ExportTranscriptMenu({
       {motion.shown && (
         <div
           role="menu"
+          data-side="bottom"
           aria-label="Export options"
           className={cn("absolute right-0 top-full z-40 mt-1 w-55 overflow-hidden", MENU_SHEET, motion.className)} {...motion.exitProps}
         >
@@ -130,8 +126,8 @@ export function ExportTranscriptMenu({
             <>
               <MenuItem
                 onClick={() => void handleCopy()}
-                icon={copied ? <Check size={16} className="text-success" /> : <Copy size={16} />}
-                label={copied ? "Copied to clipboard!" : "Copy as Markdown"}
+                icon={<Copy size={16} />}
+                label="Copy as Markdown"
               />
 
               {copyFailed && (

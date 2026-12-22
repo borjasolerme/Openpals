@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
-import { AlertTriangle, Cloud, Loader2, Moon, RefreshCw, Trash2 } from "lucide-react";
+import { AlertTriangle, Cloud, Moon, RefreshCw, Trash2 } from "lucide-react";
 import { Card } from "./ui/Card";
+import { Spinner } from "./ui/Spinner";
 import { Button } from "./ui/Button";
 import { MacLocalControl } from "./MacLocalControl";
 import { cn } from "@/lib/cn";
@@ -312,7 +313,7 @@ export function CloudComputersCard({
       >
         {loading && instances.length === 0 ? (
           <div className="flex items-center gap-2 px-3 py-4 text-base text-ink-secondary">
-            <Loader2 size={13} className="animate-spin" /> {t("vm.cloud.checkingList")}
+            <Spinner size={13} /> {t("vm.cloud.checkingList")}
           </div>
         ) : unavailableReason ? (
           <div className="flex items-center gap-2 px-3 py-4 text-base text-ink-secondary">
@@ -370,7 +371,7 @@ export function CloudComputersCard({
                   aria-busy={isPending && pending?.action === "sleep" ? true : undefined}
                   title={canSleep ? t("vm.cloud.sleepTitle") : t("vm.cloud.sleepBlocked", { state: state.toLowerCase() })}
                 >
-                  {isPending && pending?.action === "sleep" ? <Loader2 size={12} className="animate-spin" /> : <Moon size={12} />}
+                  {isPending && pending?.action === "sleep" ? <Spinner size={12} /> : <Moon size={12} />}
                   {t("vm.cloud.sleep")}
                 </Button>
                 <Button
@@ -380,7 +381,7 @@ export function CloudComputersCard({
                   title={t("vm.cloud.deleteTitle")}
                   className="text-danger"
                 >
-                  {isPending && pending?.action === "delete" ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
+                  {isPending && pending?.action === "delete" ? <Spinner size={12} /> : <Trash2 size={12} />}
                   {t("common.delete")}
                 </Button>
               </div>

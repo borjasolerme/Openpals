@@ -28,7 +28,7 @@ afterAll(() => vi.unstubAllGlobals());
 const bot = { id: "browser-fixture", name: "Browser fixture", modelSelection: { instanceId: "fixture" } } as Bot;
 const render = (config: FeatureFlagConfig, browser?: boolean) => {
   fixture.config = config;
-  return renderToStaticMarkup(createElement(ComputerPanel, { bot: { ...bot, browser } }));
+  return renderToStaticMarkup(createElement(ComputerPanel, { onClose: () => {}, bot: { ...bot, browser } }));
 };
 
 describe("Browser panel installation access", () => {
@@ -61,16 +61,6 @@ describe("Browser panel installation access", () => {
     expect(installing).toContain("Installing…");
     expect(installing).toContain('disabled=""');
     expect(installing).not.toContain("has its own browser");
-  });
-});
-
-describe("Computer panel on a narrow screen", () => {
-  it("covers the window below md instead of docking a 400px column", () => {
-    const markup = render({});
-    const aside = /<aside class="([^"]*)"/.exec(markup)!;
-    expect(aside[1].split(" ")).toEqual(expect.arrayContaining(["max-md:absolute", "max-md:inset-0", "max-md:z-40", "max-md:w-full!"]));
-    expect(markup).toContain('data-side-panel="computer"');
-    expect(markup).toMatch(/<div role="separator"[^>]*data-side-panel-handle=""/);
   });
 });
 

@@ -120,7 +120,7 @@ function figure(mark: Mark, gradient: [string, string, string], ink: string, uid
     `<defs><linearGradient id="${uid}" x1="1" y1="0" x2="0" y2="1">` +
     `<stop offset="0" stop-color="${gradient[0]}"/><stop offset=".55" stop-color="${gradient[1]}"/><stop offset="1" stop-color="${gradient[2]}"/>` +
     `</linearGradient></defs>` +
-    `<g transform="${fit.transform}">${mark.body ? mark.body.replaceAll("{{GRADIENT}}", `url(#${uid})`) : `<path d="${mark.d}" fill="url(#${uid})"/>`}` +
+    `<g transform="${fit.transform}">${mark.body ? mark.body.replaceAll("{{FILL}}", `url(#${uid})`) : `<path d="${mark.d}" fill="url(#${uid})"/>`}` +
     (mark.printed ? `<path d="${mark.printed}" fill="none" stroke="${ink}" stroke-opacity=".3" stroke-width="2.5"/>` : "") +
     `</g>` +
     faceAt(mark.anchor, expression, ink)

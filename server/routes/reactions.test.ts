@@ -59,9 +59,15 @@ describe("POST /api/threads/:threadId/messages/:messageId/reactions", () => {
     expect(calls.map((call) => [call.emoji, call.on])).toEqual([["👍", undefined], ["👍", undefined], ["❤️", undefined], ["❤️", undefined]]);
   });
 
-  it("refuses an emoji outside the set and an `on` that is not a boolean, and reacts with neither", async () => {
+  it("takes any other single emoji", async () => {
     const { calls, send } = await fixture();
-    expect(await send({ emoji: "🔥" })).toEqual({ status: 400, body: { error: "emoji must be one of 👍 👎 ❤️ 😂 🎉 👀" } });
+    expect((await send({ emoji: "🔥" })).status).toBe(200);
+    expect(calls[0]).toMatchObject({ emoji: "🔥" });
+  });
+
+  it("refuses text that is not one emoji and an `on` that is not a boolean, and reacts with neither", async () => {
+    const { calls, send } = await fixture();
+    expect(await send({ emoji: "🔥 now" })).toEqual({ status: 400, body: { error: "emoji must be a single emoji" } });
     expect(await send({})).toMatchObject({ status: 400 });
     expect(await send({ emoji: "👍", on: "yes" })).toEqual({ status: 400, body: { error: "on must be true or false" } });
     expect(calls).toEqual([]);

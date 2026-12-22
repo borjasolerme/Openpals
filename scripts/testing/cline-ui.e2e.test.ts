@@ -1,4 +1,5 @@
 // Real model picker and chat transport against disposable provider CLIs.
+import { mkdtempSync, rmSync } from "node:fs";
 import { expect, it } from "vitest";
 import { closeBrowserSession } from "../../server/browser-engine.ts";
 import { launchVerificationServer, runControlOpenpals } from "../control-openpals.ts";
@@ -11,7 +12,8 @@ const enabled = process.env.OPENPALS_UI_E2E === "1";
   const tools = await ensureUiBrowser();
   const fixture = await launchVerificationServer({}, undefined, undefined, undefined, undefined, ["cline"]);
   let preview: Awaited<ReturnType<typeof mountPreview>> | undefined;
-  const env = sessionEnv({ home: fixture.info.dataDir, session: `openpals-cline-ui-${new URL(fixture.info.url).port}`, chrome: tools.chrome });
+  const home = mkdtempSync("/tmp/openpals-cline-");
+  const env = sessionEnv({ home, session: `cline-${new URL(fixture.info.url).port}`, chrome: tools.chrome });
   const browser = (...args: string[]) => agentBrowser(tools.binary, env, args);
   const evaluate = async (js: string) => (await browser("eval", js)).result;
   const cli = (...args: string[]) => runControlOpenpals([...args, "--url", fixture.info.url]) as Promise<any>;
@@ -23,6 +25,7 @@ const enabled = process.env.OPENPALS_UI_E2E === "1";
       clineName = cline?.displayName ?? "";
       return cline?.snapshot;
     }, { timeout: 15_000 }).toEqual(expect.objectContaining({ state: "available", authenticated: true }));
+    await fetch(`${fixture.info.url}/api/config`, { method: "PATCH", headers: { "content-type": "application/json", origin: fixture.info.url }, body: JSON.stringify({ language: "en" }) });
     const bot = (await cli("new-bot", "--name", "Cline specialist")).bot;
     preview = await mountPreview(fixture, { entry: "/scripts/testing/threads-preview.tsx", route: "/__cline.html", title: "Cline verification", logLevel: "warn" });
     await browser("open", preview.previewUrl);
@@ -31,9 +34,11 @@ const enabled = process.env.OPENPALS_UI_E2E === "1";
       await expect.poll(() => evaluate("document.querySelector('textarea[aria-label=\"Message Cline specialist\"]') !== null"), { timeout: 15_000 }).toBe(true);
       await evaluate("document.querySelector('button[data-tour=\"model\"]').click(); true");
       await expect.poll(() => evaluate("document.querySelector('[data-model-picker-content]') !== null")).toBe(true);
-      const provider = `[...document.querySelectorAll('[data-model-picker-content] button')].find(button => button.getAttribute('aria-label') === ${JSON.stringify(clineName)} || button.textContent.trim().endsWith(${JSON.stringify(clineName)}))`;
-      await expect.poll(() => evaluate(`${provider} !== undefined`), { timeout: 15_000, message: `Cline provider in ${advanced ? "Advanced" : "Simple"} picker` }).toBe(true);
-      await evaluate(`${provider}.click(); true`);
+      if (advanced) {
+        const provider = `[...document.querySelectorAll('[data-model-picker-content] button')].find(button => button.getAttribute('aria-label') === ${JSON.stringify(clineName)} || button.textContent.trim().endsWith(${JSON.stringify(clineName)}))`;
+        await expect.poll(() => evaluate(`${provider} !== undefined`), { timeout: 15_000, message: "Cline provider in Advanced picker" }).toBe(true);
+        await evaluate(`${provider}.click(); true`);
+      }
       const model = "[...document.querySelectorAll('[data-model-picker-content] button')].find(button => button.textContent.includes('Cline default (configured)') && !button.hasAttribute('data-follow-bot-model'))";
       await expect.poll(() => evaluate(`${model}?.textContent ?? ''`), { timeout: 15_000 }).toContain("Cline default (configured)");
       expect(await evaluate("document.querySelector('[data-model-picker-content]').textContent")).not.toContain("Run this agent with a model already on your machine.");
@@ -57,5 +62,6 @@ const enabled = process.env.OPENPALS_UI_E2E === "1";
     await closeBrowserSession(tools.binary, env);
     await preview?.close();
     await fixture.close();
+    rmSync(home, { recursive: true, force: true });
   }
 }, 180_000);

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, Check, ChevronDown, ExternalLink, Loader2 } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, ExternalLink } from "lucide-react";
 import { APP_REPOSITORY, openExternalLink } from "@/lib/app-links";
 import { cn } from "@/lib/cn";
 import { copyText, type CopyFeedback } from "@/lib/copy-text";
@@ -10,6 +10,7 @@ import { api } from "@/state/store";
 import { Card } from "../bot-panel/rows";
 import { PairingQr } from "../PairingQr";
 import { Button, buttonClass } from "../ui/Button";
+import { Spinner } from "../ui/Spinner";
 
 /** The newest Openpals for Mac, with the first-open steps. */
 const INSTALL_GUIDE = `${APP_REPOSITORY}/releases/latest`;
@@ -104,8 +105,8 @@ function Connected({ computer, screen, onUse }: { computer: WorkComputer; screen
       {screen && (computer.platform === "darwin" ? <OnAMac opened /> : <p className="text-sm text-ink-secondary">{t("workComputer.guide.screenOther")}</p>)}
       <div className="flex flex-wrap gap-2">
         <Button variant={screen ? "secondary" : "primary"} onClick={() => onUse(computer.id)}>{t("workComputer.guide.use", { name: computer.name })}</Button>
-        <Button variant="ghost" className="gap-1.5" disabled={test === "testing"} onClick={() => void runTest()}>
-          {test === "testing" && <Loader2 size={13} className="animate-spin" />}{t(test === "testing" ? "workComputer.guide.testing" : "workComputer.guide.test")}
+        <Button variant="ghost" className="gap-1.5" pending={test === "testing"} onClick={() => void runTest()}>
+          {t(test === "testing" ? "workComputer.guide.testing" : "workComputer.guide.test")}
         </Button>
       </div>
       {test && test !== "testing" && (test.ok ? (
@@ -205,14 +206,14 @@ export function AddComputerGuide({ known, onBack, onUse }: { known: readonly str
             <Step number={2} step={step} title={t("workComputer.guide.step2.connect")}>
               <p>{t("workComputer.guide.step2.paste")}</p>
               {link && !expired && !claimed && <PairingLinkView link={link} now={now} />}
-              {making && <p className="flex items-center gap-2"><Loader2 size={13} className="animate-spin" />{t("workComputer.guide.step2.creating")}</p>}
+              {making && <p className="flex items-center gap-2"><Spinner size={13} />{t("workComputer.guide.step2.creating")}</p>}
               {!making && !claimed && (expired || error) && (
                 <Button size="sm" className="self-start" onClick={() => void makeLink()}>{t("workComputer.guide.step2.again")}</Button>
               )}
               {error && <p role="alert" className="text-danger">{error}</p>}
               {step === 2 && link && !expired && (
                 <p className="flex items-center gap-2 text-ink" data-guide-waiting={status}>
-                  <Loader2 size={13} className="motion-safe:animate-spin" />{t(status === "turnOn" ? "workComputer.guide.waitingYes" : "workComputer.guide.waitingPaste")}
+                  <Spinner size={13} />{t(status === "turnOn" ? "workComputer.guide.waitingYes" : "workComputer.guide.waitingPaste")}
                 </p>
               )}
             </Step>

@@ -1,9 +1,20 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
-import { MENU_SHEET } from "./menu-recipe";
+import { t } from "@/lib/i18n";
+import { MENU_LINE, MENU_SHEET } from "./menu-recipe";
 
-export const COMPOSER_MENU_SHEET = cn(MENU_SHEET, "absolute bottom-full start-2 z-20 mb-2 max-h-80 w-80 max-w-[calc(100%-1rem)] overflow-x-hidden overflow-y-auto overscroll-contain");
+export const COMPOSER_MENU_SHEET = cn(MENU_SHEET, "absolute bottom-full start-2 z-20 mb-2 max-h-80 w-90 max-w-[calc(100%-1rem)] overflow-x-hidden overflow-y-auto overscroll-contain");
+
+/** What an @ or / list shows when nothing matches what was typed after it. */
+export function ComposerMenuEmpty({ children }: { children: ReactNode }) {
+  return (
+    <div role="status" data-composer-menu-empty className={cn(MENU_LINE, "justify-between text-ink-secondary")}>
+      <span className="min-w-0 truncate">{children}</span>
+      <span className="shrink-0 text-base text-ink-tertiary">{t("composer.menu.escHint")}</span>
+    </div>
+  );
+}
 
 export function ComposerMenuRow({
   icon,

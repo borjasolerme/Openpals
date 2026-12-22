@@ -50,7 +50,7 @@ const switchTag = (markup: string, label: string) => {
 };
 const settings = () => renderToStaticMarkup(createElement(SettingsModal));
 const access = () => renderToStaticMarkup(createElement(BotAccess, { bot }));
-const panel = (browser: boolean) => renderToStaticMarkup(createElement(ComputerPanel, { bot: { ...bot, browser } }));
+const panel = (browser: boolean) => renderToStaticMarkup(createElement(ComputerPanel, { onClose: () => {}, bot: { ...bot, browser } }));
 
 beforeEach(() => {
   fixture.config = { features: { browser: false }, browserEngine: { kind: "unavailable", installable: true } };

@@ -17,13 +17,15 @@ const notActions: Array<{ file: string; snippet: string; why: string }> = [
   { file: "components/ChatView.tsx", snippet: "self-end pb-1 text-xs tabular-nums", why: "message timestamp, informational" },
   { file: "components/GroupView.tsx", snippet: "self-end pb-1 text-xs tabular-nums", why: "message timestamp, informational" },
   { file: "components/ScreenFrame.tsx", snippet: "group-hover/image:opacity-100", why: "aria-hidden zoom hint; the whole image is the tap target" },
-  { file: "components/AttachmentPreview.tsx", snippet: "group-hover/image:opacity-100", why: "zoom hint; the whole image is the tap target" },
+  { file: "components/ScrollRow.tsx", snippet: "group-hover/scroll:opacity-100", why: "scroll arrows; a finger or the keyboard scrolls the row itself" },
   { file: "components/routines/CalendarSidebar.tsx", snippet: "text-xs", why: "'Drag' hint badge, not a control" },
   { file: "components/routines/CalendarEventCard.tsx", snippet: "cursor-ns-resize", why: "mouse drag-resize handle for call events" },
   { file: "components/ComputerPanel.tsx", snippet: "opacity-80", why: "already visible at 80% without hover" },
   { file: "components/bot-panel/PanelHero.tsx", snippet: "whitespace-nowrap rounded-md border border-hairline bg-menu", why: "\"Edit avatar\" tooltip; the avatar button itself is the tap target" },
   { file: "components/RoomHeader.tsx", snippet: "-ml-1 w-0 shrink-0 text-ink-secondary", why: "decorative chevron on the Simple room name; the whole name is the tap target" },
   { file: "components/ChatHeadPill.tsx", snippet: "-ml-2 flex w-0 shrink-0 overflow-hidden", why: "decorative chevron in the Simple bot pill; the whole pill is the tap target" },
+  { file: "components/InboxList.tsx", snippet: "group-hover:opacity-0 group-focus-within:opacity-0 touch:me-8", why: "the time, which makes room for Done; both show on touch" },
+  { file: "components/SidebarProfileMenu.tsx", snippet: "group-hover/account:grid-cols-[1fr]", why: "the account name beside its picture; the picture is the tap target" },
 ];
 
 function sourceFiles(dir: string): string[] {

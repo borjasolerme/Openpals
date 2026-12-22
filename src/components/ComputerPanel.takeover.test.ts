@@ -105,7 +105,7 @@ const draw = () => flushSync(() => root!.render(createElement(BotEditorStore, {
     refreshInstances: async () => {},
     refreshModels: async () => {},
   },
-  children: createElement(ComputerPanel, { bot: shown }),
+  children: createElement(ComputerPanel, { onClose: () => {}, bot: shown }),
 })));
 const settle = async () => {
   for (let i = 0; i < 25; i++) await new Promise((resolve) => setTimeout(resolve, 0));

@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, GripVertical } from "lucide-react";
+import { ChevronRight, GripVertical } from "lucide-react";
 import type { DragEvent, KeyboardEvent } from "react";
 
 import { cn } from "@/lib/cn";
@@ -20,6 +20,7 @@ export function SidebarSectionHeader({
   onDragEnd,
   onMove,
   line = false,
+  count,
 }: {
   name: string;
   collapsed: boolean;
@@ -32,9 +33,13 @@ export function SidebarSectionHeader({
   onDragEnd?: () => void;
   onMove?: (direction: -1 | 1) => void;
   line?: boolean;
+  /** How many the section holds; the arrow takes its place under the pointer. */
+  count?: number;
 }) {
   const reorderable = canReorder;
-  const Chevron = collapsed ? ChevronRight : ChevronDown;
+  const chevron = (size: number, className?: string) => (
+    <ChevronRight size={size} aria-hidden="true" className={cn("shrink-0 text-ink-secondary transition-[rotate,opacity] duration-fast motion-reduce:transition-none", collapsed ? "rtl:rotate-180" : "rotate-90", className)} />
+  );
   const attentionLabel = attention ? sidebarAttentionLabel(attention) : "";
   const onHeaderKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (!reorderable || !event.altKey) return;
@@ -56,8 +61,9 @@ export function SidebarSectionHeader({
 
   if (line) {
     const tail = (
-      <span aria-hidden="true" className="flex size-4 shrink-0 items-center justify-center">
-        {onToggle && <Chevron size={14} className="text-ink-secondary opacity-0 transition-opacity motion-reduce:transition-none group-hover/section:opacity-100 group-focus-within/section:opacity-100 touch:opacity-100" />}
+      <span aria-hidden="true" className="relative flex size-4 shrink-0 items-center justify-center">
+        {count !== undefined && <span className={cn("text-sm tabular-nums text-ink-tertiary transition-opacity duration-fast motion-reduce:transition-none", onToggle && "group-hover/section:opacity-0 group-focus-within/section:opacity-0 touch:opacity-0")}>{count}</span>}
+        {onToggle && chevron(14, "absolute opacity-0 group-hover/section:opacity-100 group-focus-within/section:opacity-100 touch:opacity-100")}
       </span>
     );
     return (
@@ -79,13 +85,13 @@ export function SidebarSectionHeader({
             title={toggleTitle}
             className="flex min-w-0 flex-1 items-center gap-1.5 rounded text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
           >
-            <span className="min-w-0 flex-1 truncate text-sm text-ink-secondary">{name}</span>
+            <span className="min-w-0 flex-1 truncate text-base text-ink-secondary">{name}</span>
             {collapsed && <SectionAttention attention={attention} label={attentionLabel} alert={alert} />}
             {tail}
           </button>
         ) : (
           <div className="flex min-w-0 flex-1 items-center gap-1.5">
-            <span className="min-w-0 flex-1 truncate text-sm text-ink-secondary">{name}</span>
+            <span className="min-w-0 flex-1 truncate text-base text-ink-secondary">{name}</span>
             {attentionLabel && <span className="sr-only">{attentionLabel}</span>}
             {tail}
           </div>
@@ -109,7 +115,7 @@ export function SidebarSectionHeader({
           <span className="truncate text-sm font-semibold text-ink-secondary">
             {name}
           </span>
-          <Chevron size={13} className="shrink-0 text-ink-secondary" aria-hidden="true" />
+          {chevron(13)}
           <SectionAttention attention={attention} label={attentionLabel} alert={alert} />
         </button>
       ) : (

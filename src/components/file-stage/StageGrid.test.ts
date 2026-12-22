@@ -4,27 +4,27 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StageGrid } from "./StageGrid";
-import { StageContext, type StageControls, type StageSelection } from "./stage-context";
+import { StageContext, type StageControls, type StageTarget } from "./stage-context";
 import { setLocale } from "@/lib/i18n";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const headers = ["Month", "Terminal", "Tonnage"];
 const rows = [["Jan", "North", "3100"], ["Jan", "South", "3410"], ["Feb", "North", "3260"], ["Feb", "South", "3570"]];
-const offerComment = vi.fn<(selection: StageSelection | null) => void>();
+const offerComment = vi.fn<(target: StageTarget | null) => void>();
 const showMatches = vi.fn<(count: number | null) => void>();
 let host: HTMLDivElement, root: Root;
 
 function controls(overrides: Partial<StageControls>): StageControls {
   return {
-    zoom: "fit", query: "", match: 0, save: {} as StageControls["save"], actions: null,
-    showZoom: () => {}, showMatches, showPages: () => {}, offerComment, onFrameKey: () => {}, onFrameWheel: () => {}, ...overrides,
+    zoom: 1, query: "", match: 0, commenting: false, setCommenting: () => {}, save: {} as StageControls["save"], actions: null, markupSlot: null, bottomRoom: 0,
+    showZoom: () => {}, showMatches, showPages: () => {}, offerComment, onKeys: () => {}, joinFrame: () => () => {}, close: () => {}, takeFocus: () => {}, holdPicture: () => {}, jump: null, land: () => {}, ...overrides,
   };
 }
 
 async function mount(overrides: Partial<StageControls> = {}, sheet?: string, cells: string[][] = rows) {
   await act(async () => root.render(createElement(StageContext.Provider, { value: controls(overrides) },
-    createElement(StageGrid, { label: "figures.csv", headers, letters: ["A", "B", "C"], rows: cells, rowNumbers: [2, 3, 4, 5], sheet }))));
+    createElement(StageGrid, { label: "figures.csv", names: headers, letters: ["A", "B", "C"], rows: cells, rowNumbers: [2, 3, 4, 5], sheet }))));
 }
 
 const grid = () => host.querySelector<HTMLElement>('[role="grid"]')!;
@@ -146,5 +146,15 @@ describe("links in cells", () => {
     const click = new MouseEvent("click", { bubbles: true, cancelable: true, shiftKey: true });
     await act(async () => { cell("source: https://news.test/a.").querySelector("a")!.dispatchEvent(click); });
     expect(click.defaultPrevented).toBe(true);
+  });
+});
+
+describe("going back to commented cells", () => {
+  it("shows where they are without selecting them", async () => {
+    const land = vi.fn();
+    await mount({ jump: { text: "North\t3100", spot: { cells: { anchor: { row: 0, column: 1 }, focus: { row: 0, column: 2 } } } }, land });
+    await settle();
+    expect(land).toHaveBeenCalled();
+    expect(selected()).toEqual([]);
   });
 });

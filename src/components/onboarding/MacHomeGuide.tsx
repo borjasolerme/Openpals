@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Check, ExternalLink, Loader2, ShieldCheck } from "lucide-react";
+import { Check, ExternalLink, ShieldCheck } from "lucide-react";
 import { openExternalLink } from "@/lib/app-links";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
@@ -58,8 +58,8 @@ function MoveBotsGuide({ titled = true }: { titled?: boolean }) {
       <ol className="flex flex-col gap-1">
         <GuideStep number={1} active={paused === null} done={paused !== null} title={t("macHome.move.pause.title")}>
           <p>{t("macHome.move.pause.body")}</p>
-          <Button size="sm" className="h-auto min-h-7 gap-1.5 self-start whitespace-normal py-1 text-left" disabled={busy} onClick={() => void pause()}>
-            {busy && <Loader2 size={13} className="animate-spin" />}{t("macHome.move.pause.button")}
+          <Button size="sm" className="h-auto min-h-7 gap-1.5 self-start whitespace-normal py-1 text-left" pending={busy} onClick={() => void pause()}>
+            {t("macHome.move.pause.button")}
           </Button>
           {paused !== null && <p className="text-success" role="status">{t("macHome.move.pause.done", { count: paused })}</p>}
           {error && <p className="text-danger" role="alert">{error}</p>}

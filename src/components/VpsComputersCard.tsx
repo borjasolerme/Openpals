@@ -1,7 +1,8 @@
-import { AlertTriangle, Loader2, RefreshCw, Server, Trash2 } from "lucide-react";
+import { AlertTriangle, RefreshCw, Server, Trash2 } from "lucide-react";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import { Button } from "./ui/Button";
+import { Spinner } from "./ui/Spinner";
 import { Card } from "./ui/Card";
 import { KeysLink } from "./keys/KeysLink";
 import {
@@ -81,7 +82,7 @@ export function VpsComputersCard({
         )}
         {loading && instances.length === 0 ? (
           <div className="flex items-center gap-2 px-3 py-4 text-base text-ink-secondary">
-            <Loader2 size={13} className="animate-spin" /> {t("vm.vps.checkingList")}
+            <Spinner size={13} /> {t("vm.vps.checkingList")}
           </div>
         ) : unavailableReason && instances.length === 0 ? (
           <div className="flex items-center gap-2 px-3 py-4 text-base text-ink-secondary">
@@ -137,13 +138,14 @@ export function VpsComputersCard({
                 )}
               </div>
               <Button
+                pending={removing}
                 onClick={() => onRemove(instance)}
                 disabled={loading || instance.inUse || removingName !== null}
                 aria-busy={removing || undefined}
                 title={t("vm.vps.removeTitle")}
                 className="shrink-0 text-danger"
               >
-                {removing ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
+                <Trash2 size={12} />
                 {t("vm.vps.remove")}
               </Button>
             </div>

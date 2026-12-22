@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Loader2, Pencil, Plus, RotateCw, Trash2 } from "lucide-react";
+import { Pencil, Plus, RotateCw, Trash2 } from "lucide-react";
 import { api, useStore } from "@/state/store";
 import type { InstanceInfo } from "@/state/store-types";
 import { t } from "@/lib/i18n";
@@ -7,6 +7,7 @@ import { addedServers } from "@/lib/openai-compat-endpoints";
 import { cn } from "@/lib/cn";
 import { KEY_FIELD } from "./keys/KeyRow";
 import { Select } from "./Select";
+import { Spinner } from "./ui/Spinner";
 
 export function modelIds(text: string): string[] {
   return [...new Set(text.split(/[,，、\s]+/).map((id) => id.trim()).filter(Boolean))];
@@ -221,7 +222,7 @@ function AddedServers({ servers }: { servers: ReturnType<typeof addedServers> })
           disabled={busy !== null || !ready}
           className="ui-button self-start"
         >
-          {busy === "add" ? <Loader2 size={12} aria-hidden="true" className="animate-spin" /> : <Plus size={12} aria-hidden="true" />}
+          {busy === "add" ? <Spinner size={12} /> : <Plus size={12} aria-hidden="true" />}
           {busy === "add" ? t("apiInstances.adding") : t("apiInstances.add")}
         </button>
       </div>
@@ -309,7 +310,7 @@ export function LmStudioServer({ heading = true }: { heading?: boolean } = {}) {
           disabled={busy || !url || present}
           className="ui-button self-start"
         >
-          {busy ? <Loader2 size={12} aria-hidden="true" className="animate-spin" /> : <Plus size={12} aria-hidden="true" />}
+          {busy ? <Spinner size={12} /> : <Plus size={12} aria-hidden="true" />}
           {busy ? t("lmStudio.adding") : t("lmStudio.add")}
         </button>
         {present && <p className="text-sm text-ink-secondary">{t("lmStudio.added")}</p>}

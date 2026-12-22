@@ -16,6 +16,7 @@ vi.mock("@/state/store", async (importOriginal) => {
     dispatch: fixture.dispatch,
   }) };
 });
+vi.mock("@/state/store-select", async (importOriginal) => (await import("@/testing/plain-store-select")).plainStoreSelect(await importOriginal()));
 vi.mock("./DesktopCapabilities", async (importOriginal) => ({
   ...await importOriginal<typeof import("./DesktopCapabilities")>(),
   useDesktopCapabilities: () => ({ capabilities: { dictation: { available: false }, host: { packaged: true, platform: "other" }, localComputer: { available: false, reasonCode: "x", message: "" } }, ready: true }),
@@ -36,6 +37,7 @@ vi.mock("@/components/Avatar", async (importOriginal) => ({
 vi.mock("./onboarding/Spotlight", () => ({ Spotlight: ({ children }: { children: ReactNode }) => createElement("div", null, children) }));
 
 const { Composer } = await import("./Composer");
+const { FailedSends } = await import("./SendState");
 const { ChatView } = await import("./ChatView");
 const { CitationBadge } = await import("./CitationUI");
 const { GuidedTour } = await import("./onboarding/GuidedTour");
@@ -267,8 +269,10 @@ describe("a message sent while a one-to-one bot works", () => {
 
   it("keeps the person's choice when a failed send is retried, and again when the retry fails", () => {
     fixture.instances = [steers];
-    render(createElement(Composer, { bot: working }));
-    const retry = () => [...host.querySelectorAll("button")].find((button) => button.textContent === "Retry")!;
+    render(createElement("div", null,
+      createElement(FailedSends, { draftId: "bot:bot:selected", messages: [], simple: false, fallbackName: "Bot" }),
+      createElement(Composer, { bot: working })));
+    const retry = () => [...host.querySelectorAll("button")].find((button) => button.textContent === "Resend")!;
     type(textarea(), "a new task for later");
     press(textarea(), { ctrlKey: true });
     const failed = sends().at(-1);

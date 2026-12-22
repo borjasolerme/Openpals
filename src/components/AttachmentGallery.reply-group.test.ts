@@ -48,11 +48,11 @@ describe("the group beneath a reply", () => {
   const files = Array.from({ length: 9 }, (_, index) => ({ path: `/store/f${index}.md`, name: index === 2 ? "أخبار الذكاء الاصطناعي 9 أكتوبر.md" : `file-${index}.md`, private: true }));
   const html = renderToStaticMarkup(createElement(AttachmentGallery, { files, message, beneath: true }));
 
-  it("sits under the text as wrapping file cards", () => {
-    expect(html).toMatch(/<section[^>]*class="mt-2\.5 /);
-    expect(html).toContain("flex max-w-full flex-wrap items-start gap-2");
+  it("sits under the text as file cards, one on each line", () => {
+    expect(html).toMatch(/<section[^>]*class="[^"]*mt-2\.5 /);
+    expect(html).toMatch(/<section[^>]*class="[^"]*flex-col gap-1\.5/);
     expect(html.match(/data-file-card="text"/g)).toHaveLength(6);
-    expect(html).toContain("chat-card w-72 max-w-full");
+    expect(html).toContain("chat-card w-88.5 max-w-full");
   });
 
   it("shows six, then +N more", () => {
@@ -64,9 +64,8 @@ describe("the group beneath a reply", () => {
     expect(html).toMatch(/dir="auto" class="[^"]*\[unicode-bidi:isolate\]">أخبار الذكاء الاصطناعي 9 أكتوبر\.md/);
   });
 
-  it("draws images as small thumbnails", () => {
+  it("draws a picture at most 200px high, in 4:3 until it has loaded", () => {
     const markup = renderToStaticMarkup(createElement(AttachmentGallery, { images: ["/store/123e4567-e89b-42d3-a456-426614174000.png"], message, beneath: true }));
-    expect(markup).toContain("h-24");
-    expect(markup).not.toContain("max-h-72");
+    expect(markup).toContain("width:267px;height:200px");
   });
 });

@@ -5,7 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const fixture = vi.hoisted(() => ({ landOnSearchHit: vi.fn(async () => undefined) }));
-vi.mock("@/lib/focus-message", () => ({ landOnSearchHit: fixture.landOnSearchHit }));
+vi.mock("@/lib/open-message", () => ({ landOnSearchHit: fixture.landOnSearchHit }));
 vi.mock("@/state/store", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/state/store")>();
   return {
@@ -33,7 +33,7 @@ afterEach(() => {
 });
 
 function render() {
-  flushSync(() => root.render(createElement(ChatFindBar, { threadId: "ime-thread", onClose })));
+  flushSync(() => root.render(createElement(ChatFindBar, { threadId: "ime-thread", transcriptRef: { current: null }, onClose })));
   return host.querySelector<HTMLInputElement>("input")!;
 }
 

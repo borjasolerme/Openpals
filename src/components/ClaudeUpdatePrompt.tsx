@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Check, Copy, Download, Loader2, RefreshCw, X } from "lucide-react";
+import { Check, Copy, Download, RefreshCw, X } from "lucide-react";
 
 import { t } from "@/lib/i18n";
 import { useCopyFeedback } from "@/lib/copy-text";
 import { api, useStore } from "@/state/store";
 import type { InstanceInfo } from "@/state/store-types";
 import { Button } from "./ui/Button";
+import { Spinner } from "./ui/Spinner";
 import { IconButton } from "./ui/IconButton";
 
 const UPDATE_COMMAND = "claude update";
@@ -68,7 +69,7 @@ export function ClaudeUpdatePrompt({
       )}
       {phase.kind === "updating" && (
         <p className="flex items-center gap-2 text-ink-secondary" aria-live="polite">
-          <Loader2 size={13} className="animate-spin" aria-hidden="true" /> {t("chat.claudeUpdate.updating")}
+          <Spinner size={13} /> {t("chat.claudeUpdate.updating")}
         </p>
       )}
       {phase.kind === "updated" && (

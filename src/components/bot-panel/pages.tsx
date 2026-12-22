@@ -422,7 +422,6 @@ export function FolderPage({ bot }: PageContext) {
               }}
             >
               <Input
-                size="lg"
                 value={draft ?? bot.cwd ?? ""}
                 placeholder={t("botAccess.folder.placeholder")}
                 aria-label={t("botAccess.folder.title")}

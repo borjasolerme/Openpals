@@ -152,6 +152,54 @@ describe("native dictation in the real composer", () => {
     await expect.poll(() => input().value).toBe("元スレッドの文章。");
   });
 
+  const key = (type: "keydown" | "keyup", name: string, init: KeyboardEventInit = {}) =>
+    flushSync(() => input().dispatchEvent(new KeyboardEvent(type, { key: name, bubbles: true, cancelable: true, ...init })));
+
+  it("shows how long it has listened in the mic's place, and stops from there keeping the words", () => {
+    const pill = container.querySelector<HTMLButtonElement>("[data-composer-recording]")!;
+    expect(pill.textContent).toBe("0:00");
+    expect(button(t("composer.dictation.start"))).toBeNull();
+    hear("Keep these.");
+    flushSync(() => pill.click());
+    expect(speechStop).toHaveBeenCalled();
+    expect(input().value).toBe("Keep these.");
+    expect(container.querySelector("[data-composer-recording]")).toBeNull();
+  });
+
+  it("puts the text from before back on Escape", () => {
+    click(t("composer.dictation.stop"));
+    flushSync(() => restoreComposerDraft(draftId, { text: "Typed first.", attachments: [] }));
+    click(t("composer.dictation.start"));
+    hear("then said");
+    expect(input().value).toBe("Typed first. then said");
+    key("keydown", "Escape");
+    expect(input().value).toBe("Typed first.");
+    expect(button(t("composer.dictation.start"))).not.toBeNull();
+    hear("late words");
+    expect(input().value).toBe("Typed first.");
+  });
+
+  it("starts and stops with the shortcut, and stops on release only when it was held", () => {
+    click(t("composer.dictation.stop"));
+    input().focus();
+    const recording = () => container.querySelector("[data-composer-recording]") !== null;
+    const now = vi.spyOn(Date, "now").mockReturnValue(1_000);
+    const chord = navigator.userAgent.includes("Mac") ? { metaKey: true } : { ctrlKey: true };
+    key("keydown", "d", chord);
+    now.mockReturnValue(1_200);
+    key("keyup", "d", chord);
+    expect(recording()).toBe(true);
+    key("keydown", "d", chord);
+    expect(recording()).toBe(false);
+    key("keydown", "d", chord);
+    now.mockReturnValue(1_900);
+    key("keyup", "d", chord);
+    expect(recording()).toBe(false);
+    input().blur();
+    key("keydown", "d", chord);
+    expect(recording()).toBe(false);
+  });
+
   it("retains text when recognition ends in an error", () => {
     hear("失敗しても残す文章。");
     flushSync(() => end({ code: 1, reason: "recognition-error" }));

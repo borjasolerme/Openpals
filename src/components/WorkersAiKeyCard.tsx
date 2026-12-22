@@ -1,12 +1,13 @@
 // The person's own Cloudflare Workers AI key: an account ID (not a secret, shown back) and a write-only token. With it,
 // Clef decides and Clairic reads, and the free tier covers light use.
 import { useState } from "react";
-import { Check, ExternalLink, Loader2 } from "lucide-react";
+import { Check, ExternalLink } from "lucide-react";
 
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { api, useStore, type ConfigStatus } from "@/state/store";
 import { Button } from "./ui/Button";
+import { Spinner } from "./ui/Spinner";
 import { Card } from "./ui/Card";
 import { Input } from "./ui/Input";
 
@@ -90,7 +91,6 @@ export function WorkersAiKeyCard({ failureText }: { failureText: (result: { reas
       )}
       <div className="flex flex-col gap-2">
         <Input
-          size="lg"
           type="text"
           data-testid="workers-ai-account"
           value={account ?? savedAccount}
@@ -103,7 +103,6 @@ export function WorkersAiKeyCard({ failureText }: { failureText: (result: { reas
         />
         <div className="flex gap-2">
           <Input
-            size="lg"
             type="password"
             data-testid="workers-ai-token"
             value={token}
@@ -116,17 +115,15 @@ export function WorkersAiKeyCard({ failureText }: { failureText: (result: { reas
             spellCheck={false}
           />
           <Button
-            size="lg"
             data-testid="workers-ai-save"
             onClick={() => void save()}
             disabled={saving || (!draft && !saved && !accountChanged)}
             title={clearing ? t("keys.removeKey") : t("common.save")}
             className={cn("w-18 shrink-0", clearing && "text-danger")}
           >
-            {saving ? <Loader2 size={13} className="animate-spin" /> : clearing ? t("keys.clear") : <><Check size={13} />{t("common.save")}</>}
+            {saving ? <Spinner size={13} /> : clearing ? t("keys.clear") : <><Check size={13} />{t("common.save")}</>}
           </Button>
           <Button
-            size="lg"
             data-testid="workers-ai-test"
             onClick={() => void test()}
             disabled={testing || saving || (!draft && !saved)}

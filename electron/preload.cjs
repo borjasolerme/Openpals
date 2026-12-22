@@ -34,7 +34,7 @@ ipcRenderer.on("app:open-automation-ideas", () => {
 const localOrigin = process.argv.find((arg) => arg.startsWith("--openpals-local-origin="))?.slice("--openpals-local-origin=".length) ?? null;
 const isLocalPage = !localOrigin || location.origin === localOrigin;
 
-const REMOTE_SAFE = new Set(["platform", "softwareRendering", "app", "getCapabilities", "onCapabilitiesChanged", "applySkin", "setUnreadCount", "permStatus", "place", "lending", "desktopNotices", "desktopLanguage", "windowControls", "onOpenAppSettings", "onOpenAutomationIdeas", "windowFrame"]);
+const REMOTE_SAFE = new Set(["platform", "softwareRendering", "app", "getCapabilities", "onCapabilitiesChanged", "applySkin", "setUnreadCount", "permStatus", "place", "lending", "desktopNotices", "desktopLanguage", "windowControls", "onOpenAppSettings", "onOpenAutomationIdeas", "onChatLink", "inboxTray", "windowFrame"]);
 function savedLanguageChoice() {
   try { const saved = ipcRenderer.sendSync("desktop-language:read"); return typeof saved === "string" ? saved : null; } catch { return null; }
 }
@@ -275,6 +275,8 @@ const bridge = {
     return () => chatLinkListeners.delete(cb);
   },
   setUnreadCount: (count) => ipcRenderer.send("desktop:unread-count", count),
+  /** Linux: the tray icon's menu shows this inbox. */
+  ...process.platform === "linux" ? { inboxTray: (menu) => ipcRenderer.send("inbox:tray", menu) } : {},
   desktopViewer: {
     open: (url, title, contextId) => ipcRenderer.invoke("desktop-viewer:open", url, title, contextId),
     close: (contextId) => ipcRenderer.invoke("desktop-viewer:close", contextId),

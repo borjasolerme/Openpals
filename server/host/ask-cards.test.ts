@@ -326,6 +326,17 @@ describe("a typed line answers a question card", () => {
     expect(fixed.answers).toEqual([]);
   });
 
+  it("closes a bot's own closing question once the person writes in that chat, and sends their line as usual", async () => {
+    const w = world();
+    w.store.appendMessage("chat", { role: "bot", kind: "text", text: "NEEDS INPUT: Which one do you like?", turnId: "t1" });
+    w.cards.ownQuestion("ledger", "chat", "t1");
+    const card = () => w.rows("chat").find((row) => row.card)!.card!;
+    expect(await w.cards.typed(AUTH, "chat", "stop", undefined, {})).toBeNull();
+    expect(card().answered).toBeUndefined();
+    expect(await w.cards.typed(AUTH, "chat", "The second one", undefined, {})).toBeNull();
+    expect(card()).toMatchObject({ answered: "answer", answeredText: "The second one" });
+  });
+
   it("leaves a line in a chat no teammate handed on to be steered or queued, even while its question card waits", async () => {
     const w = world({ live: ["req-1"] });
     const asked = question(w, "chat");

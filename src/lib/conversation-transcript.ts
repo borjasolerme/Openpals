@@ -1,7 +1,7 @@
 import { api } from "@/state/api";
 import { optimisticMessageId } from "@/state/optimistic-send";
 import { visibleMessages } from "@/state/snapshot-navigation";
-import { MESSAGE_PAGE_SIZE } from "@/state/store";
+import { MESSAGE_PAGE_SIZE } from "@/state/api";
 import type { Message } from "@/state/store-types";
 import { formatTranscriptMarkdown, type ExportTranscriptOptions } from "./export-transcript";
 import { t } from "./i18n";

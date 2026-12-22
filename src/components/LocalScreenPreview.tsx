@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, Monitor, RotateCcw, Square } from "lucide-react";
+import { Monitor, RotateCcw, Square } from "lucide-react";
 
 import { requestScreenPreview, stopScreenPreview } from "@/lib/screen-preview";
 import { t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
 import { useDesktopCapabilities } from "./DesktopCapabilities";
 import { Button } from "./ui/Button";
+import { Spinner } from "./ui/Spinner";
 
 type PreviewPhase =
   | "idle"
@@ -148,7 +149,7 @@ export function LocalScreenPreview() {
         {phase !== "streaming" && (
           <div className="flex flex-col items-center gap-2 px-6 text-center text-ink-secondary">
             {phase === "requesting" ? (
-              <Loader2 size={18} className="animate-spin" />
+              <Spinner size={18} />
             ) : (
               <Monitor size={22} />
             )}
@@ -173,7 +174,6 @@ export function LocalScreenPreview() {
       )}
 
       <Button
-        size="lg"
         disabled={phase === "requesting" || (!preview.available && phase !== "streaming")}
         onClick={
           phase === "streaming"
@@ -183,7 +183,7 @@ export function LocalScreenPreview() {
         className="mt-3 w-full"
       >
         {phase === "requesting" ? (
-          <Loader2 size={14} className="animate-spin" />
+          <Spinner size={14} />
         ) : phase === "streaming" ? (
           <Square size={13} />
         ) : retry ? (

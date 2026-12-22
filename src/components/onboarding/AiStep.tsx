@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { LoaderCircle } from "lucide-react";
 import { engineReady } from "@/components/EngineLibrary";
 import { InstanceProviderMark } from "@/components/ProviderIcons";
 import { openExternalLink } from "@/lib/app-links";
@@ -12,6 +11,7 @@ import { ConnectAiDialog, SilentAi } from "./ConnectAi";
 import { QUIET, ROW_LIST, Row, RowAction, RowStatus } from "./rows";
 import { pillWay, SignInSlot, useSignInPill } from "./SignInPill";
 import { useWelcomeAi, type WelcomeAiNow } from "./welcome-ai";
+import { Spinner } from "../ui/Spinner";
 
 /** The plans the step offers by name, each on its own row; every other AI is under Other ways to connect. */
 const PLAN_HINT: Readonly<Record<string, LocaleKey>> = {
@@ -39,7 +39,7 @@ function AiRow({ instance, tested, onDialog }: { instance: InstanceInfo; tested:
       return (
         <button type="button" data-sign-in="waiting" onClick={() => void openExternalLink(link).catch(() => {})}
           className="flex shrink-0 items-center gap-1.5 text-base text-ink-secondary transition-colors hover:text-ink">
-          <LoaderCircle size={14} aria-hidden="true" className="animate-spin" />{t("onboarding.ai.waiting", { name })}
+          <Spinner size={14} />{t("onboarding.ai.waiting", { name })}
         </button>
       );
     }

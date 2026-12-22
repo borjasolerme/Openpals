@@ -195,6 +195,13 @@ const __APP_VERSION__: string;
       onOpenAutomationIdeas?(cb: () => void): () => void;
       /** Updates the native Dock/taskbar unread indicator. */
       setUnreadCount?(count: number): void;
+      /** Linux only: the tray icon's menu shows this inbox; choosing a row opens its message here. */
+      inboxTray?(menu: {
+        sections: Array<{ title: string; rows: Array<{ label: string; botId: string; threadId: string; messageId?: string }> }>;
+        tooltip: string;
+        empty: string;
+        open: string;
+      }): void;
       /** Opens a live desktop as a sandboxed window owned by Openpals. */
       desktopViewer?: {
         open(url: string, title: string, contextId: string): Promise<boolean>;

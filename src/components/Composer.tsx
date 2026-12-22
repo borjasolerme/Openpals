@@ -1,78 +1,67 @@
-import { useComposerDictation } from "@/lib/use-composer-dictation";
-import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
+import { dictationShortcutLabel, useComposerDictation, useDictationShortcut } from "@/lib/use-composer-dictation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Mic, Paperclip, Square, X } from "lucide-react";
 import { sameFields, useStoreDispatch, useStoreSelector } from "@/state/store-select"; import { useStoreRef } from "@/state/store-ref"; import { sameDrawnBots } from "@/lib/drawn-bots";
 import { visibleMessages } from "@/state/store";
 import { currentTaskBot } from "@/state/current-task-bot";
 import type { Bot, Group, InstanceInfo, Message } from "@/state/store-types";
+import { useOpenStage } from "@/lib/file-stage";
 import { cn } from "@/lib/cn";
 import { PHONE_LAYOUT, useMediaQuery } from "@/lib/use-media-query";
-import { useMenuMotion } from "./MenuMotion";
+import { useHeldMenuMotion } from "./MenuMotion";
 import { ELEVATED_CARD, ELEVATED_FLOAT } from "./elevated";
 import { activeLocale, t } from "@/lib/i18n";
 import { useAdvancedMode } from "@/lib/interface-mode";
 import { imeComposing, sendKeyLabel, sendsMessage, useSendKey } from "@/lib/send-key";
 import { alternateSend, alternateSendLabel, useFollowUpDefault } from "@/lib/follow-up"; import { followUpChoices, resolveFollowUp, type FollowUp } from "../../shared/follow-up";
 import {
-  draftRevision,
   appendDraftAttachments,
-  changeDraftAttachmentPending,
-  forgetFailedComposerSend,
-  markDraftEdited,
   prependComposerDraft,
-  recoverFailedComposerSend,
-  rememberFailedComposerSend,
-  restoredSendId,
-  restoredRequestText,
   useComposerDraft,
   useComposerChannelMode,
   useDraftAttachmentPending,
-  useFailedComposerSends,
-  type ComposerSendSnapshot,
-  type FailedComposerSend,
+  restoreComposerDraft,
 } from "@/lib/drafts";
+import { sendOrKeep } from "@/lib/failed-sends";
 import { MentionMenu, type MentionChoice } from "./MentionMenu";
 import { SlashCommandMenu } from "./SlashCommandMenu";
 import { MentionTextarea } from "./MentionTextarea";
-import { ComposerAttachments, pathForFile } from "./ComposerAttachments";
+import { ComposerAttachments } from "./ComposerAttachments";
+import { useComposerFiles } from "./composer-files";
+import { ComposerFileDrop } from "./ComposerFileDrop";
+import { ComposerRecordingPill } from "./ComposerRecordingPill";
 import { PointedChips } from "./app/PointedChips"; import { SetupRequestChip, setupRequestPlaceholder } from "./SetupOffer";
 import { takePointedChips } from "@/lib/pointed-chips";
 import { splitTranscriptCitations, type CitationAttachment } from "@/lib/citations";
 import { PlaceChip } from "./PlaceChip";
 import { ApprovalModeSelector } from "./ApprovalModeSelector";
 import { approvalModeFor } from "../../shared/approval-mode";
+import { answerableInWords, typedAnswer } from "../../shared/live-approval";
 import { useOnCall } from "@/lib/call";
 import { isLiveCallRunning, useLiveMedia } from "@/lib/live-call-media";
 import {
   appendPastedText,
-  clipboardHasImages,
-  clipboardImageFiles,
   composeMessage,
   dataContextFor,
   discardUnsentUpload,
   composerShouldRefocus,
   composerTakesFocusOnOpen,
-  imageBytesLeft,
-  imageSlotsLeft,
-  imagesThatFit,
   replyTargetTakesFocus,
-  intakeFiles,
   isLongPaste,
   pasteAttachment,
   releaseAttachmentImagePreview,
-  type Attachment,
   type PasteAttachment,
 } from "@/lib/composer-attachments";
-import { uploadDraftImage } from "@/lib/draft-images";
 import { goalCoordinatorForComposer, jevRoomRoutingOn, openTaskWorking, roomRouteForComposer } from "@/lib/group-routing";
-import { composerPlaceholder, sendLabels, SIMPLE_COMPOSER, SIMPLE_CONTROL, simplePillRadius, slotColors } from "./composer-simple"; import { ComposerSendButton } from "./ComposerSendButton";
+import { composerPlaceholder, QUIET_CALL, sendLabels, SIMPLE_COMPOSER, SIMPLE_CONTROL, simplePillRadius, slotColors, TAKING_DROP } from "./composer-simple";
+import { ComposerRoundButton, ComposerRoundSlot, FollowUpChooser, followUpTitle, type RoundAction } from "./ComposerSendButton";
 import { PendingApprovalActions, PendingApprovalPanel, pendingApprovals } from "./PendingApproval";
 import { CallButton } from "./CallView";
 import { GroupCallButton } from "./GroupCallView";
 import { ApprovalChip, ComposerPlusMenu, GoalToggle, TeachTaskButton } from "./ComposerPlusMenu";
 import { PhonePlus } from "./PhonePlus";
 import { useThreadApproval } from "./thread-approval";
-import { useStackedField, useTallPill } from "./composer-wrap";
+import { useGlidingPill, useStackedField } from "./composer-wrap";
 import { useDesktopCapabilities } from "./DesktopCapabilities";
 import { ComposerReplyStrip } from "./ReplyQuote";
 import { escapeCancelsReply } from "@/lib/replies";
@@ -84,7 +73,7 @@ import {
   roomSteersQueued,
 } from "./ComposerQueuedMessages";
 import { skillAuthoringEnabled } from "@/lib/feature-flags";
-import { mentionChoicesForQuery, mentionQueryAt } from "@/lib/mentions"; import { mentionPicksFor, restoreMentionPicks } from "@/lib/mention-picks";
+import { mentionChoicesForQuery, mentionQueryAt } from "@/lib/mentions"; import { mentionPicksFor } from "@/lib/mention-picks";
 import {
   composerSlashTrigger,
   goalTextFromComposer,
@@ -94,16 +83,13 @@ import {
   type ComposerSlashCommand,
 } from "@/lib/composer-commands";
 import { useSlashSkills } from "@/lib/use-slash-skills";
-import { Button } from "./ui/Button";
 import { IconButton } from "./ui/IconButton";
 import { randomUuid } from "@/lib/random-uuid";
 
+const onTouchScreen = () => window.matchMedia?.("(hover: none) and (pointer: coarse)").matches ?? false;
+
 const supportsAgents = (instances: InstanceInfo[], candidate?: Bot) =>
   Boolean(candidate && instances.find((instance) => instance.instanceId === candidate.modelSelection.instanceId)?.capabilities?.agentsMcp);
-
-interface ComposerDraftSnapshot extends ComposerSendSnapshot {
-  reply: Message | null;
-}
 
 export function Composer({
   bot: profile,
@@ -112,8 +98,6 @@ export function Composer({
   onEditLast,
   replyTo,
   onClearReply,
-  onConsumeReply,
-  onRestoreReply,
   locked: setupLocked = false,
 }: {
   bot?: Bot;
@@ -122,13 +106,12 @@ export function Composer({
   onEditLast?: () => void;
   replyTo?: Message | null;
   onClearReply?: () => void;
-  onConsumeReply?: () => void;
-  onRestoreReply?: (message: Message, threadId: string) => void;
   locked?: boolean;
 }) {
   const bot = profile ? currentTaskBot(profile) : undefined;
   const locked = setupLocked || Boolean(bot?.awaitingThreadSnapshot);
   const state = useStoreSelector((s) => ({ instances: s.instances, config: s.config, queued: s.pendingQueued[group?.threadId ?? bot?.threadId ?? ""] }), sameFields), dispatch = useStoreDispatch(), store = useStoreRef(), bots = useStoreSelector((s) => s.bots, sameDrawnBots);
+  const aboutFile = useOpenStage() !== null;
   const { capabilities } = useDesktopCapabilities();
   const advanced = useAdvancedMode();
   // On a phone the composer is a dock: a round + (attach and every other tool), then one pill with the field, the mic and the voice button.
@@ -168,48 +151,22 @@ export function Composer({
     !group && bot ? `bot:${bot.id}` : undefined,
   );
   const attachmentPending = useDraftAttachmentPending(draftId);
-  const failedSends = useFailedComposerSends(draftId); const picks = mentionPicksFor(draftId);
+  const picks = mentionPicksFor(draftId);
   const [channelMode, setChannelMode] = useComposerChannelMode(draftId);
-  const editText = useCallback(
-    (next: string) => {
-      markDraftEdited(draftId);
-      setText(next);
-    },
-    [draftId, setText],
-  );
-  const editAttachments = useCallback(
-    (next: SetStateAction<Attachment[]>) => {
-      markDraftEdited(draftId);
-      setAttachments(next);
-    },
-    [draftId, setAttachments],
-  );
-  const restoreDraft = useCallback(
-    (sent: ComposerDraftSnapshot) => {
-      if (recoverFailedComposerSend(sent) === "restored") {
-        restoreMentionPicks(sent.draftId, sent.mentions); if (sent.reply) onRestoreReply?.(sent.reply, sent.threadId);
-      }
-    },
-    [onRestoreReply],
-  );
-  const addAttachments = useCallback(
-    (next: Attachment[]) => appendDraftAttachments(draftId, next),
-    [draftId],
-  );
   const removeAttachment = useCallback(
     (id: string) => {
       const removed = attachments.find((attachment) => attachment.id === id);
       if (removed?.kind === "image") releaseAttachmentImagePreview(removed);
       if (removed) discardUnsentUpload(removed);
-      editAttachments((prev) => prev.filter((attachment) => attachment.id !== id));
+      setAttachments((prev) => prev.filter((attachment) => attachment.id !== id));
     },
-    [attachments, editAttachments],
+    [attachments, setAttachments],
   );
   const displayPasteInChatBox = useCallback(
     function displayPasteInChatBox(attachment: PasteAttachment) {
       const nextText = appendPastedText(text, attachment.text);
-      editText(nextText);
-      editAttachments((prev) => prev.filter((a) => a.id !== attachment.id));
+      setText(nextText);
+      setAttachments((prev) => prev.filter((a) => a.id !== attachment.id));
       setCaret(nextText.length);
       setDismissedAt(null);
       requestAnimationFrame(() => {
@@ -219,20 +176,20 @@ export function Composer({
         input.setSelectionRange(nextText.length, nextText.length);
       });
     },
-    [text, editText, editAttachments],
+    [text, setText, setAttachments],
   );
-  const { recording, speechError, toggle: toggleMic, stop: stopDictation } = useComposerDictation({
-    draftId, text, onText: editText, available: capabilities.dictation.available,
-  });
+  const dictation = useComposerDictation({ draftId, text, onText: setText, available: capabilities.dictation.available });
+  const { recording, stop: stopDictation } = dictation;
   const [caret, setCaret] = useState(0);
+  const [dropping, setDropping] = useState(false);
   const shellRef = useRef<HTMLDivElement>(null);
-  const tall = useTallPill(shellRef, simpleDock);
-  const multiline = simpleDock && (tall || text.includes("\n"));
+  const contentRef = useRef<HTMLDivElement>(null);
   const [highlight, setHighlight] = useState(0);
   const [dismissedAt, setDismissedAt] = useState<number | null>(null);
   const [dismissedSlashAt, setDismissedSlashAt] = useState<number | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const stacked = useStackedField(inputRef, advanced && !singleRow, text);
+  const stacked = useStackedField(inputRef, { on: !singleRow, untilEmpty: simpleDock }, text);
+  const tall = useGlidingPill(shellRef, contentRef, simpleDock) || (simpleDock && stacked);
   const draftIdRef = useRef(draftId);
   draftIdRef.current = draftId;
   const caretRef = useRef(0);
@@ -248,7 +205,7 @@ export function Composer({
   }, []);
   // Touch screens are skipped: focusing there pops the on-screen keyboard over the conversation.
   useEffect(() => {
-    if (window.matchMedia?.("(hover: none) and (pointer: coarse)").matches) return;
+    if (onTouchScreen()) return;
     const frame = requestAnimationFrame(() => {
       const input = inputRef.current;
       if (!input || input.disabled || !composerTakesFocusOnOpen(document.activeElement, input)) return;
@@ -263,7 +220,7 @@ export function Composer({
     const previous = focusedReplyRef.current;
     focusedReplyRef.current = replyToId;
     if (!replyTargetTakesFocus(previous, replyToId)) return;
-    if (window.matchMedia?.("(hover: none) and (pointer: coarse)").matches) return;
+    if (onTouchScreen()) return;
     const frame = requestAnimationFrame(() => {
       const input = inputRef.current;
       if (!input || input.disabled || !composerTakesFocusOnOpen(document.activeElement, input)) return;
@@ -326,6 +283,7 @@ export function Composer({
     return available.filter((command) => slashCommandMatches(command, slash.query));
   }, [slash, dismissedSlashAt, group, bot, canLearn, state.instances, locale, slashSkills]);
   const commandPickerOpen = commandCandidates.length > 0;
+  const noCommands = !commandPickerOpen && Boolean(slash?.query) && slash?.start !== dismissedSlashAt;
 
   const mention = mentionQueryAt(text, caret);
   const candidates = useMemo(() => {
@@ -342,8 +300,10 @@ export function Composer({
   }, [mention, dismissedAt, bots, bot?.id, group, members]);
   const mentionEveryoneCount = (members ?? []).filter((member) => !member.hidden).length;
   const mentionPickerOpen = candidates.length > 0;
-  const commandMotion = useMenuMotion(commandPickerOpen);
-  const mentionMotion = useMenuMotion(mentionPickerOpen);
+  // A finished mention keeps matching its @ while the message goes on, so only a single unmatched word counts.
+  const noMentions = !mentionPickerOpen && Boolean(mention?.query) && !/\s/.test(mention?.query ?? "") && mention?.start !== dismissedAt;
+  const commandMenu = useHeldMenuMotion(commandPickerOpen || noCommands ? commandCandidates : null);
+  const mentionMenu = useHeldMenuMotion(mentionPickerOpen || noMentions ? candidates : null);
 
   useEffect(
     () => setHighlight(0),
@@ -373,7 +333,7 @@ export function Composer({
     if (!mention) return;
     const after = text.slice(caret);
     const next = `${text.slice(0, mention.start)}@${peer.name} ${after}`;
-    picks.pick(peer); editText(next);
+    picks.pick(peer); setText(next);
     const newCaret = mention.start + peer.name.length + 2;
     setCaret(newCaret);
     setDismissedAt(mention.start);
@@ -389,7 +349,7 @@ export function Composer({
     const replacement = command.kind === "skill" ? `${command.label}${spaceAfter}`
       : command.id === "learn" ? "/learn " : command.id === "setup" ? "/setup " : "";
     const next = replaceComposerSlashTrigger(text, slash, replacement);
-    editText(next.text);
+    setText(next.text);
     setCaret(next.caret);
     setDismissedSlashAt(slash.start);
     setChannelMode(command.kind === "command" && command.id === "goal" ? "goal" : "chat");
@@ -400,7 +360,7 @@ export function Composer({
   };
   const teachTask = () => {
     const learn = "/learn ";
-    editText(learn + text.replace(/^\/learn\s*/, "").trimStart());
+    setText(learn + text.replace(/^\/learn\s*/, "").trimStart());
     setCaret(learn.length);
     setChannelMode("chat");
     requestAnimationFrame(() => { inputRef.current?.focus(); inputRef.current?.setSelectionRange(learn.length, learn.length); });
@@ -477,28 +437,9 @@ export function Composer({
     return () => window.clearTimeout(timeout);
   }, [busy, pendingCount, steering]);
   const fileInput = useRef<HTMLInputElement>(null);
-  const [attachmentNotice, setAttachmentNotice] = useState<string | null>(null);
   const modeBot = group ? undefined : bot;
   const { choice: approvalChoice, dialogs: approvalDialogs } = useThreadApproval(modeBot);
-  const uploadImage = useCallback((file: File) => uploadDraftImage(draftId, file), [draftId]);
-  const pickFiles = async (picked: FileList | null) => {
-    if (!picked?.length) return;
-    changeDraftAttachmentPending(draftId, true);
-    try {
-      const { attachments: added, notice } = await intakeFiles(Array.from(picked), {
-        allowImages: engineSupportsImages,
-        getPath: pathForFile,
-        uploadImage,
-        imageSlots: imageSlotsLeft(attachments),
-        imageBytes: imageBytesLeft(attachments),
-      });
-      if (added.length) addAttachments(added);
-      if (notice) setAttachmentNotice(notice);
-    } finally {
-      changeDraftAttachmentPending(draftId, false);
-    }
-    refocusInput();
-  };
+  const composerFiles = useComposerFiles({ draftId, attachments, allowImages: engineSupportsImages, onAttached: refocusInput });
 
   const hasContent = Boolean(effectiveText.trim()) || attachments.length > 0;
   const onCall = useOnCall();
@@ -506,44 +447,12 @@ export function Composer({
   const callTarget = group?.id ?? bot?.id;
   const calling = callTarget !== undefined && (onCall === callTarget || (isLiveCallRunning(media.phase) && media.botId === callTarget));
   const stoppable = busy || Boolean(!group && bot?.waitingForTeammates);
-  // Simple mode's round button is the call, Send while there is text, and Stop while the bot works.
-  const stopInSlot = simpleDock && stoppable && !locked && !hasContent && !calling;
-  const callShown = !simpleDock || !hasContent || stoppable || calling;
   const slot = slotColors(bot?.color, Boolean(group));
   // A one-to-one bot at work: Enter does the chosen follow-up and Ctrl/⌘ with it the other one. Rooms keep their own queue.
   const followUpFor = (alternate: boolean) => resolveFollowUp({ running: busy && !group && Boolean(bot), alternate, preferred: followUpDefault, canSteer }) ?? undefined;
   const steersNow = group ? canSteer : followUpFor(false) === "steer";
   const sendNames = sendLabels({ simple: !advanced, busy, canSteer: steersNow, name: busyName, sendLabel });
-  const retryFailedSend = (failed: FailedComposerSend) => {
-    const failedMode = failed.channelMode ?? "chat";
-    if (failed.requestText.includes("<attached-image ") && !imageTargetsSupport(failed.requestText, failedMode)) {
-      dispatch({ type: "error", message: t("composer.error.noImages") });
-      return;
-    }
-    forgetFailedComposerSend(draftId, failed.id);
-    const retry = {
-      sendId: failed.sendId,
-      text: failed.requestText,
-      replyToId: failed.replyToId,
-      threadId: failed.threadId, mentions: failed.mentions,
-      onError: () => {
-        rememberFailedComposerSend(draftId, {
-          sendId: failed.sendId,
-          text: failed.text,
-          requestText: failed.requestText,
-          replyToId: failed.replyToId,
-          threadId: failed.threadId, mentions: failed.mentions,
-          channelMode: failed.channelMode,
-          followUp: failed.followUp,
-        });
-      },
-    };
-    if (group) {
-      dispatch({ type: "sendGroup", groupId: group.id, mode: failedMode, ...retry });
-    } else if (bot) {
-      dispatch({ type: "send", botId: bot.id, mode: failedMode, followUp: failed.followUp, ...retry });
-    }
-  };
+  const followUpMenu = followUpFor(false) && { choices: followUpChoices(followUpDefault, canSteer), name: busyName, sendKey: sendLabel, alternateKey: alternateSendLabel(sendKey) };
   const send = (followUp: FollowUp | undefined = followUpFor(false)) => {
     if (locked || attachmentPending) return;
     if (
@@ -553,100 +462,50 @@ export function Composer({
       dispatch({ type: "error", message: t("composer.error.noImages") });
       return;
     }
-    const composed = composeMessage(effectiveText, attachments);
-    if (!composed) return;
+    const body = composeMessage(effectiveText, attachments);
+    if (!body) return;
     stopDictation();
-    const body = restoredRequestText(draftId) ?? composed;
-    const dataContext = dataContextFor(body, store.state().computerOpen ? store.state().dataView : null, !group && bot ? { botId: bot.id, threadId } : undefined);
-    const sentDraft: ComposerDraftSnapshot = {
-      draftId,
-      revision: draftRevision(draftId),
-      sendId: restoredSendId(draftId) ?? randomUuid(),
-      text,
-      requestText: body,
-      attachments: [...attachments],
-      reply: replyTo ?? null,
-      replyToId: replyTo?.id,
-      threadId,
-      channelMode: effectiveChannelMode, mentions: picks.ids(body),
-      followUp,
+    const dataContext = dataContextFor(body, store.state().sidePanel === "computer" ? store.state().dataView : null, !group && bot ? { botId: bot.id, threadId } : undefined);
+    const message = {
+      text: body, sendId: randomUuid(), replyToId: replyTo?.id, threadId, mode: effectiveChannelMode, mentions: picks.ids(body),
     };
-    if (group) {
-      dispatch({
-        type: "sendGroup",
-        groupId: group.id,
-        text: body,
-        sendId: sentDraft.sendId,
-        replyToId: replyTo?.id,
-        threadId,
-        mode: effectiveChannelMode, mentions: sentDraft.mentions,
-        onError: () => restoreDraft(sentDraft),
-      });
+    const asked = effectiveChannelMode === "goal" ? undefined : replyTo?.card;
+    if (answerableInWords(asked)) {
+      const draft = { text: effectiveText, attachments };
+      dispatch({ type: "decideRequest", threadId, requestId: asked.requestId, behavior: "answer", message: typedAnswer(asked, body), onError: () => restoreComposerDraft(draftId, draft) });
+    } else if (group) {
+      sendOrKeep(dispatch, draftId, { type: "sendGroup", groupId: group.id, ...message });
     } else if (bot) {
-      const points = effectiveChannelMode === "goal" ? null : takePointedChips(threadId);
-      dispatch({
-        type: "send", botId: bot.id, text: body, sendId: sentDraft.sendId, replyToId: replyTo?.id, threadId, dataContext, mode: effectiveChannelMode, mentions: sentDraft.mentions,
-        ...(points ? { pointed: points.pointed } : {}), ...(followUp ? { followUp } : {}),
-        onError: () => { points?.restore(); restoreDraft(sentDraft); },
+      const pointed = effectiveChannelMode === "goal" ? null : takePointedChips(threadId);
+      sendOrKeep(dispatch, draftId, {
+        type: "send", botId: bot.id, ...message, dataContext,
+        ...(pointed ? { pointed } : {}), ...(followUp ? { followUp } : {}),
       });
     }
     setText("");
     setAttachments([]); picks.clear();
-    onConsumeReply?.();
+    onClearReply?.();
     setChannelMode("chat");
   };
 
   const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
-    const imageFiles = clipboardImageFiles(e.clipboardData);
-    if (imageFiles.length > 0 || clipboardHasImages(e.clipboardData)) {
-      e.preventDefault();
-      if (!engineSupportsImages) {
-        dispatch({
-          type: "error",
-          message: t("composer.error.noImages"),
-        });
-        return;
-      }
-      if (!imageFiles.length) {
-        dispatch({ type: "error", message: t("composer.error.clipboardImage") });
-        return;
-      }
-      const kept = imagesThatFit(imageFiles, imageSlotsLeft(attachments), setAttachmentNotice, imageBytesLeft(attachments));
-      changeDraftAttachmentPending(draftId, true);
-      void (async () => {
-        try {
-          const results = await Promise.allSettled(kept.map(uploadImage));
-          for (const result of results) {
-            if (result.status === "rejected") {
-              dispatch({
-                type: "error",
-                message: result.reason instanceof Error ? result.reason.message : "image upload failed",
-              });
-            }
-          }
-        } finally {
-          changeDraftAttachmentPending(draftId, false);
-        }
-      })();
-      return;
-    }
+    if (composerFiles.paste(e)) return;
     const pasted = e.clipboardData.getData("text/plain");
     if (!isLongPaste(pasted)) return;
     e.preventDefault();
     const start = e.currentTarget.selectionStart;
     const end = e.currentTarget.selectionEnd;
     if (start !== end) {
-      editText(`${text.slice(0, start)}${text.slice(end)}`);
+      setText(`${text.slice(0, start)}${text.slice(end)}`);
       setCaret(start);
     }
-    editAttachments((prev) => [...prev, pasteAttachment(pasted)]);
+    setAttachments((prev) => [...prev, pasteAttachment(pasted)]);
   };
 
   const toggleGoal = () => {
-    markDraftEdited(draftId);
     if (typedGoalText !== null) {
       const nextCaret = Math.max(0, caret - (text.length - typedGoalText.length));
-      editText(typedGoalText);
+      setText(typedGoalText);
       setCaret(nextCaret);
       setChannelMode("chat");
       requestAnimationFrame(() => {
@@ -659,40 +518,46 @@ export function Composer({
   };
   const goal = !group?.dm ? { on: effectiveChannelMode === "goal", onToggle: toggleGoal, solo: !group } : undefined;
 
+  const toggleMic = () => {
+    dictation.toggle();
+    if (!onTouchScreen()) refocusInput();
+  };
+  const micShown = !locked && !busy && !recording && capabilities.dictation.available;
+  useDictationShortcut({
+    scope: shellRef,
+    enabled: recording || (micShown && !blocking && onCall === null && !isLiveCallRunning(media.phase)),
+    recording, toggle: toggleMic, stop: stopDictation,
+  });
+
+  const sendAction: RoundAction | null = locked || !(hasContent || (simpleDock && recording)) ? null : {
+    kind: busy && !steersNow ? "wait" : "send",
+    label: sendNames.label,
+    title: followUpTitle(sendNames.title, followUpMenu),
+    disabled: attachmentPending || !hasContent,
+    onPress: (alternate) => send(followUpFor(alternate)),
+  };
+  const stopShown = (simpleDock ? stoppable : busy) && !locked;
+  // Simple mode's round button is the call, Send while there is text, and Stop while the bot works.
+  const roundAction: RoundAction | null = sendAction
+    ?? (stopShown && !calling ? { kind: "stop", label: t("chat.stopTurn"), title: t("chat.stop"), onPress: interruptTurn } : null);
+  const callButton = (look: { fill?: string; ink: string; inverse?: boolean }) => bot && !group ? <CallButton bot={bot} placement="composer" {...look} />
+    : group && !advanced ? <GroupCallButton group={group} members={members ?? []} placement="composer" fill={look.fill} ink={look.ink} /> : null;
+
+  const onShellMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    const input = inputRef.current;
+    if (e.button !== 0 || !input || input.disabled || !(e.target instanceof Element) || !e.target.matches("[data-composer-ground]")) return;
+    e.preventDefault();
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+    setCaret(input.value.length);
+  };
+
   return (
     <div className={cn("chat-gutter pointer-events-none relative", simpleDock ? "pb-4" : "pb-3")}>
-      {speechError && (
-        <div className="pointer-events-auto mb-2 w-full rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-warning">
-          {speechError}
-        </div>
-      )}
       <div className="pointer-events-auto relative w-full">
-        {failedSends.map((failed) => (
-          <div
-            key={failed.id}
-            className="mb-2 flex items-center gap-2 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-base text-danger"
-          >
-            <span className="min-w-0 flex-1 truncate">
-              {t("composer.failed.notSent", {
-                text: failed.text.trim() || t("composer.failed.attachment"),
-              })}
-            </span>
-            <Button variant="ghost" onClick={() => retryFailedSend(failed)} className="-my-1 shrink-0 text-danger">
-              {t("chat.retry")}
-            </Button>
-            <IconButton
-              size="sm"
-              onClick={() => forgetFailedComposerSend(draftId, failed.id)}
-              label={t("composer.failed.dismissAria")}
-              title={t("composer.failed.dismiss")}
-              icon={<X size={13} strokeWidth={2.5} />}
-              className="shrink-0 text-danger"
-            />
-          </div>
-        ))}
-        <SlashCommandMenu listRef={commandListRef} motion={commandMotion} commands={commandCandidates} highlight={highlight}
+        <SlashCommandMenu listRef={commandListRef} motion={commandMenu} commands={commandMenu.value ?? []} highlight={highlight}
           onPick={pickCommand} onHighlight={setHighlight} />
-        <MentionMenu listRef={mentionListRef} motion={mentionMotion} choices={candidates} highlight={highlight}
+        <MentionMenu listRef={mentionListRef} motion={mentionMenu} choices={mentionMenu.value ?? []} highlight={highlight}
           everyoneCount={mentionEveryoneCount} onPick={pickMention} onHighlight={setHighlight} />
         {approval && (
           <div className={cn("mb-2 overflow-hidden rounded-4xl", ELEVATED_CARD)}>
@@ -709,18 +574,14 @@ export function Composer({
           </div>
         )}
         {!group && <PointedChips threadId={threadId} />}{!group && bot && <SetupRequestChip bot={bot} threadId={threadId} />}
-        <ComposerAttachments
-          items={attachments}
-          onAdd={addAttachments}
-          onRemove={removeAttachment}
-          onChangeCitation={(citation: CitationAttachment) => editAttachments((current) => current.map((attachment) => attachment.id === citation.id ? citation : attachment))}
-          onDisplayInChatBox={displayPasteInChatBox}
-          allowImages={engineSupportsImages}
-          notice={attachmentNotice}
-          onNotice={setAttachmentNotice}
-          onPendingChange={(pending) => changeDraftAttachmentPending(draftId, pending)}
-          uploadImage={uploadImage}
-        />
+        <ComposerFileDrop within={shellRef} onDraggingChange={setDropping} onFiles={(files) => void composerFiles.attach(files)}
+          onUnreadable={() => composerFiles.setNotice(t("attach.dropUnavailable"))} />
+        {composerFiles.notice && (
+          <div className="mb-2 flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-warning">
+            <span className="min-w-0 flex-1">{composerFiles.notice}</span>
+            <IconButton size="sm" onClick={() => composerFiles.setNotice(null)} label={t("composer.failed.dismiss")} className="shrink-0 text-warning" icon={<X size={12} />} />
+          </div>
+        )}
         <QueuedComposerMessages
           items={queuedMessages}
           onSteer={canSteerQueued && (!group || roomSteers) ? steerQueued : undefined}
@@ -734,15 +595,34 @@ export function Composer({
           }}
           onEdit={locked ? undefined : editQueued}
         />
-        <div className="relative">
+        <div className="relative flow-root">
           {/* Plain canvas behind the composer and the strip below it, so the transcript ends at the composer
               with no fade. Simple mode starts it at the composer's top edge, Advanced at its middle. */}
           <div
             aria-hidden
             data-composer-backdrop
-            className={cn("pointer-events-none absolute -left-5 -right-5 bg-app", advanced ? "-bottom-3 top-1/2" : cn("top-0", simpleDock ? "-bottom-4" : "-bottom-3"))}
+            className={cn("pointer-events-none absolute -inset-x-(--chat-gutter) bg-app", advanced ? "-bottom-3 top-1/2" : cn("top-0", simpleDock ? "-bottom-4" : "-bottom-3"))}
           />
-        <div ref={shellRef} data-tour="composer" data-multiline={multiline ? "" : undefined} className={cn("@container/composer relative z-[1]", singleRow ? "flex items-end gap-2" : simpleDock ? cn(SIMPLE_COMPOSER, simplePillRadius(multiline)) : cn("rounded-2xl px-2 py-1.5", ELEVATED_FLOAT))}>
+        <div
+          ref={shellRef}
+          data-tour="composer"
+          data-composer-ground
+          data-multiline={tall ? "" : undefined}
+          onMouseDown={onShellMouseDown}
+          onPaste={(e) => { if (e.target !== inputRef.current) composerFiles.paste(e); }}
+          onKeyDown={(e) => {
+            if (e.key !== "Escape" || !recording || e.defaultPrevented) return;
+            e.preventDefault();
+            dictation.cancel();
+          }}
+          className={cn(
+            "@container/composer relative z-[1]",
+            singleRow ? "flex items-end gap-2"
+              : simpleDock ? cn("flex cursor-text flex-col justify-end", SIMPLE_COMPOSER, simplePillRadius(tall))
+                : cn("cursor-text rounded-2xl px-2 py-1.5", ELEVATED_FLOAT),
+            dropping && !singleRow && TAKING_DROP,
+          )}
+        >
         {singleRow && !locked && (
           <div className="flex shrink-0 items-center">
             <PhonePlus
@@ -760,22 +640,33 @@ export function Composer({
             />
           </div>
         )}
-        <div className={singleRow ? cn("min-w-0 flex-1 rounded-4xl px-3 py-1.5", ELEVATED_FLOAT) : "contents"}>
-        {replyTo && <ComposerReplyStrip message={replyTo} fallbackName={bot?.name} onClear={onClearReply} />}
-        <div data-composer-row className={cn("flex items-end", simpleDock ? "gap-1.5" : "gap-1", !singleRow && !simpleDock && "@max-[30rem]/composer:flex-wrap", stacked && "flex-wrap")}>
+        <div ref={contentRef} data-composer-ground className={cn("min-w-0", singleRow ? cn("flex-1 rounded-4xl px-3 py-1.5", ELEVATED_FLOAT, dropping && TAKING_DROP) : simpleDock && "shrink-0")}>
+        {dictation.speechError && <p role="status" className="px-1.5 pb-1.5 text-sm text-danger">{dictation.speechError}</p>}
+        {replyTo && (
+          <ComposerReplyStrip message={replyTo} fallbackName={bot?.name} onClear={onClearReply}
+            onOpen={() => dispatch({ type: "focusMessage", threadId, messageId: replyTo.id })} />
+        )}
+        <ComposerAttachments
+          items={attachments}
+          onRemove={(id) => { removeAttachment(id); refocusInput(); }}
+          onReorder={setAttachments}
+          onChangeCitation={(citation: CitationAttachment) => setAttachments((current) => current.map((attachment) => attachment.id === citation.id ? citation : attachment))}
+          onDisplayInChatBox={displayPasteInChatBox}
+        />
+        <div data-composer-ground data-composer-row className={cn("flex items-end", simpleDock ? "gap-x-1.5 gap-y-1" : "gap-1", !singleRow && !simpleDock && "@max-[30rem]/composer:flex-wrap", stacked && "flex-wrap")}>
           <input
             ref={fileInput}
             type="file"
             multiple
             className="hidden"
             onChange={(e) => {
-              void pickFiles(e.target.files);
+              void composerFiles.attach(Array.from(e.target.files ?? []));
               // Reset so picking the same file again still fires onChange.
               e.target.value = "";
             }}
           />
           {!locked && !singleRow && (
-            <div className={cn("flex items-center gap-1", simpleDock ? "shrink-0" : "flex-wrap")}>
+            <div data-composer-ground className={cn("flex items-center gap-1", simpleDock ? "shrink-0" : "flex-wrap")}>
               {simpleDock && <ComposerPlusMenu onAttach={() => fileInput.current?.click()} goal={goal} teach={canLearn ? teachTask : undefined} />}
               {advanced && <IconButton
                 onClick={() => fileInput.current?.click()}
@@ -800,7 +691,7 @@ export function Composer({
             </div>
           )}
           <MentionTextarea
-          wrapperClassName={singleRow || simpleDock ? undefined : cn("@max-[30rem]/composer:order-first @max-[30rem]/composer:basis-full", stacked && "order-first basis-full")}
+          wrapperClassName={cn(!singleRow && !simpleDock && "@max-[30rem]/composer:order-first @max-[30rem]/composer:basis-full", stacked && "order-first basis-full")}
           inputRef={inputRef}
           peers={group ? members ?? [] : bots.filter((member) => member.id !== bot?.id)}
           everyone={Boolean(group && !group.dm)}
@@ -809,7 +700,8 @@ export function Composer({
           value={text}
           onChange={(e) => {
             if (recording) stopDictation();
-            editText(e.target.value);
+            dictation.dismissError();
+            setText(e.target.value);
             setCaret(e.target.selectionStart ?? e.target.value.length);
             setDismissedAt(null);
             setDismissedSlashAt(null);
@@ -839,6 +731,12 @@ export function Composer({
                 setDismissedSlashAt(slash?.start ?? null);
                 return;
               }
+            }
+            if (e.key === "Escape" && (noCommands || noMentions)) {
+              e.preventDefault();
+              if (noCommands) setDismissedSlashAt(slash?.start ?? null);
+              if (noMentions) setDismissedAt(mention?.start ?? null);
+              return;
             }
             if (mentionPickerOpen) {
               if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -880,7 +778,6 @@ export function Composer({
               }
               send(followUpFor(alternateSend(e.nativeEvent, sendKey)));
             }
-            if (e.key === "Escape" && recording) stopDictation();
           }}
           // Not disabled during an upload: a disabled element drops keyboard focus for good. send() refuses while one
           // is pending.
@@ -890,55 +787,65 @@ export function Composer({
             simple: !advanced, locked: setupLocked, approval: blocking, attaching: attachmentPending, listening: recording,
             replying: Boolean(replyTo), busy, canSteer: steersNow, queued: pendingCount > 0, busyName, sendLabel, group, members: members ?? [],
             jevOn: jevRoomRoutingOn(state.config), goal: channelMode === "goal", botName: bot?.name ?? "",
+            aboutFile,
             setupHint: group ? null : setupRequestPlaceholder(bot, threadId),
           })}
           aria-label={t("composer.placeholder.bot", { name: group ? group.name : (bot?.name ?? "") })}
             className={cn(
               "block max-h-[9rem] w-full resize-none overflow-y-auto bg-transparent placeholder:text-ink-tertiary focus:outline-none",
               !simpleDock && "px-1 text-lg",
-              simpleDock ? "min-h-7 px-0.5 py-1 text-lg leading-5" : "min-h-6 py-1 leading-6",
+              !advanced && "text-ellipsis placeholder:truncate",
+              simpleDock ? cn("min-h-7 py-1 text-lg leading-5", stacked ? "px-1.5" : "px-0.5") : "min-h-6 py-1 leading-6",
             )}
           />
-          <div data-composer-actions className={cn("flex items-center", simpleDock ? "gap-2" : "gap-1", !singleRow && !simpleDock && "@max-[30rem]/composer:ml-auto", stacked && "ml-auto")}>
-          {(simpleDock ? stoppable : busy) && !locked && (
-          <button
-            onClick={interruptTurn}
-            aria-label={t("chat.stopTurn")}
-            data-composer-stop={simpleDock ? (stopInSlot ? "slot" : "beside") : undefined}
-            className={cn(
-              "flex shrink-0 items-center justify-center rounded-full",
-              !simpleDock ? "size-8 text-ink-secondary hover:bg-fill-strong hover:text-ink"
-                : stopInSlot ? cn("size-7", slot.button.className)
-                : SIMPLE_CONTROL,
-            )}
-            style={stopInSlot ? slot.button.style : undefined}
-            title={t("chat.stop")}
-          >
-            <Square size={simpleDock ? 10 : 14} className="fill-current" />
-          </button>
-        )}
-        {!locked && !busy && capabilities.dictation.available && (
-          <button
-            onClick={toggleMic}
-            aria-label={recording ? t("composer.dictation.stop") : t("composer.dictation.start")}
-            className={cn(
-              "flex shrink-0 items-center justify-center rounded-full",
-              simpleDock ? "size-7" : "size-8",
-              recording
-                ? "animate-pulse bg-danger/20 text-danger"
-                : advanced || singleRow ? "text-ink-secondary hover:bg-fill-strong hover:text-ink" : SIMPLE_CONTROL,
-            )}
-            title={recording ? t("composer.dictation.stopHint") : t("composer.dictation.hint")}
-          >
-            <Mic size={16} strokeWidth={1.75} absoluteStrokeWidth className="[&_rect]:fill-current" />
-          </button>
-        )}
-        {callShown && bot && !group && <CallButton bot={bot} placement="composer" fill={advanced || singleRow ? undefined : slot.fill} ink={slot.ink} inverse={singleRow} />}
-        {callShown && group && !advanced && <GroupCallButton group={group} members={members ?? []} placement="composer" fill={slot.fill} ink={slot.ink} />}
-        {hasContent && !locked && (
-          <ComposerSendButton compact={simpleDock} waits={busy && !steersNow} label={sendNames.label} title={sendNames.title} look={slot.button}
-            disabled={attachmentPending} onSend={(alternate) => send(followUpFor(alternate))} onChoose={send}
-            menu={followUpFor(false) && { choices: followUpChoices(followUpDefault, canSteer), name: busyName, sendKey: sendLabel, alternateKey: alternateSendLabel(sendKey) }} />
+          <div data-composer-ground data-composer-actions className={cn("flex items-center", simpleDock ? "gap-2" : "gap-1", !singleRow && !simpleDock && "@max-[30rem]/composer:ml-auto", stacked && "ml-auto")}>
+          {stopShown && roundAction?.kind !== "stop" && simpleDock && (
+            <button type="button" onClick={interruptTurn} aria-label={t("chat.stopTurn")} title={t("chat.stop")} data-composer-stop="beside"
+              className={cn("flex shrink-0 items-center justify-center", SIMPLE_CONTROL)}>
+              <Square size={10} className="fill-current" />
+            </button>
+          )}
+          {stopShown && !simpleDock && (
+            <button type="button" onClick={interruptTurn} aria-label={t("chat.stopTurn")} title={t("chat.stop")}
+              className="flex size-8 shrink-0 items-center justify-center rounded-full text-ink-secondary hover:bg-fill-strong hover:text-ink">
+              <Square size={14} className="fill-current" />
+            </button>
+          )}
+          {recording && <ComposerRecordingPill heard={dictation.heard} onStop={toggleMic} />}
+          {micShown && (
+            <button
+              type="button"
+              onClick={toggleMic}
+              aria-label={t("composer.dictation.start")}
+              title={t("composer.dictation.hint", { key: dictationShortcutLabel() })}
+              className={cn(
+                "flex shrink-0 items-center justify-center rounded-full",
+                simpleDock ? SIMPLE_CONTROL : "size-8 text-ink-secondary hover:bg-fill-strong hover:text-ink",
+              )}
+            >
+              <Mic size={16} strokeWidth={1.75} absoluteStrokeWidth className="[&_rect]:fill-current" />
+            </button>
+          )}
+          {simpleDock ? (
+            <>
+              {(calling ? Boolean(roundAction) : roundAction?.kind === "stop") && callButton(QUIET_CALL)}
+              {sendAction && followUpMenu && (
+                <div data-composer-follow-up className="-me-2 flex shrink-0">
+                  <FollowUpChooser menu={followUpMenu} compact disabled={attachmentPending} onChoose={send} />
+                </div>
+              )}
+              <ComposerRoundSlot action={roundAction} look={slot.button} ink={slot.ink} call={callButton({ fill: slot.fill, ink: slot.ink })} />
+            </>
+          ) : (
+            <>
+              {callButton({ ink: slot.ink, inverse: singleRow, fill: group ? slot.fill : undefined })}
+              {sendAction && (
+                <div data-composer-follow-up={followUpMenu ? "" : undefined} className="flex shrink-0 items-center">
+                  {followUpMenu && <FollowUpChooser menu={followUpMenu} compact={false} disabled={attachmentPending} onChoose={send} />}
+                  <ComposerRoundButton action={sendAction} compact={false} look={slot.button} />
+                </div>
+              )}
+            </>
           )}
           </div>
         </div>

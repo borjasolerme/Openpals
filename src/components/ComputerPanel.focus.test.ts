@@ -75,7 +75,7 @@ const open = async (bot: Bot, strict = false) => {
   const container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  const panel = createElement(ComputerPanel, { bot, key: bot.id });
+  const panel = createElement(ComputerPanel, { onClose: () => {}, bot, key: bot.id });
   flushSync(() => root!.render(createElement(BotEditorStore, { value: value(), children: strict ? createElement(StrictMode, null, panel) : panel })));
   await settle();
 };
@@ -87,15 +87,6 @@ const runFrames = () => {
 const activeTab = () => document.querySelector<HTMLElement>('[data-testid="computer-tabs"] [role="tab"][aria-selected="true"]');
 const tabByLabel = (label: string) =>
   [...document.querySelectorAll<HTMLElement>('[data-testid="computer-tabs"] [role="tab"]')].find((candidate) => candidate.textContent?.trim() === label)!;
-const panelClose = () => document.querySelector<HTMLElement>("[data-computer-panel-close]");
-const panelGear = () => document.querySelector<HTMLElement>(`[title=${JSON.stringify(t("computer.botSettings"))}]`)!;
-const chatButton = () => {
-  const button = document.createElement("button");
-  button.dataset.tour = "computer";
-  button.textContent = "Computer";
-  document.body.append(button);
-  return button;
-};
 
 beforeAll(() => {
   vi.stubGlobal("ogb", undefined);
@@ -129,7 +120,7 @@ afterEach(() => {
 
 describe("computer panel entry focus", () => {
   it("hands the keyboard's open to the active tab, one frame later", async () => {
-    rememberComputerPanelOpen({ botId: "scout", opener: chatButton(), tabs: true });
+    rememberComputerPanelOpen({ botId: "scout", tabs: true });
     await open(makeBot());
     expect(document.activeElement).toBe(document.body);
     expect(frames).toHaveLength(1);
@@ -140,20 +131,20 @@ describe("computer panel entry focus", () => {
   });
 
   it("leaves a pointer open's focus alone", async () => {
-    rememberComputerPanelOpen({ botId: "scout", opener: chatButton(), tabs: false });
+    rememberComputerPanelOpen({ botId: "scout", tabs: false });
     await open(makeBot());
     expect(frames).toHaveLength(0);
     expect(document.activeElement).toBe(document.body);
   });
 
   it("does not take focus meant for another bot", async () => {
-    rememberComputerPanelOpen({ botId: "pepper", opener: chatButton(), tabs: true });
+    rememberComputerPanelOpen({ botId: "pepper", tabs: true });
     await open(makeBot());
     expect(frames).toHaveLength(0);
   });
 
   it("keeps the deferred focus when React runs the effect twice", async () => {
-    rememberComputerPanelOpen({ botId: "scout", opener: chatButton(), tabs: true });
+    rememberComputerPanelOpen({ botId: "scout", tabs: true });
     await open(makeBot(), true);
     expect(frames).toHaveLength(1);
     runFrames();
@@ -161,7 +152,7 @@ describe("computer panel entry focus", () => {
   });
 
   it("takes the entry focus once per open, not on every mount", async () => {
-    rememberComputerPanelOpen({ botId: "scout", opener: chatButton(), tabs: true });
+    rememberComputerPanelOpen({ botId: "scout", tabs: true });
     await open(makeBot());
     runFrames();
     expect(document.activeElement).toBe(activeTab());
@@ -173,7 +164,7 @@ describe("computer panel entry focus", () => {
   });
 
   it("does not take focus again when the panel remounts for another bot", async () => {
-    rememberComputerPanelOpen({ botId: "scout", opener: chatButton(), tabs: true });
+    rememberComputerPanelOpen({ botId: "scout", tabs: true });
     await open(makeBot());
     runFrames();
     expect(document.activeElement).toBe(activeTab());
@@ -183,7 +174,7 @@ describe("computer panel entry focus", () => {
   });
 
   it("keeps the ring on the tab the panel itself moves to", async () => {
-    rememberComputerPanelOpen({ botId: "scout", opener: chatButton(), tabs: true });
+    rememberComputerPanelOpen({ botId: "scout", tabs: true });
     await open(makeBot());
     runFrames();
     expect(document.activeElement).toBe(activeTab());
@@ -195,7 +186,7 @@ describe("computer panel entry focus", () => {
   });
 
   it("stops following the selection once focus leaves the tab row", async () => {
-    rememberComputerPanelOpen({ botId: "scout", opener: chatButton(), tabs: true });
+    rememberComputerPanelOpen({ botId: "scout", tabs: true });
     await open(makeBot());
     runFrames();
     const content = document.querySelector<HTMLElement>('[role="tabpanel"]')!;
@@ -204,61 +195,5 @@ describe("computer panel entry focus", () => {
     flushSync(() => tabByLabel("Data").click());
     await settle();
     expect(document.activeElement).toBe(content);
-  });
-});
-
-describe("computer panel close hand-off", () => {
-  it("returns focus to the opener from the panel's own X", async () => {
-    const opener = chatButton();
-    opener.focus();
-    rememberComputerPanelOpen({ botId: "scout", opener, tabs: true });
-    await open(makeBot());
-    runFrames();
-    const close = panelClose()!;
-    close.focus();
-
-    flushSync(() => close.click());
-    expect(document.activeElement).toBe(opener);
-  });
-
-  it("returns focus before handing over to bot settings from the gear", async () => {
-    const opener = chatButton();
-    opener.focus();
-    rememberComputerPanelOpen({ botId: "scout", opener, tabs: true });
-    await open(makeBot());
-    runFrames();
-    const gear = panelGear();
-    gear.focus();
-
-    flushSync(() => gear.click());
-    expect(document.activeElement).toBe(opener);
-  });
-
-  it("falls back to the chat button when the opener was unmounted", async () => {
-    const chat = chatButton();
-    const opener = document.createElement("button");
-    document.body.append(opener);
-    rememberComputerPanelOpen({ botId: "scout", opener, tabs: true });
-    await open(makeBot());
-    runFrames();
-    opener.remove();
-    const close = panelClose()!;
-    close.focus();
-
-    flushSync(() => close.click());
-    expect(document.activeElement).toBe(chat);
-  });
-
-  it("leaves focus where it was when the panel was not focused", async () => {
-    const opener = chatButton();
-    rememberComputerPanelOpen({ botId: "scout", opener, tabs: true });
-    await open(makeBot());
-    runFrames();
-    const composer = document.createElement("textarea");
-    document.body.append(composer);
-    composer.focus();
-
-    flushSync(() => panelClose()!.click());
-    expect(document.activeElement).toBe(composer);
   });
 });

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { useMenuMotion } from "./MenuMotion";
 import { MENU_HEADING, MENU_SHEET } from "./menu-recipe";
+import { MenuItem } from "./ui/MenuItem";
 import { t } from "@/lib/i18n";
 import { instanceSupportsLocalComputer, localComputerDisabledReason, localComputerSelectable, pageOnRemoteServer } from "@/lib/local-computer";
 import { effectivePlace, personPin, PLACES, placeLabelKey, type Place } from "@/lib/work-place";
@@ -145,50 +146,35 @@ export function PlaceChip({ bot, task, live, disabled = false, onPin }: {
         {showLive && <span className="absolute right-1.5 top-1.5 size-1.5 animate-pulse rounded-full bg-success" aria-label={t("place.live")} />}
       </button>
       {motion.shown && (
-        <div role="menu" aria-label={t("place.chipTitle")} className={cn("absolute bottom-full left-0 z-40 mb-2 w-75 overflow-hidden", MENU_SHEET, motion.className)} {...motion.exitProps}>
+        <div role="menu" data-side="top" aria-label={t("place.chipTitle")} className={cn("absolute bottom-full left-0 z-40 mb-2 w-75 overflow-hidden", MENU_SHEET, motion.className)} {...motion.exitProps}>
           <div className={MENU_HEADING}>{t("place.chipTitle")}</div>
-          <div className="flex flex-col gap-1">
-            <button
-              type="button"
-              role="menuitemradio"
-              aria-checked={!pinned}
-              onClick={() => choose(null)}
-              className={cn("flex items-start gap-2 rounded-md px-2 py-1.5 text-left", !pinned ? "bg-menu-active" : "hover:bg-menu-hover")}
-            >
-              <PlaceIcon place={botDefault} size={16} className="mt-px shrink-0 text-ink-secondary" aria-hidden="true" />
-              <span className="min-w-0 flex-1">
-                <span className="block text-lg leading-4.5 text-ink">{followsAuto ? t("place.auto") : t("place.followBot")}</span>
-                <span className="block text-sm text-ink-secondary">
-                  {followsAuto ? t("place.autoDetail") : t("place.followBotDetail", { place: t(placeLabelKey(botDefault)) })}
-                </span>
-              </span>
-              {!pinned && <Check size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />}
-            </button>
-            {PLACES.filter((place) => places[place].listed).map((place) => {
-              const selected = pin === place;
-              const { view, reachable } = places[place];
-              const detail = placeHasIssue(view) ? view.short : t(DESCRIPTION[place]);
-              return (
-                <button
-                  key={place}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={selected}
-                  disabled={!reachable}
-                  title={placeHasIssue(view) ? view.line : undefined}
-                  onClick={() => choose(place)}
-                  className={cn("flex items-start gap-2 rounded-md px-2 py-1.5 text-left", selected ? "bg-menu-active" : reachable ? "hover:bg-menu-hover" : "cursor-not-allowed opacity-45")}
-                >
-                  <PlaceIcon place={place} size={16} className="mt-px shrink-0 text-ink-secondary" aria-hidden="true" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-lg leading-4.5 text-ink">{t(placeLabelKey(place))}</span>
-                    <span className="block text-sm text-ink-secondary">{detail}</span>
-                  </span>
-                  {selected && <Check size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />}
-                </button>
-              );
-            })}
-          </div>
+          <MenuItem
+            role="menuitemradio"
+            aria-checked={!pinned}
+            onClick={() => choose(null)}
+            icon={<PlaceIcon place={botDefault} size={16} aria-hidden="true" />}
+            label={followsAuto ? t("place.auto") : t("place.followBot")}
+            note={followsAuto ? t("place.autoDetail") : t("place.followBotDetail", { place: t(placeLabelKey(botDefault)) })}
+            trailing={!pinned && <Check size={14} className="shrink-0 text-ink" aria-hidden="true" />}
+          />
+          {PLACES.filter((place) => places[place].listed).map((place) => {
+            const selected = pin === place;
+            const { view, reachable } = places[place];
+            return (
+              <MenuItem
+                key={place}
+                role="menuitemradio"
+                aria-checked={selected}
+                disabled={!reachable}
+                title={placeHasIssue(view) ? view.line : undefined}
+                onClick={() => choose(place)}
+                icon={<PlaceIcon place={place} size={16} aria-hidden="true" />}
+                label={t(placeLabelKey(place))}
+                note={placeHasIssue(view) ? view.short : t(DESCRIPTION[place])}
+                trailing={selected && <Check size={14} className="shrink-0 text-ink" aria-hidden="true" />}
+              />
+            );
+          })}
         </div>
       )}
     </div>

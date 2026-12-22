@@ -37,6 +37,7 @@ export function transitionTranscriptFollow(state: TranscriptFollow, event: Trans
 
 /** The "latest" button shows once the reader has left the end; it waits a moment so a switch or a settle never flashes it. */
 export const JUMP_TO_LATEST_DELAY_MS = 150;
+export const JUMP_TO_LATEST_DISTANCE = 80;
 
 export function wantsJumpToLatest(state: TranscriptFollow): boolean {
   return state.mode === "released" && !state.atEnd;

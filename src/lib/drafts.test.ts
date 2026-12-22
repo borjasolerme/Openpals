@@ -13,18 +13,12 @@ import {
   appendComposerDraft,
   appendDraftAttachments,
   changeDraftAttachmentPending,
-  draftRevision,
-  failedComposerSends,
   getDraft,
   getDraftAttachments,
   getDraftChannelMode,
   isDraftAttachmentPending,
-  markDraftEdited,
   prependComposerDraft,
-  recoverFailedComposerSend,
   replaceDraftAttachment,
-  restoredSendId,
-  restoredRequestText,
   setDraft,
   setDraftAttachments,
   setDraftChannelMode,
@@ -32,7 +26,6 @@ import {
   useDraft,
 } from "./drafts";
 import { citationAttachment, createCitationTextSelector } from "./citations";
-import { composeMessage } from "./composer-attachments";
 
 function memoryStorage(): Storage {
   const values = new Map<string, string>();
@@ -76,45 +69,6 @@ function renderedChannelMode(id: string): string {
 }
 
 describe("channel draft delivery mode", () => {
-  it("keeps the exact request paired with a failed send until the person edits", () => {
-    const store = memoryStorage();
-    Object.defineProperty(globalThis, "localStorage", { configurable: true, value: store });
-    const draftId = "bot:data-retry:task";
-    const requestText = 'Fix this\n<attached-file path="/tmp/orders.csv" name="orders.csv" />';
-    const sent = { draftId, revision: draftRevision(draftId), sendId: "data-retry-send", threadId: "task", text: "Fix this", requestText, attachments: [] };
-    expect(recoverFailedComposerSend(sent)).toBe("restored");
-    expect(restoredSendId(draftId)).toBe(sent.sendId);
-    expect(restoredRequestText(draftId)).toBe(requestText);
-    const changedView = 'Fix this\n<attached-file path="/tmp/people.csv" name="people.csv" />';
-    expect(restoredRequestText(draftId) ?? changedView).toBe(requestText);
-    const persisted = JSON.parse(store.getItem("openpals-draft-send-ids")!)[draftId];
-    expect(persisted).toEqual({ sendId: sent.sendId, requestText });
-    store.setItem("openpals-draft-send-ids", JSON.stringify({ "bot:restarted:task": persisted, "bot:legacy:task": "legacy-id" }));
-    expect(restoredRequestText("bot:restarted:task")).toBe(requestText);
-    expect(restoredSendId("bot:legacy:task")).toBe("legacy-id");
-    expect(restoredRequestText("bot:legacy:task")).toBeUndefined();
-    markDraftEdited(draftId);
-    expect(restoredSendId(draftId)).toBeUndefined();
-    expect(restoredRequestText(draftId) ?? changedView).toBe(changedView);
-  });
-
-  it("keeps a failed outbox send's original request when a newer draft exists", () => {
-    const draftId = "bot:data-outbox:task";
-    const revision = draftRevision(draftId);
-    const requestText = 'Fix this\n<attached-file path="/tmp/orders.csv" name="orders.csv" />';
-    markDraftEdited(draftId);
-    expect(recoverFailedComposerSend({ draftId, revision, sendId: "data-outbox-send", threadId: "task", text: "Fix this", requestText, attachments: [] })).toBe("outbox");
-    expect(failedComposerSends(draftId)[0]?.requestText).toBe(requestText);
-  });
-
-  it("keeps a failed outbox send's choice of how it meets the running turn", () => {
-    const draftId = "bot:follow-up-outbox:task";
-    const revision = draftRevision(draftId);
-    markDraftEdited(draftId);
-    expect(recoverFailedComposerSend({ draftId, revision, sendId: "follow-up-outbox-send", threadId: "task", text: "later", requestText: "later", attachments: [], followUp: "queue" })).toBe("outbox");
-    expect(failedComposerSends(draftId)[0]?.followUp).toBe("queue");
-  });
-
   it("restores goal intent on remount and from persisted storage after restart", () => {
     const store = memoryStorage();
     Object.defineProperty(globalThis, "localStorage", { configurable: true, value: store });
@@ -143,58 +97,6 @@ describe("channel draft delivery mode", () => {
     expect(getDraft(store, draftId)).toBe("/goal existing typed goal");
   });
 
-  it("restores a failed goal send after its original composer unmounted", () => {
-    const store = memoryStorage();
-    Object.defineProperty(globalThis, "localStorage", { configurable: true, value: store });
-    const draftId = "group:failed-goal:task";
-    setDraft(store, draftId, "Finish the release");
-    setDraftChannelMode(store, draftId, "goal");
-    const sent = {
-      draftId,
-      revision: draftRevision(draftId),
-      sendId: "failed-goal-send",
-      threadId: "task",
-      text: "Finish the release",
-      requestText: "Finish the release",
-      attachments: [],
-      channelMode: "goal" as const,
-    };
-    setDraft(store, draftId, "");
-    setDraftChannelMode(store, draftId, "chat");
-    expect(renderedChannelMode(draftId)).toBe("<span>chat</span>");
-
-    expect(recoverFailedComposerSend(sent)).toBe("restored");
-    expect(renderedChannelMode(draftId)).toBe("<span>goal</span>");
-    expect(getDraft(store, draftId)).toBe(sent.text);
-    expect(restoredSendId(draftId)).toBe(sent.sendId);
-  });
-
-  it("keeps a newer chat draft when an older goal send fails", () => {
-    const store = memoryStorage();
-    Object.defineProperty(globalThis, "localStorage", { configurable: true, value: store });
-    const draftId = "group:older-goal:task";
-    const revision = draftRevision(draftId);
-    markDraftEdited(draftId);
-    setDraft(store, draftId, "Just discuss it first");
-    setDraftChannelMode(store, draftId, "chat");
-
-    expect(recoverFailedComposerSend({
-      draftId,
-      revision,
-      sendId: "older-goal-send",
-      threadId: "task",
-      text: "Finish the release",
-      requestText: "Finish the release",
-      attachments: [],
-      channelMode: "goal",
-    })).toBe("outbox");
-    expect(renderedChannelMode(draftId)).toBe("<span>chat</span>");
-    expect(getDraft(store, draftId)).toBe("Just discuss it first");
-    expect(failedComposerSends(draftId)).toEqual([
-      expect.objectContaining({ channelMode: "goal", sendId: "older-goal-send" }),
-    ]);
-  });
-
   it("keeps mode in memory when storage rejects writes and clears it after send", () => {
     const store: Storage = {
       ...memoryStorage(),
@@ -210,36 +112,16 @@ describe("channel draft delivery mode", () => {
 });
 
 describe("durable attachment completion", () => {
-  it("isolates persisted citation drafts and keeps an older failed citation send out of a newer draft", () => {
+  it("keeps each conversation's citation drafts to itself", () => {
     const store = memoryStorage();
-    Object.defineProperty(globalThis, "localStorage", { configurable: true, value: store });
-    const draftId = "bot:citations:thread-a";
-    const otherDraftId = "bot:citations:thread-b";
     const citation = citationAttachment(
       { ownerType: "bot", ownerId: "citations", threadId: "thread-a", messageId: "source-1" },
       createCitationTextSelector("before selected after", 7, 15)!,
       "old note",
     );
-    setDraftAttachments(store, draftId, [citation]);
-    expect(getDraftAttachments(store, draftId)).toEqual([citation]);
-    expect(getDraftAttachments(store, otherDraftId)).toEqual([]);
-
-    const revision = draftRevision(draftId);
-    markDraftEdited(draftId);
-    setDraft(store, draftId, "newer words");
-    setDraftAttachments(store, draftId, []);
-    expect(recoverFailedComposerSend({
-      draftId,
-      revision,
-      sendId: "citation-send",
-      threadId: "thread-a",
-      text: "",
-      requestText: composeMessage("", [citation]),
-      attachments: [citation],
-    })).toBe("outbox");
-    expect(getDraft(store, draftId)).toBe("newer words");
-    expect(getDraftAttachments(store, draftId)).toEqual([]);
-    expect(failedComposerSends(draftId)).toEqual([expect.objectContaining({ sendId: "citation-send" })]);
+    setDraftAttachments(store, "bot:citations:thread-a", [citation]);
+    expect(getDraftAttachments(store, "bot:citations:thread-a")).toEqual([citation]);
+    expect(getDraftAttachments(store, "bot:citations:thread-b")).toEqual([]);
   });
 
   it("keeps blob previews in memory but never writes them into durable storage", () => {
@@ -383,12 +265,10 @@ describe("appendComposerDraft", () => {
     const store = memoryStorage();
     Object.defineProperty(globalThis, "localStorage", { configurable: true, value: store });
     const draftId = "bot:save:thread-empty";
-    const revision = draftRevision(draftId);
     appendComposerDraft(draftId, prompt);
     expect(getDraft(store, draftId)).toBe(prompt);
     leavePage();
     expect(JSON.parse(store.getItem("openpals-drafts") ?? "{}")[draftId]).toBe(prompt);
-    expect(draftRevision(draftId)).toBe(revision + 1);
   });
 
   it("appends after a blank line and never replaces what the person typed", () => {
@@ -415,14 +295,12 @@ describe("appendComposerDraft", () => {
 });
 
 describe("prependComposerDraft", () => {
-  it("puts a queued message into an empty draft and marks it edited", () => {
+  it("puts a queued message into an empty draft", () => {
     const store = memoryStorage();
     Object.defineProperty(globalThis, "localStorage", { configurable: true, value: store });
     const draftId = "bot:edit-queued:empty";
-    const revision = draftRevision(draftId);
     prependComposerDraft(draftId, "actually stop at 10");
     expect(getDraft(store, draftId)).toBe("actually stop at 10");
-    expect(draftRevision(draftId)).toBe(revision + 1);
   });
 
   it("leads with the queued words and keeps what the person already typed below", () => {

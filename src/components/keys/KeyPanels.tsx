@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { Loader2, TriangleAlert } from "lucide-react";
+import { TriangleAlert } from "lucide-react";
 import { api, useStore, type ConfigStatus } from "@/state/store";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { Switch } from "../SettingsPrimitives";
 import { KEY_FIELD } from "./KeyRow";
 import { cleanKey, looksLikeKey } from "./key-save";
+import { Spinner } from "../ui/Spinner";
 
 /** Security: write-only; the server returns names, never keys, and hands the keys to OpenCode alone. */
 export function OpenCodeProviderKeys() {
@@ -64,7 +65,7 @@ export function OpenCodeProviderKeys() {
             aria-label={t("keys.opencode.otherProviders.removeAria", { name: saved })}
             className="ui-button shrink-0"
           >
-            {removing === saved ? <Loader2 size={13} className="animate-spin" aria-hidden="true" /> : t("keys.row.remove")}
+            {removing === saved ? <Spinner size={13} /> : t("keys.row.remove")}
           </button>
         </div>
       ))}
@@ -93,7 +94,7 @@ export function OpenCodeProviderKeys() {
           className={cn(KEY_FIELD, "w-auto min-w-[min(100%,10rem)] flex-1")}
         />
         <button type="button" onClick={add} disabled={busy || !name.trim() || !key.trim()} className="ui-button ui-button-primary shrink-0">
-          {adding ? <Loader2 size={13} className="animate-spin" aria-hidden="true" /> : t("common.save")}
+          {adding ? <Spinner size={13} /> : t("common.save")}
         </button>
       </div>
       {error && <div role="alert" className="text-sm text-danger">{error}</div>}
@@ -191,7 +192,7 @@ export function VpsConnection() {
           className={cn("ui-button shrink-0", !clearing && "ui-button-primary")}
           title={clearing ? t("keys.vps.removeAlias") : undefined}
         >
-          {saving ? <Loader2 size={13} className="animate-spin" aria-hidden="true" /> : clearing ? t("keys.row.remove") : t("common.save")}
+          {saving ? <Spinner size={13} /> : clearing ? t("keys.row.remove") : t("common.save")}
         </button>
       </div>
       {error && <div role="alert" className="text-sm text-danger">{error}</div>}
@@ -235,7 +236,7 @@ export function OpenAiCompatUrl() {
           spellCheck={false}
           className={cn(KEY_FIELD, "pr-8")}
         />
-        {saving && <Loader2 size={13} aria-hidden="true" className="absolute right-2.5 top-1/2 -translate-y-1/2 animate-spin text-ink-secondary" />}
+        {saving && <Spinner size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-secondary" />}
       </div>
       <p className="text-sm text-ink-secondary">{t("keys.openaiCompat.urlHint")}</p>
       {error && <div role="alert" className="text-sm text-danger">{error}</div>}

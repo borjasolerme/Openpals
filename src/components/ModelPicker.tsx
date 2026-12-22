@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, KeyRound, Loader2, RefreshCw } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, KeyRound, RefreshCw } from "lucide-react";
 import { useStore } from "@/state/store"; import { currentTaskBot } from "@/state/current-task-bot"; import type { Bot, InstanceInfo, ModelSelection } from "@/state/store-types"; import { sameFields, useStoreActions, useStoreSelector } from "@/state/store-select";
 import type { EffortLevel } from "../../shared/wire";
 import { filterCustomModels, partitionCustomModels, suggestedModels } from "@/lib/custom-models";
@@ -22,7 +22,7 @@ import { cn } from "@/lib/cn";
 import { useMenuMotion } from "./MenuMotion";
 import { SimpleModelMenu, type SimpleThinking } from "./SimpleModelMenu";
 import { apiKeysLabel, ClaudeAccountSelect, engineStatus, FollowBotModelRow, ModelEngineRail, ModelRow, ModelSearch } from "./ModelPickerFull";
-import { MENU_LABEL, MENU_LINE, MENU_ROW, MENU_SEPARATOR, MENU_STROKE, MENU_TRAILING } from "./menu-recipe";
+import { MENU_HEADING, MENU_LINE, MENU_ROW, MENU_SEPARATOR, MENU_STROKE, MENU_TRAILING } from "./menu-recipe";
 import { modelMenuKey, modelMenuPointerMove } from "./model-menu-keys";
 import { lockedWhileBusy, offersReasoning, useRefocusAfterPick, variantChoices, variantLabel } from "./model-picker-reasoning";
 import { BusyModelMenu } from "./ModelPickerBusyMenu";
@@ -35,6 +35,7 @@ import { useAiSwitch } from "@/lib/ai-switch";
 import { usePickerPane } from "@/lib/model-picker-pane";
 import { Select } from "./Select";
 import { Button } from "./ui/Button";
+import { Spinner } from "./ui/Spinner";
 import { Chip } from "./ui/Chip";
 import { IconButton } from "./ui/IconButton";
 
@@ -508,7 +509,7 @@ export function ModelPicker({
   const lookingForLocal = Boolean(railInstance && probing.has(railInstance.instanceId));
   const lookingForLocalStatus = (
     <div role="status" className={cn(MENU_LINE, "justify-center text-ink-tertiary")}>
-      <Loader2 size={14} className="shrink-0 animate-spin" aria-hidden="true" />
+      <Spinner size={14} className="shrink-0" />
       {t("model.lookingLocal")}
     </div>
   );
@@ -723,11 +724,7 @@ export function ModelPicker({
                       }
                       title={t("model.refreshTitle")}
                       className="disabled:cursor-wait"
-                      icon={loadingInstances || refreshingId !== null ? (
-                        <Loader2 size={14} className="animate-spin" aria-hidden="true" />
-                      ) : (
-                        <RefreshCw size={14} strokeWidth={MENU_STROKE} aria-hidden="true" />
-                      )}
+                      icon={loadingInstances || refreshingId !== null ? <Spinner size={14} /> : <RefreshCw size={14} strokeWidth={MENU_STROKE} aria-hidden="true" />}
                     />
                     <span
                       className={cn(
@@ -805,7 +802,7 @@ export function ModelPicker({
                   <div data-model-list className="flex min-h-[min(180px,30dvh)] flex-1 flex-col gap-0.5 overflow-y-auto p-1.5">
                     {pane === "main" && loadingList ? (
                       <div role="status" className={cn(MENU_LINE, "justify-center text-ink-tertiary")}>
-                        <Loader2 size={14} className="shrink-0 animate-spin" aria-hidden="true" />
+                        <Spinner size={14} className="shrink-0" />
                         {t("model.loadingModels", { name: railInstance.displayName })}
                       </div>
                     ) : pane === "main" ? (
@@ -813,7 +810,7 @@ export function ModelPicker({
                         {railInstance.snapshot.update && (
                           <EngineUpdateNotice update={railInstance.snapshot.update} instance={railInstance} className="mx-0.5 mb-1.5" />
                         )}
-                        <div className={MENU_LABEL}>
+                        <div className={MENU_HEADING}>
                           {query
                             ? t("model.results", { count: filteredOfficial.length })
                             : showAll
@@ -842,7 +839,7 @@ export function ModelPicker({
                     ) : (
                       <>
                         {lookingForLocal && custom.length > 0 && lookingForLocalStatus}
-                        {pinned.length > 0 && <div className={MENU_LABEL}>{t("model.loadedNow")}</div>}
+                        {pinned.length > 0 && <div className={MENU_HEADING}>{t("model.loadedNow")}</div>}
                         {pinned.map(renderRow)}
                         {pinned.length > 0 && rest.length > 0 && <div role="separator" className={MENU_SEPARATOR} />}
                         {rest.map(renderRow)}
@@ -937,6 +934,7 @@ export function ModelPicker({
         transformOrigin: placement?.origin,
         visibility: placement ? undefined : "hidden",
       } : { width: popoverWidth }}
+      data-side={placement?.bottom === undefined ? "bottom" : "top"}
       className={cn("menu-surface z-[80] flex flex-col overflow-hidden", motion.className)}
     >
       {bot.busy ? <BusyModelMenu bot={shown} threadId={threadId} updateBotDefault={busyUpdatesBotDefault} variants={Boolean(active?.capabilities?.modelVariants)} /> : simpleMenu ? (

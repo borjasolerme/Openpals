@@ -21,7 +21,8 @@ describe("Settings → Decision and extraction", () => {
   });
 
   it("matches searches for decision, extraction, jev, typesafe, cloudflare, routing and auto", async () => {
-    const { SECTIONS, sectionMatches } = await import("./SettingsModal");
+    const { sectionMatches } = await import("./SettingsModal");
+    const { SECTIONS } = await import("./settings-sections");
     const section = SECTIONS.find((entry) => entry.id === "decisionModel")!;
     for (const query of ["decision", "extraction", "jev", "typesafe", "cloudflare", "workers ai", "routing", "auto"]) expect(sectionMatches(section, query)).toBe(true);
     expect(sectionMatches(section, "backups")).toBe(false);

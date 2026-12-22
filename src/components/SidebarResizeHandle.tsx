@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 
 
 import { t } from "@/lib/i18n";
 import {
+  CHAT_MIN_WIDTH,
   SIDEBAR_MIN_WIDTH,
   SIDEBAR_WIDTH_KEY,
   SIMPLE_SIDEBAR_WIDTH_KEY,
@@ -16,19 +17,14 @@ function sidebarDefaultWidth(simple: boolean): number {
   return simple ? 280 : 320;
 }
 
-/** Narrower than this, the sidebar's dragged edge leaves its column of avatars; wider again, the sidebar opens. */
-export const AVATARS_BELOW = 160;
+/** Narrower than this, the sidebar's dragged edge leaves its column of avatars. */
+export const AVATARS_BELOW = 210;
+/** Wider than this, the column opens again. */
+const OPENS_ABOVE = 220;
 
-/** Where a drag of the sidebar's edge has it: its column of avatars, or open; open, at the width it had until the
- * pointer reaches that edge (`following` false), then wherever the pointer is. */
-export interface EdgeDrag { avatars: boolean; following: boolean }
-
-/** The drag after the pointer moved to `wanted` pixels from the sidebar's left; `from` is the width it opens at. */
-export function nextEdgeDrag(drag: EdgeDrag, wanted: number, from: number): EdgeDrag {
-  if (wanted < AVATARS_BELOW) return { avatars: true, following: false };
-  if (drag.avatars) return { avatars: false, following: false };
-  return { avatars: false, following: drag.following || wanted >= from };
-}
+/** Whether a drag of the sidebar's edge has it as its column of avatars once the pointer is `wanted` pixels from the
+ * sidebar's left. */
+export const edgeShowsAvatars = (avatars: boolean, wanted: number): boolean => wanted < AVATARS_BELOW || (avatars && wanted <= OPENS_ABOVE);
 
 export type SidebarSizing = ReturnType<typeof useSidebarWidth>;
 
@@ -40,7 +36,7 @@ export function useSidebarWidth({ simple, sidePanelOpen, sidebarRef }: {
   const key = simple ? SIMPLE_SIDEBAR_WIDTH_KEY : SIDEBAR_WIDTH_KEY;
   const defaultWidth = sidebarDefaultWidth(simple);
   const cap = simple ? 400 : 480;
-  const maxWidth = sidePanelOpen ? defaultWidth : Math.min(cap, window.innerWidth - 320);
+  const maxWidth = sidePanelOpen ? defaultWidth : Math.min(cap, window.innerWidth - CHAT_MIN_WIDTH);
   const [savedWidth, setSavedWidth] = useState<number | null>(() => loadSidebarWidth(undefined, key));
   const widthRef = useRef(savedWidth);
   const [resizing, setResizing] = useState(false);
@@ -54,7 +50,7 @@ export function useSidebarWidth({ simple, sidePanelOpen, sidebarRef }: {
   useEffect(() => () => { if (snapTimer.current) clearTimeout(snapTimer.current); }, []);
   const current = () => Math.min(widthRef.current ?? defaultWidth, maxWidth);
   const resizeTo = (width: number) => {
-    const next = clampSidebarWidth(width, sidePanelOpen ? defaultWidth + 320 : window.innerWidth, cap);
+    const next = clampSidebarWidth(width, sidePanelOpen ? defaultWidth + CHAT_MIN_WIDTH : window.innerWidth, cap);
     if (next === Math.round(sidebarRef.current?.getBoundingClientRect().width ?? defaultWidth)) return null;
     widthRef.current = next;
     sidebarRef.current?.style.setProperty("--sidebar-width", `${next}px`);
@@ -95,11 +91,17 @@ export function useSidebarWidth({ simple, sidePanelOpen, sidebarRef }: {
       const next = resizeTo(current() + step);
       if (next !== null) save(next);
     },
+    /** To `width` in one go, animated. */
+    jumpTo: (width: number) => {
+      const next = resizeTo(width);
+      if (next !== null) save(next);
+    },
   };
 }
 
-/** The sidebar's edge. Dragged, it resizes the sidebar, and past AVATARS_BELOW it leaves the column of avatars or opens
- * the sidebar again at its last width. The arrow keys do the same, a step at a time. */
+/** The sidebar's edge. Dragged, it takes the sidebar's width with it, and past AVATARS_BELOW it leaves the column of
+ * avatars or opens the sidebar again. The arrow keys do the same, a step at a time; Home and End go to either end, and a
+ * double click back to the width it came with. */
 export function SidebarResizeHandle({ sizing, sidebarRef, avatars, avatarsWidth, onAvatars, style }: {
   sizing: SidebarSizing;
   sidebarRef: RefObject<HTMLElement | null>;
@@ -108,7 +110,7 @@ export function SidebarResizeHandle({ sizing, sidebarRef, avatars, avatarsWidth,
   onAvatars: (avatars: boolean) => void;
   style?: CSSProperties;
 }) {
-  const drag = useRef<{ state: EdgeDrag; from: number } | null>(null);
+  const drag = useRef<{ avatars: boolean; from: number } | null>(null);
   const [dragging, setDragging] = useState(false);
   useEffect(() => () => holdPageCursor(false), []);
   const end = () => {
@@ -133,7 +135,7 @@ export function SidebarResizeHandle({ sizing, sidebarRef, avatars, avatarsWidth,
         if (event.button !== 0) return;
         event.preventDefault();
         event.currentTarget.setPointerCapture(event.pointerId);
-        drag.current = { state: { avatars, following: !avatars }, from: sizing.startResize() };
+        drag.current = { avatars, from: sizing.startResize() };
         setDragging(true);
         holdPageCursor(true);
       }}
@@ -141,19 +143,29 @@ export function SidebarResizeHandle({ sizing, sidebarRef, avatars, avatarsWidth,
         const current = drag.current;
         if (!current || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
         const wanted = event.clientX - (sidebarRef.current?.getBoundingClientRect().left ?? 0);
-        const next = nextEdgeDrag(current.state, wanted, current.from);
-        if (next.avatars !== current.state.avatars) {
+        const next = edgeShowsAvatars(current.avatars, wanted);
+        if (next !== current.avatars) {
           sizing.snap();
-          if (next.avatars) sizing.restore(current.from);
-          onAvatars(next.avatars);
+          if (next) sizing.restore(current.from);
+          onAvatars(next);
         }
-        current.state = next;
-        const width = next.following ? sizing.resizeTo(wanted) : null;
+        current.avatars = next;
+        const width = next ? null : sizing.resizeTo(wanted);
         if (width !== null) event.currentTarget.setAttribute("aria-valuenow", String(width));
       }}
       onPointerUp={end}
       onPointerCancel={end}
+      onDoubleClick={() => {
+        onAvatars(false);
+        sizing.jumpTo(sizing.defaultWidth);
+      }}
       onKeyDown={(event) => {
+        if (event.key === "Home" || event.key === "End") {
+          event.preventDefault();
+          onAvatars(event.key === "Home");
+          if (event.key === "End") sizing.jumpTo(sizing.maxWidth);
+          return;
+        }
         if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
         event.preventDefault();
         const wider = event.key === "ArrowRight";

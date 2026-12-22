@@ -2,7 +2,7 @@
 // so a mic open during playback transcribes the bot's own voice back. The buffer-backed recognizer does not finalize on
 // silence; the helper ends the stream.
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { AudioLines, Check, ChevronDown, Loader2, Phone, PhoneOff, X } from "lucide-react";
+import { AudioLines, Check, ChevronDown, Phone, PhoneOff, X } from "lucide-react";
 
 import { useStore, visibleMessages } from "@/state/store";
 import type { Bot } from "@/state/store-types";
@@ -26,6 +26,7 @@ import { onCallStartRequest } from "@/lib/call-start-request";
 import { VoiceSetupDialog } from "./VoiceSetupDialog";
 import { MENU_SHEET, navigateMenu } from "./menu-recipe";
 import { Button } from "./ui/Button";
+import { Spinner } from "./ui/Spinner";
 import { IconButton } from "./ui/IconButton";
 
 type Phase = "listening" | "sending" | "working" | "speaking";
@@ -314,7 +315,7 @@ export function CallTargetButton({
         <div
           ref={keyRef}
           id={keyId}
-          className={cn("animate-pop-in absolute right-0 z-30 w-85 max-w-[90vw] rounded-xl shadow-lg", composer ? "bottom-full mb-1.5" : "top-full mt-1.5")}
+          className={cn("animate-menu-in absolute right-0 z-30 w-85 max-w-[90vw] rounded-xl shadow-lg", composer ? "bottom-full mb-1.5" : "top-full mt-1.5")}
         >
           <LiveKeyNeeded />
         </div>
@@ -397,7 +398,7 @@ export function CallModeMenu({ id, mode, onChoose, onClose, placement = "header"
         if (event.key === "Tab") onClose();
         else navigateMenu(event);
       }}
-      className={cn("animate-pop-in absolute right-0 z-30 w-70 text-left", MENU_SHEET, placement === "composer" ? "bottom-full mb-1.5" : "top-full mt-1.5")}
+      className={cn("animate-menu-in absolute right-0 z-30 w-70 text-left", MENU_SHEET, placement === "composer" ? "bottom-full mb-1.5" : "top-full mt-1.5")}
     >
       {CALL_MODES.map((entry) => {
         const unavailable = entry.id === "turns" ? turnsUnavailable : null;
@@ -769,7 +770,7 @@ function Call({ bot }: { bot: Bot }) {
       <div className="flex flex-col items-center gap-1.5 text-center">
         <div className="text-2xl font-medium text-ink">{bot.name}</div>
         <div className="flex items-center gap-2 text-lg text-ink-secondary">
-          {(phase === "working" || phase === "sending") && <Loader2 size={13} className="animate-spin" />}
+          {(phase === "working" || phase === "sending") && <Spinner size={13} />}
           {status}
         </div>
       </div>
@@ -802,7 +803,6 @@ function Call({ bot }: { bot: Bot }) {
       <div className="flex items-center gap-3">
         {speaker.isSpeaking() && (
           <Button
-            size="lg"
             onClick={() => {
               sayGeneration.current += 1;
               speaker.stop();
@@ -812,7 +812,7 @@ function Call({ bot }: { bot: Bot }) {
             Interrupt
           </Button>
         )}
-        <Button variant="danger" size="lg" onClick={() => endCall(bot.id)}>
+        <Button variant="danger" onClick={() => endCall(bot.id)}>
           <PhoneOff size={16} /> Hang up
         </Button>
       </div>

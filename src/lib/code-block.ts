@@ -1,4 +1,5 @@
 import { t } from "./i18n";
+import { saveBlob } from "./save-blob";
 const KNOWN_LANGUAGES: Record<string, string> = {
   js: "JavaScript",
   javascript: "JavaScript",
@@ -195,23 +196,7 @@ export function getSnippetFileName(lang?: string | null): string {
 }
 
 export function downloadSnippetFile(filename: string, code: string): void {
-  if (typeof document === "undefined" || typeof URL === "undefined") {
-    return;
-  }
-
-  const blob = new Blob([code], { type: "text/plain;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  try {
-    document.body.appendChild(link);
-    link.click();
-  } finally {
-    link.remove();
-    // Chromium may consume the Blob after the click task.
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
+  saveBlob(new Blob([code], { type: "text/plain;charset=utf-8" }), filename);
 }
 
 /** The fence info arrives split: the first word rides on the code element's language class and the

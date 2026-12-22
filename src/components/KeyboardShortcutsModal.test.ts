@@ -1,6 +1,8 @@
+// @vitest-environment happy-dom
 import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { flushSync } from "react-dom";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SendKey } from "@/lib/send-key";
 
 const fixture = vi.hoisted(() => ({ sendKey: "enter" as SendKey }));
@@ -11,20 +13,34 @@ vi.mock("@/lib/send-key", async (importOriginal) => ({
 
 import { KeyboardShortcutsModal } from "./KeyboardShortcutsModal";
 
-function keys(html: string, description: string): string[] {
-  const row = html.slice(html.indexOf(`>${description}</span>`)).split("</div>")[0]!;
-  return [...row.matchAll(/<kbd[^>]*>([^<]*)<\/kbd>/g)].map((match) => match[1]!);
+let root: Root;
+beforeEach(() => {
+  vi.stubGlobal("ogb", { platform: "win32" });
+  root = createRoot(document.body.appendChild(document.createElement("div")));
+});
+afterEach(() => {
+  flushSync(() => root.unmount());
+  document.body.innerHTML = "";
+  fixture.sendKey = "enter";
+  vi.unstubAllGlobals();
+});
+
+const render = (open: boolean) => {
+  flushSync(() => root.render(createElement(KeyboardShortcutsModal, { open, onClose: vi.fn() })));
+  return document.querySelector<HTMLElement>('[role="dialog"]');
+};
+
+function keys(dialog: HTMLElement, label: string): string[] {
+  const row = [...dialog.querySelectorAll("li")].find((item) => item.firstElementChild?.textContent === label)!;
+  return [...row.querySelectorAll("kbd")].map((cap) => cap.textContent!);
 }
 
 describe("KeyboardShortcutsModal", () => {
-  it("uses a labeled native dialog with search and dismiss controls", () => {
-    const html = renderToStaticMarkup(createElement(KeyboardShortcutsModal, { open: true, onClose: vi.fn() }));
-    expect(html).toContain('<dialog aria-labelledby="shortcuts-dialog-title"');
-    expect(html).toContain('aria-label="Search shortcuts"');
-    expect(html).toContain('aria-label="Close keyboard shortcuts"');
-    expect(html).toContain("Done");
-    expect(html).not.toContain("Double-click");
-    expect(html).not.toContain("from anywhere");
+  it("is a dialog named by its title, with the search focused and a way out", () => {
+    const dialog = render(true)!;
+    expect(document.getElementById(dialog.getAttribute("aria-labelledby")!)?.textContent).toBe("Keyboard shortcuts");
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Search shortcuts");
+    expect(dialog.querySelector('[aria-label="Close keyboard shortcuts"]')).not.toBeNull();
   });
 
   it.each([
@@ -33,13 +49,12 @@ describe("KeyboardShortcutsModal", () => {
     ["mod-enter", ["Ctrl", "Enter"], ["Enter"]],
   ] as const)("shows the send key chosen in Settings (%s)", (sendKey, send, newLine) => {
     fixture.sendKey = sendKey;
-    const html = renderToStaticMarkup(createElement(KeyboardShortcutsModal, { open: true, onClose: vi.fn() }));
-    expect(keys(html, "Send message")).toEqual(send);
-    expect(keys(html, "Insert new line without sending")).toEqual(newLine);
-    fixture.sendKey = "enter";
+    const dialog = render(true)!;
+    expect(keys(dialog, "Send message")).toEqual(send);
+    expect(keys(dialog, "Insert new line without sending")).toEqual(newLine);
   });
 
   it("does not render when closed", () => {
-    expect(renderToStaticMarkup(createElement(KeyboardShortcutsModal, { open: false, onClose: vi.fn() }))).toBe("");
+    expect(render(false)).toBeNull();
   });
 });

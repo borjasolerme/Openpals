@@ -20,13 +20,16 @@ const readAtLaunch = (path: string) => {
 
 const REPLAYED_HISTORY_END = "[Now reply to the user's latest message:]";
 
-/** A turn's own text: replayed history and recalled passages can quote other conversations. */
+const INSTRUCTIONS_NOTE = /<system-reminder>\nThis part of your instructions [\s\S]*?\n<\/system-reminder>(?:\n\n)?/;
+
+/** A turn's own text: replayed history, recalled passages and updated instructions can quote other conversations. */
 export function ownTurnText(prompt: unknown): string {
   const content = (prompt as any)?.message?.content;
   const text = typeof content === "string" ? content
     : Array.isArray(content) ? content.map((block: any) => typeof block === "string" ? block : block?.text ?? "").join("\n") : "";
   const replayed = text.lastIndexOf(REPLAYED_HISTORY_END);
   return (replayed < 0 ? text : text.slice(replayed + REPLAYED_HISTORY_END.length))
+    .replace(INSTRUCTIONS_NOTE, "")
     .replace(/Recalled for this message[\s\S]*?\[end of recalled passages[^\]]*\]/g, "");
 }
 

@@ -1,9 +1,10 @@
 import { useId, useState } from "react";
-import { Check, KeyRound, Loader2 } from "lucide-react";
+import { Check, KeyRound } from "lucide-react";
 import { KEY_FIELD, KeyRow } from "@/components/keys/KeyRow";
 import { looksLikeComposioPersonalKey, saveComposioPersonalKey } from "@/lib/composio-personal";
 import { t } from "@/lib/i18n";
 import { ROW_LIST, Section } from "./rows";
+import { Spinner } from "../ui/Spinner";
 
 type Saving = { kind: "idle" } | { kind: "saving" } | { kind: "saved" } | { kind: "failed"; message: string };
 
@@ -37,7 +38,7 @@ function PersonalKey() {
           <input id={id} type="password" value={key} onChange={(event) => { setKey(event.target.value); if (saving.kind === "failed") setSaving({ kind: "idle" }); }}
             placeholder="ck_…" autoComplete="off" spellCheck={false} disabled={saving.kind === "saving"} className={KEY_FIELD} />
           <button type="submit" disabled={!key.trim() || saving.kind === "saving"} className="ui-button shrink-0">
-            {saving.kind === "saving" && <Loader2 size={13} aria-hidden="true" className="animate-spin" />}
+            {saving.kind === "saving" && <Spinner size={13} />}
             {t("common.save")}
           </button>
         </div>

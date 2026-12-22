@@ -6,7 +6,7 @@ import { createElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Bot, Group } from "@/state/store-types";
+import type { Bot, Group, Message } from "@/state/store-types";
 import { restoreComposerDraft } from "@/lib/drafts";
 import { setCallMode } from "@/lib/call-mode";
 import { userBubbleTone } from "@/lib/user-bubble-tone";
@@ -113,12 +113,12 @@ describe("the Simple composer in a bot chat", () => {
     render({ bot });
     expect(plus()?.getAttribute("aria-label")).toBe("Add");
     const pill = container.querySelector('[data-tour="composer"]')!.className.split(" ");
-    expect(pill).toEqual(expect.arrayContaining(["rounded-full", "bg-composer", "p-2", "ring-[0.5px]", "hover:ring-ink/22", "focus-within:ring-ink/22",
-      "[transition:border-radius_300ms,box-shadow_150ms]"]));
+    expect(pill).toEqual(expect.arrayContaining(["rounded-composer", "bg-composer", "p-2", "ring-[0.5px]", "hover:ring-ink/24", "focus-within:ring-ink/24",
+      "[transition:border-radius_300ms_var(--ease-glide),box-shadow_150ms]"]));
     expect(pill.filter((name) => name.startsWith("shadow"))).toEqual(["shadow-composer"]);
     expect(container.querySelector("[data-composer-row]")!.className).not.toContain("flex-wrap");
     expect(container.querySelector("[data-composer-actions]")!.className.split(" ")).toContain("gap-2");
-    expect(container.querySelector("[data-composer-plus]")!.className.split(" ")).toEqual(expect.arrayContaining(["size-7", "bg-fill", "ring-inset", "text-ink-tertiary"]));
+    expect(container.querySelector("[data-composer-plus]")!.className.split(" ")).toEqual(expect.arrayContaining(["size-7", "bg-fill", "text-ink-secondary"]));
     expect(container.querySelector('button[aria-label="Attach a file"]')).toBeNull();
     expect(container.querySelector("[data-goal-chip]")).toBeNull();
     expect(container.querySelector("[data-approval-chip]")).toBeNull();
@@ -128,7 +128,7 @@ describe("the Simple composer in a bot chat", () => {
     expect([...menu()!.querySelectorAll("[data-menu-key]")].map((row) => row.getAttribute("data-menu-key"))).toEqual(["attach", "goal", "teach"]);
     expect([...menu()!.querySelectorAll("[data-menu-key]")].map((row) => row.textContent)).toEqual(["Attach files", "Work until done", "Teach a task"]);
     const row = menu()!.querySelector("[data-menu-key='attach']")!.className.split(" ");
-    expect(row).toEqual(expect.arrayContaining(["min-h-8", "gap-2", "px-2", "rounded-menu-row", "text-lg"]));
+    expect(row).toEqual(expect.arrayContaining(["min-h-8", "px-2", "rounded-menu-row", "text-lg"]));
     expect(menu()!.className.split(" ")).toEqual(expect.arrayContaining(["menu-surface", "w-max", "min-w-50", "max-w-70"]));
   });
 
@@ -170,8 +170,35 @@ describe("the Simple composer in a bot chat", () => {
   it("sets the composer on plain canvas from its top edge down, with no fade above it", () => {
     render({ bot });
     const backdrop = container.querySelector("[data-composer-backdrop]")!.className.split(" ");
-    expect(backdrop).toEqual(expect.arrayContaining(["bg-app", "top-0", "-bottom-4", "-left-5", "-right-5"]));
+    expect(backdrop).toEqual(expect.arrayContaining(["bg-app", "top-0", "-bottom-4", "-inset-x-(--chat-gutter)"]));
     expect(backdrop.some((name) => /gradient|blur|^from-|^to-|^opacity/.test(name))).toBe(false);
+  });
+
+  it("puts the cursor at the end of the text from a press on its empty edge", () => {
+    restoreComposerDraft(`bot:${bot.id}:${bot.threadId}`, { text: "hello", attachments: [] });
+    render({ bot });
+    const input = container.querySelector("textarea")!;
+    input.blur();
+    flushSync(() => container.querySelector("[data-composer-row]")!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, button: 0 })));
+    expect(document.activeElement).toBe(input);
+    expect(input.selectionStart).toBe(5);
+    input.blur();
+    flushSync(() => sendButton()!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, button: 0 })));
+    expect(document.activeElement).not.toBe(input);
+  });
+
+  it("leads from the reply strip to the message it answers", () => {
+    const replyTo = { id: "m1", role: "bot", kind: "text", at: 1, text: "Original" } as Message;
+    render({ bot, replyTo, onClearReply: () => {} });
+    click(container.querySelector("[data-composer-reply] button"));
+    expect(fixture.dispatch).toHaveBeenCalledWith({ type: "focusMessage", threadId: "atlas-thread", messageId: "m1" });
+  });
+
+  it("does not stop the turn on the second click of a double click that sent a message", () => {
+    render({ bot: { ...bot, busy: true } });
+    const stop = container.querySelector('[data-composer-stop="slot"]')!;
+    flushSync(() => stop.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 2 })));
+    expect(fixture.dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: "interrupt" }));
   });
 
   it("attaches through the same file picker as the paperclip", () => {
@@ -195,21 +222,22 @@ describe("the Simple composer in a bot chat", () => {
     expectBotButton(sendButton(), "yellow");
   });
 
-  it("keeps Call beside Stop while the bot works, including while typing", () => {
+  it("turns its round button into Stop while the bot works, with a quiet Call beside it until there is text to send", () => {
     const busy = { ...bot, busy: true };
     render({ bot: busy });
     const slot = container.querySelector<HTMLButtonElement>('[data-composer-stop="slot"]')!;
     expect(slot.getAttribute("aria-label")).toBe("Stop this turn");
     expectBotButton(slot, "purple");
-    expect(fixture.call).toMatchObject({ bot: { id: "atlas" }, placement: "composer" });
+    expect(fixture.call).toMatchObject({ bot: { id: "atlas" }, placement: "composer", fill: "var(--color-fill)" });
     click(slot);
     expect(fixture.dispatch).toHaveBeenCalledWith({ type: "interrupt", botId: "atlas", threadId: "atlas-thread" });
 
+    fixture.call = null;
     restoreComposerDraft(`bot:${bot.id}:${bot.threadId}`, { text: "and also this", attachments: [] });
     render({ bot: busy });
     expect(container.querySelector('[data-composer-stop="beside"]')).not.toBeNull();
     expect(container.querySelector('[data-composer-stop="slot"]')).toBeNull();
-    expect(fixture.call).toMatchObject({ bot: { id: "atlas" }, placement: "composer" });
+    expect(fixture.call).toBeNull();
   });
 
   it("shows the approval level as a chip only while this conversation overrides the bot, in the panel's words", () => {
@@ -407,12 +435,20 @@ describe("the Advanced composer", () => {
       expect(stacked()).toBe(false);
     });
 
-    it("leaves Simple's pill alone", () => {
+    it("stacks in Simple's pill too, and stays stacked until the field is empty", () => {
       wrapPast20();
       render({ bot });
-      type("a".repeat(25) + "\nb");
+      type("a".repeat(25));
+      expect(stacked()).toBe(true);
+      expect(classes("[data-tour=composer]")).toContain("rounded-4xl");
+      type("a");
+      expect(stacked()).toBe(true);
+      type("");
       expect(stacked()).toBe(false);
       expect(classes("[data-composer-row]")).not.toContain("flex-wrap");
+      type("one\ntwo");
+      type("one");
+      expect(stacked()).toBe(true);
     });
   });
 });

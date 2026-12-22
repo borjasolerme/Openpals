@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { Hand, Loader2, Minimize2, RefreshCw, Send } from "lucide-react";
+import { Hand, Minimize2, RefreshCw, Send } from "lucide-react";
 import type RFB from "@novnc/novnc";
 import { cn } from "@/lib/cn";
 import { connectDesktop, typeOnDesktop } from "@/lib/desktop-connection";
 import { t } from "@/lib/i18n";
 import { useCaptionChrome, useDesktopCapabilities } from "./DesktopCapabilities";
 import { Button } from "./ui/Button";
+import { Spinner } from "./ui/Spinner";
 import { IconButton } from "./ui/IconButton";
 import { Input } from "./ui/Input";
 
@@ -122,8 +123,8 @@ export function LiveDesktop({ target, threadId, name, poster, expanded, onExpand
             <Minimize2 size={14} aria-hidden="true" />
             <span className="max-sm:hidden">{t("desktopViewer.exitFullscreen")}</span>
           </Button>
-          <Button variant="primary" style={noDragStyle} onClick={onHandBack} disabled={handingBack}>
-            {handingBack ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Hand size={14} aria-hidden="true" />}
+          <Button variant="primary" style={noDragStyle} pending={handingBack} onClick={onHandBack}>
+            <Hand size={14} aria-hidden="true" />
             {t("computer.handBack")}
           </Button>
         </header>
@@ -135,7 +136,7 @@ export function LiveDesktop({ target, threadId, name, poster, expanded, onExpand
         <div ref={screen} role="application" aria-label={label} className="absolute inset-0" />
         {connection === "connecting" && (
           <div role="status" className="pointer-events-none absolute inset-0 flex items-center justify-center gap-2 text-sm text-ink-secondary">
-            <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+            <Spinner size={16} />
             {t("desktopViewer.connecting")}
           </div>
         )}

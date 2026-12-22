@@ -37,6 +37,7 @@ import { Switch } from "../SettingsPrimitives";
 import { useDesktopCapabilities } from "../DesktopCapabilities";
 import { inputCls } from "./field";
 import { Button } from "../ui/Button";
+import { Checkbox } from "../ui/Checkbox";
 import { IconButton } from "../ui/IconButton";
 
 
@@ -293,7 +294,7 @@ export function MemorySection({ bot, active = true, onToggle }: { bot: Bot; acti
       <div className="rounded-xl bg-card p-4">
         <div className="text-lg font-medium text-ink">{t("memory.title")}</div>
         <label className="mt-3 flex items-center gap-2 text-base text-ink">
-          <input type="checkbox" checked={bot.memoryEnabled !== false} disabled={bot.busy} onChange={(event) => onToggle(event.target.checked)} />
+          <Checkbox checked={bot.memoryEnabled !== false} disabled={bot.busy} onChange={(event) => onToggle(event.target.checked)} />
           {t("memory.enable")}
         </label>
         <p className="mt-1 text-base text-ink-secondary">

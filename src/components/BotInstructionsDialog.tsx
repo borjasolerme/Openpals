@@ -64,7 +64,7 @@ export function BotInstructionsDialog({ bot, onClose, inline = false }: { bot: B
         aria-modal="true"
         aria-labelledby="bot-instructions-title"
         tabIndex={-1}
-        className="sheet animate-pop-in flex max-h-[min(760px,calc(100dvh-2rem))] w-full max-w-190 flex-col overflow-hidden rounded-2xl border border-hairline/50 bg-panel shadow-lg shadow-black/50 outline-none [--sheet-pad-end:0px]"
+        className="sheet flex max-h-[min(760px,calc(100dvh-2rem))] w-full max-w-190 flex-col overflow-hidden rounded-2xl border border-hairline/50 bg-panel shadow-lg shadow-black/50 outline-none [--sheet-pad-end:0px]"
       >
         <header className="flex items-start justify-between gap-4 border-b border-hairline/40 px-6 pb-4 pt-6 sm:px-8 sm:pt-7">
           <div className="flex min-w-0 items-center gap-3">
@@ -106,7 +106,7 @@ export function BotInstructionsDialog({ bot, onClose, inline = false }: { bot: B
 
         <footer className="flex items-center justify-between gap-4 border-t border-hairline/40 px-6 py-4 text-sm text-ink-secondary sm:px-8">
           <span>{t("botIdentity.dialog.contextHelp")}</span>
-          <Button size="lg" onClick={close}>
+          <Button onClick={close}>
             {t("common.done")}
           </Button>
         </footer>

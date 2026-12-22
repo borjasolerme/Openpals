@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Hand, Loader2, Maximize2, Minimize2 } from "lucide-react";
+import { Hand, Maximize2, Minimize2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { useModalDialog } from "@/hooks/use-modal-dialog";
 import { useCaptionChrome, useDesktopCapabilities } from "./DesktopCapabilities";
 import { Button } from "./ui/Button";
+import { Spinner } from "./ui/Spinner";
 
 /**
  * Full screen under the bot's screen. Without control it only watches: the bot keeps working and the picture fills
@@ -34,7 +35,6 @@ export function FullScreenButton({ held, frame, name, disabled, takeDisabled, er
   return (
     <>
       <Button
-        size="lg"
         onClick={() => (held ? onTakeControl(true) : setWatching(true))}
         disabled={disabled}
         className="flex-auto whitespace-nowrap"
@@ -122,7 +122,7 @@ function WatchFullScreen({ frame, name, takeDisabled, error, onClose, onTakeCont
           <img src={frame} alt={label} className="h-full w-full object-contain" />
         ) : (
           <span role="status" className="flex items-center gap-2 text-sm text-ink-secondary">
-            <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+            <Spinner size={16} />
             {t("computer.waitingFrame")}
           </span>
         )}

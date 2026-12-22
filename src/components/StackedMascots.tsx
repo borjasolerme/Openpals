@@ -1,13 +1,20 @@
 import { Users } from "lucide-react";
 import { cn } from "@/lib/cn";
-import type { SidebarDensity } from "@/lib/sidebar-preferences";
 import type { Bot } from "@/state/store-types";
 import { BotAvatar } from "./Avatar";
 
-export function StackedMascots({ members, density, large = false }: { members: Bot[]; density: SidebarDensity; large?: boolean }) {
-  const iconOnly = density === "icons";
-  const slotSize = iconOnly ? "size-12" : large ? "size-9" : "size-8";
-  const singleSize = iconOnly ? 44 : large ? 36 : 32;
+type Size = "mini" | "small" | "large" | "icon" | "tile";
+
+const SIZES = {
+  mini: { slot: "size-6", single: 24, pair: 16 },
+  small: { slot: "size-8", single: 32, pair: 20 },
+  large: { slot: "size-9", single: 36, pair: 26 },
+  icon: { slot: "size-12", single: 44, pair: 30 },
+  tile: { slot: "size-15", single: 60, pair: 38 },
+} as const satisfies Record<Size, { slot: string; single: number; pair: number }>;
+
+export function StackedMascots({ members, size = "small" }: { members: Bot[]; size?: Size }) {
+  const { slot: slotSize, single: singleSize, pair } = SIZES[size];
   if (members.length <= 1) {
     const b = members[0];
     return (
@@ -22,7 +29,7 @@ export function StackedMascots({ members, density, large = false }: { members: B
     <div className={cn("flex shrink-0 items-center justify-center", slotSize)}>
       <div className="flex items-center -space-x-2.5">
         {shown.map((b) => (
-          <BotAvatar key={b.id} bot={b} state="happy" size={iconOnly ? 30 : large ? 26 : 20} animated={false} />
+          <BotAvatar key={b.id} bot={b} state="happy" size={pair} animated={false} />
         ))}
         {extra > 0 && (
           <span className="z-10 flex size-4 items-center justify-center rounded-full border border-hairline/40 bg-raised text-xs font-medium text-ink-secondary">

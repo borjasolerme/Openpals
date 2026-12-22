@@ -1,7 +1,7 @@
 import { Code, Eye } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
-import { ACTION_ICON } from "@/components/MessageActions";
+import { ACTION_ICON } from "@/components/message-action";
 import { IconButton } from "./ui/IconButton";
 
 export interface RawToggleActionProps {

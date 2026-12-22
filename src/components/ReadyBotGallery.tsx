@@ -52,7 +52,7 @@ export function ReadyBotGallery({ search, onDialog, onAdded }: {
             <h4 className="truncate text-lg font-medium text-ink">{bot.name}</h4>
             <p className="truncate text-sm text-ink-secondary">{bot.title} · {t(CATEGORY_KEYS[bot.category])}</p>
           </div>
-          <Button size="lg" onClick={() => open(bot.id)} aria-label={t("readyBots.addAria", { name: bot.name, title: bot.title })}
+          <Button onClick={() => open(bot.id)} aria-label={t("readyBots.addAria", { name: bot.name, title: bot.title })}
             className="shrink-0">
             <Plus size={14} aria-hidden="true" />{t("readyBots.add")}
           </Button>

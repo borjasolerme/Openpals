@@ -49,7 +49,6 @@ export function ConversationTurnLimit({ group }: { group: Group }) {
   if (custom) {
     return (
       <Input
-        size="lg"
         autoFocus
         aria-label={t("room.turnLimit.aria")}
         aria-invalid={Boolean(error)}

@@ -31,7 +31,7 @@ export function McpSecretRows({ kind, rows, onChange, valuesOf, placeholder }: {
     update(row.id, { name: text.slice(0, at).trim(), value: text.slice(at + 1).trim() });
   };
   const valueInput = (row: SecretRow) => (
-    <Input size="lg" type="password" aria-label={row.name.trim() || t("mcp.row.value")} value={row.value} autoComplete="new-password" spellCheck={false}
+    <Input type="password" aria-label={row.name.trim() || t("mcp.row.value")} value={row.value} autoComplete="new-password" spellCheck={false}
       placeholder={placeholder ?? (row.saved ? t("mcp.oauth.secretSaved") : t("mcp.row.value"))}
       onChange={(event) => update(row.id, { value: event.target.value })} className="font-mono" />
   );
@@ -46,7 +46,7 @@ export function McpSecretRows({ kind, rows, onChange, valuesOf, placeholder }: {
             </label>
           ) : (
             <div className="flex items-center gap-2">
-              <Input size="lg" aria-label={t(kind === "header" ? "mcp.row.headerName" : "mcp.row.envName")} value={row.name} spellCheck={false} autoComplete="off"
+              <Input aria-label={t(kind === "header" ? "mcp.row.headerName" : "mcp.row.envName")} value={row.name} spellCheck={false} autoComplete="off"
                 placeholder={kind === "header" ? "Authorization" : "API_KEY"} onChange={(event) => update(row.id, { name: event.target.value })}
                 onPaste={(event) => pasteName(row, event)}
                 className="max-w-[42%] font-mono" />

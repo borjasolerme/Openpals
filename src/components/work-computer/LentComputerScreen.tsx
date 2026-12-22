@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Laptop, Loader2 } from "lucide-react";
+import { Laptop } from "lucide-react";
 import { t } from "@/lib/i18n";
 import { testWorkComputer, useWorkComputers, type ConnectionTest } from "@/lib/work-computers";
 import type { Bot } from "@/state/store-types";
@@ -31,8 +31,8 @@ export function LentComputerScreen({ bot }: { bot: Pick<Bot, "name" | "lentCompu
           ? <img alt={t("workComputer.guide.testImage", { name: computer?.name ?? "" })} src={`data:${test.image.mimeType};base64,${test.image.data}`} className="size-full object-contain" />
           : <p className="px-6 text-center text-sm text-ink-secondary">{test && test !== "testing" && !test.ok ? t("workComputer.guide.testFailed", { error: test.error }) : t("workComputer.screen.hint")}</p>}
       </div>
-      <Button className="gap-1.5 self-start" disabled={!computer?.online || test === "testing"} onClick={() => void look()}>
-        {test === "testing" && <Loader2 size={14} className="animate-spin" />}{t("workComputer.screen.look")}
+      <Button className="gap-1.5 self-start" disabled={!computer?.online} pending={test === "testing"} onClick={() => void look()}>
+        {t("workComputer.screen.look")}
       </Button>
     </div>
   );

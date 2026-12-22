@@ -65,7 +65,7 @@ describe("NewMessagesDivider", () => {
     expect(html).toContain("text-xs");
     expect(html).toContain("text-accent-text");
     expect(html.match(/h-px flex-1/g)).toHaveLength(2);
-    expect(html).toContain("rtl:bg-linear-to-l");
+    expect(html).toContain("bg-accent/20");
     expect(html).toContain("motion-reduce:transition-none");
     expect(html).toContain("grid-rows-[1fr]");
   });

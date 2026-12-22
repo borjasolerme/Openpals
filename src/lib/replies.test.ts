@@ -1,10 +1,22 @@
 import { describe, expect, it } from "vitest";
 
-import { escapeCancelsReply, replyAuthor, replySnippet } from "./replies";
+import { canQuote, escapeCancelsReply, replyAuthor, replySnippet } from "./replies";
 import { citationAttachment, createCitationTextSelector, serializeCitation } from "./citations";
 import type { Message } from "@/state/store-types";
 
 const base: Message = { id: "m1", at: 1, role: "bot", kind: "text", text: "hello" };
+
+describe("what a reply can quote", () => {
+  const card = { title: "Your bot has a question", subtitle: "Send it?", options: [], requestId: "r1", requestType: "question" as const };
+
+  it("quotes words and an open question, never an approval, a settled card or an empty message", () => {
+    expect(canQuote(base)).toBe(true);
+    expect(canQuote({ ...base, kind: "options", card })).toBe(true);
+    expect(canQuote({ ...base, kind: "options", card: { ...card, tool: "Bash" } })).toBe(false);
+    expect(canQuote({ ...base, kind: "options", card: { ...card, answered: "answer" } })).toBe(false);
+    expect(canQuote({ ...base, text: " " })).toBe(false);
+  });
+});
 
 describe("reply display", () => {
   it("uses human labels and member attribution", () => {

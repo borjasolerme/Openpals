@@ -1,12 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Archive, BellDot, CheckCheck, ClipboardCopy, Copy, Loader2, MoreHorizontal, Pencil, Pin, PinOff, SquarePen } from "lucide-react";
+import { Archive, BellDot, CheckCheck, Copy, Loader2, MoreHorizontal, Pencil, Pin, PinOff, SquarePen } from "lucide-react";
 import { api, useStore, openBot } from "@/state/store";
 import type { Bot } from "@/state/store-types";
 import { cn } from "@/lib/cn";
 import { useHeldMenuMotion } from "./MenuMotion";
 import { t } from "@/lib/i18n";
-import { copyText } from "@/lib/copy-text";
 import { BotDeleteMenuItem } from "./BotMenuDelete";
 import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
 import { botUnreadThreadIds, markBotRead } from "@/lib/mark-read";
@@ -15,7 +14,9 @@ import { MenuItem } from "./ui/MenuItem";
 import { submenuPosition } from "./SidebarPopoverMenu";
 import { submenuIntent, type SubmenuIntent } from "@/lib/submenu-intent";
 import { useAdvancedMode } from "@/lib/interface-mode";
-import type { MenuState } from "./Sidebar";
+import type { MenuState } from "./SidebarBotRow";
+import { CopyConversationIdItem } from "./CopyConversationIdItem";
+import { togglePin } from "./bot-order";
 
 type Flyout = "more";
 
@@ -160,7 +161,7 @@ export function BotContextMenu({
       more.openNow(key);
       if (focus) requestAnimationFrame(() => flyoutRef.current?.querySelector<HTMLButtonElement>("button:not([disabled])")?.focus());
     };
-    const copyId = item(<ClipboardCopy size={16} className="text-ink-secondary" />, t("sidebar.copyConversationId"), () => { void copyText(bot.threadId); });
+    const copyId = <CopyConversationIdItem key="copy" threadId={bot.threadId} />;
     const flyoutButton = (key: Flyout, ref: React.RefObject<HTMLButtonElement | null>, icon: React.ReactNode, label: string) => (
       <MenuItem
         key={key}
@@ -183,7 +184,7 @@ export function BotContextMenu({
     const rename = onRename && item(<SquarePen size={16} className="text-ink-secondary" />, t("sidebar.bot.rename"), () => onRename(bot.id));
     const editProfile = item(<Pencil size={16} className="text-ink-secondary" />, t("sidebar.bot.simple.editProfile"), () => {
       openForSettings();
-      if (!state.settingsOpen) dispatch({ type: "toggleSettings", open: true });
+      if (state.sidePanel !== "settings") dispatch({ type: "toggleSettings", open: true });
     });
     const readState = readingBotId === bot.id || botUnreadThreadIds(bot).length > 0
       ? item(
@@ -233,7 +234,7 @@ export function BotContextMenu({
           item(
             bot.pinned ? <PinOff size={16} className="text-ink-secondary" /> : <Pin size={16} className="text-ink-secondary" />,
             bot.pinned ? t("sidebar.bot.unpin") : t("sidebar.bot.pin"),
-            () => dispatch({ type: "updateBot", botId: bot.id, patch: { pinned: !bot.pinned } }),
+            () => togglePin(dispatch, state, bot),
           ),
           readState,
           ...(rename ? [divider("rename"), rename] : []),
@@ -269,7 +270,7 @@ export function BotContextMenu({
           navigateMenu(event);
         }}
         style={{ top: shown.y, left: shown.x }}
-        className={cn("fixed z-40 max-h-[calc(100dvh-16px)] w-max min-w-45 max-w-[calc(100vw-16px)] animate-pop-in overflow-y-auto overscroll-contain", MENU_SHEET)}
+        className={cn("fixed z-40 max-h-[calc(100dvh-16px)] w-max min-w-45 max-w-[calc(100vw-16px)] animate-menu-in overflow-y-auto overscroll-contain", MENU_SHEET)}
       >
         {moreItems}
       </div>,
@@ -292,7 +293,7 @@ export function BotContextMenu({
         item(
           bot.pinned ? <PinOff size={16} className="text-ink-secondary" /> : <Pin size={16} className="text-ink-secondary" />,
           bot.pinned ? t("sidebar.bot.unpin") : t("sidebar.bot.pin"),
-          () => dispatch({ type: "updateBot", botId: bot.id, patch: { pinned: !bot.pinned } }),
+          () => togglePin(dispatch, state, bot),
         ),
         item(<BellDot size={16} className="text-ink-secondary" />, t("sidebar.bot.markUnread"), () =>
           dispatch({ type: "markUnread", botId: bot.id }),
@@ -306,15 +307,13 @@ export function BotContextMenu({
         divider("d1"),
         item(<Pencil size={16} className="text-ink-secondary" />, t("sidebar.bot.editProfile"), () => {
           openForSettings();
-          if (!state.settingsOpen) dispatch({ type: "toggleSettings", open: true });
+          if (state.sidePanel !== "settings") dispatch({ type: "toggleSettings", open: true });
         }),
         !member && item(<Copy size={16} className="text-ink-secondary" />, t("sidebar.bot.duplicate"), () =>
           dispatch({ type: "duplicateBot", botId: bot.id }),
         ),
         divider("d2"),
-        item(<ClipboardCopy size={16} className="text-ink-secondary" />, t("sidebar.copyConversationId"), () => {
-          void copyText(bot.threadId);
-        }),
+        <CopyConversationIdItem key="copy" threadId={bot.threadId} />,
         divider("d3"),
         ...(member ? [] : [
           item(<Archive size={16} className="text-ink-secondary" />, t("sidebar.bot.archive"), () => onArchive(bot), { disabled: archiveBlocked, hint: archiveHint }),

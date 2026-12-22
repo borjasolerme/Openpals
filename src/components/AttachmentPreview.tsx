@@ -1,20 +1,18 @@
 // Security: model text never turns an arbitrary local path into a browser request; transcript paths resolve through
 // attachmentImageUrl.
+import type { PictureSize } from "@/lib/picture-row";
 import { thumbnailRatio } from "@/lib/thumbnail-ratio";
 import { IMAGE_AUTO_TRIES, useImageRetry } from "@/lib/use-image-retry";
 import {
   useCallback,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
 } from "react";
 import { createPortal } from "react-dom";
 import {
   Check,
-  ChevronLeft,
-  ChevronRight,
   Download,
   ExternalLink,
   Eye,
@@ -22,7 +20,6 @@ import {
   FolderOpen,
   ImageOff,
   LoaderCircle,
-  Maximize2,
   RotateCcw,
   X,
 } from "lucide-react";
@@ -31,10 +28,9 @@ import {
   attachmentBasename,
   attachmentImageUrl,
   type TranscriptFileAttachment,
-  type TranscriptImageAttachment,
 } from "@/lib/composer-attachments";
 import { cn } from "@/lib/cn";
-import { openFileStage } from "@/lib/file-stage";
+import { openFileStage, type StagedPicture } from "@/lib/file-stage";
 import { fileSizeLabel } from "@/lib/file-kind";
 import { t } from "@/lib/i18n";
 import { CopyImageButton } from "./CopyImageButton";
@@ -62,26 +58,6 @@ export function previewImage(path: string, name = attachmentBasename(path)): Pre
     downloadUrl: src,
     downloadName: canonicalDownloadFilename({ fallback: name, source: path }),
   };
-}
-
-export function wrappedImageIndex(index: number, step: -1 | 1, count: number): number {
-  if (count <= 0) return 0;
-  return (index + step + count) % count;
-}
-
-export type PreviewKeyAction = "close" | "previous" | "next" | null;
-
-export function previewKeyAction(key: string, count: number): PreviewKeyAction {
-  if (key === "Escape") return "close";
-  if (count > 1 && key === "ArrowLeft") return "previous";
-  if (count > 1 && key === "ArrowRight") return "next";
-  return null;
-}
-
-export function imageGalleryLayout(count: number): string {
-  if (count <= 1) return "w-[min(32rem,70vw)] grid-cols-1";
-  if (count === 2) return "w-[min(36rem,70vw)] grid-cols-2";
-  return "w-[min(38rem,70vw)] grid-cols-2 sm:grid-cols-3";
 }
 
 const IMAGE_EXTENSION_BY_MIME: Readonly<Record<string, string>> = {
@@ -460,21 +436,14 @@ export function OutsideWorkspaceFile({ filePath }: { filePath: string }) {
 
 export function AttachmentPreviewDialog({
   image,
-  images,
-  initialIndex = 0,
   onClose,
 }: {
   image: PreviewImage;
-  images?: PreviewImage[];
-  initialIndex?: number;
   onClose: () => void;
 }) {
-  const items = images?.length ? images : [image];
-  const [index, setIndex] = useState(() => Math.min(Math.max(initialIndex, 0), items.length - 1));
-  const current = items[index] ?? image;
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
-  const [loadedSources, setLoadedSources] = useState<Set<string>>(() => new Set());
+  const [loadedSource, setLoadedSource] = useState<string | null>(null);
   const [failedSource, setFailedSource] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
 
@@ -482,21 +451,14 @@ export function AttachmentPreviewDialog({
     closeRef.current = onClose;
   }, [onClose]);
 
-  const navigate = useCallback((step: -1 | 1) => {
-    setIndex((value) => wrappedImageIndex(value, step, items.length));
-    setFailedSource(null);
-  }, [items.length]);
-
   useEffect(() => {
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     dialogRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
-      const action = previewKeyAction(event.key, items.length);
-      if (action) {
+      if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
-        if (action === "close") closeRef.current();
-        else navigate(action === "previous" ? -1 : 1);
+        closeRef.current();
         return;
       }
       if (event.key !== "Tab") return;
@@ -525,17 +487,13 @@ export function AttachmentPreviewDialog({
       window.removeEventListener("keydown", onKey);
       previousFocus?.focus();
     };
-  }, [items.length, navigate]);
+  }, []);
 
-  const loaded = loadedSources.has(current.src);
-  const failed = failedSource === current.src;
+  const loaded = loadedSource === image.src;
+  const failed = failedSource === image.src;
   const retry = () => {
     setFailedSource(null);
-    setLoadedSources((sources) => {
-      const next = new Set(sources);
-      next.delete(current.src);
-      return next;
-    });
+    setLoadedSource(null);
     setAttempt((value) => value + 1);
   };
 
@@ -548,37 +506,34 @@ export function AttachmentPreviewDialog({
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label={t("attach.previewAria", { name: current.name })}
+        aria-label={t("attach.previewAria", { name: image.name })}
         tabIndex={-1}
-        className="animate-pop-in flex h-full max-h-225 w-full max-w-300 flex-col overflow-hidden rounded-2xl border border-white/15 bg-black/70 shadow-lg outline-none"
+        className="animate-dialog-in flex h-full max-h-225 w-full max-w-300 flex-col overflow-hidden rounded-2xl border border-white/15 bg-black/70 shadow-lg outline-none"
       >
         <header className="flex shrink-0 items-center justify-between gap-4 border-b border-white/10 bg-black/45 px-4 py-3">
           <div className="min-w-0">
-            <div className="truncate text-base font-medium text-white">{current.name}</div>
-            {items.length > 1 && (
-              <div className="text-xs text-white/50">{t("attach.position", { index: index + 1, count: items.length })}</div>
-            )}
+            <div className="truncate text-base font-medium text-white">{image.name}</div>
           </div>
           <div className="flex shrink-0 items-center gap-1">
-            <CopyImageButton key={current.src} src={current.src} name={current.name} />
-            {current.downloadUrl && (
+            <CopyImageButton key={image.src} src={image.src} name={image.name} />
+            {image.downloadUrl && (
               <a
-                href={current.downloadUrl}
-                download={current.downloadName ?? canonicalDownloadFilename({ fallback: current.name, source: current.downloadUrl })}
+                href={image.downloadUrl}
+                download={image.downloadName ?? canonicalDownloadFilename({ fallback: image.name, source: image.downloadUrl })}
                 className="flex size-9 items-center justify-center rounded-lg text-white/65 hover:bg-white/10 hover:text-white"
-                aria-label={t("attach.downloadAria", { name: current.name })}
+                aria-label={t("attach.downloadAria", { name: image.name })}
                 title={t("attach.download")}
               >
                 <Download size={17} />
               </a>
             )}
-            {current.openUrl && (
+            {image.openUrl && (
               <a
-                href={current.openUrl}
+                href={image.openUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="flex size-9 items-center justify-center rounded-lg text-white/65 hover:bg-white/10 hover:text-white"
-                aria-label={t("attach.openOriginalAria", { name: current.name })}
+                aria-label={t("attach.openOriginalAria", { name: image.name })}
                 title={t("attach.openOriginal")}
               >
                 <ExternalLink size={17} />
@@ -615,36 +570,16 @@ export function AttachmentPreviewDialog({
             </div>
           ) : (
             <img
-              key={`${current.src}:${attempt}`}
-              src={current.src}
-              alt={current.name}
-              onLoad={() => setLoadedSources((sources) => new Set(sources).add(current.src))}
-              onError={() => setFailedSource(current.src)}
+              key={`${image.src}:${attempt}`}
+              src={image.src}
+              alt={image.name}
+              onLoad={() => setLoadedSource(image.src)}
+              onError={() => setFailedSource(image.src)}
               className={cn(
                 "block max-h-full max-w-full rounded-lg object-contain shadow-lg transition-opacity duration-fast",
                 loaded ? "opacity-100" : "opacity-0",
               )}
             />
-          )}
-          {items.length > 1 && (
-            <>
-              <button
-                type="button"
-                onClick={() => navigate(-1)}
-                aria-label={t("attach.previous")}
-                className="absolute left-2 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white/80 backdrop-blur-sm hover:bg-black/75 hover:text-white sm:left-4"
-              >
-                <ChevronLeft size={21} />
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate(1)}
-                aria-label={t("attach.next")}
-                className="absolute right-2 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white/80 backdrop-blur-sm hover:bg-black/75 hover:text-white sm:right-4"
-              >
-                <ChevronRight size={21} />
-              </button>
-            </>
           )}
         </div>
       </div>
@@ -653,19 +588,25 @@ export function AttachmentPreviewDialog({
   );
 }
 
-const IMAGE_FRAME = "rounded-card bg-inset shadow-card";
+const IMAGE_FRAME = "rounded-xl bg-inset";
 
 export function AttachmentThumbnail({
   image,
   onPreview,
-  className,
+  size,
+  onSize,
+  more = 0,
   eager = false,
   explainRefusal = false,
   autoTries = IMAGE_AUTO_TRIES,
 }: {
   image: PreviewImage;
   onPreview: () => void;
-  className?: string;
+  /** The tile's own size; without it the picture fills the width it is given. */
+  size?: PictureSize;
+  onSize?: (natural: PictureSize) => void;
+  /** Pictures this tile stands for, itself included, written over it. */
+  more?: number;
   eager?: boolean;
   explainRefusal?: boolean;
   autoTries?: number; // quiet tries before a stalled or failed picture says it is unavailable
@@ -679,8 +620,8 @@ export function AttachmentThumbnail({
 
   return (
     <span
-      style={ratio ? { aspectRatio: String(ratio) } : undefined}
-      className={cn("group/image relative block aspect-[4/3] max-h-96 min-w-0 overflow-hidden", className ?? IMAGE_FRAME)}
+      style={size ?? (ratio ? { aspectRatio: String(ratio) } : undefined)}
+      className={cn("relative block min-w-0 max-w-full overflow-hidden", IMAGE_FRAME, !size && "aspect-[4/3] max-h-96")}
     >
       {state === "loading" && <ImageLoading name={image.name} className="absolute inset-0 bg-raised/65" />}
       {state === "failed" ? (
@@ -729,9 +670,9 @@ export function AttachmentThumbnail({
               onPreview();
             }
           }}
-          className="absolute inset-0 block size-full cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/60 aria-disabled:cursor-default"
-          aria-label={t("attach.previewImageAria", { name: image.name })}
-          title={t("attach.previewAria", { name: image.name })}
+          className="absolute inset-0 block size-full cursor-pointer rounded-[inherit] text-left transition-[filter] duration-fast after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-[0.5px] after:ring-inset after:ring-line hover:brightness-104 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-accent/60 aria-disabled:cursor-default"
+          aria-label={more > 0 ? t("attach.showMore", { count: more }) : t("attach.previewImageAria", { name: image.name })}
+          title={more > 0 ? t("attach.showMore", { count: more }) : t("attach.previewAria", { name: image.name })}
         >
           <img
             key={`${image.src}:${attempt}`}
@@ -741,7 +682,10 @@ export function AttachmentThumbnail({
             fetchPriority={eager ? "high" : undefined}
             onLoad={(event) => {
               const { naturalWidth, naturalHeight } = event.currentTarget;
-              if (naturalWidth > 0 && naturalHeight > 0) setRatio(thumbnailRatio(naturalWidth, naturalHeight));
+              if (naturalWidth > 0 && naturalHeight > 0) {
+                setRatio(thumbnailRatio(naturalWidth, naturalHeight));
+                onSize?.({ width: naturalWidth, height: naturalHeight });
+              }
               setState("ready");
             }}
             onError={() => {
@@ -750,54 +694,32 @@ export function AttachmentThumbnail({
               if (explainRefusal) void messageImageOutsideWorkspace(image.src).then(setOutsideWorkspace);
             }}
             className={cn(
-              "block size-full object-cover object-top transition duration-base group-hover/image:scale-[1.015]",
+              "block size-full object-cover object-top transition-opacity duration-base",
               state === "ready" ? "opacity-100" : "opacity-0",
             )}
           />
-          <span className="absolute right-2 top-2 flex size-7 items-center justify-center rounded-full bg-black/55 text-white opacity-0 backdrop-blur-sm transition-opacity group-hover/image:opacity-100 group-focus-within/image:opacity-100">
-            <Maximize2 size={13} />
-          </span>
+          {more > 0 && <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-xl font-medium text-white">+{more}</span>}
         </span>
       )}
     </span>
   );
 }
 
-export function AttachedImageGallery({
-  paths,
-  className,
-  eager = false,
-}: {
-  paths: Array<string | TranscriptImageAttachment>;
-  className?: string;
-  eager?: boolean;
-}) {
-  const images = useMemo(() => paths.flatMap((reference) => {
-    if (typeof reference !== "string" && !reference.private) return [];
-    const path = typeof reference === "string" ? reference : reference.path;
-    const name = typeof reference === "string" ? undefined : reference.name;
-    const image = previewImage(path, name);
-    return image ? [image] : [];
-  }), [paths]);
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-  if (images.length === 0) return null;
-  return (
-    <>
-      <div className={cn("mb-2 grid max-w-full gap-2", imageGalleryLayout(images.length), className)}>
-        {images.map((image, index) => (
-          <AttachmentThumbnail key={`${image.src}:${index}`} image={image} onPreview={() => setSelectedIndex(index)} eager={eager} />
-        ))}
-      </div>
-      {selectedIndex !== null && images[selectedIndex] && (
-        <AttachmentPreviewDialog
-          image={images[selectedIndex]}
-          images={images}
-          initialIndex={selectedIndex}
-          onClose={() => setSelectedIndex(null)}
-        />
-      )}
-    </>
-  );
+const inlinePictures = new Map<string, Map<number, StagedPicture>>();
+
+/** The pictures drawn in the message's own text, in reading order. */
+function useInlinePictures(key: string | null, offset: number, path: string | undefined, name: string, src: string | null): () => StagedPicture[] {
+  useEffect(() => {
+    if (!key || !path || !src) return;
+    const pictures = inlinePictures.get(key) ?? new Map<number, StagedPicture>();
+    const picture = { path, name, src };
+    inlinePictures.set(key, pictures.set(offset, picture));
+    return () => {
+      if (pictures.get(offset) === picture) pictures.delete(offset);
+      if (!pictures.size && inlinePictures.get(key) === pictures) inlinePictures.delete(key);
+    };
+  }, [key, offset, path, name, src]);
+  return () => [...(key ? inlinePictures.get(key) ?? [] : [])].sort(([a], [b]) => a - b).map(([, picture]) => picture);
 }
 
 export function MarkdownImagePreview({
@@ -865,9 +787,11 @@ export function MarkdownImagePreview({
       ? canonicalDownloadFilename({ fallback: name, source: filePath })
       : undefined,
   };
+  const siblings = useInlinePictures(localMessageImage ? `${threadId}\u0000${messageId}` : null, localSourceOffset ?? 0, filePath, name,
+    message && filePath && localSourceOffset !== null ? messageImagePreviewUrl(message, localSourceOffset) : null);
   const preview = () => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    if (!(localMessageImage && filePath && message && openFileStage({ path: filePath, name, message }, opener))) setOpen(true);
+    if (!(localMessageImage && filePath && message && openFileStage({ path: filePath, name, message }, opener, { pictures: siblings() }))) setOpen(true);
   };
   return (
     <>
@@ -889,7 +813,7 @@ export function MarkdownImagePreview({
         )}
         {openUrl && (
           <a href={openUrl} target="_blank" rel="noreferrer" className="mt-1 inline-flex text-xs text-accent hover:underline">
-            Open original
+            {t("attach.openOriginal")}
           </a>
         )}
       </span>

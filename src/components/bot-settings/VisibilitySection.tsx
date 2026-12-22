@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { Check, Loader2 } from "lucide-react";
+import { Check } from "lucide-react";
 
 import { api, useStore } from "@/state/store";
 import type { Bot } from "@/state/store-types";
 import { t } from "@/lib/i18n";
 import type { BotVisibility } from "../../../shared/wire";
 import { Button } from "../ui/Button";
+import { Radio } from "../ui/Checkbox";
 import { TextArea } from "../ui/Input";
 
 export type VisibilityMode = "everyone" | "admins" | "people";
@@ -104,8 +105,7 @@ export function VisibilitySection({ bot }: { bot: Bot }) {
       <div role="radiogroup" aria-label={t("botSettings.visibility.title")} className="flex flex-col gap-1.5">
         {OPTIONS.map((option) => (
           <label key={option.mode} className="flex cursor-pointer items-center gap-2 text-base text-ink">
-            <input
-              type="radio"
+            <Radio
               name={`visibility-${bot.id}`}
               value={option.mode}
               checked={mode === option.mode}
@@ -143,8 +143,7 @@ export function VisibilitySection({ bot }: { bot: Bot }) {
         </div>
       )}
       <div className="flex items-center gap-3">
-        <Button variant="primary" onClick={() => void save()} disabled={busy || !dirty}>
-          {busy && <Loader2 size={13} className="animate-spin" />}
+        <Button variant="primary" pending={busy} onClick={() => void save()} disabled={!dirty}>
           {busy ? t("botSettings.visibility.saving") : t("botSettings.visibility.save")}
         </Button>
         {status === "saved" && !dirty && (

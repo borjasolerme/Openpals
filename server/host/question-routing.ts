@@ -13,7 +13,7 @@ import { personOnly, withDefault } from "../runtime/questions.ts";
 import type { Answerer } from "../runtime/types.ts";
 import { conversationLanguage } from "../server-lines.ts";
 import type { BotRecord, Message, Store } from "../store.ts";
-import { answerableInWords } from "./ask-cards.ts";
+import { answerableInWords } from "../../shared/live-approval.ts";
 import { sentRow } from "./handoff-sent.ts";
 
 export interface QuestionRoutingDeps {

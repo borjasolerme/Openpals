@@ -66,3 +66,7 @@
 .pdf-page .textLayer.selecting .endOfContent {
   top: 0;
 }
+
+[data-commenting] .pdf-link {
+  pointer-events: none;
+}

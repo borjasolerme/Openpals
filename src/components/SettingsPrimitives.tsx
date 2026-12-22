@@ -6,13 +6,6 @@ import { t } from "@/lib/i18n";
 import { IconButton } from "./ui/IconButton";
 
 export const SIMPLE_CARD = "rounded-xl border-[0.5px] border-(--settings-edge) bg-menu py-2";
-export const SIMPLE_BUTTONS = cn(
-  "[&_.ui-button]:h-8 [&_.ui-button]:rounded-full [&_.ui-button]:border-0 [&_.ui-button]:px-3 [&_.ui-button]:text-lg [&_.ui-button]:font-normal",
-  "[&_.ui-button:not(.ui-button-primary,.ui-button-danger)]:bg-fill-subtle [&_.ui-button:not(.ui-button-primary,.ui-button-danger)]:text-ink [&_.ui-button:not(.ui-button-primary,.ui-button-danger):enabled:hover]:bg-fill",
-  "[&_.ui-button-danger]:bg-fill-subtle [&_.ui-button-danger]:text-danger [&_.ui-button-danger:enabled:hover]:bg-danger/10",
-  "[&_.ui-button-primary]:bg-ink [&_.ui-button-primary]:text-app [&_.ui-button-primary:enabled:hover]:bg-ink/85",
-);
-
 export function Switch({
   checked,
   className,
@@ -24,20 +17,9 @@ export function Switch({
       type="button"
       role="switch"
       aria-checked={checked}
-      className={cn(
-        "relative cursor-pointer h-6 w-11 shrink-0 rounded-full transition-colors enabled:hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
-        "in-data-[settings-look=simple]:h-5 in-data-[settings-look=simple]:w-8",
-        checked ? "bg-accent" : "bg-fill-bold in-data-[settings-look=simple]:bg-fill-strong in-data-[settings-look=simple]:ring-1 in-data-[settings-look=simple]:ring-inset in-data-[settings-look=simple]:ring-ink/45",
-        className,
-      )}
+      className={cn("ui-switch", className)}
     >
-      <span
-        className={cn(
-          "absolute top-0.75 h-4.5 w-4.5 rounded-full bg-white transition-[left] motion-reduce:transition-none",
-          "in-data-[settings-look=simple]:top-0.5 in-data-[settings-look=simple]:size-4",
-          checked ? "left-[21px] in-data-[settings-look=simple]:left-3.5" : "left-0.75 in-data-[settings-look=simple]:left-0.5",
-        )}
-      />
+      <span className="ui-switch-knob" />
     </button>
   );
 }

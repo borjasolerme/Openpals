@@ -1,7 +1,7 @@
 // Security: Shiki's output is generator-escaped; nothing else reaches the DOM as HTML.
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { HighlighterCore } from "shiki/core";
-import { Check, Copy, Download, MoreHorizontal, WrapText, X } from "lucide-react";
+import { Check, Copy, Download, Maximize2, MoreHorizontal, WrapText, X } from "lucide-react";
 
 import { cn } from "@/lib/cn";
 import { useCopyFeedback } from "@/lib/copy-text";
@@ -148,7 +148,8 @@ function loadGrammar(highlighter: HighlighterCore, file: GrammarFile): Promise<v
   return next;
 }
 
-async function highlightFence(code: string, lang: string): Promise<string> {
+/** `code` as Shiki draws it in both themes. Rejects a language without a grammar. */
+export async function highlightCode(code: string, lang: string): Promise<string> {
   const highlighter = await getHighlighter();
   const requested = lang.trim().toLowerCase();
   const plain = PLAIN_LANGS.has(requested);
@@ -175,13 +176,17 @@ export interface CodeBlockProps {
 
 const PLATE_BUTTON = "inline-flex size-7 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-fill hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60";
 
+/** The quiet surface of a code block or a diagram in Simple mode. */
+export const CODE_FRAME = "group/code relative my-2.5 overflow-hidden rounded-xl bg-fill-subtle ring-[0.5px] ring-inset ring-line";
+
 /** Simple mode's hover plate on a code block or diagram: Copy, and a ⋯ menu for the rest. It shows on hover, on
  * keyboard focus and always on touch screens, and stays while its menu is open. */
-export function CodePlate({ copied, onCopy, copyLabel, items }: {
+export function CodePlate({ copied, onCopy, copyLabel, items, expand }: {
   copied: "idle" | "copied" | "failed";
   onCopy: () => void;
   copyLabel: string;
   items: SidebarMenuItem[];
+  expand?: { label: string; open: () => void };
 }) {
   return (
     <div data-code-plate className="absolute end-1 top-1 z-[1] flex gap-0.5 rounded-full bg-composer p-0.5 opacity-0 ring-[0.5px] ring-line transition-opacity focus-within:opacity-100 group-hover/code:opacity-100 touch:opacity-100 has-[[aria-expanded=true]]:opacity-100">
@@ -193,7 +198,12 @@ export function CodePlate({ copied, onCopy, copyLabel, items }: {
             : <Copy size={14} aria-hidden="true" />}
       </button>
       {copied !== "idle" && <span role="status" className="sr-only">{copied === "failed" ? t("common.copyFailed") : t("code.copiedTitle")}</span>}
-      <SidebarPopoverMenu items={items} ariaLabel={t("chat.more")} placement="below" triggerClassName="rounded-full" triggerTitle={t("chat.more")}
+      {expand && (
+        <button type="button" onClick={expand.open} className={PLATE_BUTTON} title={expand.label} aria-label={expand.label}>
+          <Maximize2 size={14} aria-hidden="true" />
+        </button>
+      )}
+      <SidebarPopoverMenu items={items} ariaLabel={t("chat.more")} placement="above" align="end" triggerClassName="rounded-full" triggerTitle={t("chat.more")}
         renderTrigger={() => <span className={PLATE_BUTTON}><MoreHorizontal size={14} aria-hidden="true" /></span>} />
     </div>
   );
@@ -222,7 +232,7 @@ export function CodeBlock({ code, lang, initialWrap = false, open = false }: Cod
     const cached = highlightCache.get(key);
     if (cached) return setHtml(cached);
     let alive = true;
-    highlightFence(code, lang || "text")
+    highlightCode(code, lang || "text")
       .then((out) => {
         if (!alive) return;
         rememberHighlight(key, out);
@@ -257,7 +267,7 @@ export function CodeBlock({ code, lang, initialWrap = false, open = false }: Cod
 
   if (simple) {
     return (
-      <div ref={frame} dir="ltr" className="chat-code-block group/code relative my-2.5 overflow-hidden rounded-lg bg-fill-subtle">
+      <div ref={frame} dir="ltr" className={cn("chat-code-block", CODE_FRAME)}>
         {!open && <CodePlate copied={copied} onCopy={copy} copyLabel={t("code.copyTitle")} items={[
           { key: "wrap", label: t("code.wrapLines"), icon: <WrapText size={14} aria-hidden="true" />, active: wrapLines, onSelect: () => setWrapLines((wrap) => !wrap) },
           { key: "save", label: t("code.saveAsFile"), icon: <Download size={14} aria-hidden="true" />, onSelect: download },

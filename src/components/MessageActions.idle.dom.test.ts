@@ -3,7 +3,8 @@ import { createElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { ChatBusyContext, MessageActions, type MessageMenuItem } from "./MessageActions";
+import { ChatBusyContext, MessageActions } from "./MessageActions";
+import type { MessageMenuItem } from "./message-action";
 
 const items: MessageMenuItem[] = [
   { key: "edit", icon: null, label: "Edit", onSelect() {}, idleOnly: true },

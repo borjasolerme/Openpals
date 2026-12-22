@@ -44,7 +44,7 @@ export function EngineCard({ instance, children, summary, bare = false }: { inst
   const updatedTo = useUpdatedOnce(instance);
   return (
     <details data-engine-card={instance.instanceId} className="group/engine min-w-0 rounded-2xl border border-hairline/40 bg-card transition-colors open:col-span-full open:border-hairline/70 hover:border-hairline/70">
-      <summary className="cursor-pointer list-none rounded-2xl p-4 outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
+      <summary className="cursor-pointer list-none rounded-2xl p-4 [&::-webkit-details-marker]:hidden">
         <div className="flex min-w-0 items-center gap-3">
           <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-hairline/30 bg-panel">
             <InstanceProviderMark instance={instance} size={28} />
@@ -116,7 +116,7 @@ export function RefreshEngines() {
   const [error, setError] = useState<string | null>(null);
   const [checked, setChecked] = useState(false);
   return <div>
-    <Button variant="ghost" size="lg" disabled={busy} onClick={async () => {
+    <Button variant="ghost" disabled={busy} onClick={async () => {
       setBusy(true);
       setError(null);
       setChecked(false);

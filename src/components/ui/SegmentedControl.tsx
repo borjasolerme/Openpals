@@ -1,7 +1,8 @@
-import type { KeyboardEvent, ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { chooseWithArrows } from "./roving-focus";
 
-interface Segment<T extends string> {
+export interface Segment<T extends string> {
   value: T;
   label: ReactNode;
   disabled?: boolean;
@@ -11,57 +12,76 @@ interface Segment<T extends string> {
 export interface SegmentedControlProps<T extends string> {
   label: string;
   options: readonly Segment<T>[];
-  value: T;
+  /** Null while none of the options is the current one. */
+  value: T | null | undefined;
   onChange: (value: T) => void;
-  /** `radio` picks a setting; `tabs` switches the view below it. */
-  kind?: "radio" | "tabs";
   size?: "sm" | "md";
+  /** Shares the row's width among the options. */
+  fill?: boolean;
+  /** A `data-*` attribute that carries each option's value. */
+  attr?: `data-${string}`;
   className?: string;
 }
 
-const nextIndex = (key: string, current: number, count: number) =>
-  key === "ArrowRight" || key === "ArrowDown" ? (current + 1) % count
-    : key === "ArrowLeft" || key === "ArrowUp" ? (current - 1 + count) % count
-      : key === "Home" ? 0 : key === "End" ? count - 1 : -1;
+/** Moves the highlight under the chosen option. The first placement is instant; later ones glide. */
+function useHighlight(value: string | null | undefined, options: readonly unknown[]) {
+  const track = useRef<HTMLDivElement>(null);
+  const highlight = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const row = track.current, mark = highlight.current;
+    if (!row || !mark) return;
+    const place = () => {
+      const chosen = row.querySelector<HTMLElement>('[aria-checked="true"]');
+      mark.hidden = !chosen;
+      if (!chosen) return;
+      mark.style.width = `${chosen.offsetWidth}px`;
+      mark.style.transform = `translateX(${chosen.offsetLeft}px)`;
+    };
+    place();
+    const settle = requestAnimationFrame(() => { mark.dataset.placed = ""; });
+    const observer = new ResizeObserver(place);
+    observer.observe(row);
+    return () => { cancelAnimationFrame(settle); observer.disconnect(); };
+  }, [value, options.length]);
+  return { track, highlight };
+}
 
-/** A row of mutually exclusive choices on one track; the arrow keys move between them. */
-export function SegmentedControl<T extends string>({ label, options, value, onChange, kind = "radio", size = "md", className }: SegmentedControlProps<T>) {
-  const tabs = kind === "tabs";
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")];
-    const next = nextIndex(event.key, buttons.indexOf(document.activeElement as HTMLButtonElement), buttons.length);
-    if (next < 0) return;
-    event.preventDefault();
-    buttons[next]!.focus();
-    buttons[next]!.click();
-  };
+/** A row of mutually exclusive choices on one track; the arrow keys move between them. A view switch is `Tabs`. */
+export function SegmentedControl<T extends string>({ label, options, value, onChange, size = "md", fill = false, attr, className }: SegmentedControlProps<T>) {
+  const { track, highlight } = useHighlight(value, options);
+  const reachable = value ?? options.find((option) => !option.disabled)?.value;
   return (
     <div
-      role={tabs ? "tablist" : "radiogroup"}
+      ref={track}
+      role="radiogroup"
       aria-label={label}
-      onKeyDown={onKeyDown}
-      className={cn("inline-flex shrink-0 items-center gap-0.5 rounded-lg bg-fill p-0.5", size === "sm" ? "h-control-sm" : "h-control", className)}
+      onKeyDown={chooseWithArrows}
+      className={cn("relative inline-flex shrink-0 items-center rounded-full bg-fill p-0.5", size === "sm" ? "h-control-sm" : "h-8", fill && "flex w-full", className)}
     >
+      <span ref={highlight} aria-hidden="true" hidden
+        className="absolute start-0 inset-y-0.5 rounded-full bg-fill-strong data-placed:transition-[transform,width] data-placed:duration-base data-placed:ease-heavy" />
       {options.map((option) => {
         const on = option.value === value;
         return (
           <button
             key={option.value}
             type="button"
-            role={tabs ? "tab" : "radio"}
-            {...(tabs ? { "aria-selected": on } : { "aria-checked": on })}
-            tabIndex={on ? 0 : -1}
+            role="radio"
+            aria-checked={on}
+            tabIndex={option.value === reachable ? 0 : -1}
             title={option.title}
             disabled={option.disabled}
+            {...(attr ? { [attr]: option.value } : {})}
             onClick={() => onChange(option.value)}
             className={cn(
-              "flex h-full min-w-0 items-center justify-center rounded-md px-2.5 font-medium transition-colors motion-reduce:transition-none",
-              "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50",
+              "relative flex h-full min-w-0 items-center justify-center rounded-full px-2.5 transition-colors duration-fast focus-visible:-outline-offset-2",
+              "disabled:cursor-not-allowed disabled:text-ink-tertiary",
               size === "sm" ? "text-sm" : "text-base",
-              on ? "bg-raised text-ink shadow-sm" : "text-ink-secondary enabled:hover:text-ink",
+              fill && "flex-auto",
+              on ? "text-ink" : "text-ink-secondary enabled:hover:text-ink",
             )}
           >
-            {option.label}
+            <span className="truncate">{option.label}</span>
           </button>
         );
       })}

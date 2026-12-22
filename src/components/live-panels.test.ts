@@ -45,7 +45,7 @@ async function mount(panel: typeof InspectorPanel | typeof ActivityPanel) {
   const container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  const render = (next: Bot) => flushSync(() => root.render(createElement(BotEditorStore, { value, children: createElement(panel, { bot: next }) })));
+  const render = (next: Bot) => flushSync(() => root.render(createElement(BotEditorStore, { value, children: createElement(panel, { bot: next, onClose: () => {} }) })));
   render(bot);
   await settle();
   return render;
@@ -70,7 +70,7 @@ afterEach(() => {
 describe("Inspector on the app's live stream", () => {
   it("retains a distinct equal-time live event received before a later refresh", async () => {
     await mount(InspectorPanel);
-    const events = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent === "events")!;
+    const events = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent === "Events")!;
     flushSync(() => events.click());
     frame(runtime("before-equal", { type: "item.started", itemType: "tool", title: "pre-refresh equal tail" }));
     await vi.waitFor(() => expect(document.body.textContent).toContain("pre-refresh equal tail"));
@@ -93,7 +93,7 @@ describe("Inspector on the app's live stream", () => {
     let finish!: (response: Response) => void;
     vi.stubGlobal("fetch", () => new Promise<Response>((resolve) => { finish = resolve; }));
     await mount(InspectorPanel);
-    const events = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent === "events")!;
+    const events = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent === "Events")!;
     flushSync(() => events.click());
     frame(runtime("initial-live", { type: "item.started", itemType: "tool", title: "equal time live tail" }));
     await new Promise((resolve) => setTimeout(resolve, 30));
@@ -111,7 +111,7 @@ describe("Inspector on the app's live stream", () => {
     let finish!: (response: Response) => void;
     vi.stubGlobal("fetch", () => new Promise<Response>((resolve) => { finish = resolve; }));
     await mount(InspectorPanel);
-    const events = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent === "events")!;
+    const events = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent === "Events")!;
     flushSync(() => events.click());
     const overlap = runtime("initial-overlap", { type: "item.started", itemType: "tool", title: "initial overlap" });
     frame(overlap);
@@ -128,7 +128,7 @@ describe("Inspector on the app's live stream", () => {
     let finish!: (response: Response) => void;
     vi.stubGlobal("fetch", () => new Promise<Response>((resolve) => { finish = resolve; }));
     await mount(InspectorPanel);
-    const events = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent === "events")!;
+    const events = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent === "Events")!;
     flushSync(() => events.click());
     frame(runtime("initial-failed", { type: "item.started", itemType: "tool", title: "live despite failure" }));
     finish(new Response("", { status: 503 }));
@@ -139,7 +139,7 @@ describe("Inspector on the app's live stream", () => {
 
   it("keeps live events missing from a stale refresh snapshot, including an unflushed batch", async () => {
     await mount(InspectorPanel);
-    const events = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent === "events")!;
+    const events = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent === "Events")!;
     flushSync(() => events.click());
     frame(runtime("before-refresh", { type: "item.started", itemType: "tool", title: "not on disk yet" }));
     missed();
@@ -164,22 +164,22 @@ describe("Inspector on the app's live stream", () => {
     await mount(InspectorPanel);
     const tab = (name: string) => [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((el) => el.textContent === name)!;
     const row = (text: string) => [...document.querySelectorAll<HTMLButtonElement>("button")].find((el) => el.textContent?.includes(text))!;
-    flushSync(() => tab("events").click());
+    flushSync(() => tab("Events").click());
     flushSync(() => row("retained runtime").click());
     expect(document.querySelector("pre")?.textContent).toContain("keep-open");
-    flushSync(() => tab("raw").click());
+    flushSync(() => tab("Raw").click());
     flushSync(() => row("fixture").click());
     expect(document.querySelector("pre")?.textContent).toContain("first private record");
     frame(runtime("live-only", { type: "item.started", itemType: "tool", title: "live update" }));
-    flushSync(() => tab("events").click());
+    flushSync(() => tab("Events").click());
     await vi.waitFor(() => expect(document.body.textContent).toContain("live update"));
-    flushSync(() => tab("raw").click());
+    flushSync(() => tab("Raw").click());
     expect(document.querySelector("pre")?.textContent).toContain("first private record");
     nativeMessage = "replacement private record";
     missed();
     await vi.waitFor(() => expect(document.body.textContent).toContain("replacement private record"));
     expect(document.querySelector("pre")).toBeNull();
-    flushSync(() => tab("events").click());
+    flushSync(() => tab("Events").click());
     expect(document.querySelector("pre")?.textContent).toContain("keep-open");
   });
 
@@ -189,7 +189,7 @@ describe("Inspector on the app's live stream", () => {
       total: { runtime: 0, native: 1 },
     }))));
     await mount(InspectorPanel);
-    const raw = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((el) => el.textContent === "raw")!;
+    const raw = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((el) => el.textContent === "Raw")!;
     flushSync(() => raw.click());
     const row = [...document.querySelectorAll<HTMLButtonElement>("button")].find((el) => el.textContent?.includes("fixture"))!;
     flushSync(() => row.click());
@@ -207,7 +207,7 @@ describe("Inspector on the app's live stream", () => {
       total: { runtime: 700, native: 12 },
     }))));
     await mount(InspectorPanel);
-    const events = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent === "events")!;
+    const events = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent === "Events")!;
     flushSync(() => events.click());
     flushSync(() => {
       for (let i = 0; i < 1_000; i++) frame(runtime(`bounded-${i}`, { type: "item.started", itemType: "tool", title: `long step ${i}` }));
@@ -224,14 +224,14 @@ describe("Inspector on the app's live stream", () => {
     await vi.waitFor(() => expect(document.body.textContent).toContain("next batch"));
     expect(document.body.textContent).not.toContain("duplicated tail");
     expect(document.body.textContent).toContain("1701");
-    const raw = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent === "raw")!;
+    const raw = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent === "Raw")!;
     flushSync(() => raw.click());
     expect(document.body.textContent).toContain("raw retained");
   });
 
   it("shows this thread's runtime events and opens no stream of its own", async () => {
     await mount(InspectorPanel);
-    const events = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent === "events")!;
+    const events = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent === "Events")!;
     flushSync(() => events.click());
     flushSync(() => {
       frame(runtime("e1", { type: "item.started", itemType: "tool", title: "List the files" }));
@@ -244,7 +244,7 @@ describe("Inspector on the app's live stream", () => {
 
   it("merges events received during a reload once and keeps the new live tail", async () => {
     await mount(InspectorPanel);
-    const events = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent === "events")!;
+    const events = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent === "Events")!;
     flushSync(() => events.click());
     let finish!: (response: Response) => void;
     vi.stubGlobal("fetch", () => new Promise<Response>((resolve) => { finish = resolve; }));
@@ -262,7 +262,7 @@ describe("Inspector on the app's live stream", () => {
 
   it("lets only the newest refresh merge its buffered tail", async () => {
     await mount(InspectorPanel);
-    const events = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent === "events")!;
+    const events = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent === "Events")!;
     flushSync(() => events.click());
     frame(runtime("before", { type: "item.started", itemType: "tool", title: "before either fetch" }));
     const finishes: Array<(response: Response) => void> = [];
@@ -284,7 +284,7 @@ describe("Inspector on the app's live stream", () => {
     const render = await mount(InspectorPanel);
     frame(runtime("old", { type: "item.started", itemType: "tool", title: "old queued work" }));
     render({ ...bot, threadId: "next-thread" });
-    const events = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent === "events")!;
+    const events = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent === "Events")!;
     flushSync(() => events.click());
     frame(runtime("next", { type: "item.started", itemType: "tool", title: "next thread work" }, "next-thread"));
     await vi.waitFor(() => expect(document.body.textContent).toContain("next thread work"));

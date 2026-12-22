@@ -71,7 +71,7 @@ describe("readResult", () => {
     [{ done: false }, { ok: true }],
     [{ send: { prompt: "  CI failed  " } }, { ok: true, send: { prompt: "CI failed" } }],
     [{ remind: { text: " Netcup vence mañana " } }, { ok: true, remind: { text: "Netcup vence mañana" } }],
-    [{ remind: { text: "Netcup", action: "Pagar", prompt: "Paga netcup" }, done: true }, { ok: true, done: true, remind: { text: "Netcup", action: "Pagar", prompt: "Paga netcup" } }],
+    [{ remind: { text: "Netcup" }, done: true }, { ok: true, done: true, remind: { text: "Netcup" } }],
     [{ send: { prompt: "z".repeat(SEND_CHARS + 5) } }, { ok: true, send: { prompt: `${"z".repeat(SEND_CHARS)}… (5 more characters)` } }],
   ])("reads %j", (value, expected) => expect(readResult(value)).toEqual(expected));
 
@@ -84,8 +84,7 @@ describe("readResult", () => {
     [{ send: { prompt: " " } }, /send needs a prompt/],
     [{ done: "yes" }, /done must be/],
     [{ remind: { text: "" } }, /remind.text must be/],
-    [{ remind: { action: "Pagar" } }, /remind needs text/],
-    [{ remind: { text: "Netcup", action: "Pagar" } }, /needs a prompt/],
+    [{ remind: {} }, /remind needs text/],
     [{ remind: { text: "x".repeat(161) } }, /at most 160/],
     [{ remind: { text: "Netcup", at: "09:00" } }, /remind takes only/],
     [{ state: "x".repeat(70 * 1024) }, /64 KB/],

@@ -53,7 +53,9 @@ describe("bot setup and tools in the real renderer", () => {
     const press = (keys: string) => ui("press", "--keys", keys);
     const bots = async (): Promise<SavedBot[]> => (await fetch(`${info.url}/api/bots`).then((response) => response.json())).bots;
     const snapshot = async () => (await ui("snapshot")).snapshot as string;
+    const panelAtRest = () => expect.poll(() => evaluate("document.querySelector('.side-panel').hasAttribute('data-moving')")).toBe(false);
     const openTools = async () => {
+      await panelAtRest();
       // Open the profile from the chat header. A remembered section can
       // already have the Access row expanded, so expand only when collapsed.
       const state = await ui("snapshot", "--interactive");
@@ -61,9 +63,14 @@ describe("bot setup and tools in the real renderer", () => {
         .find(([, entry]) => entry.role === "button" && /Open .+ profile/.test(entry.name));
       expect(profile).toBeDefined();
       await ui("click", "--ref", `@${profile![0]}`);
-      const accessExpanded = () => evaluate("[...document.querySelectorAll('[role=dialog] button')].find(b => b.textContent.trim() === 'Access')?.getAttribute('aria-expanded')");
+      const accessExpanded = () => evaluate("[...document.querySelectorAll('.side-panel button')].find(b => b.textContent.trim() === 'Access')?.getAttribute('aria-expanded')");
       await expect.poll(accessExpanded, { timeout: 10_000 }).toMatch(/^(?:true|false)$/);
+      await panelAtRest();
       if ((await accessExpanded()) !== "true") await click("Access");
+    };
+    const openNewBotStep = async () => {
+      await press("Control+n");
+      await expect.poll(() => evaluate("document.activeElement?.textContent"), { timeout: 10_000 }).toBe("Create bot");
     };
     const reviewReadyBot = async (name: string, title: string) => {
       await click("New or share");
@@ -75,8 +82,8 @@ describe("bot setup and tools in the real renderer", () => {
     const dialogCount = () => evaluate("document.querySelectorAll('[role=dialog]').length");
     const original = await bots();
 
-    // Hold creation in this disposable browser: New bot again while the first
-    // is in flight must not make a second bot, and no dialog opens either time.
+    // Hold creation in this disposable browser: a double click on Create bot
+    // must not make a second bot.
     await evaluate(`(() => {
       const fetch = window.fetch.bind(window);
       window.botCreateRequests = 0;
@@ -91,17 +98,18 @@ describe("bot setup and tools in the real renderer", () => {
       };
       return true;
     })()`);
-    await press("Control+n");
+    await openNewBotStep();
+    await evaluate("(() => { const create = document.activeElement; create.click(); create.click(); return true; })()");
     await expect.poll(() => evaluate("window.botCreateRequests"), { timeout: 10_000 }).toBe(1);
-    await press("Control+n");
-    expect(await dialogCount()).toBe(0);
+    await expect.poll(dialogCount, { timeout: 10_000 }).toBe(0);
     await evaluate("window.releaseBotCreation(); true");
     await expect.poll(async () => (await bots()).length, { timeout: 10_000 }).toBe(original.length + 1);
     expect(await evaluate("window.botCreateRequests")).toBe(1);
     const created = (await bots()).filter((bot) => !original.some((old) => old.id === bot.id));
     expect(created).toHaveLength(1);
     expect(original.map((bot) => bot.name)).not.toContain(created[0].name);
-    expect(created[0].computer).toBe(original[0].computer);
+    // The suggested place: the server itself, through its browser.
+    expect(created[0].computer).toBe("browser");
     expect(created[0].browser).toBe(original[0].browser);
     // Its chat is open, ready for the first message.
     await expect.poll(() => evaluate("document.activeElement?.getAttribute('aria-label')"), { timeout: 10_000 }).toBe(`Message ${created[0].name}`);
@@ -113,7 +121,7 @@ describe("bot setup and tools in the real renderer", () => {
     expect((await runControlOpenpals(["wait", "--bot", created[0].id, "--timeout", "20", "--url", info.url]) as { status: string }).status).toBe("settled");
     await openTools();
     await expect.poll(snapshot, { timeout: 10_000 }).toContain("No MCP servers added yet.");
-    const usageExpanded = () => evaluate("[...document.querySelectorAll('[role=dialog] button')].find(b => b.textContent.trim() === 'Usage')?.getAttribute('aria-expanded')");
+    const usageExpanded = () => evaluate("[...document.querySelectorAll('.side-panel button')].find(b => b.textContent.trim() === 'Usage')?.getAttribute('aria-expanded')");
     const openHeaderUsage = async () => {
       await click("More");
       const state = await ui("snapshot", "--interactive");
@@ -174,7 +182,8 @@ describe("bot setup and tools in the real renderer", () => {
     // New bot from above settings puts the new bot's chat in front: no
     // modal is left behind to hold the focus.
     const beforeShortcut = await bots();
-    await press("Control+n");
+    await openNewBotStep();
+    await press("Enter");
     await expect.poll(async () => (await bots()).length, { timeout: 10_000 }).toBe(beforeShortcut.length + 1);
     await expect.poll(dialogCount, { timeout: 10_000 }).toBe(0);
 

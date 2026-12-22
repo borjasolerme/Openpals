@@ -25,14 +25,12 @@ const QR = "a QR code must be dark on white for a camera to read it";
 
 const ALLOWED: Record<string, Partial<Record<Kind, number>> & { why: string }> = {
   "components/widget/widget-style.ts": { "text size": 19, "line height": 9, "letter-spacing": 8, why: "the widget schema's own type scale, which bots author widgets against" },
-  "components/PinnedCircles.tsx": { shadow: 4, why: "a drop target's edge, a hard 2px offset on the side the circle lands" },
   "components/ProviderIcons.tsx": { "raw colour": 16, why: BRAND },
   "components/XCard.tsx": { "raw colour": 2, why: BRAND },
   "components/PostizCard.tsx": { "raw colour": 2, why: BRAND },
   "components/HighLevelCard.tsx": { "raw colour": 2, why: BRAND },
   "lib/mascot.ts": { "raw colour": 17, why: ART },
   "components/CursorAvatar.tsx": { "raw colour": 15, why: ART },
-  "components/Avatar.tsx": { "raw colour": 4, why: ART },
   "lib/user-bubble-tone.ts": { "raw colour": 8, why: MATH },
   "lib/bot-button.ts": { "raw colour": 3, why: MATH },
   "lib/color-contrast.ts": { "raw colour": 2, why: MATH },

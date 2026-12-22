@@ -4,7 +4,7 @@
 // first press takes the browser, Shift+Escape returns to the address bar, a larger frame cap is sent in place rather
 // than by reconnecting, so the person keeps the browser they hold, and the page's dropdown lists, cursor shape and HTTP
 // sign-in are drawn here.
-import { Download, FileUp, Loader2, X } from "lucide-react";
+import { Download, FileUp, X } from "lucide-react";
 import {
   type FormEvent,
   type KeyboardEvent,
@@ -39,6 +39,7 @@ import { AgentCursor } from "./AgentCursor";
 import { AuthPrompt } from "./AuthPrompt";
 import { SelectPopup, type SelectPopupOption } from "./SelectPopup";
 import { Button } from "../ui/Button";
+import { Spinner } from "../ui/Spinner";
 import { IconButton } from "../ui/IconButton";
 import { Input } from "../ui/Input";
 
@@ -676,7 +677,7 @@ export function StreamSurface(props: {
           }}
         />
         {connected && !painted && !hostSetup ? (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-ink-secondary" aria-hidden="true"><Loader2 size={22} className="animate-spin" /></div>
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-ink-secondary" aria-hidden="true"><Spinner size={22} /></div>
         ) : null}
         {select && selectAnchor && canvas ? (
           <SelectPopup
@@ -722,7 +723,7 @@ export function StreamSurface(props: {
             <p className="break-words text-base">{control.dialog.message}</p>
             {you ? (
               <>
-                {control.dialog.type === "prompt" ? <Input size="lg" aria-label="Dialog response" value={promptText} onChange={(event) => setPromptText(event.target.value)} /> : null}
+                {control.dialog.type === "prompt" ? <Input aria-label="Dialog response" value={promptText} onChange={(event) => setPromptText(event.target.value)} /> : null}
                 <div className="flex justify-end gap-2">
                   <Button variant="ghost" onClick={() => direct({ type: "dialog", accept: false })}>Dismiss</Button>
                   <Button variant="primary" onClick={() => direct({ type: "dialog", accept: true, ...(control.dialog?.type === "prompt" ? { promptText } : {}) })}>Accept</Button>

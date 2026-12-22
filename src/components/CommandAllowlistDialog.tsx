@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { Loader2, Trash2, X } from "lucide-react";
+import { Trash2, X } from "lucide-react";
 import { IconButton } from "./ui/IconButton";
+import { Spinner } from "./ui/Spinner";
 import { Button } from "./ui/Button";
 import { Input, TextArea } from "./ui/Input";
 import type { CommandAllowRule, CommandAllowlistResponse } from "../../shared/command-allowlist";
@@ -149,7 +150,7 @@ export function CommandAllowlistDialog({ botId, botName, threadId, onClose }: {
         <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">
           <p id={scopeId} className="mt-3 text-sm leading-relaxed text-ink-secondary">{t("commandAllowlist.scope")}</p>
           {loading && <p role="status" className="mt-5 flex items-center gap-2 text-base text-ink-secondary">
-            <Loader2 size={15} className="animate-spin" aria-hidden="true" />{t("commandAllowlist.loading")}
+            <Spinner size={15} />{t("commandAllowlist.loading")}
           </p>}
           {error && <div role="alert" className="mt-4 rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">
             <p>{error}</p>
@@ -168,7 +169,7 @@ export function CommandAllowlistDialog({ botId, botName, threadId, onClose }: {
                   aria-label={t("commandAllowlist.removeAria", { command: rule.command })}
                   title={t(saving === rule.id ? "commandAllowlist.removing" : "commandAllowlist.remove")}
                   className="shrink-0 rounded-md p-1.5 text-ink-secondary hover:bg-danger/10 hover:text-danger disabled:opacity-40">
-                  {saving === rule.id ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />}
+                  {saving === rule.id ? <Spinner size={15} /> : <Trash2 size={15} />}
                 </button>
               </li>)}
             </ul> : <p className="mt-4 rounded-xl bg-inset px-3 py-4 text-base text-ink-secondary">{t("commandAllowlist.empty")}</p>}
@@ -181,11 +182,11 @@ export function CommandAllowlistDialog({ botId, botName, threadId, onClose }: {
               </label>
               <p id={exactId} className="mt-1 text-xs leading-relaxed text-ink-secondary">{t("commandAllowlist.exact")}</p>
               <label className="mt-3 block text-sm text-ink-secondary">{t("commandAllowlist.folder")}
-                <Input size="lg" value={cwd} onChange={(event) => setCwd(event.target.value)} disabled={Boolean(saving)} required spellCheck={false}
+                <Input value={cwd} onChange={(event) => setCwd(event.target.value)} disabled={Boolean(saving)} required spellCheck={false}
                   className="mt-1.5 font-mono" />
               </label>
               <div className="mt-4 flex justify-end">
-                <Button variant="primary" size="lg" type="submit" disabled={Boolean(saving) || !command.trim() || !cwd.trim()}>
+                <Button variant="primary" type="submit" disabled={Boolean(saving) || !command.trim() || !cwd.trim()}>
                   {t(saving === "add" ? "commandAllowlist.adding" : "commandAllowlist.add")}
                 </Button>
               </div>

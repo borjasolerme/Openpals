@@ -74,7 +74,7 @@ describe("conversational replies", () => {
     const bubbles = [...document.querySelectorAll<HTMLElement>("[data-reply-segment]")];
     expect(bubbles).toHaveLength(3);
     expect(bubbles.every((el) => !el.classList.contains("reply-bubble-in"))).toBe(true);
-    for (const el of bubbles) expect([...el.classList]).toEqual(expect.arrayContaining(["bg-card", "rounded-4xl", "px-3", "text-lg", "min-w-9"]));
+    for (const el of bubbles) expect([...el.classList]).toEqual(expect.arrayContaining(["bg-card", "rounded-4xl", "px-3", "text-message", "min-w-9"]));
     expect([...bubbles[0]!.classList]).toContain("rounded-es-md");
     expect([...bubbles[1]!.classList]).toEqual(expect.arrayContaining(["rounded-ss-md", "rounded-es-md"]));
     expect([...bubbles[2]!.classList]).toContain("rounded-ss-md");
@@ -101,15 +101,31 @@ describe("conversational replies", () => {
     expect([...document.querySelectorAll("[data-md]")].map((el) => el.textContent)).toContain(reply);
   });
 
-  it("keeps a reply's Reply and Copy in its … menu in Simple mode, beside the reaction button", async () => {
+  it("keeps a reply's Copy in its … menu in Simple mode, beside the reaction and reply buttons", async () => {
     await draw(profile({}));
     const row = document.querySelector("[data-mid='m2']")!;
-    expect(row.querySelector('[aria-label="Reply to message"]')).toBeNull();
+    expect(row.querySelector('[aria-label="Reply to message"]')).not.toBeNull();
     expect(row.querySelector('[aria-label="Copy message"]')).toBeNull();
     const more = row.querySelector<HTMLButtonElement>('button[aria-label="Message actions"]')!;
     flushSync(() => more.click());
     const items = [...document.querySelectorAll('[role="menu"][aria-label="Message actions"] [role="menuitem"]')].map((item) => item.textContent);
-    expect(items.slice(0, 2)).toEqual(["Reply", "Copy message"]);
+    expect(items.slice(0, 2)).toEqual(["Reply", "Copy"]);
+  });
+
+  it("draws what came with a reply under its bubble in Simple mode, and inside it in Advanced", async () => {
+    const report = { kind: "file" as const, path: "/store/report.pdf", name: "report.pdf", mime: "application/pdf" };
+    const sent: Message[] = [messages[0]!, { ...messages[1]!, attachments: [report] }];
+    const card = () => document.querySelector<HTMLElement>("[data-mid='m2'] [data-file-card]")!;
+    await draw(profile({ messages: sent }));
+    expect(card().closest("[data-chat-bubble]")).toBeNull();
+    expect(card().closest("[data-under-bubble]")).not.toBeNull();
+    setAdvancedMode(true);
+    try {
+      await draw(profile({ messages: sent }));
+      expect(card().closest("[data-chat-bubble]")).not.toBeNull();
+    } finally {
+      setAdvancedMode(false);
+    }
   });
 
   it("puts a formatted reply in the bot's bubble in Simple mode, and on the open page in Advanced", async () => {

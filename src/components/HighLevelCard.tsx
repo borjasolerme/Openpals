@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, Loader2, MoreHorizontal } from "lucide-react";
+import { Check, MoreHorizontal } from "lucide-react";
 
 import { api } from "@/state/store";
 import { t } from "@/lib/i18n";
@@ -18,6 +18,7 @@ import {
 import { forgetHighLevelStatus, rememberHighLevelStatus } from "@/lib/highlevel-status";
 import { SidebarPopoverMenu } from "./SidebarPopoverMenu";
 import { Button } from "./ui/Button";
+import { Spinner } from "./ui/Spinner";
 import { Input } from "./ui/Input";
 
 
@@ -207,7 +208,7 @@ export function HighLevelCard({ refreshKey = 0, onConnection }: {
       items={[{ key: "disconnect", label: t("connectors.disconnect"), disabled: busy !== null, onSelect: () => void disconnect() }]}
       renderTrigger={() => (
         <span className="inline-flex size-7 items-center justify-center rounded-full bg-fill text-ink hover:bg-fill-strong">
-          {busy === "disconnect" ? <Loader2 size={14} className="animate-spin" /> : <MoreHorizontal size={15} aria-hidden="true" />}
+          {busy === "disconnect" ? <Spinner size={14} /> : <MoreHorizontal size={15} aria-hidden="true" />}
         </span>
       )}
     />
@@ -229,7 +230,7 @@ export function HighLevelCard({ refreshKey = 0, onConnection }: {
         ) : status === null ? (
           loadFailed
             ? <Button onClick={() => void load()} className="min-w-16 shrink-0">{t("connectors.action.retry")}</Button>
-            : <Button disabled className="min-w-16 shrink-0" aria-label={t("common.checking")}><Loader2 size={14} className="animate-spin" /></Button>
+            : <Button disabled className="min-w-16 shrink-0" aria-label={t("common.checking")}><Spinner size={14} /></Button>
         ) : connected ? (
           menu
         ) : tokenOnly ? null : (
@@ -249,7 +250,7 @@ export function HighLevelCard({ refreshKey = 0, onConnection }: {
       <div className="ps-13">
         {connecting && (
           <p role="status" className="mt-1.5 flex items-center gap-2 text-sm text-ink-secondary">
-            <Loader2 size={12} className="shrink-0 animate-spin" aria-hidden="true" />
+            <Spinner size={12} className="shrink-0" />
             <span>{t("highlevel.finishInBrowser")}</span>
             {flow && (
               <button type="button" onClick={() => void openExternalLink(flow.authorizationUrl).catch(() => setError(t("mcp.auth.openFailed")))} className="text-accent-text underline underline-offset-2">
@@ -267,7 +268,6 @@ export function HighLevelCard({ refreshKey = 0, onConnection }: {
               onSubmit={(event) => { event.preventDefault(); void connectWithToken(); }}
             >
               <Input
-                size="lg"
                 type="password"
                 autoComplete="off"
                 spellCheck={false}
@@ -277,7 +277,6 @@ export function HighLevelCard({ refreshKey = 0, onConnection }: {
                 onChange={(event) => setToken(event.target.value)}
               />
               <Input
-                size="lg"
                 type="text"
                 autoComplete="off"
                 spellCheck={false}
@@ -289,7 +288,7 @@ export function HighLevelCard({ refreshKey = 0, onConnection }: {
               <p className="text-sm leading-relaxed text-ink-secondary">{t("highlevel.tokenHelp")}</p>
               <div className="flex items-center gap-2">
                 <Button type="submit" disabled={busy !== null} className="min-w-16 shrink-0">
-                  {busy === "token" ? <Loader2 size={14} className="animate-spin" /> : t("connectors.action.connect")}
+                  {busy === "token" ? <Spinner size={14} /> : t("connectors.action.connect")}
                 </Button>
                 {!tokenOnly && (
                   <button type="button" onClick={() => { setTokenMode(false); setError(null); }} className="text-sm text-ink-secondary underline underline-offset-2 hover:text-ink">

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { parseChatLink } from "@/lib/chat-links";
+import { openMessage } from "@/lib/open-message";
 import { openBot, openThread } from "@/state/store";
 import type { Action, AppState } from "@/state/store-types";
 
@@ -9,12 +10,18 @@ export function openChatLink(dispatch: (action: Action) => void, link: string, s
   const threadId = address?.threadId;
   const holds = (owner: { threadId: string; tasks?: ReadonlyArray<{ threadId: string }> }) =>
     threadId !== undefined && (owner.threadId === threadId || (owner.tasks ?? []).some((task) => task.threadId === threadId));
-  const bot = address?.botId ? state.bots.find((candidate) => candidate.id === address.botId) : state.bots.find(holds);
+  const rooms = state.groups.filter((group) => !group.dm);
+  const room = rooms.find(holds) ?? (address?.botId ? rooms.find((group) => group.id === address.botId) : undefined);
+  const bot = room ? undefined : address?.botId ? state.bots.find((candidate) => candidate.id === address.botId) : state.bots.find(holds);
+  const owner = room ?? bot;
+  if (owner && threadId && address?.messageId && holds(owner)) {
+    void openMessage({ botId: owner.id, threadId, messageId: address.messageId }, state, dispatch);
+    return true;
+  }
   if (bot) {
     openBot(dispatch, bot);
     return true;
   }
-  const room = state.groups.find((group) => !group.dm && (address?.botId ? group.id === address.botId : holds(group)));
   if (room) {
     if (threadId && holds(room)) openThread(dispatch, { botId: room.id, threadId }, state);
     else dispatch({ type: "select", id: room.id });

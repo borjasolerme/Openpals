@@ -3,59 +3,32 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { initialState, StoreContext } from "@/state/store";
 import type { Bot } from "@/state/store-types";
-import { ALL_BOTS, filterNotifications, notificationBots, notificationBotForAvatar, notificationThreadName, NotificationsPanel, postNotificationRead } from "./NotificationsPanel";
-
-const state = {
-  bots: [{ id: "b1", threadId: "t-main", tasks: [{ threadId: "t-main", title: "Notification Pane" }, { threadId: "t-2", title: "Hotpatches" }] }],
-  groups: [{ threadId: "g-main", name: "Mantis-email & co.", tasks: [{ threadId: "g-task", title: "Skill rollout" }] }],
-};
+import type { NotificationLogEntry } from "../../shared/notification";
+import { earlierItems, NotificationsPanel, postNotificationRead } from "./NotificationsPanel";
 
 describe("a row stored before notifications spoke plain text", () => {
   const scout: Bot = { id: "scout", threadId: "main", name: "Scout", title: "", description: "", notifications: true, color: "green", unread: false, modelSelection: { instanceId: "fake", model: "m" }, messages: [], tasks: [] };
   it("shows its Markdown as the readable line", () => {
     const state = { ...initialState, bots: [scout], notifications: [{ id: "n1", at: 1, read: true, kind: "done" as const, botId: "scout", botName: "Scout", threadId: "main", title: "Scout finished", body: "**Facture reçue** — [voir](https://example.com)" }] };
-    const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: { state, dispatch: vi.fn() } as never }, createElement(NotificationsPanel)));
+    const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: { state, dispatch: vi.fn() } as never }, createElement(NotificationsPanel, { onClose: () => {} })));
     expect(html).toContain("Facture reçue — voir");
     expect(html).not.toContain("**");
   });
 });
 
-describe("notificationThreadName", () => {
-  it("finds a bot task title", () => {
-    expect(notificationThreadName({ botId: "b1", threadId: "t-2" }, state)).toBe("Hotpatches");
-  });
-  it("finds a room task title, else the room name", () => {
-    expect(notificationThreadName({ botId: "b1", threadId: "g-task" }, state)).toBe("Skill rollout");
-    expect(notificationThreadName({ botId: "b1", threadId: "g-main" }, state)).toBe("Mantis-email & co.");
-  });
-  it("returns null for an unknown thread", () => {
-    expect(notificationThreadName({ botId: "b1", threadId: "gone" }, state)).toBeNull();
-  });
-});
+describe("earlierItems", () => {
+  const entry = (over: Partial<NotificationLogEntry>): NotificationLogEntry => ({ id: "a", at: 1, read: true, kind: "done", botId: "leo", botName: "Leo", threadId: "t", title: "Leo finished", body: "Done", ...over });
+  const rooms = [{ threadId: "room", name: "Web team", tasks: [{ threadId: "room-2" }] }];
 
-describe("bot filter", () => {
-  const rows = [
-    { botId: "b2", botName: "Dev" },
-    { botId: "b1", botName: "Claw1" },
-    { botId: "b2", botName: "Dev" },
-  ];
-  it("lists each bot once, sorted by name", () => {
-    expect(notificationBots(rows)).toEqual([{ id: "b1", name: "Claw1" }, { id: "b2", name: "Dev" }]);
+  it("keeps the latest read line of each conversation, and names its group", () => {
+    const rows = earlierItems([entry({ id: "new", threadId: "room-2", body: "" }), entry({ id: "old", threadId: "room-2" }), entry({ id: "b", messageId: "m" })], [], rooms);
+    expect(rows.map((row) => [row.id, row.text, row.roomName, row.messageId])).toEqual([["new", "Leo finished", "Web team", undefined], ["b", "Done", undefined, "m"]]);
   });
-  it("filters to one bot, or returns everything for all", () => {
-    expect(filterNotifications(rows, "b2")).toHaveLength(2);
-    expect(filterNotifications(rows, ALL_BOTS)).toHaveLength(3);
-    expect(filterNotifications(rows, "none")).toHaveLength(0);
-  });
-});
 
-describe("notificationBotForAvatar", () => {
-  const bots = [{ id: "a" }, { id: "b" }];
-  it("finds the bot that sent the notification", () => {
-    expect(notificationBotForAvatar({ botId: "b" }, bots)).toBe(bots[1]);
-  });
-  it("returns null for workspace events or deleted bots", () => {
-    expect(notificationBotForAvatar({ botId: "gone" }, bots)).toBeNull();
+  it("leaves out what is unread, belongs to no conversation, or is in the inbox now", () => {
+    const [current] = earlierItems([entry({})], [], rooms);
+    expect(earlierItems([entry({ read: false }), entry({ threadId: "" })], [], rooms)).toEqual([]);
+    expect(earlierItems([entry({})], [current!], rooms)).toEqual([]);
   });
 });
 

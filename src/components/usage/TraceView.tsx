@@ -89,7 +89,7 @@ export function TraceDialog({ id, at, onClose }: { id: string; at?: number; onCl
       className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/55 p-3 sm:p-8"
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
-      <div role="dialog" aria-modal="true" aria-label={t("trace.title")} className="w-full max-w-275 animate-pop-in shadow-lg">
+      <div role="dialog" aria-modal="true" aria-label={t("trace.title")} className="w-full max-w-275 animate-dialog-in shadow-lg">
         <TraceView id={id} at={at} actions={(
           <IconButton ref={closeRef} size="lg" onClick={onClose} label={t("trace.close")} icon={<X size={16} />} className="-mr-1.5 shrink-0" />
         )} />

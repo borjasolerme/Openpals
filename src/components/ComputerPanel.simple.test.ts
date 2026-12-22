@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Bot, InstanceInfo, Message, Task } from "@/state/store-types";
+import type { TabOption } from "./ui/Tabs";
 import type { FeatureFlagConfig } from "@/lib/feature-flags";
 
 // Hook-by-call-order harness: state survives between renders, effects never run, handlers are read off the element
@@ -107,6 +108,7 @@ const { FullScreenButton } = await import("./FullScreenButton");
 const { ComputerFilesPane } = await import("./ComputerFilesPane");
 const { CloudBackendPicker } = await import("./CloudBackendPicker");
 const { KeyRow } = await import("./keys/KeyRow");
+const { Tabs } = await import("./ui/Tabs");
 const { Button } = await import("./ui/Button");
 const { IconButton } = await import("./ui/IconButton");
 
@@ -118,7 +120,7 @@ function nodes(value: ReactNode): Node[] {
   return Children.toArray(value).flatMap((child) => {
     if (!isValidElement(child)) return [];
     const node = child as Node;
-    return [node, ...nodes(node.props.children)];
+    return [node, ...nodes(node.props.actions as ReactNode), ...nodes(node.props.children)];
   });
 }
 /** The action row's buttons by label; Full screen is its own component (watch-only until control is held). */
@@ -155,7 +157,7 @@ function render(forBot: Bot) {
   let tree: ReactNode = null;
   function Capture() {
     fixture.index = 0;
-    tree = ComputerPanel({ bot: forBot });
+    tree = ComputerPanel({ bot: forBot, onClose: () => {} });
     fixture.own = fixture.index;
     return tree;
   }
@@ -166,10 +168,8 @@ function render(forBot: Bot) {
   return { html, nodes: all, buttons, button };
 }
 
-const tabs = (rendered: ReturnType<typeof render>) => {
-  const bar = rendered.nodes.find((node) => node.props["data-testid"] === "computer-tabs")!;
-  return nodes(bar.props.children).filter((node) => isButton(node)).map((node) => text(node.props.children));
-};
+const tabs = (rendered: ReturnType<typeof render>) =>
+  (rendered.nodes.find((node) => node.type === Tabs)!.props.options as TabOption<string>[]).map((option) => text(option.label));
 const placeLine = (rendered: ReturnType<typeof render>) =>
   text(rendered.nodes.find((node) => node.props["data-testid"] === "place-line")!.props.children).replace(/&#x27;/g, "'");
 beforeEach(() => {
@@ -193,25 +193,6 @@ beforeEach(() => {
 });
 
 describe("Computer panel tabs", () => {
-  it("centres the tabs as a pill with close pinned right, in both modes", () => {
-    for (const advanced of [false, true]) {
-      fixture.advanced = advanced;
-      fixture.values = [];
-      const rendered = render(makeBot());
-      const bar = rendered.nodes.find((node) => node.props["data-testid"] === "computer-tabs")!;
-      expect(String(bar.props.className).split(" ")).toEqual(expect.arrayContaining(["rounded-full", "mx-9"]));
-      expect(String(bar.props.className).split(" ")).not.toContain("flex-wrap");
-      const firstTab = Children.toArray(bar.props.children).find(isValidElement) as Node;
-      expect(String(firstTab.props.className).split(" ")).toEqual(expect.arrayContaining(["shrink-0", "@max-[28rem]/paneltabs:[&>svg]:hidden"]));
-      expect(rendered.nodes.some((node) => String(node.props.className ?? "").split(" ").includes("@container/paneltabs"))).toBe(true);
-      const row = rendered.nodes.find((node) => Children.toArray(node.props.children)
-        .some((child) => isValidElement(child) && (child as Node).props["data-testid"] === "computer-tabs"))!;
-      expect(String(row.props.className).split(" ")).toEqual(expect.arrayContaining(["relative", "flex", "justify-center"]));
-      const close = rendered.nodes.find((node) => node.props.label === "Close the Screen panel")!;
-      expect(String(close.props.className).split(" ")).toEqual(expect.arrayContaining(["absolute", "right-0"]));
-    }
-  });
-
   it("shows Screen, Browser, Data and Files in Simple mode", () => {
     fixture.android = true;
     expect(tabs(render(makeBot()))).toEqual(["Screen", "Browser", "Data", "Files"]);

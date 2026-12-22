@@ -86,7 +86,7 @@ describe("menu motion", () => {
   it("shows a menu on the render it opens and pops it in", () => {
     expect(react.render(() => useMenuMotion(false))).toMatchObject({ shown: false, closing: false });
     const open = react.render(() => useMenuMotion(true));
-    expect(open).toMatchObject({ shown: true, closing: false, className: "animate-pop-in", exitProps: {} });
+    expect(open).toMatchObject({ shown: true, closing: false, className: "animate-menu-in", exitProps: {} });
   });
 
   it("keeps a closing menu on screen for the pop, but out of reach and out of the accessibility tree", () => {
@@ -94,7 +94,7 @@ describe("menu motion", () => {
     const closing = react.render(() => useMenuMotion(false));
     expect(closing.shown).toBe(true);
     expect(closing.closing).toBe(true);
-    expect(closing.className).toBe("animate-pop-out pointer-events-none");
+    expect(closing.className).toBe("animate-menu-out pointer-events-none");
     expect(closing.exitProps).toEqual({ inert: true, "aria-hidden": true });
     vi.advanceTimersByTime(MENU_MOTION_MS - 1);
     expect(react.render(() => useMenuMotion(false)).shown).toBe(true);
@@ -113,7 +113,7 @@ describe("menu motion", () => {
     react.render(() => useMenuMotion(true));
     react.render(() => useMenuMotion(false));
     const reopened = react.render(() => useMenuMotion(true));
-    expect(reopened).toMatchObject({ shown: true, closing: false, className: "animate-pop-in", exitProps: {} });
+    expect(reopened).toMatchObject({ shown: true, closing: false, className: "animate-menu-in", exitProps: {} });
     vi.advanceTimersByTime(MENU_MOTION_MS * 2);
     expect(react.render(() => useMenuMotion(true)).shown).toBe(true);
   });

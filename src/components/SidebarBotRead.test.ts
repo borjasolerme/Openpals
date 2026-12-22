@@ -5,7 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BotEditorStore, initialState, reducer } from "@/state/store";
 import type { Action, AppState, Bot } from "@/state/store-types";
-import { BotContextMenu } from "./Sidebar";
+import { BotContextMenu } from "./SidebarBotMenu";
 import { setLocale } from "@/lib/i18n";
 
 vi.mock("@/lib/use-owner-or-admin", () => ({ useOwnerOrAdmin: () => true }));

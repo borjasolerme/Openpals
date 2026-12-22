@@ -3,34 +3,9 @@ import { fileURLToPath } from "node:url";
 import { dirname, join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 import { SKIN_IDS } from "./skins";
+import { contrast, css, declarations, skinTokens } from "../../scripts/skin-tokens.mjs";
 
 const src = join(dirname(fileURLToPath(import.meta.url)), "..");
-const css = readFileSync(join(src, "styles.css"), "utf8");
-
-function declarations(body: string): Record<string, string> {
-  return Object.fromEntries([...body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map(([, name, value]) => [name, value.trim()]));
-}
-
-const theme = declarations(css.match(/@theme\s*\{([^}]*)\}/)?.[1] ?? "");
-const skin = (id: string) => ({ ...theme, ...declarations(css.match(new RegExp(`\\[data-skin="${id}"\\]\\s*\\{([^}]*)\\}`))?.[1] ?? "") });
-
-type Rgba = { r: number; g: number; b: number; a: number };
-function parseHex(value: string | undefined): Rgba {
-  const hex = /^#([0-9a-f]{6}|[0-9a-f]{8})$/i.exec(value?.trim() ?? "")?.[1];
-  if (!hex) throw new Error(`not a 6- or 8-digit hex colour: ${value}`);
-  const channel = (at: number) => parseInt(hex.slice(at, at + 2), 16);
-  return { r: channel(0), g: channel(2), b: channel(4), a: hex.length === 8 ? channel(6) / 255 : 1 };
-}
-function luminance({ r, g, b }: Rgba): number {
-  const linear = (v: number) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
-  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
-}
-function contrast(ink: Rgba, surface: Rgba): number {
-  const over = (f: number, b: number) => f * ink.a + b * (1 - ink.a);
-  const flat = { r: over(ink.r, surface.r), g: over(ink.g, surface.g), b: over(ink.b, surface.b), a: 1 };
-  const [hi, lo] = [luminance(flat), luminance(surface)].sort((x, y) => y - x);
-  return (hi + 0.05) / (lo + 0.05);
-}
 
 const SURFACES = ["app", "panel", "raised", "raised-hover", "card", "inset", "composer", "menu"];
 
@@ -46,28 +21,26 @@ function sources(dir: string): string[] {
 const DECORATIVE: Record<string, string> = {
   "components/TeamCanvas.tsx text-ink-secondary/35": "decorative connector",
   "components/routines/CalendarSidebar.tsx text-ink-secondary/35": "decorative drag grip",
-  "components/AttachmentGallery.tsx text-ink-secondary/50": "decorative placeholder glyph",
 };
 
 describe("faded text", () => {
   it("declares a tertiary ink in the theme, so Tailwind generates text-ink-tertiary", () => {
-    expect(theme["--color-ink-tertiary"]).toMatch(/^#[0-9a-f]{6}([0-9a-f]{2})?$/i);
+    expect(declarations(css.match(/@theme\s*\{([^}]*)\}/)?.[1] ?? "")["--color-ink-tertiary"]).toBeDefined();
   });
 
   it.each([...SKIN_IDS])("gives %s a tertiary ink that clears 4.5:1 on every text surface", (id) => {
-    const tokens = skin(id);
-    const ink = parseHex(tokens["--color-ink-tertiary"]);
+    const tokens = skinTokens(id);
     for (const surface of SURFACES) {
-      const ratio = contrast(ink, parseHex(tokens[`--color-${surface}`]));
+      const ratio = contrast(tokens["--color-ink-tertiary"]!, tokens[`--color-${surface}`]!);
       expect(ratio, `${id} ink-tertiary on ${surface}`).toBeGreaterThanOrEqual(4.5);
     }
   });
 
   it("keeps the tertiary ink quieter than the secondary ink on the app ground", () => {
     for (const id of SKIN_IDS) {
-      const tokens = skin(id);
-      const app = parseHex(tokens["--color-app"]);
-      expect(contrast(parseHex(tokens["--color-ink-tertiary"]), app), id).toBeLessThanOrEqual(contrast(parseHex(tokens["--color-ink-secondary"]), app));
+      const tokens = skinTokens(id);
+      const app = tokens["--color-app"]!;
+      expect(contrast(tokens["--color-ink-tertiary"]!, app), id).toBeLessThanOrEqual(contrast(tokens["--color-ink-secondary"]!, app)!);
     }
   });
 

@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Check, ExternalLink, Globe, Loader2 } from "lucide-react";
+import { Check, ExternalLink, Globe } from "lucide-react";
 import { api } from "@/state/store";
 import { t } from "@/lib/i18n";
 import { CommandLine } from "./SettingsPrimitives";
 import { Card } from "./ui/Card";
+import { Spinner } from "./ui/Spinner";
 import { Button } from "./ui/Button";
 import { Input } from "./ui/Input";
 
@@ -138,18 +139,18 @@ export function CustomDomainSettings() {
   return (
     <Card title={t("settings.domain.title")} subtitle={t("settings.domain.subtitle")}>
       <div className="space-y-3" data-custom-domain-settings>
-        {busy === "loading" && <p role="status" className="flex items-center gap-2 text-base text-ink-secondary"><Loader2 size={14} className="animate-spin" />{t("settings.domain.loading")}</p>}
+        {busy === "loading" && <p role="status" className="flex items-center gap-2 text-base text-ink-secondary"><Spinner size={14} />{t("settings.domain.loading")}</p>}
         {status && !status.supported && <p className="text-base leading-relaxed text-ink-secondary">{t("settings.domain.serverOnly")}</p>}
         {status?.supported && (
           <>
             <form onSubmit={(event) => { event.preventDefault(); if (domain.trim() && !busy) void save(false); }} className="space-y-2">
               <label htmlFor="custom-domain" className="block text-base font-medium text-ink">{t("settings.domain.label")}</label>
-              <Input size="lg" id="custom-domain" type="text" value={domain} disabled={busy !== null} onChange={(event) => { setDomain(event.target.value); setNotice(null); setError(null); }} placeholder="bots.yourcompany.com" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+              <Input id="custom-domain" type="text" value={domain} disabled={busy !== null} onChange={(event) => { setDomain(event.target.value); setNotice(null); setError(null); }} placeholder="bots.yourcompany.com" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
               <CustomDomainDnsRecord domain={domain} serverIpv4={status.serverIpv4} />
               <p className="text-sm leading-relaxed text-ink-secondary">{t("settings.domain.httpsNeeded")}</p>
               <div className="flex flex-wrap gap-2 pt-1">
-                <Button type="submit" variant="primary" disabled={!domain.trim() || busy !== null}>
-                  {busy === "saving" ? <Loader2 size={14} className="animate-spin" /> : <Globe size={14} />}
+                <Button type="submit" variant="primary" disabled={!domain.trim() || busy !== null} pending={busy === "saving"}>
+                  <Globe size={14} />
                   {busy === "saving" ? t("settings.domain.verifying") : t("settings.domain.verify")}
                 </Button>
                 {status.customDomain && <Button disabled={busy !== null} onClick={() => void save(true)}>{busy === "removing" ? t("settings.domain.removing") : t("settings.domain.remove")}</Button>}

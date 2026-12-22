@@ -126,7 +126,7 @@ describe("control-openpals ui drives the real renderer", () => {
     expect((await ui("snapshot", info.ui)).snapshot).not.toContain("Show less");
     mkdirSync(evidenceDir, { recursive: true });
     await ui("screenshot", info.ui, "--out", join(evidenceDir, "search-result.png"));
-    await expect.poll(async () => (await ui("eval", info.ui, "--js", "(() => { const row = [...document.querySelectorAll('[data-mid]')].find(el => el.textContent.includes('Find the striped zebra')); const bubble = row?.querySelector('[data-chat-bubble]'); return !!bubble && row.querySelector('.ring-2') === bubble && bubble.getBoundingClientRect().width < row.lastElementChild.getBoundingClientRect().width; })()")).result, { timeout: 10_000 }).toBe(true);
+    await expect.poll(async () => (await ui("eval", info.ui, "--js", "(() => { const row = [...document.querySelectorAll('[data-mid]')].find(el => el.textContent.includes('Find the striped zebra')); const bubble = row?.querySelector('[data-chat-bubble]'); const mark = [...CSS.highlights.get('search-result-text') ?? []][0]; return !!bubble && !!mark && bubble.contains(mark.startContainer) && bubble.getBoundingClientRect().width < row.lastElementChild.getBoundingClientRect().width; })()")).result, { timeout: 10_000 }).toBe(true);
     await expect.poll(highlighted, { timeout: 10_000 }).toBe("zebra");
     await ui("type", info.ui, "--name", "Message Pepper", "--text", `${"hay ".repeat(160)}saffron`);
     await ui("press", info.ui, "--keys", "Enter");
@@ -136,7 +136,7 @@ describe("control-openpals ui drives the real renderer", () => {
     await ui("press", info.ui, "--keys", "Backspace");
     await ui("type", info.ui, "--name", "Find in this conversation", "--text", "saffron");
     await expect.poll(highlighted, { timeout: 10_000 }).toBe("saffron");
-    expect((await ui("eval", info.ui, "--js", "[...document.querySelectorAll('.chat-text')].find(el => el.textContent.includes('saffron'))?.classList.contains('max-h-40')")).result).toBe(false);
+    expect((await ui("eval", info.ui, "--js", "!!document.querySelector('[data-folded]')")).result).toBe(false);
     await expect.poll(async () => (await ui("eval", info.ui, "--js", "(() => { const range = [...CSS.highlights.get('search-result-text')][0]; const bounds = range.startContainer.parentElement.closest('.overflow-y-auto').getBoundingClientRect(); const match = range.getBoundingClientRect(); return match.top >= bounds.top && match.bottom <= bounds.bottom; })()")).result).toBe(true);
     await ui("click", info.ui, "--name", "Find in this conversation");
     await ui("eval", info.ui, "--js", "document.querySelector('input[aria-label=\"Find in this conversation\"]').select(); true");
@@ -400,7 +400,7 @@ describe("control-openpals ui drives the real renderer", () => {
       return snapshot;
     }, { timeout: 5_000, interval: 100 });
     const runLog = (inspected.snapshot as string).slice((inspected.snapshot as string).indexOf('complementary "Inspector"'));
-    expect(runLog).toContain('tab "Run Log" [selected');
+    expect(runLog).toContain('tab "Run log" [selected');
     expect(runLog).toContain("pnpm control:openpals doctor");
     expect(runLog).toContain("pnpm control:openpals ui click --name Missing");
     expect(runLog).toContain('StaticText "Failed"');

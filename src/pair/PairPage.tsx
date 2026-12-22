@@ -117,7 +117,6 @@ export function PairPage({ initialCode, reason }: { initialCode: string | null; 
               Pairing code
             </label>
             <Input
-              size="lg"
               id="pair-code"
               value={code}
               onChange={(e) => {
@@ -133,9 +132,9 @@ export function PairPage({ initialCode, reason }: { initialCode: string | null; 
             <label className={fieldLabel} htmlFor="pair-label">
               This device
             </label>
-            <Input size="lg" id="pair-label" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={80} className="mt-1" />
+            <Input id="pair-label" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={80} className="mt-1" />
             {error ? <p className="mt-3 text-base text-danger">{error}</p> : null}
-            <Button variant="primary" size="lg" type="submit" disabled={busy || code.replace(/[^a-z0-9]/gi, "").length < 12} className="mt-5 w-full">
+            <Button variant="primary" type="submit" disabled={busy || code.replace(/[^a-z0-9]/gi, "").length < 12} className="mt-5 w-full">
               {busy ? "Connecting…" : "Connect"}
             </Button>
           </form>

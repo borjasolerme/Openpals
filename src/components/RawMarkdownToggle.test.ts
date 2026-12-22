@@ -39,7 +39,7 @@ describe("RawToggleAction", () => {
     expect(markup).toContain('aria-label="Show rendered markdown"');
     expect(markup).toContain('title="Show rendered markdown"');
     expect(markup).toContain("ui-icon-button");
-    expect(markup).toContain("text-accent");
+    expect(markup).toContain("data-selected");
     expect(markup).toMatch(/class="[^"]*\bbg-fill[\s"]/);
     expect(markup).toContain("opacity-100");
     expect(markup).toContain('aria-pressed="true"');

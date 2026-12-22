@@ -30,7 +30,6 @@ const bot = (id: string, name: string): Bot => ({
 const fixtureBots = [bot("lead", "Desk Manager"), bot("bench", "Vendor Bench"), bot("paper", "Paperwork"), bot("match", "Matcher")];
 
 const { RoomPanel } = await import("./RoomPanel");
-const { closeRoomPanel, openRoomPanel, useRoomPanel } = await import("@/lib/room-panel");
 
 const room = (patch: Partial<Group> = {}): Group => ({
   id: "desk", threadId: "desk-thread", name: "Desk HQ", description: "The recruiting desk", memberIds: fixtureBots.map((b) => b.id),
@@ -42,16 +41,8 @@ const jev = (enabled: boolean) => ({ rooms: { turnTimeoutMinutes: 5 }, decider: 
 
 let host: HTMLDivElement;
 let root: Root;
-let opener: HTMLButtonElement;
-const seen = { open: null as string | null };
-function Probe() {
-  seen.open = useRoomPanel();
-  return null;
-}
-const render = (group: Group) => flushSync(() => root.render([
-  createElement(RoomPanel, { key: "panel", group }),
-  createElement(Probe, { key: "probe" }),
-]));
+const onClose = vi.fn();
+const render = (group: Group) => flushSync(() => root.render(createElement(RoomPanel, { group, onClose })));
 const settle = async () => {
   for (let i = 0; i < 3; i++) await new Promise((resolve) => setTimeout(resolve, 0));
 };
@@ -79,18 +70,14 @@ beforeEach(() => {
   fixture.config = jev(true);
   document.documentElement.dataset.reducedMotion = "true";
   vi.spyOn(HTMLElement.prototype, "scrollIntoView").mockImplementation(() => {});
-  opener = document.createElement("button");
-  document.body.append(opener);
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
-  flushSync(() => openRoomPanel("desk", opener));
+  onClose.mockReset();
 });
 afterEach(() => {
   flushSync(() => root.unmount());
   host.remove();
-  opener.remove();
-  closeRoomPanel();
   document.body.innerHTML = "";
 });
 
@@ -165,7 +152,7 @@ describe("Working folder", () => {
     await settle();
     expect(page()).toBe("folder");
     expect($("[data-room-working-folder]")).not.toBeNull();
-    expect($('[data-panel-page-view="folder"] h3')?.textContent).toBe("Working folder");
+    expect($("h2")?.textContent).toBe("Working folder");
   });
 });
 
@@ -206,7 +193,7 @@ describe("Instructions", () => {
     expect(escape.defaultPrevented).toBe(true);
     expect(field()).toBeNull();
     expect(patches()).toEqual([]);
-    expect(seen.open).toBe("desk");
+    expect(onClose).not.toHaveBeenCalled();
   });
 });
 
@@ -214,32 +201,28 @@ describe("Members", () => {
   it("opens Manage members", () => {
     render(room());
     click($('[data-panel-row="members"]'));
-    expect($('[role="dialog"][aria-label="Manage members of Desk HQ"]')).not.toBeNull();
+    expect($('[role="dialog"][aria-label="Manage members: Desk HQ"]')).not.toBeNull();
   });
 });
 
-describe("Escape", () => {
-  it("leaves a page first, then closes the panel and hands focus back to the room's name", async () => {
+describe("a page inside the panel", () => {
+  it("has its title and a way back in the header, and Escape returns to the row that opened it", async () => {
     render(room());
     await settle();
     click($('[data-panel-page="responder"]'));
     await settle();
+    expect($("h2")?.textContent).toBe("Who responds");
     expect(document.activeElement?.hasAttribute("data-panel-back")).toBe(true);
-    press(document.activeElement, "Escape");
+    expect(press(document.activeElement, "Escape").defaultPrevented).toBe(true);
     await settle();
     expect(page()).toBeNull();
-    expect(seen.open).toBe("desk");
     expect(document.activeElement?.getAttribute("data-panel-page")).toBe("responder");
-    press(document.activeElement, "Escape");
-    await settle();
-    expect(seen.open).toBeNull();
-    expect(document.activeElement).toBe(opener);
+    expect(press(document.activeElement, "Escape").defaultPrevented).toBe(false);
   });
 
-  it("closes from the ✕ too", () => {
+  it("closes the panel from the ✕", () => {
     render(room());
-    click($('[aria-label="Close settings"]'));
-    expect(seen.open).toBeNull();
-    expect(document.activeElement).toBe(opener);
+    click($("[data-panel-close]"));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

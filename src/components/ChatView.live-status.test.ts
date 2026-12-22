@@ -84,15 +84,15 @@ afterEach(() => {
 });
 
 describe("Simple mode's working line", () => {
-  it("is the bot's 28px avatar and one quiet friendly phrase, with the timer and size kept in its tooltip", () => {
+  it("is the bot's 22px avatar and one quiet friendly phrase with the minutes so far, and the exact time and size in its tooltip", () => {
     mode.advanced = false;
     engine({ type: "turn.started" });
     render(busyBot([ask]));
     expect(mascot()).not.toBeNull();
-    expect(statusLine()).toBe("Thinking it through");
-    expect(mascot()!.innerHTML).toContain('width="28px"');
+    expect(statusLine()).toBe("Thinking it through · 1m");
+    expect(mascot()!.innerHTML).toContain('width="22px"');
     const row = mascot()!.firstElementChild as HTMLElement;
-    expect([...row.classList]).toEqual(expect.arrayContaining(["h-9", "ps-2", "gap-2"]));
+    expect([...row.classList]).toEqual(expect.arrayContaining(["h-9", "gap-2"]));
     expect(row.title).toMatch(/^Working · /);
     expect(mascot()!.querySelector("[data-turn-status]")!.classList).toContain("text-ink-tertiary");
     expect(mascot()!.classList).not.toContain("-mt-3");
@@ -103,7 +103,7 @@ describe("Simple mode's working line", () => {
     // The reply that just arrived pops in first; the line comes back once it has.
     act(() => void vi.advanceTimersByTime(600));
     engine({ type: "turn.progress", activity: "write", itemId: "toolu_write", file: "index.html", bytes: 14 * 1024 + 300 } as Partial<RuntimeEvent>);
-    expect(statusLine()).toBe("Writing some code");
+    expect(statusLine()).toBe("Writing some code · 1m");
   });
 
   it("says Teammates working while the bot waits on its teammates", () => {
@@ -232,7 +232,7 @@ describe("what the bot is doing right now", () => {
     engine({ type: "item.started", itemType: "tool", itemId: "b1", title: "Bash" } as Partial<RuntimeEvent>);
     engine({ type: "turn.progress", activity: "command", itemId: "b1", target: "scrape.py", quiet: { kind: "idle" } } as Partial<RuntimeEvent>);
     render(busyBot([ask, search, bash]));
-    expect(statusLine()).toBe("Running scrape.py · idle, no output yet");
+    expect(statusLine()).toBe("Running scrape.py · 1m · idle, no output yet");
     act(() => toggle()!.click());
     expect(steps()).toEqual(["done: Searched the web for “Acme construction leads”", "now: Running scrape.py"]);
   });

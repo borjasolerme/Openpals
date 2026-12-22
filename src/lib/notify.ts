@@ -1,10 +1,10 @@
-import type { Notification } from "../../shared/notification";
+import type { Notification, NotificationLogEntry } from "../../shared/notification";
 import { plainPreviewText } from "../../shared/plain-preview";
 import { finishedNotificationsEnabled, notificationSoundsEnabled } from "./notification-preferences";
 
 export type NotifyFrame = Notification;
 
-export type NotificationTarget = Pick<NotifyFrame, "botId" | "threadId">;
+export type NotificationTarget = Pick<NotificationLogEntry, "botId" | "threadId" | "messageId">;
 
 /** Call from the click: browsers may reject a permission request made later from an SSE frame. Resolves to the permission now in force. */
 export async function requestNotificationPermission(): Promise<NotificationPermission | null> {
@@ -26,7 +26,7 @@ export function buildNotificationOptions(bot: NotificationBotIdentity): Notifica
 }
 
 export function showNotification(
-  frame: NotifyFrame,
+  frame: NotifyFrame & Pick<NotificationLogEntry, "messageId">,
   onOpen: (target: NotificationTarget) => void,
   avatarUrl?: string | null,
   visibleThreadId?: string | null,
@@ -38,7 +38,7 @@ export function showNotification(
 
   const open = () => {
     window.focus();
-    onOpen({ botId: frame.botId, threadId: frame.threadId });
+    onOpen({ botId: frame.botId, threadId: frame.threadId, ...(frame.messageId ? { messageId: frame.messageId } : {}) });
   };
 
   if (Notification.permission === "granted") {

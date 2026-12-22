@@ -1,12 +1,13 @@
 import { FORMER_WORKSPACE_BACKUP_EXTENSION } from "../../electron/former-names.mjs";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Download, Loader2, Upload } from "lucide-react";
+import { Download, Upload } from "lucide-react";
 import type { WorkspaceBackupSummary } from "../../shared/workspace-backup";
 import { api } from "@/state/store";
 import { t } from "@/lib/i18n";
 import { applyWorkspaceClientState, collectWorkspaceClientState, WORKSPACE_RESTORE_MARKER } from "@/lib/workspace-backup-client";
 import { desktopShowsOtherServer } from "@/lib/other-server";
 import { Card } from "./ui/Card";
+import { Spinner } from "./ui/Spinner";
 import { Button } from "./ui/Button";
 import { Input } from "./ui/Input";
 
@@ -40,7 +41,7 @@ export function WorkspaceBackupRestartNotice({ onRetry, serverRestarts = false }
     return () => { alive = false; clearTimeout(timer); clearTimeout(slowTimer); };
   }, [serverRestarts]);
   if (serverRestarts) return <div role="status" className="flex max-w-lg items-center gap-3 text-lg">
-    <Loader2 aria-hidden="true" size={15} className="shrink-0 animate-spin" />
+    <Spinner size={15} className="shrink-0" />
     <div className="flex flex-col gap-2"><p>{t("backup.serverRestarting")}</p>{slow && <p>{t("backup.serverRestartSlow")}</p>}</div>
   </div>;
   const relaunch = typeof window !== "undefined" && !desktopShowsOtherServer() ? window.ogb?.relaunch : undefined;
@@ -55,8 +56,8 @@ export function WorkspaceBackupRestartNotice({ onRetry, serverRestarts = false }
   };
   return <div role="status" className="flex max-w-lg flex-col gap-4 text-lg">
     <p>{t(relaunch ? "backup.restartDesktop" : "backup.restart")}</p>
-    {relaunch && <Button variant="primary" size="lg" className="self-start" disabled={restarting} onClick={() => void restart()}>{restarting ? t("backup.restarting") : t("backup.restartAction")}</Button>}
-    {!relaunch && onRetry && <Button variant="primary" size="lg" className="self-start" onClick={onRetry}>{t("connectors.action.retry")}</Button>}
+    {relaunch && <Button variant="primary" className="self-start" disabled={restarting} onClick={() => void restart()}>{restarting ? t("backup.restarting") : t("backup.restartAction")}</Button>}
+    {!relaunch && onRetry && <Button variant="primary" className="self-start" onClick={onRetry}>{t("connectors.action.retry")}</Button>}
     {error && <p role="alert" className="text-base text-danger">{t("backup.restartFailed")}</p>}
   </div>;
 }
@@ -188,23 +189,23 @@ export function WorkspaceBackupSettings() {
             {(!status || status.busy) && <div role="status" className="flex items-center gap-3 px-4 text-base text-ink-secondary"><span>{status?.busy ? t("backup.serverBusy") : t("backup.checkStatus")}</span><button type="button" onClick={() => void refresh()} className="cursor-pointer underline">{t("connectors.action.retry")}</button></div>}
             <Card title={t("backup.export")} subtitle={t("backup.passwordHint")}>
                 <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); void exportBackup(); }}>
-                <label className="text-base text-ink">{t("backup.exportPassword")}<Input size="lg" type="password" autoComplete="new-password" minLength={12} maxLength={1024} required disabled={disabled} value={exportPassword} onChange={(event) => setExportPassword(event.target.value)} className="mt-1" /></label>
-                <label className="text-base text-ink">{t("backup.confirmPassword")}<Input size="lg" type="password" autoComplete="new-password" minLength={12} maxLength={1024} required disabled={disabled} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} className="mt-1" /></label>
-                <Button variant="primary" size="lg" type="submit" disabled={disabled || !validPassword(exportPassword) || exportPassword !== confirmPassword}>{busy === "export" ? <Loader2 aria-hidden="true" size={15} className="animate-spin" /> : <Download aria-hidden="true" size={15} />}{busy === "export" ? t("backup.exporting") : t("backup.export")}</Button>
+                <label className="text-base text-ink">{t("backup.exportPassword")}<Input type="password" autoComplete="new-password" minLength={12} maxLength={1024} required disabled={disabled} value={exportPassword} onChange={(event) => setExportPassword(event.target.value)} className="mt-1" /></label>
+                <label className="text-base text-ink">{t("backup.confirmPassword")}<Input type="password" autoComplete="new-password" minLength={12} maxLength={1024} required disabled={disabled} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} className="mt-1" /></label>
+                <Button variant="primary" type="submit" disabled={disabled || !validPassword(exportPassword) || exportPassword !== confirmPassword} pending={busy === "export"}><Download aria-hidden="true" size={15} />{busy === "export" ? t("backup.exporting") : t("backup.export")}</Button>
                 {download && <a href={download.url} download={download.filename} className="break-all text-base text-accent-text underline">{t("backup.downloadAgain", { filename: download.filename })}</a>}
                 </form>
             </Card>
             <Card title={t("backup.import")} subtitle={t("backup.importHint")}>
                 <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); void previewBackup(); }}>
                 <label className="text-base text-ink">{t("backup.file")}<input type="file" accept={`.openpals-backup,${FORMER_WORKSPACE_BACKUP_EXTENSION}`} disabled={disabled} onChange={(event) => { setFile(event.target.files?.[0] ?? null); setUploadedId(null); setPreview(null); setConfirmation(""); setImportPassword(""); setError(null); }} className="mt-1 block w-full min-w-0 rounded-lg border border-hairline/50 bg-inset p-2 text-base text-ink file:mr-3 file:rounded file:border-0 file:bg-control file:px-2 file:py-1 file:text-ink disabled:opacity-50" /></label>
-                {!preview && <><label className="text-base text-ink">{t("backup.importPassword")}<Input size="lg" type="password" autoComplete="off" maxLength={1024} required disabled={disabled || !file} value={importPassword} onChange={(event) => setImportPassword(event.target.value)} className="mt-1" /></label><Button variant="primary" size="lg" type="submit" disabled={disabled || !file || !importPassword}>{busy === "preview" ? <Loader2 aria-hidden="true" size={15} className="animate-spin" /> : <Upload aria-hidden="true" size={15} />}{busy === "preview" ? t("backup.validating") : t("backup.validate")}</Button></>}
+                {!preview && <><label className="text-base text-ink">{t("backup.importPassword")}<Input type="password" autoComplete="off" maxLength={1024} required disabled={disabled || !file} value={importPassword} onChange={(event) => setImportPassword(event.target.value)} className="mt-1" /></label><Button variant="primary" type="submit" disabled={disabled || !file || !importPassword} pending={busy === "preview"}><Upload aria-hidden="true" size={15} />{busy === "preview" ? t("backup.validating") : t("backup.validate")}</Button></>}
                 </form>
                 {preview && <div className="mt-4 flex flex-col gap-3">
                 <WorkspaceBackupSummaryView summary={preview.summary} />
                 <p className="text-base leading-relaxed text-danger">{t("backup.replaceWarning")}</p>
                 <p className="text-base leading-relaxed text-danger">{t("backup.trustWarning")}</p>
-                <label className="text-base text-ink">{t("backup.confirmReplace")}<Input size="lg" value={confirmation} autoComplete="off" spellCheck={false} disabled={disabled} onChange={(event) => setConfirmation(event.target.value)} className="mt-1" /></label>
-                <Button variant="danger" size="lg" disabled={disabled || confirmation !== "REPLACE"} onClick={() => void restoreBackup()}>{busy === "restore" ? t("backup.restoring") : t("backup.replace")}</Button>
+                <label className="text-base text-ink">{t("backup.confirmReplace")}<Input value={confirmation} autoComplete="off" spellCheck={false} disabled={disabled} onChange={(event) => setConfirmation(event.target.value)} className="mt-1" /></label>
+                <Button variant="danger" disabled={disabled || confirmation !== "REPLACE"} onClick={() => void restoreBackup()}>{busy === "restore" ? t("backup.restoring") : t("backup.replace")}</Button>
                 </div>}
             </Card>
             </>
@@ -257,10 +258,10 @@ export function WorkspaceBackupRecovery({ children }: { children: ReactNode }) {
   return <main className="flex h-dvh flex-col items-center justify-center gap-4 bg-app p-6 text-ink">
     {restartRequired ? <WorkspaceBackupRestartNotice serverRestarts={serverRestarts} onRetry={() => { setRestartRequired(false); setAttempt((value) => value + 1); }} /> : <p className="max-w-lg text-lg">{t("backup.recovering")}</p>}
     {error && <p role="alert" className="max-w-lg break-words text-base text-danger">{error}</p>}
-    {error && <Button variant="primary" size="lg" onClick={() => { setRestartRequired(false); setAttempt((value) => value + 1); }}>{t("connectors.action.retry")}</Button>}
+    {error && <Button variant="primary" onClick={() => { setRestartRequired(false); setAttempt((value) => value + 1); }}>{t("connectors.action.retry")}</Button>}
     {error && <>
       <p className="max-w-lg text-base text-ink-secondary">{t("backup.skipDraftsHint")}</p>
-      <Button size="lg" onClick={continueWithoutDrafts}>{t("backup.skipDrafts")}</Button>
+      <Button onClick={continueWithoutDrafts}>{t("backup.skipDrafts")}</Button>
     </>}
   </main>;
 }

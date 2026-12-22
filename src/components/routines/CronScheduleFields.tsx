@@ -31,15 +31,15 @@ export function CronScheduleFields({ choice, value, onChange, runs, error }: {
   return <div className="space-y-3">
     {choice === "cron" ? <label className="block space-y-1.5 text-sm text-ink-secondary">
       <span>Cron expression</span>
-      <Input size="lg" value={value.expression} onChange={(event) => update({ expression: event.target.value })} placeholder="0 9 1 * *" spellCheck={false} autoComplete="off" aria-invalid={Boolean(error)} aria-describedby="routine-cron-help routine-cron-error" className="font-mono" />
+      <Input value={value.expression} onChange={(event) => update({ expression: event.target.value })} placeholder="0 9 1 * *" spellCheck={false} autoComplete="off" aria-invalid={Boolean(error)} aria-describedby="routine-cron-help routine-cron-error" className="font-mono" />
       <span id="routine-cron-help" className="block text-xs">Minute · hour · day of month · month · day of week. For example, 0 9 1 * * runs at 9 am on the first of each month.</span>
     </label> : <div className="flex flex-wrap items-end gap-2">
       {choice === "yearly" && <label className="space-y-1.5 text-sm text-ink-secondary"><span className="block">Month</span><Select value={value.month} onChange={(event) => update({ month: event.target.value })}>{MONTHS.map((month, index) => <option key={month} value={String(index + 1)}>{month}</option>)}</Select></label>}
       <label className="space-y-1.5 text-sm text-ink-secondary"><span className="block">Day of month</span><Select value={value.day} onChange={(event) => update({ day: event.target.value })}>{Array.from({ length: 31 }, (_, index) => <option key={index + 1} value={String(index + 1)}>{index + 1}</option>)}<option value="L">Last day</option></Select></label>
-      <label className="space-y-1.5 text-sm text-ink-secondary"><span className="block">Time</span><Input size="lg" type="time" step={60} value={value.time} onChange={(event) => update({ time: event.target.value })} className="w-auto [color-scheme:var(--code-color-scheme)]" /></label>
+      <label className="space-y-1.5 text-sm text-ink-secondary"><span className="block">Time</span><Input type="time" step={60} value={value.time} onChange={(event) => update({ time: event.target.value })} className="w-auto [color-scheme:var(--code-color-scheme)]" /></label>
     </div>}
     {choice !== "cron" && Number(value.day) > 28 && <p className="text-xs text-ink-secondary">Months without this date are skipped. Choose Last day to always use the end of the month.</p>}
-    <label className="block space-y-1.5 text-sm text-ink-secondary"><span>Time zone</span><Input size="lg" list="routine-time-zones" value={value.timeZone} onChange={(event) => update({ timeZone: event.target.value })} placeholder="America/New_York" spellCheck={false} autoComplete="off" aria-invalid={Boolean(error)} aria-describedby="routine-cron-error" className="block" /></label>
+    <label className="block space-y-1.5 text-sm text-ink-secondary"><span>Time zone</span><Input list="routine-time-zones" value={value.timeZone} onChange={(event) => update({ timeZone: event.target.value })} placeholder="America/New_York" spellCheck={false} autoComplete="off" aria-invalid={Boolean(error)} aria-describedby="routine-cron-error" className="block" /></label>
     <datalist id="routine-time-zones">{TIME_ZONES.map(zone => <option key={zone} value={zone} />)}</datalist>
     {error && <p id="routine-cron-error" role="alert" className="text-sm text-danger">{error}</p>}
     {!error && <CronRunDates runs={runs} timeZone={value.timeZone.trim()} />}
