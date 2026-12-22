@@ -23,6 +23,7 @@ const include = [
   "shared/**/*.test.ts",
   "companion/**/*.test.ts",
   "packages/**/src/**/*.test.ts",
+  "apps/web/components/**/*.test.ts",
   "scripts/**/*.test.mjs",
   "scripts/**/*.test.ts",
 ];
