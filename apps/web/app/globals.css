@@ -633,69 +633,6 @@ section {
   max-width: 420px;
 }
 
-/* ---------- Bot carousel ---------- */
-.carousel {
-  position: relative;
-  padding: 24px 0;
-  border-radius: 28px;
-  background: var(--panel);
-  overflow: hidden;
-}
-
-.carousel-track {
-  position: relative;
-  height: 390px;
-}
-
-.team-slot {
-  position: absolute;
-  left: 50%;
-  top: 84px;
-  z-index: calc(10 - var(--abs));
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 260px;
-  padding: 0;
-  border: 0;
-  background: none;
-  transform: translateX(calc(-50% + var(--offset) * 250px)) scale(calc(1 - var(--abs) * 0.22));
-  opacity: calc(1 - var(--abs) * 0.25);
-  transition:
-    transform 0.8s var(--ease),
-    opacity 0.8s var(--ease);
-}
-
-.team-slot .pal {
-  width: 200px;
-  height: 200px;
-}
-
-.team-name {
-  margin-top: 26px;
-  font-size: 18px;
-  font-weight: 500;
-}
-
-.team-job {
-  margin-top: 2px;
-  font-size: 14px;
-  color: var(--muted);
-}
-
-.team-bubble {
-  position: absolute;
-  top: -62px;
-  z-index: 2;
-  padding: 10px 16px;
-  border-radius: 18px 18px 18px 4px;
-  background: #fff;
-  box-shadow: var(--outline);
-  font-size: 14px;
-  white-space: nowrap;
-  animation: bubble 0.6s 0.3s var(--spring) both;
-}
-
 /* ---------- Feature cards ---------- */
 .features {
   display: grid;
@@ -890,42 +827,27 @@ section {
   grid-column: span 2;
   display: flex;
   flex-direction: column;
-  min-height: 280px;
+  min-height: 430px;
   padding: 28px;
   border-radius: 24px;
   background: var(--panel);
   overflow: hidden;
 }
 
-.tile h3 {
+.tile > h3 {
   font-size: 20px;
   font-weight: 500;
   letter-spacing: -0.3px;
 }
 
-.tile p {
+.tile > p {
   margin-top: 2px;
   color: var(--muted);
 }
 
 .tile-wide {
   grid-column: span 3;
-  min-height: 440px;
-  padding-bottom: 0;
-}
-
-.tile-wide img {
-  width: calc(100% + 40px);
-  max-width: none;
-  margin-top: auto;
-  border-radius: 14px 0 0 0;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 6%);
-  transform: translate(40px, 20px);
-  transition: transform 0.6s var(--ease);
-}
-
-.tile-wide:hover img {
-  transform: translate(28px, 6px);
+  min-height: 500px;
 }
 
 /* ---------- FAQ ---------- */
@@ -1359,20 +1281,6 @@ details p {
     margin-bottom: 32px;
   }
 
-  .carousel-track {
-    height: 350px;
-  }
-
-  .team-slot {
-    width: 200px;
-    transform: translateX(calc(-50% + var(--offset) * 180px)) scale(calc(1 - var(--abs) * 0.25));
-  }
-
-  .team-slot .pal {
-    width: 160px;
-    height: 160px;
-  }
-
   .feature {
     min-height: 0;
     padding: 26px 20px 0;
@@ -1408,10 +1316,7 @@ details p {
   .tile,
   .tile-wide {
     grid-column: span 1;
-  }
-
-  .tile-wide {
-    min-height: 340px;
+    padding: 20px;
   }
 
   .faq {

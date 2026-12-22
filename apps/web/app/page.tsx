@@ -1,14 +1,17 @@
 import type { ReactNode } from "react";
-import { BotCarousel } from "../components/BotCarousel";
 import { APPS, DOWNLOAD_URL, ENGINES, GITHUB_URL } from "../components/data";
 import { DownloadButton, DownloadLink, PlatformNote } from "../components/Download";
 import { Logo } from "../components/Logo";
 import { PalRow } from "../components/PalRow";
 import { RevealOnScroll } from "../components/RevealOnScroll";
+import { AppsScene } from "../components/scenes/AppsScene";
 import { BriefScene, CalendarScene, HandoffScene, ReplayScene } from "../components/scenes/FeatureScenes";
+import { FilesScene } from "../components/scenes/FilesScene";
+import { GiftScene } from "../components/scenes/GiftScene";
+import { ModelScene } from "../components/scenes/ModelScene";
+import { PhoneScene } from "../components/scenes/PhoneScene";
 import { PlansScene } from "../components/scenes/PlansScene";
 import { ApproveScene, MachinesScene, TerminalScene } from "../components/scenes/PrivateScenes";
-import { AccessScene, ModelScene, MoveScene } from "../components/scenes/TileScenes";
 import { Stage } from "../components/Stage";
 import { Typewriter } from "../components/Typewriter";
 
@@ -70,7 +73,6 @@ export default function Page() {
           Openpals
         </a>
         <nav className="nav-links" aria-label="Main">
-          <a href="#team">Bots</a>
           <a href="#subscriptions">Subscriptions</a>
           <a href="#features">Features</a>
           <a href="#faq">FAQ</a>
@@ -114,13 +116,6 @@ export default function Page() {
           <SectionHead title="Bring your own subscriptions." lead="Sign in to as many as you like." rest="Each bot uses the one you pick." />
           <div data-reveal>
             <PlansScene />
-          </div>
-        </section>
-
-        <section className="block" id="team">
-          <SectionHead title="Meet the team." lead="One chat per bot." rest="Ten mascots, twelve colours, any job." />
-          <div data-reveal>
-            <BotCarousel />
           </div>
         </section>
 
@@ -179,12 +174,12 @@ export default function Page() {
             <article className="tile tile-wide" data-reveal>
               <h3>Files in the chat</h3>
               <p>PDF, Word and Excel.</p>
-              <img src="/shots/file-viewer.webp" alt="A spreadsheet of venues open beside the Researcher's chat" width="1920" height="1200" />
+              <FilesScene />
             </article>
             <article className="tile tile-wide" data-reveal>
               <h3>On your phone</h3>
               <p>Or any browser.</p>
-              <img src="/shots/phone.webp" alt="The bot list and the Planner's morning brief on a phone" width="1920" height="1200" />
+              <PhoneScene />
             </article>
             <article className="tile" data-reveal>
               <h3>Any model</h3>
@@ -194,12 +189,12 @@ export default function Page() {
             <article className="tile" data-reveal>
               <h3>Bring your bots</h3>
               <p>Move them over from Grok Bot.</p>
-              <MoveScene />
+              <GiftScene />
             </article>
             <article className="tile" data-reveal>
               <h3>Your apps</h3>
-              <p>You pick which bot uses which.</p>
-              <AccessScene />
+              <p>Drag one to a bot.</p>
+              <AppsScene />
             </article>
           </div>
         </section>

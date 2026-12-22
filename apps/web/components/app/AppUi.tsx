@@ -48,23 +48,31 @@ export function AppRun({ name, time, children }: { name: string; time: string; c
   );
 }
 
-const FILE_KINDS = { sheet: "#007a44", pdf: "#cd2834" } as const;
+const FILE_KINDS = { sheet: "#007a44", pdf: "#cd2834", document: "#3a6df0" } as const;
 
-export function AppFile({ kind, name, detail }: { kind: keyof typeof FILE_KINDS; name: string; detail: string }) {
+export type AppFileKind = keyof typeof FILE_KINDS;
+
+export function AppFileThumb({ kind, height = 39 }: { kind: AppFileKind; height?: number }) {
+  return (
+    <svg viewBox="0 0 36 44" width={(height * 36) / 44} height={height} aria-hidden="true">
+      <path d="M8 1h15l10 10v27a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V6a5 5 0 0 1 5-5z" fill="#f1f1f0" stroke="#cfcfcc" />
+      <path d="M23 1v6a4 4 0 0 0 4 4h6" fill="none" stroke="#cfcfcc" />
+      <path
+        d={kind === "sheet" ? "M10 14.5h16a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H10A1.5 1.5 0 0 1 8.5 26V16a1.5 1.5 0 0 1 1.5-1.5zM8.5 21h19M18 14.5v13" : "M9 16h13M9 20.5h18M9 25h18M9 29.5h10"}
+        fill="none"
+        stroke="#a9a9a5"
+        strokeWidth="1.25"
+        strokeLinecap="round"
+      />
+      <path d="M3 35h30v3a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z" fill={FILE_KINDS[kind]} />
+    </svg>
+  );
+}
+
+export function AppFile({ kind, name, detail }: { kind: AppFileKind; name: string; detail: string }) {
   return (
     <div className="app-surface app-file">
-      <svg viewBox="0 0 36 44" width="32" height="39" aria-hidden="true">
-        <path d="M8 1h15l10 10v27a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V6a5 5 0 0 1 5-5z" fill="#f1f1f0" stroke="#cfcfcc" />
-        <path d="M23 1v6a4 4 0 0 0 4 4h6" fill="none" stroke="#cfcfcc" />
-        <path
-          d={kind === "sheet" ? "M10 14.5h16a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H10A1.5 1.5 0 0 1 8.5 26V16a1.5 1.5 0 0 1 1.5-1.5zM8.5 21h19M18 14.5v13" : "M9 16h13M9 20.5h18M9 25h18M9 29.5h10"}
-          fill="none"
-          stroke="#a9a9a5"
-          strokeWidth="1.25"
-          strokeLinecap="round"
-        />
-        <path d="M3 35h30v3a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z" fill={FILE_KINDS[kind]} />
-      </svg>
+      <AppFileThumb kind={kind} />
       <div>
         <strong>{name}</strong>
         <span>{detail}</span>
