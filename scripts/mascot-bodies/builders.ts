@@ -30,7 +30,7 @@ export interface BodyDef {
 
 export interface Layer {
   d: string
-  /** Lightens or darkens the bot's gradient so the part separates from the core. */
+  /** Lightens or darkens the bot's colour so the part separates from the core. */
   tint?: "light" | "dark"
 }
 

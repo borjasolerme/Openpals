@@ -11,7 +11,7 @@ vi.mock("@/lib/interface-mode", async (original) => ({
 vi.mock("@/lib/use-owner-or-admin", () => ({ useOwnerOrAdmin: () => true }));
 vi.mock("@/state/store", async (original) => ({ ...await original<typeof import("@/state/store")>(), api: fixture.api }));
 
-import { localPinOrder } from "@/lib/sidebar-preferences";
+import { localPinOrder, pinnedCircles } from "@/lib/sidebar-preferences";
 import { mountSidebar, testBot, testRoom, type MountedSidebar } from "@/testing/sidebar-dom";
 
 const PINS_TOP = 70, LIST_TOP = 250, ROW = 58;
@@ -67,6 +67,7 @@ const withPins = () => [testBot("cleo"), testBot("one", { pinned: true, pinRank:
 
 beforeEach(() => {
   localStorage.clear();
+  pinnedCircles.set(true);
   fixture.api.mockReset().mockResolvedValue({});
   vi.stubGlobal("fetch", () => new Promise(() => {}));
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {

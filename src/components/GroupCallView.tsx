@@ -1,5 +1,6 @@
 // Half-duplex like CallView: the native recognizer has no echo cancellation. Replies are queued so a fast second member
 // never cuts off the first.
+import { usePageHold } from "@/lib/page-hold";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PhoneOff, X } from "lucide-react";
 
@@ -70,6 +71,7 @@ function questionIn(messages: Message[]): Message | undefined {
 }
 
 function GroupCall({ group, members }: { group: Group; members: Bot[] }) {
+  usePageHold();
   const { dispatch } = useStore();
   const speech = useSpeech();
   const initialPhase: Phase = group.working || group.busyBotId ? "working" : "listening";
@@ -485,7 +487,7 @@ function GroupCall({ group, members }: { group: Group; members: Bot[] }) {
                   ? "working"
                   : phase === "listening"
                     ? "listening"
-                    : normalizeState(member.mascotExpression) ?? "happy";
+                    : normalizeState(member.mascotExpression) ?? "idle";
             return (
               <div
                 key={member.id}

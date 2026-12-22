@@ -148,6 +148,24 @@ export function bodyTransform(motion: BodyMotion, elapsed: number, strength: num
   return parts.join(" ");
 }
 
+const LEAN = { x: 5, y: 3, degrees: 3.5 };
+
+/** The whole body leans a little the way the bot looks. */
+export function leanTransform({ x, y }: { x: number; y: number }): string {
+  const centre = FACE_BOX / 2;
+  return `translate(${(x * LEAN.x).toFixed(2)} ${(y * LEAN.y).toFixed(2)}) rotate(${(x * LEAN.degrees).toFixed(2)} ${centre} ${centre})`;
+}
+
+/** A small hop when the pointer comes over a bot. */
+export const HOP_MS = 520;
+export const HOP: Keyframe[] = [
+  { transform: "translateY(0) scale(1, 1)", easing: "ease-out" },
+  { transform: "translateY(3%) scale(1.06, 0.94)", offset: 0.18, easing: "ease-out" },
+  { transform: "translateY(-10%) scale(0.98, 1.03)", offset: 0.5, easing: "ease-in" },
+  { transform: "translateY(2%) scale(1.04, 0.96)", offset: 0.82, easing: "ease-out" },
+  { transform: "translateY(0) scale(1, 1)" },
+];
+
 export interface CadenceInput {
   motion: BodyMotion;
   effects: StateEffects | undefined;
@@ -225,14 +243,13 @@ export function morphUnitsPerMs(velocity: number, morph: number, stiffness: numb
 }
 
 export function faceTravelUnits(
-  from: { rings: Ring[]; mouth: number[]; gaze: number[] },
-  to: { rings: Ring[]; mouth: number[]; gaze: number[] },
+  from: { rings: Ring[]; gaze: number[] },
+  to: { rings: Ring[]; gaze: number[] },
 ): number {
   let travel = 0;
   from.rings.forEach((ring, eye) => ring.forEach((point, i) => {
     const target = to.rings[eye][i];
     travel = Math.max(travel, Math.hypot(target[0] - point[0], target[1] - point[1]));
   }));
-  from.mouth.forEach((value, i) => { travel = Math.max(travel, Math.abs(to.mouth[i] - value)); });
   return travel + Math.hypot(to.gaze[0] - from.gaze[0], to.gaze[1] - from.gaze[1]);
 }

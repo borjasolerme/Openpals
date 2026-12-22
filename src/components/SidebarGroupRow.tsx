@@ -107,7 +107,7 @@ export const GroupListItem = localeMemo(function GroupListItem({
       aria-label={density === "icons" ? [group.name, group.unread && t("task.unread")].filter(Boolean).join(" · ") : undefined}
     >
       <span className="relative flex shrink-0">
-        <StackedMascots members={members} size={simpleRow || railTile ? "large" : density === "icons" ? "icon" : "small"} />
+        <StackedMascots live members={members} size={simpleRow || railTile ? "large" : density === "icons" ? "icon" : "small"} />
         {railTile && <StatusDot seat="avatar" state={group.unread ? "unread" : null} />}
       </span>
       <div className={cn("min-w-0 flex-1", density === "icons" && "hidden", endDot && cn(ROW_DOT_ROOM, "group-hover:me-0 group-focus-within:me-0"))}>

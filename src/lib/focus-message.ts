@@ -4,6 +4,15 @@ import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { highlightCurrent, matchRanges } from "@/lib/find-highlights";
 
 const FLASH_MS = 2500;
+const DRAWING_TRIES = 3;
+
+/** The row of a message; one that draws nothing, such as a hidden step, gives way to the next one that does. */
+function rowOf(messageId: string, orNext: boolean): HTMLElement | null {
+  const wrapper = document.querySelector<HTMLElement>(`[data-mid="${CSS.escape(messageId)}"]`);
+  if (!wrapper || wrapper.lastElementChild || !orNext) return wrapper?.lastElementChild as HTMLElement | null;
+  const rows = [...document.querySelectorAll<HTMLElement>("[data-mid]")];
+  return (rows.slice(rows.indexOf(wrapper)).find((row) => row.lastElementChild)?.lastElementChild ?? null) as HTMLElement | null;
+}
 
 /** Rings the message's own bubbles, or washes a row that has none; returns the way to stop. */
 function flash(row: HTMLElement): () => void {
@@ -26,8 +35,7 @@ export function useFocusMessage(threadId: string, ready: boolean) {
     let unmark = () => {};
     const attempt = () => {
       if (cancelled) return;
-      const wrapper = document.querySelector<HTMLElement>(`[data-mid="${CSS.escape(focus.messageId)}"]`);
-      const row = wrapper?.lastElementChild as HTMLElement | null;
+      const row = rowOf(focus.messageId, tries >= DRAWING_TRIES);
       target = focus.matchText ? row?.querySelector<HTMLElement>("[data-chat-bubble]") ?? row : row;
       if (!target) {
         if (tries++ < 20) retryTimer = setTimeout(attempt, 100);

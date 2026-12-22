@@ -14,7 +14,7 @@ const CHEVRON_MOTION = "duration-fast ease-standard";
 /** Simple mode's whole chat header: the bot's face and name in one pill, which opens and closes the bot panel. */
 export function ChatHeadPill({ bot, avatar, onToggle }: {
   bot: Bot;
-  avatar: Pick<ComponentProps<typeof BotAvatar>, "state" | "motion" | "motionKey" | "animated">;
+  avatar: Pick<ComponentProps<typeof BotAvatar>, "state" | "motion" | "motionKey" | "resting">;
   onToggle: () => void;
 }) {
   const open = useStoreSelector((state) => state.sidePanel === "settings");

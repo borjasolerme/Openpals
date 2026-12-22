@@ -29,7 +29,7 @@ export function TranscriptCues({ conversation, threadId, messages, scrollRef, un
   dockHeight: number;
 }) {
   const dispatch = useStoreDispatch();
-  const { above, below, dismissAbove, dismissBelow } = useNewMessages({ conversation, messages, scrollRef, unreadId, following });
+  const { above, below, firstUnreadId, dismissAbove, dismissBelow } = useNewMessages({ conversation, messages, scrollRef, unreadId, following });
   const place = "pointer-events-none absolute inset-x-0 z-10 flex justify-center";
   return (
     <>
@@ -37,7 +37,7 @@ export function TranscriptCues({ conversation, threadId, messages, scrollRef, un
         <Hint value={above || null}>
           {(count, leaving) => (
             <NewMessagesPill count={count} direction="up" leaving={leaving} onDismiss={dismissAbove}
-              onGo={() => { if (unreadId) dispatch({ type: "focusMessage", threadId, messageId: unreadId }); dismissAbove(); }} />
+              onGo={() => { if (firstUnreadId) dispatch({ type: "focusMessage", threadId, messageId: firstUnreadId }); dismissAbove(); }} />
           )}
         </Hint>
       </div>

@@ -46,7 +46,7 @@ beforeEach(() => {
 afterEach(async () => {
   await sidebar.unmount();
   setSidebarDensity("comfortable");
-  pinnedCircles.set(true);
+  pinnedCircles.set(false);
   universalPins.set(false);
   vi.unstubAllGlobals();
 });
@@ -60,8 +60,9 @@ describe("Simple-mode sidebar layout", () => {
     expect(sidebar.find("[data-section]")!.textContent).toContain("1");
   });
 
-  it.each([false, true])("shows what is pinned as tiles above the list, with no heading of its own (advanced: %s)", async (advanced) => {
+  it.each([false, true])("shows what is pinned as tiles above the list when asked to, with no heading of its own (advanced: %s)", async (advanced) => {
     fixture.advanced = advanced;
+    pinnedCircles.set(true);
     await mount({ bots: [testBot("cleo"), testBot("atlas", { pinned: true, pinRank: 1 }), testBot("bea")], groups: [testRoom("room", { pinned: true, pinRank: 0 })] });
     expect(sidebar.find('[data-sidebar-pins="grid"]')).not.toBeNull();
     expect(pinned()).toEqual(["room", "atlas"]);
@@ -70,8 +71,7 @@ describe("Simple-mode sidebar layout", () => {
     expect(sidebar.items()).toEqual(["room", "atlas", "cleo", "bea"]);
   });
 
-  it("lists them as rows under Pinned when the tiles are turned off", async () => {
-    pinnedCircles.set(false);
+  it("lists them as rows like the rest, under Pinned", async () => {
     await mount({ bots: [testBot("cleo"), testBot("atlas", { pinned: true })] });
     expect(sections()).toContain(PINNED_SECTION_ID);
     expect(headings()).toContain("Pinned");

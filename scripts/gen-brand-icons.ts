@@ -17,23 +17,20 @@ import { MASCOT_BODIES, type MascotBodyId } from "../shared/mascot-bodies.ts"
 import {
   EXPRESSIONS,
   FACE_CENTRE,
-  MOUTHS,
-  mouthFrame,
-  mouthPath,
+  SMILING,
   ringCentre,
   ringPath,
 } from "../src/components/cursor-face-data.ts"
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..")
 
-/** The app's own eye scale and mouth weight, so the icon wears the face the app animates. */
+/** The app's own eye scale, so the icon wears the eyes the app animates. */
 const EYE_SCALE = 1.12
-const MOUTH_WEIGHT = 11
 const CALM = 1
-const GLAD = 19
 
 const INK = "#161616"
-const WHITE: [string, string, string] = ["#ffffff", "#ffffff", "#e6e6e3"]
+const WHITE = "#ffffff"
+const TILE = "#141414"
 
 const num = (n: number) => String(Math.round(n * 1000) / 1000)
 
@@ -101,26 +98,20 @@ const APPLIED: MarkId = "nebula"
 
 function face(expression: number, ink: string): string {
   const rings = EXPRESSIONS[expression]
-  const spec = MOUTHS[expression]
-  const eyes = rings.map(ring => {
+  return rings.map(ring => {
     const [cx, cy] = ringCentre(ring)
     return `<path d="${ringPath(ring)}" fill="${ink}" transform="translate(${num(cx)} ${num(cy)}) scale(${EYE_SCALE}) translate(${num(-cx)} ${num(-cy)})"/>`
-  })
-  const mouth = `<path d="${mouthPath(mouthFrame(rings, spec), spec)}" fill="none" stroke="${ink}" stroke-width="${MOUTH_WEIGHT}" stroke-linecap="round"/>`
-  return eyes.join("") + mouth
+  }).join("")
 }
 
 const faceAt = (anchor: Mark["anchor"], expression: number, ink: string, grow = 1) =>
   `<g transform="translate(${anchor.x} ${anchor.y}) scale(${anchor.scale * grow}) translate(${-FACE_CENTRE[0]} ${-FACE_CENTRE[1]})">${face(expression, ink)}</g>`
 
-/** A mark in face-box units, filled with a three-stop gradient the way CursorAvatar fills a bot, face on top. */
-function figure(mark: Mark, gradient: [string, string, string], ink: string, uid: string, expression = CALM): string {
+/** A mark in face-box units, in one flat colour, its eyes on top. */
+function figure(mark: Mark, fill: string, ink: string, expression = CALM): string {
   const { fit } = mark
   return (
-    `<defs><linearGradient id="${uid}" x1="1" y1="0" x2="0" y2="1">` +
-    `<stop offset="0" stop-color="${gradient[0]}"/><stop offset=".55" stop-color="${gradient[1]}"/><stop offset="1" stop-color="${gradient[2]}"/>` +
-    `</linearGradient></defs>` +
-    `<g transform="${fit.transform}">${mark.body ? mark.body.replaceAll("{{FILL}}", `url(#${uid})`) : `<path d="${mark.d}" fill="url(#${uid})"/>`}` +
+    `<g transform="${fit.transform}">${mark.body ? mark.body.replaceAll("{{FILL}}", fill) : `<path d="${mark.d}" fill="${fill}"/>`}` +
     (mark.printed ? `<path d="${mark.printed}" fill="none" stroke="${ink}" stroke-opacity=".3" stroke-width="2.5"/>` : "") +
     `</g>` +
     faceAt(mark.anchor, expression, ink)
@@ -140,18 +131,12 @@ const solid = (mark: Mark, fill: string) => `<path d="${mark.d}" transform="${ma
 /** The icon on a 1024 black tile with corner radius `radius`; 0 fills the square for platforms that mask it themselves. */
 function iconArt(id: MarkId, radius: number): string {
   const mark = MARKS[id]
-  const tile =
-    `<defs>` +
-    `<linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2a2a"/><stop offset="1" stop-color="#050505"/></linearGradient>` +
-    `<filter id="lift" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="22"/></filter>` +
-    `</defs>` +
-    `<rect width="1024" height="1024" rx="${radius}" fill="url(#tile)"/>`
+  const tile = `<rect width="1024" height="1024" rx="${radius}" fill="${TILE}"/>`
   if (id === "stamp") {
     return (
       tile +
       placeAt(mark, 566, 482, 640, 11, solid(mark, "#303032")) +
-      `<g filter="url(#lift)" opacity=".75">${placeAt(mark, 500, 548, 680, -3, solid(mark, "#000"))}</g>` +
-      placeAt(mark, 500, 520, 680, -3, figure(mark, WHITE, INK, "front", GLAD))
+      placeAt(mark, 500, 520, 680, -3, figure(mark, WHITE, INK))
     )
   }
   const height = (ICON_STAGE * (mark.bounds.maxY - mark.bounds.minY)) / STAGE
@@ -159,8 +144,7 @@ function iconArt(id: MarkId, radius: number): string {
   return (
     tile +
     (id === "planet" ? placeAt(moon, 790, 262, 152, 0, solid(moon, "#3a3a3c")) : "") +
-    `<g filter="url(#lift)" opacity=".75">${placeAt(mark, 500, 536, height, 0, solid(mark, "#000"))}</g>` +
-    placeAt(mark, 500, 512, height, 0, figure(mark, WHITE, INK, "front", GLAD))
+    placeAt(mark, 500, 512, height, 0, figure(mark, WHITE, INK))
   )
 }
 
@@ -169,9 +153,9 @@ const ICON_STAGE = 800
 
 function iconSvg(id: MarkId, variant: "grid" | "full" | "square"): string {
   const what = {
-    nebula: "A white nebula cloud with a face",
-    planet: "A white planet with a face and a small grey moon",
-    stamp: "A white postage stamp with a face",
+    nebula: "A white nebula cloud with two eyes",
+    planet: "A white planet with two eyes and a small grey moon",
+    stamp: "A white postage stamp with two eyes",
   }[id]
   const open = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img"><title>Openpals</title><desc>${what}, on a black tile.</desc>`
   if (variant === "square") return `${open}${iconArt(id, 0)}</svg>\n`
@@ -195,27 +179,18 @@ function traySvg(id: MarkId): string {
   )
 }
 
-/** Bot colours from the app's palette, shaded the way the app shades a bot: lightened, as is, darkened. */
+/** Bot colours from the app's palette. */
 const CAST_COLORS: Record<string, string> = { blue: "#377FE6", coral: "#E5634E", purple: "#8057C8", yellow: "#D8A729", teal: "#01A492", pink: "#D84F8B", green: "#009957", orange: "#E78531", cyan: "#0EA5C6" }
-
-function mix(hex: string, toward: string, t: number): string {
-  const a = Number.parseInt(hex.slice(1), 16)
-  const b = Number.parseInt(toward.slice(1), 16)
-  const channel = (shift: number) => Math.round(((a >> shift) & 0xff) + (((b >> shift) & 0xff) - ((a >> shift) & 0xff)) * t)
-  return `#${[channel(16), channel(8), channel(0)].map(part => part.toString(16).padStart(2, "0")).join("")}`
-}
-
-const shade = (hex: string): [string, string, string] => [mix(hex, "#ffffff", 0.55), hex, mix(hex, "#000000", 0.42)]
 
 const CAST: Array<[MascotBodyId, keyof typeof CAST_COLORS, number, number, number, number]> = [
   ["ringed", "purple", 48, 388, 70, CALM],
-  ["moon", "yellow", 126, 398, 70, GLAD],
+  ["moon", "yellow", 126, 398, 70, SMILING],
   ["comet", "coral", 204, 388, 70, CALM],
-  ["sun", "teal", 282, 398, 70, GLAD],
+  ["sun", "teal", 282, 398, 70, SMILING],
   ["asteroid", "pink", 360, 388, 70, CALM],
-  ["rocket", "orange", 438, 398, 70, GLAD],
+  ["rocket", "orange", 438, 398, 70, SMILING],
   ["star", "blue", 516, 388, 70, CALM],
-  ["nebula", "cyan", 594, 398, 70, GLAD],
+  ["nebula", "cyan", 594, 398, 70, SMILING],
   ["saucer", "green", 672, 388, 70, CALM],
 ]
 
@@ -230,9 +205,9 @@ function dmgSvg(): string {
   const orbit =
     `<path d="M262 140 C 300 64, 420 58, 462 132" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="0.5 11"/>` +
     `<path d="M440 124 L463 135 L470 110" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`
-  const cast = CAST.map(([id, color, x, y, height, expression], i) => {
+  const cast = CAST.map(([id, color, x, y, height, expression]) => {
     const mark = bodyMark(id)
-    return placeAt(mark, x, y, height, 0, figure(mark, shade(CAST_COLORS[color]), "#ffffff", `cast${i}`, expression))
+    return placeAt(mark, x, y, height, 0, figure(mark, CAST_COLORS[color], "#ffffff", expression))
   }).join("")
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="440" viewBox="0 0 720 440">` +

@@ -730,7 +730,7 @@ function RoomSetup({ group, members }: { group: Group; members: Bot[] }) {
                         >
                           <BotAvatar
                             bot={member}
-                            state={normalizeState(member.mascotExpression) ?? "happy"}
+                            state={normalizeState(member.mascotExpression) ?? "idle"}
                             size={24}
                             animated={false}
                           />
@@ -1050,7 +1050,7 @@ export function GroupView({ group }: { group: Group }) {
                   <BotAvatar
                     key={b.id}
                     bot={b}
-                    state="happy"
+                   
                     size={44}
                     motion="none"
                     motionKey={0}

@@ -10,24 +10,19 @@
 import { writeFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 
-import { MOUTH_STROKE } from "../src/components/cursor-face-data.ts"
 import { BODY_DEFS, CORE_AREA, STAGE, outlineArea, outlineCentroid, type BodyDef } from "./mascot-bodies/builders.ts"
 import { applyFit, boundsOf, fitTransform, flatten } from "./mascot-bodies/geometry.ts"
 import { maskFromPolylines } from "./mascot-bodies/raster.ts"
 import { fieldFromMask, type Sdf } from "./mascot-bodies/sdf.ts"
-import { buildClouds, maxScaleAt, report } from "./mascot-bodies/solve.ts"
+import { LOOK_AIMS, buildClouds, maxScaleAt, report } from "./mascot-bodies/solve.ts"
 
 const DEFAULT_ID = "planet"
 
 /** The avatar renders every expression facing forward, which zeroes the authored gaze. */
 const LOOK_AROUND = 0
 
-const AIMS = [
-  { x: -1, y: -1 },
-  { x: 1, y: -1 },
-  { x: -1, y: 1 },
-  { x: 1, y: 1 },
-] as const
+/** Every way a bot can look at once: a look is a direction, never longer than one. */
+const AIMS = LOOK_AIMS
 
 /** Mask resolution. 256 puts a pixel at ~0.9 face-space units. */
 const RASTER_SIZE = 256
@@ -49,9 +44,9 @@ interface Solved {
 }
 
 
-const CLOUD_SETS = AIMS.map(aim => buildClouds(LOOK_AROUND, MOUTH_STROKE, aim))
+const CLOUD_SETS = AIMS.map(aim => buildClouds(LOOK_AROUND, aim))
 
-/** Pooled, not solved per aim: a face has one anchor, so the four aims constrain the same
+/** Pooled, not solved per aim: a face has one anchor, so every aim constrains the same
  * placement. */
 const ALL_CLOUDS = CLOUD_SETS.flat()
 
@@ -60,6 +55,12 @@ const CAP = 1
 
 /** The face on every form, sized to the core as the mascots have always worn it on their round body. */
 const FACE_SCALE = 0.68
+
+/** How much farther than GAZE_TRAVEL the eyes may slide on a form with room to spare, from the most to none. */
+const REACHES = [1.8, 1.6, 1.4, 1.2, 1]
+
+/** The clearance a farther look keeps to the edge, in face-space units. */
+const REACH_CLEARANCE = 8
 
 /** The most of a core's room the face may take, so every pose keeps a clear margin to the edge. */
 const FACE_ROOM = 0.86
@@ -102,7 +103,7 @@ function faceRegion(def: BodyDef, core: string, fit: Fit): Uint8Array {
   return mask
 }
 
-/** Tints laid over the bot's own gradient, so a ring, brim, fins or flame separate from the core. */
+/** Tints laid over the bot's own colour, so a ring, brim, fins or flame separate from the core. */
 const TINT_FILL = { light: `fill="#fff" fill-opacity=".34"`, dark: `fill="#000" fill-opacity=".22"` } as const
 
 function bodyMarkup(def: BodyDef): string {
@@ -128,6 +129,13 @@ function clippingAt(sdf: Sdf, anchor: Anchor): number[][] {
   return CLOUD_SETS.map(clouds => report(clouds, sdf, anchor).clipping)
 }
 
+function reachAt(sdf: Sdf, anchor: Anchor): number {
+  return REACHES.find(reach => AIMS.every(aim => {
+    const { clipping, clearance } = report(buildClouds(LOOK_AROUND, aim, reach), sdf, anchor)
+    return clipping.length === 0 && clearance >= REACH_CLEARANCE
+  })) ?? 1
+}
+
 const round = (n: number, places: number) => Number(n.toFixed(places))
 
 const quote = (s: string) => JSON.stringify(s)
@@ -139,6 +147,7 @@ interface Baked {
   d: string
   markup: string
   anchor: Anchor
+  reach: number
   clearance: number
   /** Only the Kotlin catalog carries them: Android's native path bounds are the cubic
    * control hull, which is wider than the drawn shape. */
@@ -157,6 +166,7 @@ function emit(bodies: Baked[]): string {
         `    body: ${quote(body.markup)},`,
         `    clip: ${quote(`<path d="${body.d}"/>`)},`,
         `    anchor: { x: ${body.anchor.x}, y: ${body.anchor.y}, scale: ${body.anchor.scale} },`,
+        `    reach: ${body.reach},`,
         `  },`,
       ].join("\n")
     )
@@ -198,6 +208,8 @@ export interface MascotBody {
   clip: string;
   /** Where the face sits inside the body, in face-space units. */
   anchor: { x: number; y: number; scale: number };
+  /** How far the eyes may slide towards what the bot looks at, as a multiple of GAZE_TRAVEL. */
+  reach: number;
 }
 
 /** The shipped mascot, and the fallback for any unrecognised value. */
@@ -399,7 +411,7 @@ function main(): void {
   const solved = BODY_DEFS.map(solveBody)
 
   const width = Math.max(...solved.map(s => s.def.id.length))
-  console.log("largest face each body can hold, worst of the four pointer aims:")
+  console.log("largest face each body can hold, worst of every way it can look:")
   for (const body of solved) {
     console.log(`  ${body.def.id.padEnd(width)}  ${body.scale.toFixed(3).padStart(6)}`)
   }
@@ -432,6 +444,7 @@ function main(): void {
       d: body.def.d,
       markup: bodyMarkup(body.def),
       anchor,
+      reach: reachAt(body.sdf, anchor),
       clearance: clearanceAt(body.sdf, anchor),
       bounds: {
         minX: round(fitted.minX, 4),

@@ -9,81 +9,46 @@ import {
   FACE_CENTRE,
   GAZE,
   GAZE_TRAVEL,
-  MOUTHS,
-  MOUTH_STROKE,
-  mouthFrame,
 } from "../../src/components/cursor-face-data.ts"
 import { sampleSdf, type Sdf } from "./sdf.ts"
 
 /** Required clearance from the silhouette edge, in face-space units. */
 const PAD = 2
 
-/**
- * One expression's points in face space, relative to FACE_CENTRE.
- * `need` is the clearance that point requires — the mouth is a stroked line, so its samples
- * need half the stroke on top of the base padding.
- */
-interface Cloud {
-  points: Float32Array // x, y interleaved
-  need: Float32Array
-}
+/** One expression's points in face space, relative to FACE_CENTRE, x and y interleaved. */
+type Cloud = Float32Array
 
 export interface Aim {
   x: number
   y: number
 }
 
+export const LOOK_AIMS: Aim[] = Array.from({ length: 16 }, (_, i) => {
+  const a = (i / 16) * Math.PI * 2
+  return { x: Math.cos(a), y: Math.sin(a) }
+})
+
 /** `lookAround` and `aim` must match what the engine renders: aiming the eyes at
  * an edge moves every face point toward it. */
 export function buildClouds(
   lookAround: number,
-  mouthStroke = MOUTH_STROKE,
-  aim: Aim = { x: 0, y: 0 }
+  aim: Aim = { x: 0, y: 0 },
+  reach = 1
 ): Cloud[] {
-  const aimX = clamp(aim.x, -1, 1) * GAZE_TRAVEL.x
-  const aimY = clamp(aim.y, -1, 1) * GAZE_TRAVEL.y
-  const eyePad = PAD
+  const aimX = clamp(aim.x, -1, 1) * GAZE_TRAVEL.x * reach
+  const aimY = clamp(aim.y, -1, 1) * GAZE_TRAVEL.y * reach
   return EXPRESSIONS.map((ex, k) => {
-    const ox = GAZE[k][0] * lookAround + aimX
-    const oy = GAZE[k][1] * lookAround + aimY
-    const rings = ex.map(ring => ring.map(p => [p[0] + ox, p[1] + oy] as [number, number]))
-
-    const xs: number[] = []
-    const needs: number[] = []
-    for (const ring of rings) {
-      for (const p of ring) {
-        xs.push(p[0] - FACE_CENTRE[0], p[1] - FACE_CENTRE[1])
-        needs.push(eyePad)
-      }
-    }
-
-    // Sample the mouth curve; it is stroked, so it needs extra room.
-    const spec = MOUTHS[k]
-    const frame = mouthFrame(rings, spec)
-    const ca = Math.cos(frame.angle)
-    const sa = Math.sin(frame.angle)
-    const half = mouthStroke / 2
-    for (let i = 0; i <= 16; i++) {
-      const t = i / 16
-      const lx = (1 - t) * (1 - t) * -spec[0] + t * t * spec[0]
-      const ly = 2 * (1 - t) * t * spec[1]
-      xs.push(
-        frame.x + lx * ca - ly * sa - FACE_CENTRE[0],
-        frame.y + lx * sa + ly * ca - FACE_CENTRE[1]
-      )
-      needs.push(PAD + half)
-    }
-
-    return { points: new Float32Array(xs), need: new Float32Array(needs) }
+    const ox = GAZE[k][0] * lookAround + aimX - FACE_CENTRE[0]
+    const oy = GAZE[k][1] * lookAround + aimY - FACE_CENTRE[1]
+    return new Float32Array(ex.flat().flatMap(([x, y]) => [x + ox, y + oy]))
   })
 }
 
 /** Worst clearance for one expression at a placement. Stops early once it fails. */
 function clearanceOf(cloud: Cloud, sdf: Sdf, ax: number, ay: number, scale: number): number {
   let worst = Infinity
-  const pts = cloud.points
-  for (let i = 0, n = 0; i < pts.length; i += 2, n++) {
-    const margin = sampleSdf(sdf, ax + pts[i] * scale, ay + pts[i + 1] * scale) - cloud.need[n]
+  for (let i = 0; i < cloud.length; i += 2) {
+    const margin = sampleSdf(sdf, ax + cloud[i] * scale, ay + cloud[i + 1] * scale) - PAD
     if (margin < worst) {
       worst = margin
       if (worst < 0) return worst

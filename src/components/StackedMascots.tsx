@@ -13,13 +13,18 @@ const SIZES = {
   tile: { slot: "size-15", single: 60, pair: 38 },
 } as const satisfies Record<Size, { slot: string; single: number; pair: number }>;
 
-export function StackedMascots({ members, size = "small" }: { members: Bot[]; size?: Size }) {
+export function StackedMascots({ members, size = "small", live = false }: {
+  members: Bot[];
+  size?: Size;
+  /** They blink and look at the pointer. */
+  live?: boolean;
+}) {
   const { slot: slotSize, single: singleSize, pair } = SIZES[size];
   if (members.length <= 1) {
     const b = members[0];
     return (
       <div className={cn("flex shrink-0 items-center justify-center", slotSize)}>
-        {b ? <BotAvatar bot={b} state="happy" size={singleSize} animated={false} /> : <Users size={24} className="text-ink-secondary" />}
+        {b ? <BotAvatar bot={b} size={singleSize} animated={live} resting /> : <Users size={24} className="text-ink-secondary" />}
       </div>
     );
   }
@@ -29,7 +34,7 @@ export function StackedMascots({ members, size = "small" }: { members: Bot[]; si
     <div className={cn("flex shrink-0 items-center justify-center", slotSize)}>
       <div className="flex items-center -space-x-2.5">
         {shown.map((b) => (
-          <BotAvatar key={b.id} bot={b} state="happy" size={pair} animated={false} />
+          <BotAvatar key={b.id} bot={b} size={pair} animated={live} resting />
         ))}
         {extra > 0 && (
           <span className="z-10 flex size-4 items-center justify-center rounded-full border border-hairline/40 bg-raised text-xs font-medium text-ink-secondary">

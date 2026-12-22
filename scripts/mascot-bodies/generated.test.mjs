@@ -7,7 +7,7 @@ import { BODY_DEFS, STAGE, outlineCentroid } from "./builders.ts";
 import { maskFromPolylines } from "./raster.ts";
 import { applyFit, fitTransform, flatten } from "./geometry.ts";
 import { fieldFromMask } from "./sdf.ts";
-import { buildClouds, report } from "./solve.ts";
+import { LOOK_AIMS, buildClouds, report } from "./solve.ts";
 import { MASCOT_BODIES, MASCOT_BODY_IDS } from "../../shared/mascot-bodies.ts";
 
 // fileURLToPath, not `.pathname`: on Windows the latter yields "/C:/…" with a
@@ -87,10 +87,6 @@ describe("generated catalogs", () => {
 });
 
 describe("every baked anchor", () => {
-  /** The four extreme pointer aims the generator solves against. */
-  const AIMS = [
-    { x: -1, y: -1 }, { x: 1, y: -1 }, { x: -1, y: 1 }, { x: 1, y: 1 },
-  ];
   const fit = fitTransform({ minX: 0, minY: 0, maxX: STAGE, maxY: STAGE });
 
   it("clears its core with a margin across every expression and every gaze", () => {
@@ -99,8 +95,8 @@ describe("every baked anchor", () => {
       const core = flatten(def.core ?? def.d);
       const sdf = fieldFromMask(maskFromPolylines(applyFit(core, fit), 256), 256);
 
-      for (const aim of AIMS) {
-        const result = report(buildClouds(0, undefined, aim), sdf, MASCOT_BODIES[id].anchor);
+      for (const aim of LOOK_AIMS) {
+        const result = report(buildClouds(0, aim), sdf, MASCOT_BODIES[id].anchor);
         expect(result.clipping, `${id} clips looking (${aim.x}, ${aim.y})`).toEqual([]);
         expect(result.clearance, `${id} crowds its edge looking (${aim.x}, ${aim.y})`).toBeGreaterThan(4);
       }

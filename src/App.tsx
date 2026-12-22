@@ -35,6 +35,7 @@ import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { WindowFrameBar } from "@/components/WindowFrameBar";
 import { cn } from "@/lib/cn";
+import { usePageVersion } from "@/lib/page-version";
 import { NoEngines } from "@/components/NoEngines";
 import { CommandPalette } from "@/components/CommandPalette";
 import { t } from "@/lib/i18n";
@@ -217,6 +218,7 @@ function Shell({ viewer }: { viewer: WelcomeViewer | null }) {
     });
   }, [dispatch]);
 
+  usePageVersion(state.connected);
   const framed = windowFramed(capabilities);
   const strips = <>
     <LiveConnectionStrip connected={state.connected} hydrated={state.hydrated === true} />

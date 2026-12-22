@@ -50,7 +50,7 @@ function InboxRow({ item, bot, now, onOpen, onDone }: { item: InboxItem; bot: Bo
   return (
     <li data-inbox-item={item.id} className="group relative">
       <button type="button" onClick={onOpen} className="flex w-full gap-2.5 rounded-xl px-2.5 py-2 text-start hover:bg-fill focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus">
-        <span aria-hidden="true" className="mt-0.5 shrink-0"><BotAvatar bot={bot ?? { name: item.botName, color: "silver" }} size={28} state="happy" animated={false} label="" /></span>
+        <span aria-hidden="true" className="mt-0.5 shrink-0"><BotAvatar bot={bot ?? { name: item.botName, color: "silver" }} size={28} animated={false} label="" /></span>
         <span className="min-w-0 flex-1">
           <span className="flex h-5 items-center gap-2">
             <span className="min-w-0 flex-1 truncate text-base font-medium text-ink">

@@ -24,7 +24,7 @@ export type Pose = { lookX: number; lookY: number; tilt: number; mood: "awake" |
 
 export const RESTING: Pose = { lookX: 0, lookY: 0, tilt: 0, mood: "awake" };
 
-/** A mascot with a live face: it can look around (-1 to 1 on each axis), lean, blink, smile and sleep. */
+/** A mascot with a live face: two eyes that look around (-1 to 1 on each axis), blink, smile and sleep, on a body that leans. */
 export function Pal({ name, pose = RESTING, blinkDelay = 0 }: { name: MascotName; pose?: Pose; blinkDelay?: number }) {
   const { viewBox, face } = BODIES[name];
   const style = {
@@ -44,7 +44,6 @@ export function Pal({ name, pose = RESTING, blinkDelay = 0 }: { name: MascotName
               <path className="pal-smile" d="M-20 9C-17 -16 17 -16 20 9" />
             </g>
           ))}
-          <path className="pal-mouth" d="M112 175Q130 180 146 169" />
         </g>
       </g>
     </svg>

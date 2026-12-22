@@ -5,7 +5,6 @@ import {
   useImperativeHandle,
   useRef,
   useState,
-  type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
 import { cn } from "@/lib/cn";
@@ -15,7 +14,8 @@ import { avatarCropRadius, botAvatarProfile, clampAvatarFocus, clampAvatarZoom, 
 import { MASCOT_BODIES } from "../../shared/mascot-bodies";
 import { botBodyId, type BotBodyId } from "../../shared/bot-body";
 
-const POINTER_GAZE = { forward: 1, authored: 0.25 };
+/** A bot at rest: its eyes live, its body holds still. */
+const STILL_BODY = { motion: 0, effects: false, glyphs: false };
 /** How much of each face's own glance a mascot looking at the reader keeps. */
 const FORWARD_GLANCE = 0.3;
 
@@ -55,12 +55,12 @@ export type MascotAvatarProps = {
   gaze?: { x?: number; y?: number };
   spring?: number;
   eyeScale?: number;
-  showMouth?: boolean;
-  mouthStroke?: number;
   forward?: boolean;
   lookAround?: number;
   trackPointer?: boolean;
   animated?: boolean;
+  /** Blinks, glances and follows the pointer, with no body motion of its own. */
+  resting?: boolean;
   bodyId?: BotBodyId;
   fill?: string;
   faceColor?: MascotFaceColor | null;
@@ -79,12 +79,11 @@ function MascotAvatarComponent(
     gaze,
     spring,
     eyeScale,
-    showMouth,
-    mouthStroke,
     forward = true,
     lookAround,
     trackPointer = true,
     animated = true,
+    resting = false,
     bodyId,
     fill,
     faceColor,
@@ -112,24 +111,8 @@ function MascotAvatarComponent(
     return () => clearTimeout(timer);
   }, [motion, motionKey, animated]);
 
-  const [pointer, setPointer] = useState({ x: 0, y: 0 });
-  const range = forward ? POINTER_GAZE.forward : POINTER_GAZE.authored;
-  const onPointerMove = (event: ReactPointerEvent<HTMLSpanElement>) => {
-    if (!trackPointer || !animated) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    setPointer({
-      x: Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width) * 2 - 1)) * range,
-      y: Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height) * 2 - 1)) * range,
-    });
-  };
-  const onPointerLeave = () => setPointer({ x: 0, y: 0 });
-
   return (
-    <span
-      className="inline-flex shrink-0"
-      onPointerMove={trackPointer && animated ? onPointerMove : undefined}
-      onPointerLeave={trackPointer && animated ? onPointerLeave : undefined}
-    >
+    <span className="inline-flex shrink-0">
       <CursorAvatar
         ref={inner}
         state={motionState ?? state}
@@ -140,12 +123,12 @@ function MascotAvatarComponent(
         eyeColor={mascotFaceInk(faceColor) ?? (color === "chrome" ? CHROME_EYES : undefined)}
         title={label ?? null}
         lookAround={lookAround ?? (forward ? FORWARD_GLANCE : 1)}
-        gaze={{ x: (gaze?.x ?? 0) + pointer.x, y: (gaze?.y ?? 0) + pointer.y }}
+        gaze={gaze}
+        follows={trackPointer && animated}
+        {...(resting && { ...STILL_BODY, autoExpression: (motionState ?? state) === "idle" })}
         turn={turn}
         spring={spring}
         eyeScale={eyeScale}
-        showMouth={showMouth}
-        mouthStroke={mouthStroke}
         paused={!animated}
       />
     </span>

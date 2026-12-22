@@ -196,8 +196,8 @@ export function saveSidebarWidth(width: number, storage?: Pick<Storage, "setItem
   }
 }
 
-/** Pinned bots and groups as a grid of large avatars; off, they are rows under a heading of their own. */
-export const pinnedCircles = flagPreference("openpals.pinnedCircles", true);
+/** Pinned bots and groups as a grid of large avatars; off, as they start, they are rows under a heading of their own. */
+export const pinnedCircles = flagPreference("openpals.pinnedCircles", false);
 /** Pins stay in place while the rest of the list scrolls. */
 export const universalPins = flagPreference("openpals.universalPins", false);
 /** The list shows only what is unread, and whatever is open. */

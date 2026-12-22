@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, useSyncExternalStore, type SetStateAction } from "react";
+import { holdPage } from "./page-hold.js";
 import { isAttachment, type Attachment } from "./composer-attachments.js";
 
 const KEY = "openpals-drafts";
@@ -11,6 +12,7 @@ type DraftRestoreListener = (draft: DraftRestore) => void;
 const restoreListeners = new Map<string, Set<DraftRestoreListener>>();
 const channelModeListeners = new Map<string, Set<() => void>>();
 const attachmentPendingCounts = new Map<string, number>();
+const attachmentPendingHolds = new Map<string, () => void>();
 const attachmentPendingListeners = new Map<string, Set<() => void>>();
 type Values = Record<string, unknown>;
 type Store = Pick<Storage, "getItem" | "setItem"> | undefined;
@@ -248,6 +250,11 @@ export function changeDraftAttachmentPending(id: string, pending: boolean): void
   if (next === previous) return;
   if (next > 0) attachmentPendingCounts.set(id, next);
   else attachmentPendingCounts.delete(id);
+  if (previous === 0) attachmentPendingHolds.set(id, holdPage());
+  if (next === 0) {
+    attachmentPendingHolds.get(id)?.();
+    attachmentPendingHolds.delete(id);
+  }
   for (const listener of attachmentPendingListeners.get(id) ?? []) listener();
 }
 

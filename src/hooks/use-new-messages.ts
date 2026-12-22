@@ -3,8 +3,8 @@ import type { Message } from "@/state/store-types";
 
 const NO_NEWS: ReadonlySet<Message["kind"]> = new Set<Message["kind"]>(["activity", "digest", "compaction"]);
 
-function newsAfter(messages: readonly Message[], start: number): number {
-  return start < 0 ? 0 : messages.slice(start).filter((message) => message.role === "bot" && !NO_NEWS.has(message.kind)).length;
+function newsAfter(messages: readonly Message[], start: number): Message[] {
+  return start < 0 ? [] : messages.slice(start).filter((message) => message.role === "bot" && !NO_NEWS.has(message.kind));
 }
 
 /** What the reader has not seen yet: unread rows above the view, and rows that arrived under it since they left the end. */
@@ -14,14 +14,14 @@ export function useNewMessages({ conversation, messages, scrollRef, unreadId, fo
   scrollRef: RefObject<HTMLElement | null>;
   unreadId: string | null;
   following: boolean;
-}): { above: number; below: number; dismissAbove: () => void; dismissBelow: () => void } {
+}): { above: number; below: number; firstUnreadId: string | null; dismissAbove: () => void; dismissBelow: () => void } {
   const newestId = messages.at(-1)?.id;
   const [seen, setSeen] = useState({ conversation, newestId });
   if (seen.conversation !== conversation || (following && seen.newestId !== newestId)) setSeen({ conversation, newestId });
   const below = useMemo(() => {
     if (following || !seen.newestId) return 0;
     const at = messages.findIndex((message) => message.id === seen.newestId);
-    return at < 0 ? 0 : newsAfter(messages, at + 1);
+    return at < 0 ? 0 : newsAfter(messages, at + 1).length;
   }, [following, messages, seen.newestId]);
 
   const [reachedId, setReachedId] = useState<string | null>(null);
@@ -44,11 +44,12 @@ export function useNewMessages({ conversation, messages, scrollRef, unreadId, fo
       scroller.removeEventListener("scroll", look);
     };
   }, [conversation, scrollRef, unreadId, waiting]);
-  const above = useMemo(() => waiting && away ? newsAfter(messages, messages.findIndex((message) => message.id === unreadId)) : 0, [waiting, away, messages, unreadId]);
+  const unread = useMemo(() => waiting && away ? newsAfter(messages, messages.findIndex((message) => message.id === unreadId)) : [], [waiting, away, messages, unreadId]);
 
   return {
-    above,
+    above: unread.length,
     below,
+    firstUnreadId: unread[0]?.id ?? null,
     dismissAbove: useCallback(() => setReachedId(unreadId), [unreadId]),
     dismissBelow: useCallback(() => setSeen({ conversation, newestId }), [conversation, newestId]),
   };

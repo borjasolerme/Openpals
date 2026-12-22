@@ -34,7 +34,7 @@ export function ResponderPage({ group, members }: { group: Group; members: Bot[]
             data-panel-choice={`member:${member.id}`}
             title={
               <span className="flex min-w-0 items-center gap-2.5">
-                <BotAvatar bot={member} state={normalizeState(member.mascotExpression) ?? "happy"} size={22} animated={false} />
+                <BotAvatar bot={member} state={normalizeState(member.mascotExpression) ?? "idle"} size={22} animated={false} />
                 <span className="truncate">{member.name}</span>
               </span>
             }

@@ -31,7 +31,7 @@ function RoomHero({ group, members }: { group: Group; members: Bot[] }) {
     <div className="flex flex-col items-center text-center">
       <div data-room-panel-faces className="mt-0.5 flex -space-x-3">
         {members.slice(0, 3).map((member) => (
-          <BotAvatar key={member.id} bot={member} state="happy" size={52} animated={false} />
+          <BotAvatar key={member.id} bot={member} size={52} animated={false} />
         ))}
       </div>
       <h2 id="room-panel-title" className="mt-2.5 max-w-full truncate px-1.5 text-2xl font-semibold text-ink">{group.name}</h2>

@@ -1,3 +1,4 @@
+import { usePageHold } from "@/lib/page-hold";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { Brush, PencilLine, Undo2 } from "lucide-react";
@@ -261,6 +262,7 @@ export function MarkablePicture({ source, picture, name, target, onUnreadable }:
   useEffect(() => { if (armed && !note) layer.current?.focus({ preventScroll: true }); }, [armed, note]);
   useEffect(() => { if (commenting) { setArmed(false); setNote(null); } }, [commenting]);
   const marking = armed || marks.length > 0;
+  usePageHold(marking);
   useEffect(() => {
     holdPicture(marking);
     return () => holdPicture(false);

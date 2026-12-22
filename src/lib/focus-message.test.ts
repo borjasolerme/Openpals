@@ -49,6 +49,18 @@ function focus(text: string) {
   cleanup = fixture.effect!() as () => void;
 }
 
+describe("a jump to a message that draws nothing", () => {
+  it("lands on the next one that does", () => {
+    const hidden = { lastElementChild: null };
+    Object.assign(document, { querySelector: () => hidden, querySelectorAll: () => [{ lastElementChild: {} }, hidden, { lastElementChild: null }, { lastElementChild: target }] });
+    focus("");
+    expect(target.scrollIntoView).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(400);
+    expect(target.scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(fixture.dispatch).toHaveBeenCalledWith({ type: "focusMessageConsumed", nonce: 1 });
+  });
+});
+
 describe("search match highlighting", () => {
   it.each(["", " ", "\t\r\n"])("does not create an empty range for %j", (text) => {
     focus(text);

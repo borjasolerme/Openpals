@@ -120,7 +120,7 @@ export const PinnedBotCircle = memo(function PinnedBotCircle({ bot, selected, de
             size={AVATAR}
             motion={mascotMotion?.kind ?? "none"}
             motionKey={mascotMotion?.nonce ?? 0}
-            animated={status.working || noticing || (mascotMotion?.kind ?? "none") !== "none"}
+            resting={!status.working && !noticing && (mascotMotion?.kind ?? "none") === "none"}
           />
         </span>
       )}
@@ -154,7 +154,7 @@ export const PinnedGroupCircle = memo(function PinnedGroupCircle({ group, onMenu
       onOpen={() => dispatch({ type: "select", id: group.id })}
       onRename={(name) => dispatch({ type: "patchGroup", groupId: group.id, patch: { name } })}
       onMenu={(at) => onMenu({ groupId: group.id, ...at })}
-      avatar={<StackedMascots members={members} size="tile" />}
+      avatar={<StackedMascots members={members} size="tile" live />}
       marks={<StatusDot seat="tile" state={group.unread ? "unread" : null} />}
     />
   );

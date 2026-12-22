@@ -10,7 +10,7 @@ vi.mock("@/lib/use-owner-or-admin", () => ({ useOwnerOrAdmin: () => true }));
 vi.mock("@/lib/keyboard-shortcuts", async (original) => ({ ...await original<typeof import("@/lib/keyboard-shortcuts")>(), isMacPlatform: () => true }));
 
 import { setDraft } from "@/lib/drafts";
-import { setSidebarDensity } from "@/lib/sidebar-preferences";
+import { pinnedCircles, setSidebarDensity } from "@/lib/sidebar-preferences";
 import { mountSidebar, testBot, testRoom, type MountedSidebar } from "@/testing/sidebar-dom";
 import type { Bot } from "@/state/store-types";
 
@@ -31,10 +31,14 @@ const key = async (type: "keydown" | "keyup", name: string, init: KeyboardEventI
 };
 const opened = () => sidebar.actions.filter((action) => action.type === "select").map((action) => (action as { id: string }).id);
 
-beforeEach(() => vi.stubGlobal("fetch", () => new Promise(() => {})));
+beforeEach(() => {
+  pinnedCircles.set(true);
+  vi.stubGlobal("fetch", () => new Promise(() => {}));
+});
 afterEach(async () => {
   await sidebar.unmount();
   setSidebarDensity("comfortable");
+  pinnedCircles.set(false);
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });

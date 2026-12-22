@@ -9,15 +9,13 @@ import {
   FACE_CENTRE,
   GAZE,
   GAZE_TRAVEL,
-  MOUTHS,
-  MOUTH_STROKE,
-  mouthFrame,
-  mouthPath,
+  SMILING,
   ringCentre,
   ringPath,
   type Ring,
 } from "./cursor-face-data"
-import { GLYPH_EASE_MS, MOTION, VIEW_SPAN, bodyTransform, faceTravelUnits, frameFloorMs, morphUnitsPerMs, nextFrameAt, nextMascotFrame } from "./mascot-motion"
+import { HOP, HOP_MS, leanTransform, GLYPH_EASE_MS, MOTION, VIEW_SPAN, bodyTransform, faceTravelUnits, frameFloorMs, morphUnitsPerMs, nextFrameAt, nextMascotFrame } from "./mascot-motion"
+import { mascotGaze } from "./mascot-gaze"
 import { mascotClock, usePrefersReducedMotion, type MascotTicket } from "./mascot-clock"
 
 export {
@@ -33,6 +31,7 @@ interface CursorSilhouette {
   body: string
   clip: string
   anchor: { x: number; y: number; scale: number }
+  reach: number
 }
 
 const { id: _planetBodyId, ...planetSilhouette } = MASCOT_BODIES.planet;
@@ -313,8 +312,8 @@ export type CursorState =
   | "dragging"
   | "powering-down"
 
-/** The faces of a bot with nothing to say: awake and smiling. */
-const RESTING_FACES = [19, 11, 24, 10, 17]
+/** The faces of a bot with nothing to say: awake, looking ahead. */
+const RESTING_FACES = [1, 19, 10, 11, 24]
 
 export const POOLS = {
   sleeping: [
@@ -331,13 +330,7 @@ export const POOLS = {
     10,
     19
   ],
-  thinking: [
-    17,
-    8,
-    16,
-    14,
-    5
-  ],
+  thinking: [15, 0, 14, 5],
   searching: [
     20,
     15,
@@ -346,19 +339,8 @@ export const POOLS = {
     12,
     18
   ],
-  working: [
-    10,
-    7,
-    16,
-    11
-  ],
-  excited: [
-    2,
-    17,
-    21,
-    3,
-    11
-  ],
+  working: [1, 10, 15, 11],
+  excited: [2, 21, 3, SMILING],
   surprised: [
     21,
     3
@@ -377,18 +359,8 @@ export const POOLS = {
     4,
     13
   ],
-  happy: [
-    19,
-    2,
-    11,
-    17
-  ],
-  curious: [
-    21,
-    3,
-    0,
-    15
-  ],
+  happy: [SMILING, 19, 2],
+  curious: [21, 3, 9, 18],
   confused: [
     8,
     14,
@@ -399,41 +371,20 @@ export const POOLS = {
     4,
     22
   ],
-  proud: [
-    2,
-    15,
-    8
-  ],
+  proud: [SMILING, 10],
   shy: [
     24,
     0,
     13
   ],
-  sad: [
-    22,
-    4,
-    13
-  ],
-  laughing: [
-    2,
-    11,
-    17
-  ],
+  sad: [17, 8, 22],
+  laughing: [SMILING, 11],
   scared: [
     21,
     3
   ],
-  playful: [
-    2,
-    17,
-    11,
-    8
-  ],
-  celebrate: [
-    2,
-    8,
-    17
-  ],
+  playful: [2, 14, SMILING, 5],
+  celebrate: [SMILING, 2, 3],
   orbit: RESTING_FACES,
   radar: RESTING_FACES,
   progress: RESTING_FACES,
@@ -449,16 +400,8 @@ export const POOLS = {
     19
   ],
   sending: RESTING_FACES,
-  receiving: [
-    19,
-    0,
-    8
-  ],
-  uploading: [
-    15,
-    9,
-    8
-  ],
+  receiving: [19, 0, 6],
+  uploading: [15, 9],
   writing: [
     15,
     9
@@ -472,10 +415,7 @@ export const POOLS = {
     21,
     3
   ],
-  bouncing: [
-    2,
-    17
-  ],
+  bouncing: [2, SMILING],
   dragging: [
     3,
     15,
@@ -783,8 +723,8 @@ export interface CursorAvatarProps {
   flip?: boolean
   spring?: number
   eyeScale?: number
-  showMouth?: boolean
-  mouthStroke?: number
+  /** The eyes turn to the pointer, or to the field being typed in. */
+  follows?: boolean
   motion?: number
   effects?: boolean
   glyphs?: boolean
@@ -817,8 +757,7 @@ export const CursorAvatar = React.forwardRef<CursorAvatarHandle, CursorAvatarPro
       flip = false,
       spring = 7,
       eyeScale = 1.15,
-      showMouth = true,
-      mouthStroke = MOUTH_STROKE,
+      follows = false,
       motion,
       effects = true,
       glyphs = true,
@@ -839,7 +778,7 @@ export const CursorAvatar = React.forwardRef<CursorAvatarHandle, CursorAvatarPro
     const svg = useRef<SVGSVGElement | null>(null)
     const eye0 = useRef<SVGPathElement | null>(null)
     const eye1 = useRef<SVGPathElement | null>(null)
-    const mouth = useRef<SVGPathElement | null>(null)
+    const eyes = useRef<SVGGElement | null>(null)
     const bodyGroup = useRef<SVGGElement | null>(null)
     const bodyContent = useRef<SVGGElement | null>(null)
     const trailLayer = useRef<SVGGElement | null>(null)
@@ -870,8 +809,6 @@ export const CursorAvatar = React.forwardRef<CursorAvatarHandle, CursorAvatarPro
     const engine = useRef({
       current: clone(EXPRESSIONS[0]),
       target: EXPRESSIONS[0],
-      currentMouth: MOUTHS[0].slice(),
-      targetMouth: MOUTHS[0],
       currentGaze: [...GAZE[0]],
       targetGaze: [...GAZE[0]],
       expression: 0,
@@ -896,14 +833,12 @@ export const CursorAvatar = React.forwardRef<CursorAvatarHandle, CursorAvatarPro
       const e = engine.current
       const i = ((index % EXPRESSION_COUNT) + EXPRESSION_COUNT) % EXPRESSION_COUNT
       if (i === e.expression && e.morph >= 1) return
-      const from = { rings: displayed(e), mouth: displayedMouth(e), gaze: displayedGaze(e) }
+      const from = { rings: displayed(e), gaze: displayedGaze(e) }
       e.current = from.rings
-      e.currentMouth = from.mouth
       e.currentGaze = from.gaze
       e.target = EXPRESSIONS[i]
-      e.targetMouth = MOUTHS[i]
       e.targetGaze = GAZE[i]
-      e.travel = faceTravelUnits(from, { rings: e.target, mouth: e.targetMouth, gaze: e.targetGaze })
+      e.travel = faceTravelUnits(from, { rings: e.target, gaze: e.targetGaze })
       e.expression = i
       e.morph = 0
       e.velocity = 0
@@ -972,7 +907,7 @@ export const CursorAvatar = React.forwardRef<CursorAvatarHandle, CursorAvatarPro
     useEffect(() => {
       engine.current.faceStale = true
       wake()
-    }, [state, expression, gaze?.x, gaze?.y, turn, eyeScale, lookAround, paused, reduced, motionStrength, effects, glyphs, fill, showMouth, size])
+    }, [state, expression, gaze?.x, gaze?.y, turn, eyeScale, lookAround, paused, reduced, motionStrength, effects, glyphs, fill, size])
 
     useEffect(() => {
       const drawFace = (e: typeof engine.current, now: number, spinTurn: number) => {
@@ -1011,26 +946,6 @@ export const CursorAvatar = React.forwardRef<CursorAvatarHandle, CursorAvatarPro
           )
           el.style.opacity = depth > 0.02 ? '1' : '0'
         })
-
-        const mouthEl = mouth.current
-        if (mouthEl) {
-          const spec = displayedMouth(e)
-          const frameGeom = mouthFrame(rings, spec)
-          const baseLongitude = Math.asin(clamp((frameGeom.x - SPHERE_C) / SPHERE_R, -1, 1))
-          const longitude = baseLongitude + radians
-          const depth = Math.cos(longitude)
-          const perspective = Math.max(depth, 0.02) / Math.max(Math.cos(baseLongitude), 0.02)
-          mouthEl.setAttribute('d', mouthPath(frameGeom, spec))
-          mouthEl.setAttribute(
-            'transform',
-            `translate(${(SPHERE_C + SPHERE_R * Math.sin(longitude) + gx).toFixed(2)} ${(
-              frameGeom.y + gy
-            ).toFixed(2)}) scale(${clamp(perspective, 0.02, 2.4).toFixed(4)} 1) translate(${(
-              -frameGeom.x
-            ).toFixed(2)} ${(-frameGeom.y).toFixed(2)})`
-          )
-          mouthEl.style.opacity = depth > 0.02 ? '1' : '0'
-        }
       }
 
       const drawBody = (e: typeof engine.current, now: number, showEffects: boolean, showGlyphs: boolean) => {
@@ -1125,6 +1040,30 @@ export const CursorAvatar = React.forwardRef<CursorAvatarHandle, CursorAvatarPro
       }
     }, [])
 
+    const { reach } = silhouette
+    useEffect(() => {
+      const element = svg.current
+      if (!follows || reduced || !element) return
+      const looks = [eyes.current, bodyContent.current]
+      const removeLooker = mascotGaze().add({
+        element,
+        look: ({ x, y }) => {
+          const still = x === 0 && y === 0
+          eyes.current?.setAttribute('transform', still ? '' : `translate(${(x * GAZE_TRAVEL.x * reach).toFixed(2)} ${(y * GAZE_TRAVEL.y * reach).toFixed(2)})`)
+          bodyContent.current?.setAttribute('transform', still ? '' : leanTransform({ x, y }))
+        },
+        greet: () => {
+          engine.current.blinkStart = performance.now()
+          wake()
+          element.animate?.(HOP, HOP_MS)
+        },
+      })
+      return () => {
+        removeLooker()
+        for (const group of looks) group?.removeAttribute('transform')
+      }
+    }, [follows, reduced, reach])
+
     const dimension = typeof size === 'number' ? `${size}px` : size
     const label = title === undefined ? `${silhouette.name} mascot` : title
     const body = silhouette.body.replaceAll("{{FILL}}", fill)
@@ -1157,17 +1096,10 @@ export const CursorAvatar = React.forwardRef<CursorAvatarHandle, CursorAvatarPro
           <g transform={silhouette.fit || undefined} dangerouslySetInnerHTML={{ __html: body }} />
           <g clipPath={`url(#${uid}-clip)`}>
             <g transform={anchorTransform(silhouette.anchor)}>
-              <path ref={eye0} fill={eyeColor} />
-              <path ref={eye1} fill={eyeColor} />
-              {showMouth && (
-                <path
-                  ref={mouth}
-                  fill="none"
-                  stroke={eyeColor}
-                  strokeWidth={mouthStroke}
-                  strokeLinecap="round"
-                />
-              )}
+              <g ref={eyes}>
+                <path ref={eye0} fill={eyeColor} />
+                <path ref={eye1} fill={eyeColor} />
+              </g>
             </g>
           </g>
           </g>
@@ -1192,7 +1124,6 @@ function displayed(e: { current: Ring[]; target: Ring[]; morph: number }): Ring[
 }
 
 const towards = (from: number[], to: number[], morph: number) => from.map((v, i) => v + (to[i] - v) * clamp(morph, 0, 1))
-const displayedMouth = (e: { currentMouth: number[]; targetMouth: number[]; morph: number }) => towards(e.currentMouth, e.targetMouth, e.morph)
 const displayedGaze = (e: { currentGaze: number[]; targetGaze: number[]; morph: number }) => towards(e.currentGaze, e.targetGaze, e.morph)
 
 function blinkScale(e: { blinkStart: number | null }, now: number) {

@@ -543,7 +543,7 @@ function PeerLabel({ peer }: { peer: PeerLine }) {
     <div className="mb-1 flex items-center gap-1.5 pl-0.5" data-testid="peer-label">
       <BotAvatar
         bot={author ?? { name: peer.name, color: "blue" }}
-        state={normalizeState(author?.mascotExpression) ?? "happy"}
+        state={normalizeState(author?.mascotExpression) ?? "idle"}
         size={16}
         motion="none"
         motionKey={0}
@@ -926,7 +926,7 @@ export const ChatView = memo(function ChatView({ bot: profile }: { bot: Bot }) {
           {simpleHead ? (
             <ChatHeadPill
               bot={bot}
-              avatar={{ state: stateForBot({ ...bot, messages }), motion: mascotMotion?.kind ?? "none", motionKey: mascotMotion?.nonce ?? 0, animated: headerAnimated }}
+              avatar={{ state: stateForBot({ ...bot, messages }), motion: mascotMotion?.kind ?? "none", motionKey: mascotMotion?.nonce ?? 0, resting: !headerAnimated }}
               onToggle={() => dispatch({ type: "toggleSettings", open: state.sidePanel !== "settings" })}
             />
           ) : (
@@ -944,7 +944,7 @@ export const ChatView = memo(function ChatView({ bot: profile }: { bot: Bot }) {
                   size={24}
                   motion={mascotMotion?.kind ?? "none"}
                   motionKey={mascotMotion?.nonce ?? 0}
-                  animated={headerAnimated}
+                  resting={!headerAnimated}
                 />
               </button>
               <RenameTitle

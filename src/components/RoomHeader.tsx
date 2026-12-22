@@ -92,7 +92,7 @@ function memberMascots(group: Group, members: Bot[]) {
         )}
       >
         <span className={cn("inline-flex", held && "opacity-50 grayscale")}>
-          <BotAvatar bot={b} state={normalizeState(b.mascotExpression) ?? "happy"} size={24} animated={false} />
+          <BotAvatar bot={b} state={normalizeState(b.mascotExpression) ?? "idle"} size={24} animated={false} />
         </span>
         {held && !busy && (
           <span

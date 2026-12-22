@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { MascotName } from "./Mascot";
 import { Pal, RESTING, type Pose } from "./Pal";
 import { usePlaying } from "./usePlaying";
 
 const PALS: MascotName[] = ["planner", "writer", "sun", "developer", "inbox", "travel", "saucer", "researcher", "designer", "asteroid"];
 const CHANGE_MS = 380;
+const POINTER_RESTS_MS = 2500;
 
 function randomPose(): Pose {
   return {
@@ -17,7 +18,7 @@ function randomPose(): Pose {
   };
 }
 
-/** All ten mascots in a row. One changes its pose every moment, and they all watch the pointer when it is near. */
+/** All ten mascots in a row. One changes its pose every moment, and they all watch the pointer while it moves. */
 export function PalRow() {
   const ref = useRef<HTMLDivElement>(null);
   const playing = usePlaying(ref);
@@ -36,23 +37,35 @@ export function PalRow() {
     return () => window.clearInterval(id);
   }, [playing, watching]);
 
-  const watch = (event: PointerEvent) => {
-    if (!playing || event.pointerType !== "mouse" || !ref.current) return;
-    setWatching(true);
-    const boxes = Array.from(ref.current.children, (child) => child.getBoundingClientRect());
-    setPoses(
-      boxes.map((box) => {
-        const dx = event.clientX - (box.left + box.width / 2);
-        const dy = event.clientY - (box.top + box.height / 2);
-        const distance = Math.hypot(dx, dy);
-        const reach = Math.max(distance, box.width);
-        return { lookX: dx / reach, lookY: dy / reach, tilt: Math.round((dx / reach) * 8), mood: distance < box.width / 2 ? "happy" : "awake" };
-      }),
-    );
-  };
+  useEffect(() => {
+    if (!playing) return;
+    let rest: number | undefined;
+    const watch = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse" || !ref.current) return;
+      setWatching(true);
+      window.clearTimeout(rest);
+      rest = window.setTimeout(() => setWatching(false), POINTER_RESTS_MS);
+      const boxes = Array.from(ref.current.children, (child) => child.getBoundingClientRect());
+      setPoses(
+        boxes.map((box) => {
+          const dx = event.clientX - (box.left + box.width / 2);
+          const dy = event.clientY - (box.top + box.height / 2);
+          const distance = Math.hypot(dx, dy);
+          const reach = Math.max(distance, box.width);
+          return { lookX: dx / reach, lookY: dy / reach, tilt: Math.round((dx / reach) * 8), mood: distance < box.width / 2 ? "happy" : "awake" };
+        }),
+      );
+    };
+    window.addEventListener("pointermove", watch, { passive: true });
+    return () => {
+      window.removeEventListener("pointermove", watch);
+      window.clearTimeout(rest);
+      setWatching(false);
+    };
+  }, [playing]);
 
   return (
-    <div className="pals" data-reveal ref={ref} onPointerMove={watch} onPointerLeave={() => setWatching(false)} aria-hidden="true">
+    <div className="pals" data-reveal ref={ref} aria-hidden="true">
       {PALS.map((name, index) => (
         <span key={name}>
           <Pal name={name} pose={poses[index]} blinkDelay={-index * 1.3} />

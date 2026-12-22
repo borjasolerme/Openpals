@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { usePageHold } from "./page-hold";
 import { withOpenSettings } from "@/components/OpenSystemSettings";
 import { t } from "./i18n";
 import { isMacPlatform } from "./keyboard-shortcuts";
@@ -10,6 +11,7 @@ export function useComposerDictation({ draftId, text, onText, available }: {
   available: boolean;
 }) {
   const [recording, setRecording] = useState(false);
+  usePageHold(recording);
   const [speechError, setSpeechError] = useState<ReactNode>(null);
   const draft = useRef({ id: draftId, text });
   draft.current = { id: draftId, text };

@@ -1,10 +1,12 @@
 import { useEffect } from "react";
 import { isMacPlatform } from "@/lib/keyboard-shortcuts";
-import { handleLiveCallKey, onLiveStreamConnected, onServerCall } from "@/lib/live-call-media";
+import { handleLiveCallKey, isLiveCallRunning, onLiveStreamConnected, onServerCall, useLiveMedia } from "@/lib/live-call-media";
+import { usePageHold } from "@/lib/page-hold";
 import { useStore } from "@/state/store";
 
 export function LiveCallHost() {
   const { state } = useStore();
+  usePageHold(isLiveCallRunning(useLiveMedia().phase));
   useEffect(() => onServerCall(state.liveCall), [state.liveCall]);
   useEffect(() => onLiveStreamConnected(state.connected), [state.connected]);
   useEffect(() => {

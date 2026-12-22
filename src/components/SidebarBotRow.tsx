@@ -150,7 +150,7 @@ export const BotListItem = memo(function BotListItem(props: BotRowProps) {
           size={simpleRow ? avatarSize + 6 : avatarSize}
           motion={mascotMotion?.kind ?? "none"}
           motionKey={mascotMotion?.nonce ?? 0}
-          animated={working || noticing || (mascotMotion?.kind ?? "none") !== "none"}
+          resting={!working && !noticing && (mascotMotion?.kind ?? "none") === "none"}
         />
         {/* Bottom-left, clear of the status dots on the right and of the row's hover actions. */}
         {!simpleRow && <BotModelBadge bot={bot} instances={instances} avatarSize={avatarSize} />}

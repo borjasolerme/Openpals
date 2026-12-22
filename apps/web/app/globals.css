@@ -938,12 +938,6 @@ details p {
     transform 0.3s var(--spring);
 }
 
-.pal-mouth {
-  fill: none;
-  stroke-width: 11;
-  stroke-linecap: round;
-}
-
 .pal.asleep .pal-eye {
   animation: none;
   transform: rotate(-12deg) scaleY(0.12);

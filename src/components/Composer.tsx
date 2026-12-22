@@ -688,7 +688,7 @@ export function Composer({
               )}
             </div>
           )}
-          <MentionTextarea
+          <MentionTextarea data-composer-input=""
           wrapperClassName={cn(!singleRow && !simpleDock && "@max-[30rem]/composer:order-first @max-[30rem]/composer:basis-full", stacked && "order-first basis-full")}
           inputRef={inputRef}
           peers={group ? members ?? [] : bots.filter((member) => member.id !== bot?.id)}

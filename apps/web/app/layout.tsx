@@ -7,9 +7,15 @@ import "./scenes.css";
 import "./stage.css";
 import "./tiles.css";
 
+const title = "Openpals: your own AI bots, open source";
+const description = "AI bots on your Claude Code, Codex, Cursor or Gemini subscription.";
+const preview = { url: "/preview.png", width: 1200, height: 630, alt: "Openpals. Your own AI bots, 100% open source." };
+
 export const metadata = {
-  title: "Openpals: your own AI bots, open source",
-  description: "AI bots on your Claude Code, Codex, Cursor or Gemini subscription.",
+  title,
+  description,
+  openGraph: { title, description, url: "/", siteName: "Openpals", type: "website", images: [preview] },
+  twitter: { card: "summary_large_image", title, description, images: [preview] },
   icons: { icon: "/icon.svg" },
   metadataBase: new URL("https://openpals.si"),
 };

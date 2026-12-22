@@ -17,7 +17,7 @@ describe("the generated catalog", () => {
     expect(DEFAULT_MASCOT_BODY).toBe("planet");
   });
 
-  it("fills every body with the bot's gradient, tinted only lighter or darker, and no hue of its own", () => {
+  it("fills every body with the bot's colour, tinted only lighter or darker, and no hue of its own", () => {
     for (const id of MASCOT_BODY_IDS) {
       const entry = MASCOT_BODIES[id];
       expect(entry.body, id).toMatch(

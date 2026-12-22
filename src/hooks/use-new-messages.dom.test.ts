@@ -50,6 +50,13 @@ describe("messages out of view", () => {
     expect(view.below).toBe(0);
   });
 
+  it("leads to the first message it counts when the unread line starts at a step that draws nothing", async () => {
+    lineBottom = -300;
+    await draw({ messages: [said("a"), said("step", "activity"), said("b"), said("c")], following: true, unreadId: "step" });
+    expect(view.above).toBe(2);
+    expect(view.firstUnreadId).toBe("b");
+  });
+
   it("leads up to the unread line until it has been in view", async () => {
     const messages = [said("a"), said("b"), said("c")];
     lineBottom = -300;

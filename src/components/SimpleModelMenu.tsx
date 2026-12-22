@@ -248,7 +248,7 @@ export function SimpleModelMenu(props: SimpleModelMenuProps) {
           {menu.follow && (
             <button type="button" data-menu-row data-follow-bot-model aria-pressed="false" tabIndex={-1} title={props.botModel.title}
               onClick={props.onFollowBot} className={SIMPLE_MENU_ROW}>
-              <Gutter><BotAvatar bot={props.bot} size={16} state="happy" animated={false} label="" /></Gutter>
+              <Gutter><BotAvatar bot={props.bot} size={16} animated={false} label="" /></Gutter>
               <RowLines label={t("model.useBotModel", { name: props.bot.name })}>
                 <span className={SIMPLE_MENU_META}>{props.botModel.label}</span>
               </RowLines>

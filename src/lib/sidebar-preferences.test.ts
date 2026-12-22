@@ -149,9 +149,9 @@ describe("pins", () => {
 
   it("are a grid until the person turns it off", () => {
     vi.stubGlobal("localStorage", { getItem: () => null });
-    expect(pinnedCircles.get()).toBe(true);
-    vi.stubGlobal("localStorage", { getItem: (key: string) => (key === "openpals.pinnedCircles" ? "false" : null) });
     expect(pinnedCircles.get()).toBe(false);
+    vi.stubGlobal("localStorage", { getItem: (key: string) => (key === "openpals.pinnedCircles" ? "true" : null) });
+    expect(pinnedCircles.get()).toBe(true);
   });
 
   it("hand over this browser's own order once", () => {
