@@ -13,6 +13,7 @@ import { useAutomationActions } from "./actions";
 import { FixButton, StatusMark } from "./parts";
 import { Button } from "../ui/Button";
 import { IconButton } from "../ui/IconButton";
+import { ErrorLine } from "../ui/ErrorLine";
 
 const RECENT = 5;
 
@@ -167,7 +168,7 @@ export function AutomationPanel({ automation, sentence, onClose, onEdit, onDelet
               );
             })}</ul>}
         </section>
-        {actions.error && <p role="alert" className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">{actions.error}</p>}
+        {actions.error && <ErrorLine>{actions.error}</ErrorLine>}
       </div>
 
       <div className="grid grid-cols-2 gap-2 border-t border-hairline/40 px-5 py-3.5">

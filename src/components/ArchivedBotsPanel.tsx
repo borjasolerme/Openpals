@@ -10,6 +10,7 @@ import { BotAvatar } from "./Avatar";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Button } from "./ui/Button";
 import { Dialog, DialogBody, DialogHeader, DialogPanel } from "./ui/Dialog";
+import { ErrorLine } from "./ui/ErrorLine";
 
 export type BotConfirmKind = "archive" | "delete";
 
@@ -189,7 +190,7 @@ export function ArchivedBotsPanel({
               />
             ))}
           </div>
-          {error && <div role="alert" className="mt-4 rounded-lg bg-danger/10 px-3 py-2 text-base text-danger">{error}</div>}
+          {error && <ErrorLine className="mt-4">{error}</ErrorLine>}
         </DialogBody>
       <ConfirmDialog
         open={pendingDelete !== null}

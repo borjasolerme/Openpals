@@ -1,15 +1,11 @@
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import type { Bot, Message } from "@/state/store-types";
-import { RoomContextWarningsView, ThreadContextWarningView } from "@/components/ContextWarning";
 import { CONTEXT_WARNING_PERCENT, compactedSinceReading, roomContextWarnings, threadContextWarning } from "./context-warning";
 
 const usage = (tokens: number, window?: number) => ({ input: 0, output: 0, costUsd: null, turns: 1, context: { tokens, ...(window ? { window } : {}) } });
 const line = (role: Message["role"], kind: Message["kind"]) => ({ role, kind });
 const bot = (id: string) => ({ id, name: id }) as Bot;
-const text = (markup: string) => markup.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim();
 
 describe("context warning", () => {
   it("warns a 1:1 thread from 80% of a known window, and not after a compaction", () => {
@@ -25,7 +21,7 @@ describe("context warning", () => {
     expect(compactedSinceReading([...compacted, line("user", "text"), line("bot", "activity"), line("bot", "text")])).toBe(false);
   });
 
-  it("lists room members at 80% or more in roster order, with a pending Compact now", () => {
+  it("lists room members at 80% or more in roster order, with what is already asked for", () => {
     const members = [bot("Scout"), bot("Pixel"), bot("Quill")];
     const warnings = roomContextWarnings({ memberContext: {
       Quill: { tokens: 190_000, window: 200_000, compactRequested: true },
@@ -35,18 +31,5 @@ describe("context warning", () => {
     expect(warnings.map(({ bot: member, percent, requested }) => [member.id, percent, requested]))
       .toEqual([["Scout", 85, false], ["Quill", 95, true]]);
     expect(roomContextWarnings({ memberContext: null }, members)).toEqual([]);
-
-    const onCompact = vi.fn();
-    const markup = renderToStaticMarkup(createElement(RoomContextWarningsView, { warnings, pendingBotId: null, onCompact }));
-    expect(text(markup)).toBe("Scout's context in this room is 85% full. Compact now Quill's context in this room is 95% full. Compacts before its next turn.");
-  });
-
-  it("offers Compact now in the 1:1 header, locked while the bot works", () => {
-    const idle = renderToStaticMarkup(createElement(ThreadContextWarningView, { name: "Scout", percent: 91, busy: false, pending: false, onCompact: vi.fn() }));
-    expect(text(idle)).toBe("Context 91% Compact now");
-    expect(idle).not.toContain("disabled=\"\"");
-    const busy = renderToStaticMarkup(createElement(ThreadContextWarningView, { name: "Scout", percent: 91, busy: true, pending: false, onCompact: vi.fn() }));
-    expect(busy).toContain("disabled=\"\"");
-    expect(busy).toContain("Stop this bot&#x27;s turn first");
   });
 });

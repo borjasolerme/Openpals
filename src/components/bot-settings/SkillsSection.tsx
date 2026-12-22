@@ -17,6 +17,7 @@ import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogPanel } from "../
 import { iconButtonClass } from "../ui/IconButton";
 import { SidebarPopoverMenu, type SidebarMenuItem } from "../SidebarPopoverMenu";
 import { readSkillText, useSkillActions } from "./skill-actions";
+import { Note } from "../ui/Note";
 
 export interface ManagedSkill {
   name: string;
@@ -192,9 +193,7 @@ export function SkillReviewDialog({
       {(panelRef, close) => <DialogPanel ref={panelRef} size="xl">
         <DialogHeader title={`Review ${skill.name} before enabling`} description={<span className="break-all">Source: {skill.source}</span>}>
           {(changed || skill.warnings.length > 0) && (
-            <div className="mt-3 rounded-lg bg-warning/10 px-3 py-2 text-sm text-warning">
-              {changed ? t("skills.review.changed") : skill.warnings.join(" · ")}
-            </div>
+            <Note className="mt-3">{changed ? t("skills.review.changed") : skill.warnings.join(" · ")}</Note>
           )}
         </DialogHeader>
         <DialogBody>

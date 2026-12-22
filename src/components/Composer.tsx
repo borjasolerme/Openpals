@@ -1,6 +1,6 @@
 import { dictationShortcutLabel, useComposerDictation, useDictationShortcut } from "@/lib/use-composer-dictation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Mic, Paperclip, Square, X } from "lucide-react";
+import { Mic, Paperclip, Square } from "lucide-react";
 import { sameFields, useStoreDispatch, useStoreSelector } from "@/state/store-select"; import { useStoreRef } from "@/state/store-ref"; import { sameDrawnBots } from "@/lib/drawn-bots";
 import { visibleMessages } from "@/state/store";
 import { currentTaskBot } from "@/state/current-task-bot";
@@ -83,6 +83,7 @@ import {
   type ComposerSlashCommand,
 } from "@/lib/composer-commands";
 import { useSlashSkills } from "@/lib/use-slash-skills";
+import { Banner } from "./ui/Banner";
 import { IconButton } from "./ui/IconButton";
 import { randomUuid } from "@/lib/random-uuid";
 
@@ -577,10 +578,7 @@ export function Composer({
         <ComposerFileDrop within={shellRef} onDraggingChange={setDropping} onFiles={(files) => void composerFiles.attach(files)}
           onUnreadable={() => composerFiles.setNotice(t("attach.dropUnavailable"))} />
         {composerFiles.notice && (
-          <div className="mb-2 flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-warning">
-            <span className="min-w-0 flex-1">{composerFiles.notice}</span>
-            <IconButton size="sm" onClick={() => composerFiles.setNotice(null)} label={t("composer.failed.dismiss")} className="shrink-0 text-warning" icon={<X size={12} />} />
-          </div>
+          <Banner tone="danger" className="mb-2" title={composerFiles.notice} onDismiss={() => composerFiles.setNotice(null)} dismissLabel={t("composer.failed.dismiss")} />
         )}
         <QueuedComposerMessages
           items={queuedMessages}

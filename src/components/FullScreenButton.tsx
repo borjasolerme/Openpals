@@ -6,6 +6,7 @@ import { useModalDialog } from "@/hooks/use-modal-dialog";
 import { useCaptionChrome, useDesktopCapabilities } from "./DesktopCapabilities";
 import { Button } from "./ui/Button";
 import { Spinner } from "./ui/Spinner";
+import { ErrorLine } from "./ui/ErrorLine";
 
 /**
  * Full screen under the bot's screen. Without control it only watches: the bot keeps working and the picture fills
@@ -115,7 +116,7 @@ function WatchFullScreen({ frame, name, takeDisabled, error, onClose, onTakeCont
         </Button>
       </header>
       {tried && error && (
-        <div role="alert" className="shrink-0 border-b border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">{error}</div>
+        <ErrorLine className="shrink-0 px-3 py-2">{error}</ErrorLine>
       )}
       <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-inset">
         {frame ? (

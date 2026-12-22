@@ -1,11 +1,13 @@
 import { useMemo, useState, type JSX } from "react";
-import { Bug, Copy, Cpu, Download, Gauge, ListChecks, Monitor, MoreHorizontal, Search, Share, UserRound } from "lucide-react";
+import { Bug, Copy, Cpu, Download, FoldVertical, Gauge, ListChecks, Monitor, MoreHorizontal, Search, Share, UserRound } from "lucide-react";
 import { useStore, visibleMessages } from "@/state/store";
 import { currentTaskBot } from "@/state/current-task-bot";
 import type { Bot } from "@/state/store-types";
 import { useAdvancedMode } from "@/lib/interface-mode";
 import { requestChatFind, useChatFindOpen } from "@/lib/chat-find";
 import { usageSummary } from "@/lib/chat-usage-summary";
+import { threadContextWarning } from "@/lib/context-warning";
+import { useCompact } from "@/lib/use-compact";
 import {
   copyTranscriptToClipboard,
   downloadMarkdownTranscript,
@@ -29,6 +31,8 @@ export function useChatMoreItems(profile: Bot, phoneHeader = false): { items: Si
   const findOpen = useChatFindOpen(bot.threadId);
   const [copyStatus, setCopyStatus] = useState<"copied" | "failed" | null>(null);
   const usage = usageSummary(bot, state.instances);
+  const nearlyFull = threadContextWarning(bot.tasks?.find((task) => task.threadId === bot.threadId)?.usage, messages);
+  const { pending, compact } = useCompact();
   const hasMessages = messages.length > 0;
   const transcript = () => conversationTranscript({ threadId: bot.threadId, hasMore: bot.hasMore, activeLeafId: bot.activeLeafId, title: bot.name, messages, botName: bot.name, isGroup: false });
   const selection = profile.modelSelection;
@@ -101,6 +105,15 @@ export function useChatMoreItems(profile: Bot, phoneHeader = false): { items: Si
       separatorBefore: true,
       trailing: <span title={usage.detail} data-testid="usage-chip" className={cn("tabular-nums text-sm", usage.tone === "danger" ? "text-danger" : usage.tone === "warning" ? "text-warning" : "text-ink-secondary")}>{usage.short}</span>,
       onSelect: () => advanced ? openBotSettings(dispatch, "usage") : dispatch({ type: "toggleAppSettings", open: true, section: "usage" }),
+    } satisfies SidebarMenuItem] : []),
+    ...(nearlyFull ? [{
+      key: "compact",
+      label: t("contextWarning.compactNow"),
+      icon: <FoldVertical size={16} />,
+      value: t("contextWarning.short", { percent: nearlyFull.percent }),
+      disabled: Boolean(bot.busy) || pending,
+      title: bot.busy ? t("contextWarning.busy") : t("contextWarning.threadHint", { name: bot.name, percent: nearlyFull.percent }),
+      onSelect: () => compact(`/api/bots/${bot.id}/compact`, { threadId: bot.threadId }),
     } satisfies SidebarMenuItem] : []),
     {
       key: "activity",

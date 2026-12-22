@@ -33,13 +33,13 @@ describe("a turn whose reply came back but a step failed", () => {
   it("reads as partly done, not as a broken turn, with the cause under Details and Retry kept", () => {
     const html = show(failedTurnTool(cause, { terminal: true, partial: true }));
     expect(html).toContain("Partly done. The reply came back, but a step didn&#x27;t work");
-    expect(html).toContain("warning");
+    expect(html).toContain('data-tone="quiet"');
     expect(html).not.toMatch(/danger|lucide-triangle-alert|lucide-alert-triangle/);
     expect(html).toMatch(/<details[\s\S]*Details[\s\S]*Stopped because the tool call/);
     expect(html).toContain("Retry");
   });
 
-  it("is still the red failure row when the turn did not finish", () => {
+  it("is still the red failure line when the turn did not finish", () => {
     const html = show(failedTurnTool(cause, { terminal: true }));
     expect(html).toContain("danger");
     expect(html).not.toContain("Partly done");

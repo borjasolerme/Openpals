@@ -6,6 +6,7 @@ import { Select } from "./Select";
 import { Button } from "./ui/Button";
 import { Spinner } from "./ui/Spinner";
 import type { AndroidDeviceInput, AndroidDeviceStatus, AndroidUsbDevice } from "@/types/ogb";
+import { ErrorLine } from "./ui/ErrorLine";
 
 type UnitPoint = { x: number; y: number };
 
@@ -249,7 +250,7 @@ export function AndroidDevicePanel({ status }: { status: AndroidDeviceStatus }) 
       </div>
 
       {!ready ? (
-        <div className="rounded-xl border border-warning/25 bg-warning/10 p-4 text-sm leading-relaxed text-warning">
+        <div className="rounded-xl bg-fill p-4 text-sm leading-relaxed text-ink-secondary">
           {selected.state === "unauthorized"
             ? t("computer.android.unauthorized")
             : t("computer.android.badState", { state: selected.state })}
@@ -330,9 +331,9 @@ export function AndroidDevicePanel({ status }: { status: AndroidDeviceStatus }) 
       )}
 
       {error && (
-        <div className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
+        <ErrorLine>
           {error}
-        </div>
+        </ErrorLine>
       )}
 
       <div className="rounded-xl bg-card p-4">

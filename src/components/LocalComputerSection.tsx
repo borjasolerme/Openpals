@@ -9,6 +9,7 @@ import { MacLocalControl } from "./MacLocalControl";
 import { cn } from "@/lib/cn";
 import { useAdvancedMode } from "@/lib/interface-mode";
 import { VpsComputersCard } from "./VpsComputersCard"; import { KeysLink } from "./keys/KeysLink";
+import { ErrorLine } from "./ui/ErrorLine";
 
 export interface CloudComputerInventoryInstance {
   boxId: string;
@@ -293,7 +294,7 @@ export function CloudComputersCard({
         </Button>
       </div>
 
-      {error && <div role="alert" className="mt-3 rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">{error}</div>}
+      {error && <ErrorLine className="mt-3">{error}</ErrorLine>}
 
       <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
         {loading

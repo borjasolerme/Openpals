@@ -788,11 +788,11 @@ function Call({ bot }: { bot: Bot }) {
       </div>
 
       {note && (
-        <div className="flex max-w-115 flex-col items-center gap-2 text-center text-base text-warning">
+        <div className="flex max-w-115 flex-col items-center gap-2 text-center text-base text-ink-secondary">
           <span>{note}</span>
           <button
             onClick={listen}
-            className="rounded-full border border-warning/40 px-3 py-1.5 text-sm hover:bg-warning/10"
+            className="ui-button rounded-full"
           >
             Try microphone again
           </button>

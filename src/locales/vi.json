@@ -943,9 +943,7 @@
   "contextWarning.short": "Ngữ cảnh {percent}%",
   "contextWarning.threadHint": "Ngữ cảnh của {name} đã đầy {percent}%. Thu gọn ngay sẽ tóm tắt các tin nhắn cũ hơn thành một ghi chú ngắn; toàn bộ cuộc trò chuyện vẫn được giữ ở đây.",
   "contextWarning.compactNow": "Thu gọn ngay",
-  "contextWarning.compacting": "Đang thu gọn…",
   "contextWarning.busy": "Dừng lượt của bot này trước",
-  "contextWarning.room": "Ngữ cảnh của {name} trong phòng này đã đầy {percent}%.",
   "contextWarning.roomHint": "Lượt tiếp theo của bot tại đây sẽ bắt đầu lại từ các tin nhắn gần đây của phòng. Không có gì trong phòng bị xóa.",
   "contextWarning.roomRequested": "Sẽ thu gọn trước lượt tiếp theo của bot.",
   "chat.emptyPrompt": "Gửi tin nhắn để bắt đầu cuộc trò chuyện.",
@@ -4487,5 +4485,9 @@
   "inbox.earlier": "Trước đó",
   "inbox.empty": "Không có gì đang chờ bạn.",
   "inbox.loading": "Đang tải…",
-  "inbox.error": "Không tải được hộp thư đến. Đang thử lại."
+  "inbox.error": "Không tải được hộp thư đến. Đang thử lại.",
+  "limits.bannerUsed": "Bạn đã dùng {percent}% giới hạn {engine}",
+  "limits.bannerReached": "Đã đạt giới hạn {engine}",
+  "limits.bannerResets": "Đặt lại: {time}",
+  "limits.seeUsage": "Xem mức sử dụng"
 }

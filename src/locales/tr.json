@@ -943,9 +943,7 @@
   "contextWarning.short": "Bağlam %{percent}",
   "contextWarning.threadHint": "{name} adlı botun bağlamı %{percent} dolu. Şimdi sıkıştır, eski mesajları kısa bir notta özetler; sohbetin tamamı burada kalır.",
   "contextWarning.compactNow": "Şimdi sıkıştır",
-  "contextWarning.compacting": "Sıkıştırılıyor…",
   "contextWarning.busy": "Önce bu botun turunu durdurun",
-  "contextWarning.room": "{name} adlı botun bu odadaki bağlamı %{percent} dolu.",
   "contextWarning.roomHint": "Buradaki bir sonraki turu, odanın son mesajlarıyla sıfırdan başlar. Odadaki hiçbir şey silinmez.",
   "contextWarning.roomRequested": "Bir sonraki turundan önce sıkıştırılır.",
   "chat.emptyPrompt": "Sohbeti başlatmak için bir mesaj gönderin.",
@@ -4487,5 +4485,9 @@
   "inbox.earlier": "Daha önce",
   "inbox.empty": "Sizi bekleyen bir şey yok.",
   "inbox.loading": "Yükleniyor…",
-  "inbox.error": "Gelen kutusu yüklenemedi. Yeniden deneniyor."
+  "inbox.error": "Gelen kutusu yüklenemedi. Yeniden deneniyor.",
+  "limits.bannerUsed": "{engine} sınırınızın %{percent} kadarını kullandınız",
+  "limits.bannerReached": "{engine} sınırına ulaşıldı",
+  "limits.bannerResets": "Sıfırlanma: {time}",
+  "limits.seeUsage": "Kullanımı gör"
 }

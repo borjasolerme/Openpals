@@ -8,6 +8,7 @@ import { Input, TextArea } from "./ui/Input";
 import type { CommandAllowRule, CommandAllowlistResponse } from "../../shared/command-allowlist";
 import { api, useStore } from "@/state/store";
 import { t } from "@/lib/i18n";
+import { ErrorLine } from "./ui/ErrorLine";
 
 // Electron collects -webkit-app-region from layout boxes and ignores z-index, so the chat header's drag strip swallows
 // clicks on top of it.
@@ -152,11 +153,11 @@ export function CommandAllowlistDialog({ botId, botName, threadId, onClose }: {
           {loading && <p role="status" className="mt-5 flex items-center gap-2 text-base text-ink-secondary">
             <Spinner size={15} />{t("commandAllowlist.loading")}
           </p>}
-          {error && <div role="alert" className="mt-4 rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">
+          {error && <ErrorLine className="mt-4">
             <p>{error}</p>
             {!data && !loading && <button type="button" onClick={() => setRevision((value) => value + 1)}
               className="mt-2 underline underline-offset-2">{t("commandAllowlist.retry")}</button>}
-          </div>}
+          </ErrorLine>}
           {data && !loading && <>
             {data.rules.length ? <ul className="mt-4 divide-y divide-hairline/25 rounded-xl border border-hairline/40">
               {data.rules.map((rule) => <li key={rule.id} className="flex items-start gap-3 p-3">

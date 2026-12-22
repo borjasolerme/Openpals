@@ -1042,9 +1042,7 @@
   "contextWarning.short": "コンテキスト {percent}%",
   "contextWarning.threadHint": "{name}のコンテキストが{percent}%に達しています。「今すぐ圧縮」を実行すると、古いメッセージが短いメモに要約されます。会話全体はここに残ります。",
   "contextWarning.compactNow": "今すぐ圧縮",
-  "contextWarning.compacting": "圧縮中…",
   "contextWarning.busy": "先にこのボットのターンを停止してください",
-  "contextWarning.room": "このルームでの{name}のコンテキストが{percent}%に達しています。",
   "contextWarning.roomHint": "次のターンは、ルームの最近のメッセージを使ってゼロから開始されます。ルーム内のものは何も削除されません。",
   "contextWarning.roomRequested": "次のターンの前に圧縮されます。",
   "chat.emptyPrompt": "メッセージを送ると会話が始まります。",
@@ -5421,5 +5419,9 @@
   "inbox.earlier": "以前",
   "inbox.empty": "対応待ちはありません。",
   "inbox.loading": "読み込み中…",
-  "inbox.error": "受信トレイを読み込めませんでした。再試行しています。"
+  "inbox.error": "受信トレイを読み込めませんでした。再試行しています。",
+  "limits.bannerUsed": "{engine} の上限の {percent}% を使用しました",
+  "limits.bannerReached": "{engine} の上限に達しました",
+  "limits.bannerResets": "リセット: {time}",
+  "limits.seeUsage": "使用状況を見る"
 }

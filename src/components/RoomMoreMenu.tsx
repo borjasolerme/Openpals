@@ -1,5 +1,5 @@
 import { useState, type JSX } from "react";
-import { Copy, Download, Gauge, MessagesSquare, MoreHorizontal, Search, SquarePen, Timer } from "lucide-react";
+import { Copy, Download, FoldVertical, Gauge, MessagesSquare, MoreHorizontal, Search, SquarePen, Timer } from "lucide-react";
 
 import { requestChatFind, useChatFindOpen } from "@/lib/chat-find";
 import { cn } from "@/lib/cn";
@@ -9,6 +9,8 @@ import {
   slugifyTranscriptFilename,
 } from "@/lib/export-transcript";
 import { conversationTranscript } from "@/lib/conversation-transcript";
+import { roomContextWarnings } from "@/lib/context-warning";
+import { useCompact } from "@/lib/use-compact";
 import { t } from "@/lib/i18n";
 import { localizedTaskTitle } from "@/lib/task-title";
 import { useStore } from "@/state/store";
@@ -26,7 +28,9 @@ function turnLimitLabel(minutes: number): string {
 }
 
 function useRoomMoreItems(group: Group): { items: SidebarMenuItem[]; on: boolean } {
-  const { dispatch } = useStore();
+  const { state, dispatch } = useStore();
+  const members = state.bots.filter((bot) => group.memberIds.includes(bot.id));
+  const { pending, compact } = useCompact();
   const findOpen = useChatFindOpen(group.threadId);
   const limit = useConversationTurnLimit(group);
   const [copyStatus, setCopyStatus] = useState<"copied" | "failed" | null>(null);
@@ -118,6 +122,15 @@ function useRoomMoreItems(group: Group): { items: SidebarMenuItem[]; on: boolean
       trailing: <span title={usage.title} data-testid="group-usage-chip" className="tabular-nums text-sm text-ink-secondary">{usage.short}</span>,
       onSelect: () => {},
     } satisfies SidebarMenuItem] : []),
+    ...roomContextWarnings(group, members).map(({ bot, percent, requested }) => ({
+      key: `compact:${bot.id}`,
+      label: t("contextWarning.compactNow"),
+      icon: <FoldVertical size={16} />,
+      value: `${bot.name} ${percent}%`,
+      disabled: requested || pending,
+      title: t(requested ? "contextWarning.roomRequested" : "contextWarning.roomHint"),
+      onSelect: () => compact(`/api/groups/${group.id}/members/${bot.id}/compact`),
+    } satisfies SidebarMenuItem)),
   ];
   return { items, on: findOpen };
 }

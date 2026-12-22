@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Check, RefreshCw, TriangleAlert } from "lucide-react";
+import { Check, RefreshCw } from "lucide-react";
 
 import { api, useStore } from "@/state/store";
 import type { InstanceInfo } from "@/state/store-types";
@@ -21,6 +21,7 @@ import { InstanceProviderMark } from "./ProviderIcons";
 import { Button } from "./ui/Button";
 import { Spinner } from "./ui/Spinner";
 import { Input } from "./ui/Input";
+import { ErrorLine } from "./ui/ErrorLine";
 
 interface ProbeResult {
   ok: boolean;
@@ -134,10 +135,7 @@ function CustomPicker({ instance, cliDefault, onClose, onSaved }: {
         className="font-mono text-sm placeholder:font-sans"
       />
       {probe && !probe.ok && probe.message && (
-        <div role="alert" className="flex gap-1.5 rounded-lg border border-warning/25 bg-warning/10 px-2.5 py-2 text-sm leading-relaxed text-warning">
-          <TriangleAlert size={13} className="mt-0.5 shrink-0" />
-          <span>{t("engines.testFailed", { message: probe.message })}</span>
-        </div>
+        <ErrorLine>{t("engines.testFailed", { message: probe.message })}</ErrorLine>
       )}
       {probe?.ok && probe.version && (
         <div className="text-sm text-success">{t("engines.testPassed", { version: probe.version })}</div>

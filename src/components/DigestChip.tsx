@@ -6,6 +6,7 @@ import { formatDuration } from "@/lib/usage-trace";
 import type { Message } from "@/state/store-types";
 import { traceRootId } from "../../shared/usage-trace";
 import { EXCERPT_SUMMARY_HEADER } from "../../shared/wire";
+import { ChatNotice } from "./ChatNotice";
 import { TraceDialog } from "./usage/TraceView";
 import { Badge } from "./ui/Badge";
 
@@ -34,21 +35,17 @@ export function DigestChip({ message }: { message: Message }) {
   );
 }
 
-const COMPACTION_CHIP = "max-w-150 chat-card rounded-2xl px-3 py-2 text-sm text-ink-secondary";
-
 export function CompactionChip({ message }: { message: Message }) {
-  if (!message.compaction) return message.engineCompaction ? (
-    <div className={COMPACTION_CHIP} data-testid="engine-compaction-chip">
-      <p className="font-medium">{t("chat.engineCompactionTitle")}</p>
-      <p className="mt-1">{t("chat.engineCompactionHint")}</p>
-    </div>
-  ) : null;
+  if (!message.compaction) return message.engineCompaction
+    ? <ChatNotice testId="engine-compaction-chip" details={t("chat.engineCompactionHint")}>{t("chat.engineCompactionTitle")}</ChatNotice>
+    : null;
   const excerpts = message.compaction.summary.startsWith(EXCERPT_SUMMARY_HEADER);
   return (
-    <details className={COMPACTION_CHIP} data-testid="compaction-chip">
-      <summary className="cursor-pointer font-medium">{t(excerpts ? "chat.compactionExcerptTitle" : "chat.compactionTitle")}</summary>
-      <p className="mt-2">{t(excerpts ? "chat.compactionExcerptHint" : "chat.compactionHint")}</p>
-      <p className="mt-2 whitespace-pre-wrap break-words">{message.compaction.summary}</p>
-    </details>
+    <ChatNotice testId="compaction-chip" details={<>
+      <p>{t(excerpts ? "chat.compactionExcerptHint" : "chat.compactionHint")}</p>
+      <p className="mt-2">{message.compaction.summary}</p>
+    </>}>
+      {t(excerpts ? "chat.compactionExcerptTitle" : "chat.compactionTitle")}
+    </ChatNotice>
   );
 }

@@ -2641,5 +2641,9 @@
   "inbox.loading": "Chargement…",
   "inbox.error": "Impossible de charger la boîte de réception. Nouvel essai en cours.",
   "notifications.pin": "Garder la boîte de réception ouverte",
-  "notifications.unpin": "Ne plus garder la boîte de réception ouverte"
+  "notifications.unpin": "Ne plus garder la boîte de réception ouverte",
+  "limits.bannerUsed": "Vous avez utilisé {percent} % de votre limite {engine}",
+  "limits.bannerReached": "Limite {engine} atteinte",
+  "limits.bannerResets": "Réinitialisation : {time}",
+  "limits.seeUsage": "Voir l'utilisation"
 }

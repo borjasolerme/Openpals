@@ -1029,9 +1029,7 @@
   "contextWarning.short": "Контекст {percent}%",
   "contextWarning.threadHint": "Контекст {name} заполнен на {percent}%. Сжатие сворачивает более старые сообщения в краткую заметку; вся беседа остаётся здесь.",
   "contextWarning.compactNow": "Сжать сейчас",
-  "contextWarning.compacting": "Сжатие…",
   "contextWarning.busy": "Сначала остановите ход этого бота",
-  "contextWarning.room": "Контекст {name} в этой комнате заполнен на {percent}%",
   "contextWarning.roomHint": "Его следующий ход здесь начнётся заново с недавних сообщений комнаты. Ничего в комнате не удаляется.",
   "contextWarning.roomRequested": "Сожмёт контекст перед следующим ходом.",
   "chat.emptyPrompt": "Отправьте сообщение, чтобы начать беседу.",
@@ -5400,5 +5398,9 @@
   "inbox.earlier": "Ранее",
   "inbox.empty": "Вас ничего не ждёт.",
   "inbox.loading": "Загрузка…",
-  "inbox.error": "Не удалось загрузить входящие. Повторяю попытку."
+  "inbox.error": "Не удалось загрузить входящие. Повторяю попытку.",
+  "limits.bannerUsed": "Использовано {percent}% лимита {engine}",
+  "limits.bannerReached": "Достигнут лимит {engine}",
+  "limits.bannerResets": "Сброс: {time}",
+  "limits.seeUsage": "Посмотреть использование"
 }

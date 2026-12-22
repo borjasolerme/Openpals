@@ -185,7 +185,7 @@ export function WorkspaceBackupSettings() {
     </section>
         <div className="flex flex-col gap-4">
             {error && <p role="alert" className="break-words px-4 text-base text-danger">{error}</p>}
-            {status?.pendingRestore ? <div className="rounded-xl border border-warning/40 bg-warning/10 p-4 text-ink"><WorkspaceBackupRestartNotice serverRestarts={status.restarts === true} /></div> : <>
+            {status?.pendingRestore ? <div className="rounded-xl bg-fill p-4 text-ink"><WorkspaceBackupRestartNotice serverRestarts={status.restarts === true} /></div> : <>
             {(!status || status.busy) && <div role="status" className="flex items-center gap-3 px-4 text-base text-ink-secondary"><span>{status?.busy ? t("backup.serverBusy") : t("backup.checkStatus")}</span><button type="button" onClick={() => void refresh()} className="cursor-pointer underline">{t("connectors.action.retry")}</button></div>}
             <Card title={t("backup.export")} subtitle={t("backup.passwordHint")}>
                 <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); void exportBackup(); }}>

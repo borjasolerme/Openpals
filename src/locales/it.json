@@ -1013,9 +1013,7 @@
   "contextWarning.short": "Contesto {percent}%",
   "contextWarning.threadHint": "Il contesto di {name} è pieno al {percent}%. Compatta ora riassume i messaggi più vecchi in una nota breve; l'intera conversazione resta qui.",
   "contextWarning.compactNow": "Compatta ora",
-  "contextWarning.compacting": "Compattazione…",
   "contextWarning.busy": "Prima interrompi il turno di questo bot",
-  "contextWarning.room": "Il contesto di {name} in questo gruppo è pieno al {percent}%.",
   "contextWarning.roomHint": "Il prossimo turno qui riparte dai messaggi recenti del gruppo. Nel gruppo non si elimina nulla.",
   "contextWarning.roomRequested": "Compatta prima del prossimo turno.",
   "chat.emptyPrompt": "Invia un messaggio per iniziare la conversazione.",
@@ -5257,5 +5255,9 @@
   "inbox.earlier": "Precedenti",
   "inbox.empty": "Niente ti aspetta.",
   "inbox.loading": "Caricamento…",
-  "inbox.error": "Impossibile caricare la posta in arrivo. Nuovo tentativo in corso."
+  "inbox.error": "Impossibile caricare la posta in arrivo. Nuovo tentativo in corso.",
+  "limits.bannerUsed": "Hai usato il {percent}% del tuo limite di {engine}",
+  "limits.bannerReached": "Limite di {engine} raggiunto",
+  "limits.bannerResets": "Si azzera: {time}",
+  "limits.seeUsage": "Vedi utilizzo"
 }

@@ -1,13 +1,14 @@
 import type { ReactNode } from "react";
-import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from "lucide-react";
+import { CircleAlert, CircleCheck, Info, TriangleAlert, X, type LucideIcon } from "lucide-react";
 import { useLeave } from "@/hooks/use-leave";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { IconButton } from "./IconButton";
 
-export type BannerTone = "info" | "success" | "warning" | "danger";
+export type BannerTone = "neutral" | "info" | "success" | "warning" | "danger";
 
 const TONES = {
+  neutral: { Icon: Info, ink: "text-ink-secondary" },
   info: { Icon: Info, ink: "text-accent" },
   success: { Icon: CircleCheck, ink: "text-success" },
   warning: { Icon: TriangleAlert, ink: "text-warning" },
@@ -16,6 +17,8 @@ const TONES = {
 
 export interface BannerProps {
   tone?: BannerTone;
+  /** In place of the tone's own icon. */
+  icon?: LucideIcon;
   title: ReactNode;
   /** More to read, under the title: the banner then takes its taller shape. */
   body?: ReactNode;
@@ -27,9 +30,10 @@ export interface BannerProps {
 }
 
 /** Something about the page that stays until it is dealt with. The tone colours the icon; the words stay in plain ink. */
-export function Banner({ tone = "info", title, body, actions, onDismiss, dismissLabel = t("common.close"), className }: BannerProps) {
+export function Banner({ tone = "info", icon, title, body, actions, onDismiss, dismissLabel = t("common.close"), className }: BannerProps) {
   const { leaving, leave } = useLeave(() => onDismiss?.());
-  const { Icon, ink } = TONES[tone];
+  const { ink } = TONES[tone];
+  const Icon = icon ?? TONES[tone].Icon;
   return (
     <div
       role={tone === "danger" ? "alert" : "status"}

@@ -26,6 +26,7 @@ import { Checkbox } from "./ui/Checkbox";
 import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogPanel } from "./ui/Dialog";
 import { Input, TextArea } from "./ui/Input";
 import { Spinner } from "./ui/Spinner";
+import { ErrorLine } from "./ui/ErrorLine";
 
 export function ShareTeamContents({ preview, includeMemory, localSkips }: {
   preview: ShareResponse;
@@ -283,7 +284,7 @@ export function ShareTeamDialog({ onClose }: { onClose: () => void }) {
           </DialogBody>
         )}
 
-        {error && <p role="alert" className="mx-6 mb-4 rounded-lg bg-danger/10 px-3 py-2 text-base text-danger">{error}</p>}
+        {error && <ErrorLine className="mx-6 mb-4">{error}</ErrorLine>}
         <DialogFooter>
           {saved ? (
             <Button variant="primary" onClick={close}>{t("teamShare.done")}</Button>

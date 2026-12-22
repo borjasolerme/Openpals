@@ -4023,5 +4023,9 @@
   "inbox.loading": "載入中…",
   "inbox.error": "無法載入收件匣，正在重試。",
   "notifications.pin": "讓收件匣保持開啟",
-  "notifications.unpin": "不再讓收件匣保持開啟"
+  "notifications.unpin": "不再讓收件匣保持開啟",
+  "limits.bannerUsed": "你已使用 {engine} 限額的 {percent}%",
+  "limits.bannerReached": "已達到 {engine} 限額",
+  "limits.bannerResets": "重置時間：{time}",
+  "limits.seeUsage": "查看用量"
 }

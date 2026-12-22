@@ -107,7 +107,7 @@ describe("a cancelled turn", () => {
     const cause = `${CANCELLED} See the logs.`;
     render({ ...bot, messages: [ask, { id: "error", role: "bot", kind: "activity", at: 2, tool: { name: `error: ${cause}`, ok: false } }] });
     expect(host.textContent).toContain(cause);
-    expect(host.innerHTML).toContain("border-danger");
+    expect(host.querySelector('[role="note"][data-tone="error"]')?.textContent).toContain(cause);
     expect(host.textContent).not.toContain("Stopped");
     expect(retry()).toBeTruthy();
   });

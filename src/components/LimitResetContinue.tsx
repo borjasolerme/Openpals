@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
-import { Hourglass } from "lucide-react";
+import { Gauge } from "lucide-react";
 
 import { t } from "@/lib/i18n";
-import { limitLine, loadLimits, nearLimit, resetTime, useEngineLimits } from "@/lib/limit-resets";
+import { loadLimits, nearLimit, resetTime, useEngineLimits } from "@/lib/limit-resets";
 import type { Routine } from "@/lib/routines";
 import { failedTurnCause } from "@/lib/failed-turn";
 import { api, useStore } from "@/state/store";
 import type { Message } from "@/state/store-types";
 import { codexUsageLimitReached } from "../../shared/codex-usage-limit";
+import { ChatNotice } from "./ChatNotice";
+import { Banner } from "./ui/Banner";
+import { Button } from "./ui/Button";
 
 /** The stopped turn's "Continue at 3:40 PM when your limit resets": one click sets up a one-time automation in this
  * conversation that picks up where it stopped. Undefined when there is nothing to offer. */
@@ -33,20 +36,33 @@ export function useLimitResetContinue(botId: string | undefined, threadId: strin
   };
 }
 
-/** A compact line in the bot's chat when its engine is nearly out of usage: "Claude: 92% used · resets 3:40 PM".
- * Clicking it checks the engine's usage again. */
+const dismissedLimits = new Set<string>();
+
+/** One banner above the message box when the chat's engine is nearly or fully out of usage. Closing it lasts until
+ * the limit resets, or until a near limit is reached. */
 export function EngineLimitNotice({ engine }: { engine: string | undefined }) {
+  const { dispatch } = useStore();
   const limit = useEngineLimits().find((candidate) => candidate.engine === engine);
-  const [checking, setChecking] = useState(false);
+  const [, setDismissed] = useState(0);
   if (!limit || !nearLimit(limit)) return null;
-  const hint = limit.blocked ? t("limits.blockedHint", { engine: limit.name }) : t("limits.chatHint");
+  const occasion = `${limit.engine}:${limit.blocked}:${limit.resetsAt}`;
+  if (dismissedLimits.has(occasion)) return null;
   return (
-    <button type="button" data-testid="engine-limit-notice" title={hint} aria-label={`${limitLine(limit)}. ${hint}`}
-      disabled={checking} onClick={() => { setChecking(true); void loadLimits(true).finally(() => setChecking(false)); }}
-      className="flex items-center gap-1.5 rounded-full border border-warning/40 bg-warning/10 px-2.5 py-1 text-base text-ink hover:bg-warning/15 disabled:cursor-wait">
-      <Hourglass size={13} className={checking ? "shrink-0 animate-pulse text-warning" : "shrink-0 text-warning"} aria-hidden="true" />
-      <span className="tabular-nums">{limitLine(limit)}</span>
-    </button>
+    <div className="chat-gutter pb-2" data-testid="engine-limit-notice">
+      <Banner
+        key={occasion}
+        tone={limit.blocked ? "danger" : "neutral"}
+        icon={Gauge}
+        className="mx-auto"
+        title={limit.blocked ? t("limits.bannerReached", { engine: limit.name }) : t("limits.bannerUsed", { engine: limit.name, percent: Math.round(limit.usedPercent ?? 0) })}
+        body={limit.resetsAt !== null && limit.resetsAt > Date.now() && t("limits.bannerResets", { time: resetTime(limit.resetsAt) })}
+        actions={<Button size="sm" title={limit.blocked ? t("limits.blockedHint", { engine: limit.name }) : t("limits.chatHint")} onClick={() => {
+          void loadLimits(true);
+          dispatch({ type: "toggleAppSettings", open: true, section: "usage" });
+        }}>{t("limits.seeUsage")}</Button>}
+        onDismiss={() => { dismissedLimits.add(occasion); setDismissed((count) => count + 1); }}
+      />
+    </div>
   );
 }
 
@@ -73,9 +89,6 @@ export function usePastLimitNotice(tool: NonNullable<Message["tool"]>, messageAt
   const cause = failedTurnCause(tool.name) ?? tool.name;
   if (!codexUsageLimitReached(cause)) return null;
   return (
-    <details className="my-1 w-fit max-w-[min(var(--chat-bubble-max),var(--chat-bubble-pct))] rounded-lg border border-hairline/40 bg-raised px-3 py-2 text-sm text-ink-secondary">
-      <summary className="cursor-pointer">{t("chat.error.pastUsageLimit")}</summary>
-      <p className="mt-2 break-words">{cause}</p>
-    </details>
+    <ChatNotice details={cause}>{t("chat.error.pastUsageLimit")}</ChatNotice>
   );
 }

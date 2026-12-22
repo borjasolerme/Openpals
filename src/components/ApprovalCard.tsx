@@ -21,6 +21,7 @@ import { TriggerCard } from "./TriggerCard";
 import { CardHint } from "./CardHint";
 import { ASK_CODE } from "./AskCard";
 import { Button } from "./ui/Button";
+import { Note } from "./ui/Note";
 
 interface ToolLabels {
   [tool: string]: LocaleKey;
@@ -549,9 +550,7 @@ export function ApprovalCard({
       {card.skillRequest && <SkillRequestPreview request={card.skillRequest} />}
 
       {heldNote && (
-        <div className="mt-2 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-base text-warning">
-          {heldNote}
-        </div>
+        <Note className="mt-2">{heldNote}</Note>
       )}
 
       <div className={cn("mt-3 flex items-center gap-1.5 text-base", settled === "allow" && !expired ? "text-success" : "text-ink-secondary")}>

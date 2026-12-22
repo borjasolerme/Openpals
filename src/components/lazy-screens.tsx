@@ -51,7 +51,7 @@ function ScreenUnavailable() {
     <div
       role="alert"
       data-screen-unavailable
-      className="fixed bottom-4 left-1/2 z-[100] flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-xl border border-danger/30 bg-card px-3.5 py-2.5 text-base text-danger shadow-popup"
+      className="fixed bottom-4 left-1/2 z-[100] flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-xl border-[0.5px] border-line bg-menu px-3.5 py-2.5 text-base text-ink shadow-popup"
     >
       <span>{t("screenLoad.failed")}</span>
       <Button

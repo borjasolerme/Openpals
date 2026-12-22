@@ -1,5 +1,6 @@
 import { t } from "@/lib/i18n";
 import { reviewedSkillSha256, type SkillRequestCardData } from "../../shared/skill-request";
+import { ErrorLine } from "./ui/ErrorLine";
 
 /**
  * Security: learned instructions render as inert plain text; the approval hash binds this exact preview to the staged
@@ -9,10 +10,10 @@ export function SkillRequestPreview({ request }: { request: SkillRequestCardData
   const reviewedSha256 = reviewedSkillSha256(request);
   if (!reviewedSha256) {
     return (
-      <div className="mt-3 rounded-lg border border-danger/30 bg-danger/5 p-3 text-sm leading-relaxed text-danger">
+      <ErrorLine className="mt-3">
         This proposal was created by an older build and cannot be safely applied. Deny it, then ask the bot to
         {request.action === "update" ? " propose the update again." : " create the skill again."}
-      </div>
+      </ErrorLine>
     );
   }
   return (

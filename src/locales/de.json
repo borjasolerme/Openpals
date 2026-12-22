@@ -2693,5 +2693,9 @@
   "inbox.loading": "Wird geladen…",
   "inbox.error": "Der Posteingang konnte nicht geladen werden. Neuer Versuch läuft.",
   "notifications.pin": "Posteingang offen halten",
-  "notifications.unpin": "Posteingang nicht mehr offen halten"
+  "notifications.unpin": "Posteingang nicht mehr offen halten",
+  "limits.bannerUsed": "Du hast {percent} % deines {engine}-Limits verbraucht",
+  "limits.bannerReached": "{engine}-Limit erreicht",
+  "limits.bannerResets": "Zurückgesetzt: {time}",
+  "limits.seeUsage": "Nutzung ansehen"
 }

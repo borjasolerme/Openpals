@@ -55,6 +55,7 @@ import {
 import { ConnectionDetail } from "./ConnectionDetail";
 import { productName } from "../lib/brand";
 import { Spinner } from "./ui/Spinner";
+import { Note } from "./ui/Note";
 
 interface PhoneDevice {
   id: string;
@@ -633,9 +634,9 @@ export function PhoneSetupFlowView({ controller }: { controller: PhoneSetupContr
         <p className="mt-3 text-sm text-ink-secondary">{t("phone.code.expiresIn", { seconds: c.secondsLeft })}</p>
       )}
       {!c.pairingExpired && c.route === "local" && c.state?.publicNetwork && (
-        <p role="note" className="mt-3 w-full max-w-97.5 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-left text-sm leading-relaxed text-warning">
+        <Note role="note" className="mt-3 w-full max-w-97.5 text-left">
           {t("phone.code.publicNetwork", { network: c.state.publicNetwork })}
-        </p>
+        </Note>
       )}
       {c.pairingExpired && (
         <button onClick={c.refreshCode} className="mt-5 rounded-lg bg-accent px-5 py-2.5 text-lg font-medium text-white">

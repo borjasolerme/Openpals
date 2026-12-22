@@ -55,6 +55,7 @@ import { cloudRefusal, type PlaceActionId, type PlaceFacts, type PlaceView } fro
 import { t } from "@/lib/i18n";
 import { Button, buttonClass } from "./ui/Button";
 import { LocalizedPanelError, panelErrorText } from "@/lib/computer-messages";
+import { ErrorLine } from "./ui/ErrorLine";
 
 interface VpsComputerStatus {
   configured: boolean;
@@ -960,9 +961,9 @@ export function ComputerPanel({ bot: profileBot, onClose }: { bot: Bot; onClose:
           {signInHelp?.place === "browser" && <div className="-mt-1 mb-3">{signInBanner()}</div>}
           <BrowserPanel bot={bot} signIn={signInRequest} />
           {errorText && (
-            <div role="alert" className="mt-2 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
+            <ErrorLine className="mt-2">
               {errorText}
-            </div>
+            </ErrorLine>
           )}
         </div>
       ) : panelView === "browser" ? (
@@ -975,9 +976,9 @@ export function ComputerPanel({ bot: profileBot, onClose }: { bot: Bot; onClose:
               {browserCanTurnOn ? t("computer.browserOff.body", { name: bot.name }) : browserUnavailableReason(state.config)}
             </p>
             {errorText && (
-              <div role="alert" className="w-full rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
+              <ErrorLine className="w-full">
                 {errorText}
-              </div>
+              </ErrorLine>
             )}
           </div>
         </div>
@@ -1165,9 +1166,9 @@ export function ComputerPanel({ bot: profileBot, onClose }: { bot: Bot; onClose:
         </div>
 
         {errorText && !cloudRefused && (
-          <div className="mt-2 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
+          <ErrorLine className="mt-2">
             {errorText}
-          </div>
+          </ErrorLine>
         )}
         {(boatKeyShown || (phase === "unconfigured" && cloudView.action?.id === "add-boat-key")) && (
           <div data-boat-key className="mt-3 rounded-xl bg-card py-1.5">

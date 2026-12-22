@@ -20,6 +20,7 @@ import { Input } from "./ui/Input";
 import { tabPanelProps, Tabs } from "./ui/Tabs";
 import { MAX_TEAM_BACKUP_BYTES } from "../../shared/team-backup";
 import { takeImportName } from "../../shared/import-name";
+import { ErrorLine } from "./ui/ErrorLine";
 const COMMUNITY_TEAMS_REPOSITORY = "https://github.com/milind-soni/openmausbot-teams";
 
 export { TeamImportDetails };
@@ -412,7 +413,7 @@ export function TeamLibraryPanel({
           <>
             <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-6 sm:px-8">
               <TeamImportDetails pending={pending} importedNames={importedNames} />
-              {error && <div role="alert" className="mt-4 rounded-lg bg-danger/10 px-3 py-2 text-base text-danger">{error}</div>}
+              {error && <ErrorLine className="mt-4">{error}</ErrorLine>}
             </div>
 
             <footer className="flex flex-col gap-3 border-t border-hairline/35 px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
@@ -483,10 +484,10 @@ export function TeamLibraryPanel({
                     </div>
                   )}
                   {!catalogLoading && catalogError && (
-                    <div className="rounded-xl bg-danger/10 p-4 text-base text-danger">
+                    <ErrorLine>
                       <p>{catalogError}</p>
                       <Button onClick={() => void loadCatalog()} className="mt-3">{t("common.tryAgain")}</Button>
-                    </div>
+                    </ErrorLine>
                   )}
                   {!catalogLoading && catalog && (
                     <div className="grid grid-cols-1 gap-x-10 md:grid-cols-2">
@@ -590,7 +591,7 @@ export function TeamLibraryPanel({
                       </div>
                     </div>
                   </div>
-                  {error && <div role="alert" className="mt-4 rounded-lg bg-danger/10 px-3 py-2 text-base text-danger">{error}</div>}
+                  {error && <ErrorLine className="mt-4">{error}</ErrorLine>}
                 </div>
               )}
 
@@ -740,7 +741,7 @@ export function TeamLibraryPanel({
                       </p>
                     </div>
                   )}
-                  {error && <div role="alert" className="mt-4 rounded-lg bg-danger/10 px-3 py-2 text-base text-danger">{error}</div>}
+                  {error && <ErrorLine className="mt-4">{error}</ErrorLine>}
                 </div>
               )}
             </div>

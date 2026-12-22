@@ -14,6 +14,7 @@ import { cardsLatestFirst } from "./data-format";
 import { IconButton } from "../ui/IconButton";
 import { Spinner } from "../ui/Spinner";
 import { MENU_SHEET } from "../menu-recipe";
+import { ErrorLine } from "../ui/ErrorLine";
 
 const QUERY_MIN_HEIGHT = 128;
 const RESULT_MIN_HEIGHT = 180;
@@ -260,7 +261,7 @@ function BotDataPanel({ bot, requestedCard }: { bot: Bot; requestedCard?: { id: 
             <Spinner size={14} />{t("data.loading")}
           </p>
         )}
-        {loadError && <p role="alert" className="rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">{t("data.loadFailed", { reason: loadError })}</p>}
+        {loadError && <ErrorLine>{t("data.loadFailed", { reason: loadError })}</ErrorLine>}
         {unavailable && <p role="status" className="px-3 py-8 text-center text-base text-ink-secondary">{t("data.resultUnavailable")}</p>}
         {empty && (
           <div className="flex flex-col items-center gap-3 py-12 text-center" data-testid="data-empty">

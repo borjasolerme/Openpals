@@ -45,7 +45,6 @@ import { roomRetryRequest } from "@/lib/room-retry";
 import { botEngine, failedTurnCause } from "@/lib/failed-turn";
 import { CitationSelectionToolbar, SentCitations } from "./CitationUI";
 import { ChatErrorBanner } from "./ChatErrorBanner";
-import { RoomContextWarnings } from "./ContextWarning";
 import { ChatFindBar } from "./ChatFindBar";
 import { isPureLeakedSystemHarnessMessage, stripLeakedSystemHarnessMessages } from "../../shared/system-message-guard.ts";
 import { MessageFold } from "./MessageFold";
@@ -100,6 +99,7 @@ import { RoomBulletin } from "./RoomBulletin";
 import { RoomHeader } from "./RoomHeader";
 import { useChatFindRequests } from "@/lib/chat-find";
 import { simpleRoomHeader } from "@/lib/room-panel";
+import { ErrorLine } from "./ui/ErrorLine";
 
 export function RoomToolChip({ message, roomId, threadId, live = false }: { message: Message; roomId?: string; threadId?: string; live?: boolean }) {
   const { state, dispatch } = useStore();
@@ -821,7 +821,7 @@ function RoomSetup({ group, members }: { group: Group; members: Bot[] }) {
           />
         </label>
 
-        {error && <div role="alert" className="rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-base text-danger">{error}</div>}
+        {error && <ErrorLine>{error}</ErrorLine>}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
           <Button
             variant="ghost"
@@ -987,7 +987,6 @@ export function GroupView({ group }: { group: Group }) {
       />
 
       <ChatErrorBanner message={state.error} onDismiss={() => dispatch({ type: "error", message: null })} />
-      {!setupPending && <RoomContextWarnings group={group} members={members} />}
 
       {!setupPending && !group.dm && state.config && group.defaultResponder.kind === "auto" && !jevRoomRoutingOn(state.config) && (
         <div className="chat-gutter w-full">

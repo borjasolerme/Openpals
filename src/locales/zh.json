@@ -1142,9 +1142,7 @@
   "contextWarning.short": "上下文 {percent}%",
   "contextWarning.threadHint": "{name} 的上下文已占用 {percent}%。立即压缩会把较早的消息概括成一段简短说明；整个对话仍保留在这里。",
   "contextWarning.compactNow": "立即压缩",
-  "contextWarning.compacting": "正在压缩…",
   "contextWarning.busy": "请先停止这个机器人的本轮回复",
-  "contextWarning.room": "{name} 在这个群组聊天中的上下文已占用 {percent}%。",
   "contextWarning.roomHint": "它在这里的下一轮会带着群组聊天的最近消息重新开始。群组聊天中的任何内容都不会被删除。",
   "contextWarning.roomRequested": "将在它下一轮之前压缩。",
   "chat.emptyPrompt": "发送一条消息即可开始对话。",
@@ -5850,5 +5848,9 @@
   "inbox.earlier": "更早",
   "inbox.empty": "没有等你处理的事项。",
   "inbox.loading": "加载中…",
-  "inbox.error": "无法加载收件箱，正在重试。"
+  "inbox.error": "无法加载收件箱，正在重试。",
+  "limits.bannerUsed": "你已使用 {engine} 限额的 {percent}%",
+  "limits.bannerReached": "已达到 {engine} 限额",
+  "limits.bannerResets": "重置时间：{time}",
+  "limits.seeUsage": "查看用量"
 }

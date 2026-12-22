@@ -35,9 +35,9 @@ export function FixButton({ automation, status, actions, onEdit, className }: {
   };
   return (
     <>
-      <button type="button" onClick={onClick} disabled={Boolean(actions.busy)} className={cn("shrink-0 rounded-lg bg-warning/15 px-2.5 py-1 text-sm font-medium text-warning hover:bg-warning/25 disabled:opacity-50", className)}>
+      <Button size="sm" onClick={onClick} disabled={Boolean(actions.busy)} className={cn("shrink-0", className)}>
         {t(AUTOMATION_FIX_LABEL[fix])}
-      </button>
+      </Button>
       {waiting && (
         <Button variant="ghost" size="sm" data-automation-cancel-run onClick={() => void actions.cancelRun(automation, waiting)} disabled={Boolean(actions.busy)} className={cn("shrink-0", className)}>
           {t("routines.drawer.cancelRun")}

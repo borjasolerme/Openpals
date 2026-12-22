@@ -96,6 +96,8 @@ const WEEKDAYS = [1, 2, 3, 4, 5];
 const INTERVAL_PRESETS = [5, 10, 15, 30, 60];
 const EVENT_DURATION_OPTIONS = Array.from({ length: 240 / CALENDAR_SLOT_MINUTES }, (_, index) => (index + 1) * CALENDAR_SLOT_MINUTES);
 import { BOT_DRAG_TYPE, EVENT_DRAG_TYPE, LimitResetMarker, type ResetDrop } from "./routines/LimitResetMarkers";
+import { ErrorLine } from "./ui/ErrorLine";
+import { Note } from "./ui/Note";
 
 export type EventKind = "routine" | "call";
 type CalendarRecurrenceChoice = "none" | "daily" | "weekdays" | "weekly" | "custom";
@@ -922,7 +924,7 @@ export function EventEditor({
                         <div className="mt-2 text-sm text-ink-secondary">{selectedRoom ? `The lead coordinates ${selectedRoom.name} and assigns work to its active members.` : t("routines.editor.goalOneOnOneHelp")}</div>
                       </>
                     ) : (
-                      <div className="rounded-xl border border-warning/30 bg-warning/10 px-3.5 py-3 text-sm text-warning">This group has no active members. Add or restore a bot before scheduling the goal.</div>
+                      <Note>This group has no active members. Add or restore a bot before scheduling the goal.</Note>
                     )}
                   </div>
                 </div>
@@ -983,7 +985,7 @@ export function EventEditor({
             </div>
           )}
 
-          {error && <div className="ml-10 flex items-start gap-2 rounded-xl border border-danger/30 bg-danger/10 px-3 py-2.5 text-base text-danger"><CircleAlert size={15} className="mt-0.5 shrink-0" />{error}</div>}
+          {error && <ErrorLine className="ml-10">{error}</ErrorLine>}
         </div>
 
 
@@ -1125,7 +1127,7 @@ export function QuickComposer({
           <FileText size={16} className="mt-2.5 shrink-0 text-ink-secondary" />
           <TextArea value={description} onChange={(event) => setDescription(event.target.value)} rows={3} aria-label={t("routines.editor.descriptionLabel")} placeholder={kind === "routine" ? "What should the bot do?" : "Add a description (optional)"} className="min-w-0 flex-1 resize-none" />
         </div>
-        {error && <div className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">{error}</div>}
+        {error && <ErrorLine>{error}</ErrorLine>}
       </div>
       <div className="flex items-center justify-end gap-2 border-t border-hairline/40 px-4 py-3">
         <Button variant="ghost" onClick={() => onMore({ ...seed, kind, botIds, name, description, durationMinutes })} title="Choose repeating schedules and other options">More options</Button>
@@ -1404,8 +1406,8 @@ export function EventDetails({
 
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
         {run && <div role="status" aria-live="polite" className="rounded-xl border border-hairline/40 bg-inset p-3"><div className="flex items-center gap-2 text-sm font-medium text-ink">{run.status === "running" && <Spinner size={13} className="text-accent" />}{routineRunLabel(run)}</div>{run.output && <div className="mt-2 max-h-48 overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed text-ink-secondary">{run.output}</div>}{run.error && <div className={cn("mt-2 text-sm", partlyDone(run) ? "text-warning" : "text-danger")}>{run.error}</div>}</div>}
-        {run?.attention && <div className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning/10 px-3 py-2.5 text-warning"><CircleAlert size={15} className="mt-0.5 shrink-0" /><div className="min-w-0 whitespace-pre-wrap text-sm leading-relaxed">{run.attention}</div></div>}
-        {run?.status === "waiting" && !run.attention && <div className="rounded-xl border border-warning/30 bg-warning/10 px-3 py-2.5 text-sm text-warning">This run is waiting.</div>}
+        {run?.attention && <Note className="whitespace-pre-wrap">{run.attention}</Note>}
+        {run?.status === "waiting" && !run.attention && <Note>This run is waiting.</Note>}
 
         <DrawerField label={isCall ? t("routines.drawer.guests") : isRoomGoal ? t("routines.drawer.lead") : t("routines.drawer.bot")}>
           <div className="flex flex-wrap gap-1.5">
@@ -1436,7 +1438,7 @@ export function EventDetails({
               : <div className="space-y-1">{recentRuns.map((recent) => <RecentRunRow key={recent.id} run={recent} current={recent.id === run?.id} onOpen={() => onOpenRun?.(recent)} />)}</div>}
           </DrawerField>
         )}
-        {error && <div role="alert" className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">{error}</div>}
+        {error && <ErrorLine>{error}</ErrorLine>}
       </div>
 
       <div className="space-y-2 border-t border-hairline/40 px-4 py-3">

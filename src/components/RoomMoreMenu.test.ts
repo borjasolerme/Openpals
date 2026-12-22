@@ -1,13 +1,14 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Group, GroupTask, Message } from "@/state/store-types";
+import type { Bot, Group, GroupTask, Message } from "@/state/store-types";
 import type { SidebarMenuItem } from "./SidebarPopoverMenu";
 
 const fixture = vi.hoisted(() => {
   vi.stubGlobal("window", {});
   return {
     findOpen: false,
+    bots: [] as Bot[],
     menus: [] as { ariaLabel: string; items: SidebarMenuItem[]; trigger: string }[],
     dispatch: vi.fn(),
     find: vi.fn(),
@@ -20,7 +21,7 @@ vi.mock("@/state/store", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/state/store")>();
   return {
     ...original,
-    useStore: () => ({ state: { ...original.initialState, config: { rooms: { turnTimeoutMinutes: 5 } } }, dispatch: fixture.dispatch }),
+    useStore: () => ({ state: { ...original.initialState, bots: fixture.bots, config: { rooms: { turnTimeoutMinutes: 5 } } }, dispatch: fixture.dispatch }),
   };
 });
 vi.mock("@/lib/chat-find", () => ({ requestChatFind: fixture.find, useChatFindOpen: () => fixture.findOpen }));
@@ -59,6 +60,7 @@ const item = (group: Group, key: string) => menuOf(group).items.find((entry) => 
 
 beforeEach(() => {
   fixture.findOpen = false;
+  fixture.bots = [];
   fixture.dispatch.mockClear();
   fixture.find.mockClear();
   fixture.copy.mockClear();
@@ -84,6 +86,17 @@ describe("RoomMoreMenu, the Room panel's round ⋯", () => {
     expect(menuOf(used).items.map((entry) => entry.key)).toEqual(["find", "new-thread", "threads", "copy", "download", "turn-limit", "usage"]);
     expect(menuOf(room()).items.find((entry) => entry.key === "new-thread")).toMatchObject({ label: "New thread", heading: "Threads", separatorBefore: true });
     expect(menuOf(room()).items.find((entry) => entry.key === "copy")).toMatchObject({ label: "Copy as Markdown", heading: "Share", separatorBefore: true });
+  });
+
+  it("offers Compact now for each member that is nearly full, once", () => {
+    fixture.bots = ["Scout", "Quill", "Pixel"].map((name) => ({ id: name, name }) as Bot);
+    const full = room({ memberIds: ["Scout", "Quill", "Pixel"], memberContext: {
+      Scout: { tokens: 170_000, window: 200_000 }, Quill: { tokens: 190_000, window: 200_000, compactRequested: true }, Pixel: { tokens: 1_000, window: 200_000 },
+    } });
+    expect(menuOf(full).items.filter((entry) => entry.key.startsWith("compact:")).map((entry) => [entry.value, entry.disabled, entry.title])).toEqual([
+      ["Scout 85%", false, "Its next turn here starts fresh with the room's recent messages. Nothing in the room is deleted."],
+      ["Quill 95%", true, "Compacts before its next turn."],
+    ]);
   });
 
   it("opens the room's find bar for the thread on screen", () => {

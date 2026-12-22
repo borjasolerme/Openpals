@@ -28,7 +28,7 @@ vi.mock("./DesktopCapabilities", async (importOriginal) => ({
 }));
 vi.mock("@/lib/use-owner-or-admin", () => ({ useOwnerOrAdmin: () => null }));
 
-const { setLocale, t } = await import("@/lib/i18n");
+const { setLocale } = await import("@/lib/i18n");
 const limits = await import("@/lib/limit-resets");
 const { automationSentence, isDone, statusLine } = await import("@/lib/automations");
 const { LimitWarnings } = await import("./automations/LimitWarnings");
@@ -132,30 +132,38 @@ describe("the Automations page warning", () => {
 });
 
 describe("the chat", () => {
-  it("shows a compact notice for the bot's own engine only when it is near its limit", () => {
-    expect(mount(createElement(EngineLimitNotice, { engine: "claude" })).textContent).toBe("Claude: 92% used · resets 3:40 PM");
+  it("shows one banner for the bot's own engine only when it is near its limit", () => {
+    const near = mount(createElement(EngineLimitNotice, { engine: "claude" }));
+    expect(near.textContent).toContain("You've used 92% of your Claude limit");
+    expect(near.textContent).toContain("Resets 3:40 PM");
+    expect(near.querySelector("[data-tone]")!.getAttribute("data-tone")).toBe("neutral");
     root!.unmount();
     root = null;
     expect(mount(createElement(EngineLimitNotice, { engine: "codex" })).innerHTML).toBe("");
   });
 
-  it("explains on hover why a blocked engine is shown, and how it clears", () => {
-    const near = mount(createElement(EngineLimitNotice, { engine: "claude" })).querySelector("button")!;
-    expect(near.title).toBe(t("limits.chatHint"));
-    root!.unmount();
+  it("turns to an error once the limit is reached, and says on hover how it clears", () => {
     limits.rememberLimits({ checkedAt: NOW, engines: [claude(100, true)] });
-    const blocked = mount(createElement(EngineLimitNotice, { engine: "claude" })).querySelector("button")!;
-    expect(blocked.textContent).toBe("Claude: at its limit · resets 3:40 PM");
-    expect(blocked.title).toContain("clears by itself once a reply on Claude works again");
-    expect(blocked.getAttribute("aria-label")).toContain("Claude: at its limit");
+    const blocked = mount(createElement(EngineLimitNotice, { engine: "claude" }));
+    expect(blocked.textContent).toContain("Claude limit reached");
+    expect(blocked.querySelector("[data-tone]")!.getAttribute("data-tone")).toBe("danger");
+    expect(button(blocked, "See usage").title).toContain("clears by itself once a reply on Claude works again");
   });
 
-  it("checks the engine's usage again when clicked", async () => {
+  it("checks the engine's usage again when its usage is opened", async () => {
     const notice = mount(createElement(EngineLimitNotice, { engine: "claude" })).querySelector("button")!;
     fixture.api.mockClear();
     flushSync(() => notice.click());
     await settle();
     expect(fixture.api).toHaveBeenCalledWith("/api/limit-resets?refresh=1");
+  });
+
+  it("stays closed for that limit, and comes back when the limit is reached", async () => {
+    const container = mount(createElement(EngineLimitNotice, { engine: "claude" }));
+    flushSync(() => container.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
+    await vi.waitFor(() => expect(container.innerHTML).toBe(""));
+    flushSync(() => limits.rememberLimits({ checkedAt: NOW, engines: [claude(100, true)] }));
+    expect(container.textContent).toContain("Claude limit reached");
   });
 
   it("reads limits on its own as a background poll, held while the page is hidden", async () => {

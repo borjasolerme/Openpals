@@ -14,7 +14,6 @@ import { useStore } from "@/state/store";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import type { Bot, Group } from "@/state/store-types";
 import { BotAvatar } from "./Avatar";
-import { RoomContextBadge } from "./ContextWarning";
 import { ConversationTurnLimit } from "./ConversationTurnLimit";
 import { useCaptionChrome } from "./DesktopCapabilities";
 import { ExportTranscriptMenu } from "./ExportTranscriptMenu";
@@ -104,7 +103,6 @@ function memberMascots(group: Group, members: Bot[]) {
             <Pause size={8} strokeWidth={3} aria-hidden="true" />
           </span>
         )}
-        {contextWarning && <RoomContextBadge percent={contextWarning.percent} />}
         {busy && (
           showPlace ? (
             <span

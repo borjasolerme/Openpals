@@ -1024,9 +1024,7 @@
   "contextWarning.short": "Contexto {percent}%",
   "contextWarning.threadHint": "O contexto de {name} está {percent}% cheio. “Compactar agora” resume as mensagens mais antigas em uma nota curta; a conversa inteira continua aqui.",
   "contextWarning.compactNow": "Compactar agora",
-  "contextWarning.compacting": "Compactando…",
   "contextWarning.busy": "Pare o turno deste bot primeiro",
-  "contextWarning.room": "O contexto de {name} neste grupo está {percent}% cheio.",
   "contextWarning.roomHint": "O próximo turno dele aqui começa do zero com as mensagens recentes do grupo. Nada no grupo é excluído.",
   "contextWarning.roomRequested": "Compacta antes do próximo turno.",
   "chat.emptyPrompt": "Envie uma mensagem para começar a conversa.",
@@ -5305,5 +5303,9 @@
   "inbox.earlier": "Anteriores",
   "inbox.empty": "Nada esperando você.",
   "inbox.loading": "Carregando…",
-  "inbox.error": "Não foi possível carregar a caixa de entrada. Tentando de novo."
+  "inbox.error": "Não foi possível carregar a caixa de entrada. Tentando de novo.",
+  "limits.bannerUsed": "Você usou {percent}% do seu limite do {engine}",
+  "limits.bannerReached": "Limite do {engine} atingido",
+  "limits.bannerResets": "Renova: {time}",
+  "limits.seeUsage": "Ver uso"
 }

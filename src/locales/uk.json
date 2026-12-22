@@ -3004,5 +3004,9 @@
   "inbox.loading": "Завантаження…",
   "inbox.error": "Не вдалося завантажити вхідні. Пробую ще раз.",
   "notifications.pin": "Не закривати вхідні",
-  "notifications.unpin": "Дозволити закривати вхідні"
+  "notifications.unpin": "Дозволити закривати вхідні",
+  "limits.bannerUsed": "Використано {percent}% ліміту {engine}",
+  "limits.bannerReached": "Досягнуто ліміту {engine}",
+  "limits.bannerResets": "Скидання: {time}",
+  "limits.seeUsage": "Переглянути використання"
 }

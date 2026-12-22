@@ -8,6 +8,7 @@ import { deriveTailscalePairingStatus } from "../CompanionSection";
 import { companionBridge, PhoneSetupFlowView, usePhoneSetupController, type PhoneSetupController } from "../PhoneSetupFlow";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
+import { Note } from "../ui/Note";
 
 const TAILSCALE_DOWNLOAD = "https://tailscale.com/download";
 
@@ -54,7 +55,7 @@ function MoveBotsGuide({ titled = true }: { titled?: boolean }) {
     <div className="flex flex-col gap-2" data-move-bots-guide>
       {titled && <div className="text-base font-medium text-ink">{t("macHome.move.title")}</div>}
       <p className="text-sm text-ink-secondary">{t("macHome.move.intro")}</p>
-      <p className="rounded-lg bg-warning/12 px-3 py-2 text-sm text-warning" role="note">{t("macHome.move.warning")}</p>
+      <Note role="note">{t("macHome.move.warning")}</Note>
       <ol className="flex flex-col gap-1">
         <GuideStep number={1} active={paused === null} done={paused !== null} title={t("macHome.move.pause.title")}>
           <p>{t("macHome.move.pause.body")}</p>

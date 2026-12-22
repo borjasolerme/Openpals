@@ -516,7 +516,7 @@ export function MemoryGauge({ index }: { index: MemoryCapacity }) {
   const status = capacityStatus(index);
   const fill = status.level === "over" ? "bg-danger" : status.level === "near" ? "bg-warning" : "bg-accent";
   return (
-    <div className={cn("rounded-xl p-4", status.level === "over" ? "border border-danger/30 bg-danger/10" : "bg-card")}>
+    <div className={"rounded-xl bg-card p-4"}>
       <div className="flex items-center justify-between gap-3 text-base">
         <span className="font-medium text-ink">{t("memory.capacity.title")}</span>
         <span className={cn("text-sm", status.level === "over" ? "text-danger" : "text-ink-secondary")}>
@@ -564,7 +564,7 @@ export function ConflictNotice({
   onOverwrite: () => void;
 }) {
   return (
-    <div className="mt-2 rounded-lg border border-warning/25 bg-warning/10 p-3 text-base leading-relaxed text-ink">
+    <div className="mt-2 rounded-xl bg-fill p-3 text-base leading-relaxed text-ink">
       <div className="font-medium">{t("memory.conflict.title", { name: botName })}</div>
       <div className="mt-0.5 text-ink-secondary">
         {t("memory.conflict.help", { name: botName })}

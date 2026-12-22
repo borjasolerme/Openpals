@@ -47,7 +47,7 @@ describe("Reset saved keys", () => {
   it("keeps waiting for the open question when the warning it sits in is swapped for another", async () => {
     await act(async () => { root.render(createElement(SavedKeysReset, { key: "inside the stale warning" })); });
     await act(async () => { (host.querySelector("button") as HTMLButtonElement).click(); });
-    await act(async () => { root.render(createElement(SavedKeysReset, { key: "own warning line", notice: true })); });
+    await act(async () => { root.render(createElement(SavedKeysReset, { key: "own note", notice: true })); });
     const replacement = host.querySelector("button") as HTMLButtonElement;
     expect(replacement.disabled).toBe(true);
     await act(async () => { replacement.click(); });
@@ -56,9 +56,9 @@ describe("Reset saved keys", () => {
     expect(replacement.disabled).toBe(false);
   });
 
-  it("comes with its own warning line when there is no other notice to sit in", async () => {
+  it("comes with its own note when there is no other notice to sit in", async () => {
     const button = await show(true);
     expect(button).not.toBeNull();
-    expect(host.querySelector(".bg-warning\\/10")?.textContent).toContain("couldn't be read");
+    expect(host.textContent).toContain("couldn't be read");
   });
 });

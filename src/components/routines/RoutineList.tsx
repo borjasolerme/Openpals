@@ -8,6 +8,7 @@ import type { Bot } from "@/state/store-types";
 import { Switch } from "../SettingsPrimitives";
 import { Button } from "../ui/Button";
 import { Spinner } from "../ui/Spinner";
+import { ErrorLine } from "../ui/ErrorLine";
 
 export function RoutineList({ routines, runs, bots, loading, error, onOpen, onLogs, onToggle }: {
   routines: Routine[];
@@ -21,7 +22,7 @@ export function RoutineList({ routines, runs, bots, loading, error, onOpen, onLo
 }) {
   const sorted = routinesInOrder(routines);
   return <div className="space-y-3" aria-label={t("routines.list")}>
-    {error && <div role="alert" className="rounded-lg bg-danger/10 p-3 text-sm text-danger">{t("routines.loadError")}</div>}
+    {error && <ErrorLine>{t("routines.loadError")}</ErrorLine>}
     {loading && <p role="status" className="flex items-center gap-2 p-3 text-sm text-ink-secondary"><Spinner size={14} />{t("routines.loading")}</p>}
     {!loading && !error && sorted.length === 0 && <div className="rounded-xl border border-dashed border-hairline/50 p-5 text-center text-base text-ink-secondary"><Repeat2 size={20} className="mx-auto mb-2 opacity-60" />{t("routines.empty")}</div>}
     {sorted.map((routine) => {

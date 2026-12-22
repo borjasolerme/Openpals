@@ -14,6 +14,7 @@ import type { Bot } from "@/state/store-types";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogPanel } from "@/components/ui/Dialog";
 import { Input, TextArea } from "@/components/ui/Input";
+import { ErrorLine } from "./ui/ErrorLine";
 
 /** A name when the person gives none: the instructions' first words, or the bot's. */
 function suggestedName(prompt: string, bot?: Bot) {
@@ -88,7 +89,7 @@ export function WebhookEditor({ webhook, bots, initialBotId, onClose, onCredenti
               <label className="block"><span className="mb-1.5 block text-sm font-medium text-ink-secondary">{t("automations.editor.app.limit")}</span><Input type="number" inputMode="numeric" min={1} max={WEBHOOK_MAX_PENDING_RUNS_LIMIT} step={1} value={maxPendingRuns} onChange={(event) => setMaxPendingRuns(event.target.value)} placeholder={String(WEBHOOK_DEFAULT_MAX_PENDING_RUNS)} /><span className="mt-1.5 block text-xs text-ink-secondary">{t("automations.editor.app.limitHelp", { count: WEBHOOK_DEFAULT_MAX_PENDING_RUNS })}</span></label>
             </div>
           </details>
-          {error && <div className="rounded-xl border border-danger/30 bg-danger/10 px-3.5 py-3 text-sm text-danger">{error}</div>}
+          {error && <ErrorLine>{error}</ErrorLine>}
         </DialogBody>
         <DialogFooter>
           <Button onClick={close}>{t("automations.newBox.cancel")}</Button>

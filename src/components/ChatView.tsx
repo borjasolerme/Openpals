@@ -1,7 +1,7 @@
 import { createContext, memo, use, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch } from "react";
 import { useAdvancedMode } from "@/lib/interface-mode";
 import { PHONE_LAYOUT, useMediaQuery } from "@/lib/use-media-query";
-import { AlertTriangle, ChevronLeft, ChevronRight, Monitor, RefreshCw, Square, Webhook } from "lucide-react";
+import { ChevronLeft, ChevronRight, Monitor, Square, Webhook } from "lucide-react";
 import { WorkingDots } from "@/components/WorkingIndicator";
 import { ChatBusyContext, CopyButton, MessageActions, ReplyAction } from "@/components/MessageActions";
 import { MESSAGE_ROW, messageActionClass } from "@/components/message-action";
@@ -65,7 +65,6 @@ import { MessageBoundary } from "./MessageBoundary";
 import { RichMessageRow, UserLineNote, richRowKind } from "./RichMessageRow"; import { SetupOffer } from "./SetupOffer"; import { SavedStepsChip } from "./SavedStepsChip";
 import { Composer } from "./Composer";
 import { ChatErrorBanner } from "./ChatErrorBanner";
-import { ThreadContextWarning } from "./ContextWarning";
 import { EngineLimitNotice, useLimitResetContinue, usePastLimitNotice } from "./LimitResetContinue";
 import { ChatFindBar } from "./ChatFindBar";
 import { MessageFold } from "./MessageFold";
@@ -78,6 +77,7 @@ import { AutomationCaption, RoutineRunList } from "./RoutineRunCard";
 import { CallRecordRow } from "./CallRecordRow";
 import { AttachmentGallery, collectMessageFiles, replyAttachmentGroup, splitMessageAttachments } from "./AttachmentGallery";
 import { ScreenFrame } from "./ScreenFrame";
+import { ChatNotice } from "./ChatNotice";
 import { CompactionChip, DigestChip } from "./DigestChip";
 import { RenameTitle } from "./RenameTitle"; import { ChatHeadRole } from "./BotRole";
 import { ChatHeadPill } from "./ChatHeadPill";
@@ -125,7 +125,7 @@ import { latestFailure, latestReply, type TranscriptSnapshot } from "@/lib/trans
 import { pendingApprovals } from "./PendingApproval";
 import { TranscriptAnnouncer } from "./TranscriptAnnouncer";
 import { BOT_BUBBLE_MAX, BUBBLE_MAX, isBotTextRow, joinedCorners, MESSAGE_LINE, messageGlyphs, needsStamp, quietRow, ROW_ENTRY, rowGap, simpleRowLayout, SIMPLE_BOT_BUBBLE, SIMPLE_BOT_BUBBLE_MAX, SIMPLE_BUBBLE_MAX, SIMPLE_BUBBLE_TEXT, SIMPLE_STACKED, SIMPLE_USER_BUBBLE, type BubbleJoin } from "./chat-bubble";
-import { Button } from "./ui/Button";
+import { Button, buttonClass } from "./ui/Button";
 import { IconButton } from "./ui/IconButton";
 
 interface ChatRows {
@@ -176,51 +176,32 @@ export function ErrorRow({
     ? macCuaPermissionMessage(currentPermissions)
     : null;
   const headline = macCuaReason ?? plainHeadline ?? message;
+  const next = action === undefined ? onRetry && { label: t("chat.retry"), onClick: onRetry } : action;
   const usageUrl = action ? null : message.includes("subscription_sharing_usage_limit_exceeded") ? CHATGPT_USAGE_URL : codexUsageLimitReached(message) ? CODEX_USAGE_URL : null;
   return (
-    <div className="flex justify-start">
-      <div className="w-fit max-w-[min(var(--chat-bubble-max),var(--chat-bubble-pct))] rounded-xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-lg text-danger">
-        <div className="flex items-start gap-2">
-          <AlertTriangle size={15} className="mt-0.5 shrink-0" />
-          <span className="min-w-0 break-words">{headline}</span>
-        </div>
-        {headline !== message && <details className="mt-2 text-sm text-ink-secondary"><summary className="cursor-pointer">{macCuaReason ? t("computer.mac.permission.driverDetail") : t("chat.error.details")}</summary><p className="mt-1 break-words">{message}</p></details>}
-        {macCuaReason &&
-          <MacCuaRecoveryActions reason={message} />}
+    <ChatNotice
+      tone="error"
+      details={headline !== message && message}
+      detailsLabel={macCuaReason ? t("computer.mac.permission.driverDetail") : undefined}
+      actions={<>
+        {macCuaReason && <MacCuaRecoveryActions reason={message} />}
         {usageUrl ? (
-          <ManageUsageLink href={usageUrl} className="ui-button mt-2 border-transparent bg-ink text-app hover:brightness-110" />
+          <ManageUsageLink href={usageUrl} className={buttonClass({ variant: "ghost", size: "sm" })} />
         ) : claudeUpdateInstance ? (
           <ClaudeUpdatePrompt instance={claudeUpdateInstance} onRetry={onRetry} />
         ) : isProviderSafetyBlock(message) ? (
-          <p className="mt-2 text-base leading-relaxed text-ink-secondary">
+          <p>
             {PROVIDER_SAFETY_GUIDANCE}{" "}
             <a href={PROVIDER_SAFETY_HELP_URL} target="_blank" rel="noreferrer" className="underline">About provider safety checks</a>
           </p>
         ) : setupInstance &&
         !(setupInstance.snapshot.state === "available" && setupInstance.snapshot.authenticated !== false) ? (
-          <EngineSetup instance={setupInstance} className="mt-2 text-ink-secondary" />
-        ) : action !== undefined ? (
-          action && (
-            <button
-              type="button"
-              onClick={action.onClick}
-              className="ui-button mt-1.5 rounded-full border-danger/30 bg-transparent text-danger hover:bg-danger/15"
-            >
-              {action.label}
-            </button>
-          )
-        ) : (
-          onRetry && (
-            <button
-              onClick={onRetry}
-              className="ui-button mt-1.5 rounded-full border-danger/30 bg-transparent text-danger hover:bg-danger/15"
-            >
-              <RefreshCw size={12} /> {t("chat.retry")}
-            </button>
-          )
-        )}
-      </div>
-    </div>
+          <EngineSetup instance={setupInstance} className="w-full text-start text-ink-secondary" />
+        ) : next && <Button variant="ghost" size="sm" onClick={next.onClick}>{next.label}</Button>}
+      </>}
+    >
+      {headline}
+    </ChatNotice>
   );
 }
 
@@ -995,8 +976,6 @@ export const ChatView = memo(function ChatView({ bot: profile }: { bot: Bot }) {
               <span className="@max-4xl/chathead:hidden">{t("chat.stop")}</span>
             </Button>
           )}
-          <ThreadContextWarning bot={bot} messages={messages} />
-          <EngineLimitNotice engine={bot.modelSelection?.instanceId} />
           {/* The model and the bot's computer stay in view in both modes; Simple mode moves only ⋯ into the bot panel. */}
           {!phone && <ModelPicker key={bot.threadId} bot={bot} threadId={bot.threadId} />}
           <LiveCallChip currentBotId={bot.id} onOpen={(botId, threadId) => openThread(dispatch, { botId, threadId }, store.state())} />{!phone && <WatchScreenButton botId={bot.id} messages={messages} liveTools={liveTools} place={place} />}
@@ -1145,6 +1124,7 @@ export const ChatView = memo(function ChatView({ bot: profile }: { bot: Bot }) {
         </div>
       )}
       <LiveCallBar bot={bot} />
+      <EngineLimitNotice engine={bot.modelSelection?.instanceId} />
       <Composer
         key={bot.threadId}
         bot={profile}

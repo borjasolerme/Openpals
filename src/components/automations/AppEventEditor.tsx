@@ -12,6 +12,7 @@ import { loadAppCards } from "../bot-settings/useBotApps";
 import { Button } from "../ui/Button";
 import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogPanel } from "../ui/Dialog";
 import { Input, TextArea } from "../ui/Input";
+import { ErrorLine } from "../ui/ErrorLine";
 
 type Events = { state: "loading" } | { state: "ready"; triggers: AppEventTriggerType[] } | { state: "failed"; error: string };
 
@@ -185,7 +186,7 @@ export function AppEventEditor({ routine, bots, initialBotId, onClose }: {
                 <p className={HINT}>{t("automations.event.help")}</p>
               </>
             )}
-            {error && <p role="alert" className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">{error}</p>}
+            {error && <ErrorLine>{error}</ErrorLine>}
           </DialogBody>
           <DialogFooter>
             <Button onClick={close}>{t("automations.event.cancel")}</Button>

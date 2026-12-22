@@ -14,7 +14,7 @@ import { Card, RowIcon, rowCls, rowIconCls, RowText, titleCls } from "./rows";
 
 type Derived = ReturnType<typeof useBotSettingsDerived>;
 
-const CONVERSATION_ITEMS = ["find", "usage", "activity"];
+const CONVERSATION_ITEMS = ["find", "usage", "compact", "activity"];
 
 /** A ⋯ menu item drawn as a panel row: the same label, icon, value and handler. */
 export function ItemRow({ item }: { item: SidebarMenuItem }) {
@@ -31,6 +31,7 @@ export function ItemRow({ item }: { item: SidebarMenuItem }) {
     >
       <span className={cn(rowIconCls, "[&_svg]:size-4")} aria-hidden="true">{item.icon}</span>
       <span className={cn("min-w-0 truncate", titleCls, !wrapsValue && "flex-1", item.active && "text-accent-text")}>{item.label}</span>
+      {item.value && <span className="shrink-0 text-sm tabular-nums text-ink-secondary">{item.value}</span>}
       {item.trailing && <span className={cn("flex items-center", wrapsValue ? "min-w-0 flex-1 justify-end text-right" : "shrink-0")}>{item.trailing}</span>}
     </button>
   );

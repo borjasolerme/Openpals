@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, ChevronRight, RefreshCw, Search, Server, TriangleAlert, X } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, RefreshCw, Search, Server, X } from "lucide-react";
 import { api, useStore } from "@/state/store";
 import type { Bot, InstanceInfo } from "@/state/store-types";
 import { cn } from "@/lib/cn";
@@ -44,6 +44,8 @@ import { Chip, chipClass } from "./ui/Chip";
 import { IconButton } from "./ui/IconButton";
 import { Input } from "./ui/Input";
 import { ServiceIcon, type ToolkitCard } from "./ServiceIcon"; import { AppsSection } from "./AppsSection";
+import { ErrorLine } from "./ui/ErrorLine";
+import { Note } from "./ui/Note";
 export { type ToolkitCard } from "./ServiceIcon";
 
 export { preloadConnectedApps } from "@/lib/connected-apps";
@@ -562,13 +564,10 @@ export function PluginsPanel() {
 
         <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-7 sm:px-7">
           {stale ? (
-            <div className="mb-3 flex items-start gap-2 rounded-xl bg-warning/10 px-3 py-2 text-base text-warning">
-              <TriangleAlert size={14} className="mt-px shrink-0" />
-              <span>
-                {t("connectors.stale")}
-                <SavedKeysReset />
-              </span>
-            </div>
+            <Note className="mb-3">
+              {t("connectors.stale")}
+              <SavedKeysReset />
+            </Note>
           ) : (
             <SavedKeysReset notice />
           )}
@@ -616,7 +615,7 @@ export function PluginsPanel() {
               {t("connectors.featuredAfter")}
             </div>
           )}
-          {error && <div role="alert" className="mb-3 rounded-xl bg-danger/10 px-3 py-2 text-sm text-danger">{typeof error === "string" ? error : t(error.key)}</div>}
+          {error && <ErrorLine className="mb-3">{typeof error === "string" ? error : t(error.key)}</ErrorLine>}
 
           {filter !== "mcp" && (
             <div data-apps-grid className="@container flex flex-col gap-7 pt-1">

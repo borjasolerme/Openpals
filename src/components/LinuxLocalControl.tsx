@@ -85,7 +85,7 @@ export function LinuxLocalControl() {
       </div>
 
       {waylandSafetyBlocked ? (
-        <div className="mt-3 rounded-lg border border-danger/20 bg-danger/5 p-3">
+        <div className="mt-3 rounded-xl bg-fill p-3">
           <div className="flex gap-2 text-sm leading-relaxed text-ink-secondary">
             <AlertTriangle size={15} className="mt-0.5 shrink-0 text-danger" />
             <span>
@@ -96,7 +96,7 @@ export function LinuxLocalControl() {
           </div>
         </div>
       ) : !local.enabled ? (
-        <div className="mt-3 rounded-lg border border-warning/20 bg-warning/5 p-3">
+        <div className="mt-3 rounded-xl bg-fill p-3">
           <div className="flex gap-2 text-sm leading-relaxed text-ink-secondary">
             <AlertTriangle size={15} className="mt-0.5 shrink-0 text-warning" />
             <span>

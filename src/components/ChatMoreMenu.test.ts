@@ -109,6 +109,16 @@ describe("ChatMoreMenu, the round ⋯ for the bot panel", () => {
     expect(fixture.dispatch).toHaveBeenCalledWith({ type: "toggleInspector" });
     expect(menu.trigger).toContain("text-accent");
   });
+
+  it("offers Compact now once the conversation is nearly full, locked while the bot works", () => {
+    const at = (tokens: number, busy = false): Bot => ({ ...bot, busy, tasks: bot.tasks!.map((entry) => entry.threadId === "side"
+      ? { ...entry, busy, usage: { input: 1200, output: 300, costUsd: null, turns: 2, context: { tokens, window: 200_000 } } }
+      : entry) });
+    const compact = (profile: Bot) => menuOf(createElement(ChatMoreMenu, { bot: profile })).items.find((item) => item.key === "compact");
+    expect(compact(at(100_000))).toBeUndefined();
+    expect(compact(at(180_000))).toMatchObject({ label: "Compact now", value: "Context 90%", disabled: false });
+    expect(compact(at(180_000, true))).toMatchObject({ disabled: true, title: "Stop this bot's turn first" });
+  });
 });
 
 describe("ChatShareMenu, the bot panel's Share", () => {

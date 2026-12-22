@@ -2641,5 +2641,9 @@
   "inbox.loading": "लोड हो रहा है…",
   "inbox.error": "इनबॉक्स लोड नहीं हुआ। फिर कोशिश हो रही है।",
   "notifications.pin": "इनबॉक्स खुला रखें",
-  "notifications.unpin": "इनबॉक्स खुला रखना बंद करें"
+  "notifications.unpin": "इनबॉक्स खुला रखना बंद करें",
+  "limits.bannerUsed": "आपने अपनी {engine} सीमा का {percent}% इस्तेमाल कर लिया है",
+  "limits.bannerReached": "{engine} की सीमा पूरी हो गई",
+  "limits.bannerResets": "रीसेट: {time}",
+  "limits.seeUsage": "उपयोग देखें"
 }

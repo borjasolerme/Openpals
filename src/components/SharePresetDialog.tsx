@@ -11,6 +11,7 @@ import { Input, TextArea } from "./ui/Input";
 import { Spinner } from "./ui/Spinner";
 import type { NewBotDefaults } from "../../shared/new-bot-defaults";
 import type { PackageDocument, PackageSummary } from "../../shared/package-format";
+import { ErrorLine } from "./ui/ErrorLine";
 
 export interface PresetShareResponse {
   document: PackageDocument;
@@ -205,7 +206,7 @@ export function SharePresetDialog({ onClose }: { onClose: () => void }) {
               </label>
             </>
           )}
-          {error && <p role="alert" className="mt-4 rounded-lg bg-danger/10 px-3 py-2 text-base text-danger">{error}</p>}
+          {error && <ErrorLine className="mt-4">{error}</ErrorLine>}
         </DialogBody>
         <DialogFooter>
           {saved ? (

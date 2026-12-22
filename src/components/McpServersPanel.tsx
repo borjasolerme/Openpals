@@ -39,6 +39,7 @@ import { Spinner } from "./ui/Spinner";
 import { Button } from "./ui/Button";
 import { IconButton } from "./ui/IconButton";
 import { Input } from "./ui/Input";
+import { ErrorLine } from "./ui/ErrorLine";
 
 export interface ProbeResult {
   ok: boolean;
@@ -556,7 +557,7 @@ export function McpServersPanel({ embedded = false, hostedCards, hideHosted = fa
           <McpServerEditor key={`${editing}${fixingKeys ? ":keys" : ""}`} server={editingServer} fixKeys={fixingKeys} taken={(servers ?? []).map((server) => server.name)}
             busy={busy !== null} onCancel={closeEditor} onSubmit={(items) => void (editing === "new" ? addServers(items) : saveEdit(items))} />
         )}
-        {error && <div role="alert" className="mt-3 rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">{typeof error === "string" ? error : t(error.key, error.params)}</div>}
+        {error && <ErrorLine className="mt-3">{typeof error === "string" ? error : t(error.key, error.params)}</ErrorLine>}
         {notice && <div role="status" className="mt-3 rounded-lg bg-success/10 px-3 py-2 text-sm text-success">{t(notice.key, {
           ...notice.params,
           ...(notice.stateKey ? { state: t(notice.stateKey) } : {}),
@@ -649,7 +650,7 @@ export function McpServersPanel({ embedded = false, hostedCards, hideHosted = fa
                     </div>
                   )}
                   {result && signingIn !== server.name && (
-                    <div role="status" className={cn("mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm", result.ok ? "bg-success/10 text-success" : result.auth === "required" ? "bg-warning/10 text-warning" : "bg-danger/10 text-danger")}>
+                    <div role="status" className={cn("mt-3 flex flex-wrap items-center justify-between gap-2 text-sm", result.ok ? "text-success" : result.auth === "required" ? "text-ink-secondary" : "text-danger")}>
                       {result.auth === "required" ? t("mcp.auth.required") : result.ok ? (
                         <span className="flex items-start gap-2"><CheckCircle2 size={14} className="mt-px shrink-0" /> {connectedLabel(result)}</span>
                       ) : (

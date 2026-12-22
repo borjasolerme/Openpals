@@ -79,7 +79,7 @@ export function MacLocalControl() {
   if (capabilities.localComputer.available || hidden) return null;
 
   return (
-    <section className="mt-4 rounded-xl border border-warning/25 bg-warning/10 p-4">
+    <section className="mt-4 rounded-xl bg-fill p-4">
       <div className="flex items-start gap-3">
         <Shield size={16} className="mt-0.5 shrink-0 text-warning" />
         <div className="min-w-0 flex-1">

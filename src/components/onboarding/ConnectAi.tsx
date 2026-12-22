@@ -46,7 +46,7 @@ function OtherWay({ instance, open, onToggle }: { instance: InstanceInfo; open: 
 /** An AI that is signed in but didn't answer its test message: why, when the check said, and Check again. */
 export function SilentAi({ tested, className }: { tested: WelcomeAiNow; className?: string }) {
   return (
-    <div role="alert" data-ai-silent className={cn("animate-rise w-full rounded-2xl bg-warning/10 px-4 py-3 text-left text-base leading-relaxed text-ink", className)}>
+    <div role="alert" data-ai-silent className={cn("animate-rise w-full rounded-2xl bg-fill px-4 py-3 text-left text-base leading-relaxed text-ink", className)}>
       {/* The check's own plain reason (signed out, a used-up limit…) when it gave one. */}
       <p data-ai-reason>{tested.error ?? t("onboarding.engines.noAnswer", { name: tested.instance.displayName })}</p>
       {tested.error && <p className="mt-1 text-ink-secondary">{t("onboarding.engines.orAnother")}</p>}
