@@ -4,6 +4,9 @@ import { APPS, BOTS, DOWNLOAD_URL, ENGINES, GITHUB_URL } from "../components/dat
 import { Logo } from "../components/Logo";
 import { Mascot, type MascotName } from "../components/Mascot";
 import { RevealOnScroll } from "../components/RevealOnScroll";
+import { BriefScene, CalendarScene, HandoffScene, ReplayScene } from "../components/scenes/FeatureScenes";
+import { ApproveScene, MachinesScene, TerminalScene } from "../components/scenes/PrivateScenes";
+import { AccessScene, ModelScene, MoveScene } from "../components/scenes/TileScenes";
 import { Stage } from "../components/Stage";
 import { Typewriter } from "../components/Typewriter";
 
@@ -200,88 +203,19 @@ export default function Page() {
           <SectionHead title="Everything a teammate does." lead="Give each bot a job." rest="Add another when the work grows." />
           <div className="features">
             <FeatureCard title="Takes initiative" text="Briefs you before you ask.">
-              <div className="loop-chat grain">
-                <span className="lc you" style={{ "--i": 0 } as CSSProperties}>
-                  Morning! What&apos;s on today?
-                </span>
-                <span className="lc bot" style={{ "--i": 1 } as CSSProperties}>
-                  10:00 product review. 13:30 hiring sync.
-                </span>
-                <span className="lc bot" style={{ "--i": 2 } as CSSProperties}>
-                  16:00 was free, so I held it for focus.
-                </span>
-                <span className="lc you" style={{ "--i": 3 } as CSSProperties}>
-                  Perfect, thanks
-                </span>
-                <span className="lc tag" style={{ "--i": 4 } as CSSProperties}>
-                  <Mascot name="planner" size={20} />
-                  Calendar updated
-                </span>
-              </div>
+              <BriefScene />
             </FeatureCard>
 
             <FeatureCard title="Uses a computer" text="Clicks, browses and installs for you.">
-              <div className="mini-browser">
-                <div className="mini-bar">
-                  <i />
-                  <i />
-                  <i />
-                  <span>calendar.google.com</span>
-                </div>
-                <div className="mini-page">
-                  <div className="mini-cal">
-                    {Array.from({ length: 21 }, (_, day) => (
-                      <span className={day === 11 ? "picked" : undefined} key={day}>
-                        {day + 1}
-                      </span>
-                    ))}
-                  </div>
-                  <div className="mini-event">Team offsite · Sintra</div>
-                  <span className="cursor" aria-hidden="true">
-                    <svg viewBox="0 0 16 16" width="18" height="18">
-                      <path d="M2 1l11 7-5 1-2 5z" fill="#141414" stroke="#fff" strokeWidth="1.2" />
-                    </svg>
-                    <Mascot name="travel" size={20} />
-                  </span>
-                </div>
-              </div>
+              <CalendarScene />
             </FeatureCard>
 
             <FeatureCard title="Learns a task once" text="Then repeats it without the AI.">
-              <ol className="replay">
-                <li style={{ "--i": 0 } as CSSProperties}>Open Calendar</li>
-                <li style={{ "--i": 1 } as CSSProperties}>Click New event</li>
-                <li style={{ "--i": 2 } as CSSProperties}>Type the title</li>
-                <li style={{ "--i": 3 } as CSSProperties}>Invite the team</li>
-              </ol>
-              <span className="replay-badge">
-                <Mascot name="developer" size={20} />
-                Repeated, no AI
-              </span>
+              <ReplayScene />
             </FeatureCard>
 
             <FeatureCard title="Works with the team" text="Bots hand work to each other.">
-              <div className="card handoff">
-                <div className="msg" style={{ "--i": 0 } as CSSProperties}>
-                  <Mascot name="planner" size={26} />
-                  <p>
-                    <strong>Planner</strong>Researcher, venues for March?
-                  </p>
-                </div>
-                <div className="msg" style={{ "--i": 1 } as CSSProperties}>
-                  <Mascot name="researcher" size={26} />
-                  <p>
-                    <strong>Researcher</strong>Three options in my chat.
-                  </p>
-                </div>
-                <div className="approval" style={{ "--i": 2 } as CSSProperties}>
-                  <span>Planner wants to start a group chat</span>
-                  <span className="approval-buttons">
-                    <b>Allow</b>
-                    <i>Not now</i>
-                  </span>
-                </div>
-              </div>
+              <HandoffScene />
             </FeatureCard>
           </div>
         </section>
@@ -298,44 +232,17 @@ export default function Page() {
               <article className="dark-card" data-reveal>
                 <h3>Your computers</h3>
                 <p>Bots work where you put them.</p>
-                <ul className="machines">
-                  <li>
-                    <span className="pulse" aria-hidden="true" />
-                    This Mac <em>3 bots working</em>
-                  </li>
-                  <li>
-                    <span className="pulse" aria-hidden="true" />
-                    Your server <em>2 bots working</em>
-                  </li>
-                  <li>
-                    <span className="pulse idle" aria-hidden="true" />
-                    Mac mini at home <em>idle</em>
-                  </li>
-                </ul>
+                <MachinesScene />
               </article>
               <article className="dark-card" data-reveal>
                 <h3>Open source</h3>
                 <p>Read it, fork it, run it.</p>
-                <ul className="code-lines">
-                  <li>git clone openpals</li>
-                  <li>pnpm install</li>
-                  <li>pnpm dev</li>
-                </ul>
+                <TerminalScene />
               </article>
               <article className="dark-card" data-reveal>
                 <h3>You approve</h3>
                 <p>Big moves wait for your yes.</p>
-                <ul className="approvals">
-                  <li>
-                    Add a bot <b>Approve</b>
-                  </li>
-                  <li>
-                    Start a group chat <b>Approve</b>
-                  </li>
-                  <li>
-                    Suggest a team setup <b>Approve</b>
-                  </li>
-                </ul>
+                <ApproveScene />
               </article>
             </div>
           </div>
@@ -349,7 +256,7 @@ export default function Page() {
               <p>PDF, Word and Excel.</p>
               <img src="/shots/file-viewer.webp" alt="A spreadsheet of venues open beside the Researcher's chat" width="1920" height="1200" />
             </article>
-            <article className="tile tile-wide tile-blue" data-reveal>
+            <article className="tile tile-wide" data-reveal>
               <h3>On your phone</h3>
               <p>Or any browser.</p>
               <img src="/shots/phone.webp" alt="The bot list and the Planner's morning brief on a phone" width="1920" height="1200" />
@@ -357,37 +264,17 @@ export default function Page() {
             <article className="tile" data-reveal>
               <h3>Any model</h3>
               <p>Each bot picks its own.</p>
-              <div className="models" aria-hidden="true">
-                <span>Claude Sonnet 5</span>
-                <span>Codex</span>
-                <span>Gemini</span>
-              </div>
+              <ModelScene />
             </article>
             <article className="tile" data-reveal>
               <h3>Bring your bots</h3>
               <p>Move them over from Grok Bot.</p>
-              <div className="move" aria-hidden="true">
-                <Mascot name="asteroid" size={48} />
-                <span className="move-line" />
-                <Mascot name="saucer" size={48} />
-              </div>
+              <MoveScene />
             </article>
             <article className="tile" data-reveal>
               <h3>Your apps</h3>
               <p>You pick which bot uses which.</p>
-              <div className="access" aria-hidden="true">
-                <span>
-                  Gmail <Mascot name="inbox" size={22} />
-                  <Mascot name="writer" size={22} />
-                </span>
-                <span>
-                  GitHub <Mascot name="developer" size={22} />
-                </span>
-                <span>
-                  Calendar <Mascot name="planner" size={22} />
-                  <Mascot name="travel" size={22} />
-                </span>
-              </div>
+              <AccessScene />
             </article>
           </div>
         </section>

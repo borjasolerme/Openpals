@@ -1,6 +1,8 @@
 import "@fontsource-variable/geist";
+import "@fontsource-variable/geist-mono";
 import type { ReactNode } from "react";
 import "./globals.css";
+import "./scenes.css";
 
 export const metadata = {
   title: "Openpals: your own AI bots, open source",
