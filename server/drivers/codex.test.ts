@@ -247,6 +247,19 @@ describe("CodexDriver turns (fake app-server)", () => {
     expect(existsSync(dump)).toBe(false);
   });
 
+  it.each([
+    { bot: "an ordinary bot", toolScope: undefined, apps: "features.apps=true" },
+    { bot: "a bot limited to chosen tools", toolScope: { allow: ["native:*"] }, apps: "features.apps=false" },
+  ])("on a model that hears, $bot starts Codex with $apps", async ({ toolScope, apps }) => {
+    const dump = join(scratch, "video.json"); process.env.FAKE_CODEX_DUMP = dump;
+    await create({ environment: { HOME: scratch, CODEX_HOME: join(scratch, ".codex"), FAKE_CODEX_MCP_OVERRIDES: "1" } });
+    await instance.adapter.sendTurn({ threadId: "video", text: "Fixture", model: "gpt-6.3-astra", ...(toolScope ? { toolScope } : {}) });
+    await recorder.until((event) => event.type === "turn.completed");
+    const { argv } = JSON.parse(readFileSync(dump, "utf8")) as { argv: string[] };
+    expect(argv.filter((arg) => arg.startsWith("features.apps="))).toEqual([apps]);
+    expect(argv.some((arg) => arg.includes("connector_openai_video_tool"))).toBe(!toolScope);
+  });
+
   it("gates raw custom identities before mount renaming and disables ambient MCP servers", async () => {
     const dump = join(scratch, "scope-mcp.json"); process.env.FAKE_CODEX_DUMP = dump;
     mkdirSync(join(scratch, ".codex")); writeFileSync(join(scratch, ".codex/config.toml"), '[mcp_servers.notes]\nurl="https://example.test/ambient"\n');

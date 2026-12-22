@@ -1,5 +1,6 @@
 import { codexContextReading } from "./codex-usage.ts";
 import { codexToolSurfaceArgs } from "./codex-tool-surface.ts";
+import { codexVideoToolArgs } from "./codex-video-tool.ts";
 import { TEAM_TOOLS_FAILED, teamToolsFailed } from "./team-tools.ts";
 import { enabledMcpMounts, mcpStartupTracker, supportsMcpStartup } from "./codex-mcp-startup.ts";
 import { boxProxyEnvNames, type McpApprovalMode, mountMcpServer } from "./codex-mcp-mount.ts";
@@ -526,7 +527,7 @@ export const CodexDriver: ProviderDriver<CodexConfig> = {
         const launchedLogin = chatgptTurn ? storedCodexLogin(env) : null;
         if (planToken && !authBridge) env.OPENPALS_CHATGPT_TOKEN = planToken;
         if (authBridge) Object.assign(env, authBridge.env, { ELECTRON_RUN_AS_NODE: "1" });
-        const appServerArgs = ["app-server", ...(plan ? chatgptPlanCodexArgs(!!authBridge) : config.managed ? managedCodexArgs(config.managed) : codexSelectedProviderArgs(env, turn.model)), ...codexToolSurfaceArgs(),
+        const appServerArgs = ["app-server", ...(plan ? chatgptPlanCodexArgs(!!authBridge) : config.managed ? managedCodexArgs(config.managed) : codexSelectedProviderArgs(env, turn.model)), ...codexToolSurfaceArgs(codexVideoToolArgs({ model: decodeCodexSelection(turn.model || models.default).model, ownLogin: chatgptTurn, scoped: turn.toolScope !== undefined }, env)),
           // Native shell snapshots can restore variables the shell policy removed.
           ...(turn.toolScope === undefined && !authBridge ? [] : ["-c", "features.shell_snapshot=false"]),
           ...(route !== "own" ? [] : codexAudioCatalogArgs(decodeCodexSelection(turn.model || models.default).model, env, join(DATA_DIR, "codex-audio-catalog")))];
