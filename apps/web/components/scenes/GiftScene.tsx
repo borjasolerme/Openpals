@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { DownloadButton } from "../Download";
 import type { MascotName } from "../Mascot";
 import { Pal } from "../Pal";
 import { prefersStill, usePlaying } from "../usePlaying";
@@ -23,7 +24,7 @@ const RESTING_GUESTS = 4;
 const FIRST_GUESTS = 2;
 const GUEST_MS = 1100;
 
-/** A present. Two bots jump out on their own; every press brings out one more, and the press after the last puts them all back. */
+/** A present. Two bots jump out on their own, then each hover or press brings out one more. With all of them out they cheer, and the download is offered. */
 export function GiftScene() {
   const ref = useRef<HTMLDivElement>(null);
   const playing = usePlaying(ref);
@@ -37,34 +38,44 @@ export function GiftScene() {
   }, []);
 
   const open = () => {
-    setGuests(everyoneIsOut ? 0 : guests + 1);
-    setOpened(opened + 1);
+    setGuests((count) => Math.min(count + 1, GUESTS.length));
+    setOpened((count) => count + 1);
+  };
+
+  const openByHand = () => {
+    setTouched(true);
+    open();
   };
 
   useEffect(() => {
     if (!playing || touched || guests >= FIRST_GUESTS) return;
-    const id = window.setTimeout(() => {
-      setGuests(guests + 1);
-      setOpened((count) => count + 1);
-    }, GUEST_MS);
+    const id = window.setTimeout(open, GUEST_MS);
     return () => window.clearTimeout(id);
   }, [guests, playing, touched]);
 
   return (
     <div className="gift ground" ref={ref}>
+      <div className="gift-offer" aria-live="polite">
+        {everyoneIsOut ? (
+          <>
+            <strong>Take them home.</strong>
+            <DownloadButton />
+          </>
+        ) : null}
+      </div>
       {GUESTS.map(({ bot, x, y }, index) => (
-        <span className={part("gift-guest", index < guests)} style={{ "--x": `${x}px`, "--y": `${y}px` } as CSSProperties} key={bot}>
-          <Pal name={bot} pose={{ lookX: -Math.sign(x) * 0.6, lookY: 0, tilt: 0, mood: index === guests - 1 || everyoneIsOut ? "happy" : "awake" }} blinkDelay={-index * 1.3} />
+        <span className={part("gift-guest", index < guests)} style={{ "--x": `${x}px`, "--y": `${y}px`, "--at": index } as CSSProperties} aria-hidden="true" key={bot}>
+          <span className={everyoneIsOut ? "gift-cheer" : undefined} key={everyoneIsOut ? opened : 0}>
+            <Pal name={bot} pose={{ lookX: -Math.sign(x) * 0.6, lookY: 0, tilt: 0, mood: index === guests - 1 || everyoneIsOut ? "happy" : "awake" }} blinkDelay={-index * 1.3} />
+          </span>
         </span>
       ))}
       <button
         type="button"
         className={part("gift-box", playing && opened > 0 && !touched)}
-        aria-label={everyoneIsOut ? "Put the bots back" : "Bring out a bot"}
-        onClick={() => {
-          setTouched(true);
-          open();
-        }}
+        aria-label={everyoneIsOut ? "Make the bots jump" : "Bring out a bot"}
+        onPointerEnter={(event) => event.pointerType === "mouse" && openByHand()}
+        onClick={openByHand}
       >
         <span className={opened > 0 ? "gift-lid opens" : "gift-lid"} key={opened}>
           <svg viewBox="0 0 60 28" width="60" height="28" aria-hidden="true">

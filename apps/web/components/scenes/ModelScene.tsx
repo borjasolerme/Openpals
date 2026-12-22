@@ -36,7 +36,7 @@ export function ModelScene() {
         {RIDERS.map((rider, index) => (
           <span className={part("wheel-rider", index === top)} style={{ "--at": index, "--tint": rider.tint } as CSSProperties} key={rider.bot}>
             <Pal name={rider.bot} pose={{ ...RESTING, mood: index === top ? "happy" : "awake" }} blinkDelay={-index * 1.3} />
-            <Logo name={rider.ai} size={34} />
+            <Logo name={rider.ai} size={24} />
           </span>
         ))}
       </div>
