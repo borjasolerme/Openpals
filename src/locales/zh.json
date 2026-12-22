@@ -5870,5 +5870,6 @@
   "room.members.remove": "移除 {name}",
   "room.members.removeConfirm": "将 {name} 移出此群组？",
   "room.members.everyoneIn": "所有机器人都已在此群组中",
-  "computer.watchOnlyHint": "你正在观看。要点击或输入，请先接管控制。"
+  "computer.watchOnlyHint": "你正在观看。要点击或输入，请先接管控制。",
+  "markup.drawStart": "拖动即可在图片上绘画"
 }

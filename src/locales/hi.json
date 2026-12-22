@@ -2664,5 +2664,6 @@
   "room.members.remove": "{name} को हटाएँ",
   "room.members.removeConfirm": "{name} को इस समूह से हटाएँ?",
   "room.members.everyoneIn": "सभी बॉट पहले से इस समूह में हैं",
-  "computer.watchOnlyHint": "आप सिर्फ़ देख रहे हैं। क्लिक या टाइप करने के लिए नियंत्रण लें।"
+  "computer.watchOnlyHint": "आप सिर्फ़ देख रहे हैं। क्लिक या टाइप करने के लिए नियंत्रण लें।",
+  "markup.drawStart": "तस्वीर पर बनाने के लिए खींचें"
 }

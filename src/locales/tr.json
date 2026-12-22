@@ -4508,5 +4508,6 @@
   "room.members.remove": "{name} çıkar",
   "room.members.removeConfirm": "{name} bu gruptan çıkarılsın mı?",
   "room.members.everyoneIn": "Tüm botlar zaten bu grupta",
-  "computer.watchOnlyHint": "Yalnızca izliyorsun. Tıklamak veya yazmak için kontrolü al."
+  "computer.watchOnlyHint": "Yalnızca izliyorsun. Tıklamak veya yazmak için kontrolü al.",
+  "markup.drawStart": "Resmin üzerine çizmek için sürükleyin"
 }

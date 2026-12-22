@@ -90,6 +90,8 @@ beforeEach(() => {
   click(actions.querySelector("button[aria-label='Mark up']"));
 });
 
+const chooseComment = () => click(find("[data-markup-tool='comment']"));
+
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
@@ -98,7 +100,36 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("the pencil", () => {
+  const lines = () => host.querySelectorAll("[data-markup-layer] path[stroke-linecap]").length;
+  const drag = (from: number, to: number) => {
+    const layer = find("[data-markup-layer]")!;
+    for (const [type, at] of [["pointerdown", from], ["pointermove", to], ["pointerup", to]] as const) {
+      act(() => { layer.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, pointerId: 1, clientX: at, clientY: at })); });
+    }
+  };
+
+  it("draws as soon as it is picked up, and a click without a drag leaves nothing", () => {
+    pressAt(200, 200);
+    expect(find("[data-comment-box]")).toBeNull();
+    drag(100, 200);
+    expect(lines()).toBe(1);
+    expect(find("[data-comment-box]")).toBeNull();
+    expect(find("[data-markup-badge]")).toBeNull();
+  });
+
+  it("draws again when it is picked up after commenting", () => {
+    chooseComment();
+    click(actions.querySelector("button"));
+    click(actions.querySelector("button"));
+    drag(100, 200);
+    expect(lines()).toBe(1);
+  });
+});
+
 describe("the comment box on a marked-up picture", () => {
+  beforeEach(chooseComment);
+
   it("opens on a new spot as a composer addressed to the conversation's bot", () => {
     pressAt(200, 200);
     expect(byLabel("Add a comment")?.getAttribute("role")).toBe("dialog");
@@ -171,6 +202,8 @@ describe("the comment box on a marked-up picture", () => {
 });
 
 describe("leaving mark-up", () => {
+  beforeEach(chooseComment);
+
   const escape = () => { let used = false; act(() => { used = stageKey!(new KeyboardEvent("keydown", { key: "Escape" })); }); return used; };
 
   it("puts the pencil down on Escape, keeps the marks, and leaves the next Escape to the file", () => {

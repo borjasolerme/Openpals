@@ -5442,5 +5442,6 @@
   "room.members.remove": "{name}を外す",
   "room.members.removeConfirm": "{name}をこのグループから外しますか？",
   "room.members.everyoneIn": "すべてのボットがこのグループにいます",
-  "computer.watchOnlyHint": "表示しているだけです。クリックや入力をするには操作を引き継いでください。"
+  "computer.watchOnlyHint": "表示しているだけです。クリックや入力をするには操作を引き継いでください。",
+  "markup.drawStart": "ドラッグして画像に描きます"
 }

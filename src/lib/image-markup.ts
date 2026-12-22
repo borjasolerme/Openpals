@@ -58,7 +58,7 @@ export interface Gesture { start: MarkupPoint; end: MarkupPoint; trail: MarkupPo
 /** What a finished press on the picture adds: a press without a drag is a spot, a drag draws a box or, with the
  * pencil, a line. `shown` is the picture's size on screen, which decides whether a box is big enough to keep. */
 export function markForGesture(gesture: Gesture, shown: PictureSize): MarkShape | null {
-  if (!gesture.dragged) return { kind: "spot", at: clampPoint(gesture.start), note: "" };
+  if (!gesture.dragged) return gesture.drawing ? null : { kind: "spot", at: clampPoint(gesture.start), note: "" };
   if (gesture.drawing) return gesture.trail.length > 1 ? { kind: "line", points: gesture.trail.map(clampPoint) } : null;
   const box = boxBetween(gesture.start, gesture.end);
   return box.width * shown.width >= BOX_MIN_PX && box.height * shown.height >= BOX_MIN_PX ? { kind: "box", box, note: "" } : null;

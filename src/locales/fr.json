@@ -2664,5 +2664,6 @@
   "room.members.remove": "Retirer {name}",
   "room.members.removeConfirm": "Retirer {name} de ce groupe ?",
   "room.members.everyoneIn": "Tous les bots sont déjà dans ce groupe",
-  "computer.watchOnlyHint": "Vous regardez seulement. Prenez le contrôle pour cliquer ou écrire."
+  "computer.watchOnlyHint": "Vous regardez seulement. Prenez le contrôle pour cliquer ou écrire.",
+  "markup.drawStart": "Faites glisser pour dessiner sur l’image"
 }

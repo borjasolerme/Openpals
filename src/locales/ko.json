@@ -5784,5 +5784,6 @@
   "room.members.remove": "{name} 내보내기",
   "room.members.removeConfirm": "이 그룹에서 {name}을(를) 내보낼까요?",
   "room.members.everyoneIn": "모든 봇이 이미 이 그룹에 있습니다",
-  "computer.watchOnlyHint": "보기만 하는 중입니다. 클릭하거나 입력하려면 제어권을 가져오세요."
+  "computer.watchOnlyHint": "보기만 하는 중입니다. 클릭하거나 입력하려면 제어권을 가져오세요.",
+  "markup.drawStart": "드래그해서 이미지 위에 그리세요"
 }

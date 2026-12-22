@@ -6012,5 +6012,6 @@
   "room.members.remove": "Remove {name}",
   "room.members.removeConfirm": "Remove {name} from this group?",
   "room.members.everyoneIn": "Every bot is already in this group",
-  "computer.watchOnlyHint": "You're only watching. Take control to click or type."
+  "computer.watchOnlyHint": "You're only watching. Take control to click or type.",
+  "markup.drawStart": "Drag to draw on the picture"
 }

@@ -11,9 +11,9 @@ const gesture = (overrides: Partial<Gesture>): Gesture => ({
 });
 
 describe("markForGesture", () => {
-  it("makes a spot from a press without a drag, even with the pencil", () => {
+  it("makes a spot from a press without a drag, and nothing with the pencil", () => {
     expect(markForGesture(gesture({}), shown)).toEqual({ kind: "spot", at: { x: 0.2, y: 0.2 }, note: "" });
-    expect(markForGesture(gesture({ drawing: true }), shown)?.kind).toBe("spot");
+    expect(markForGesture(gesture({ drawing: true }), shown)).toBeNull();
   });
 
   it("makes a box from a drag, whichever way it went", () => {

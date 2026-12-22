@@ -4840,5 +4840,6 @@
   "room.members.remove": "Quitar a {name}",
   "room.members.removeConfirm": "¿Quitar a {name} de este grupo?",
   "room.members.everyoneIn": "Todos los bots ya están en este grupo",
-  "computer.watchOnlyHint": "Solo estás mirando. Toma el control para hacer clic o escribir."
+  "computer.watchOnlyHint": "Solo estás mirando. Toma el control para hacer clic o escribir.",
+  "markup.drawStart": "Arrastra para dibujar sobre la imagen"
 }

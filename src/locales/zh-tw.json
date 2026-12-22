@@ -4046,5 +4046,6 @@
   "room.members.remove": "移除 {name}",
   "room.members.removeConfirm": "將 {name} 移出此群組？",
   "room.members.everyoneIn": "所有機器人都已在此群組中",
-  "computer.watchOnlyHint": "你正在觀看。要點擊或輸入，請先接管控制。"
+  "computer.watchOnlyHint": "你正在觀看。要點擊或輸入，請先接管控制。",
+  "markup.drawStart": "拖曳即可在圖片上繪畫"
 }

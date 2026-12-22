@@ -1,7 +1,7 @@
 import { usePageHold } from "@/lib/page-hold";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { Brush, PencilLine, Undo2 } from "lucide-react";
+import { Brush, MessageCircle, PencilLine, Undo2 } from "lucide-react";
 
 import { CommentBox, useCommentRecipient } from "./CommentBox";
 import type { StageConversation } from "./file-stage/conversation";
@@ -10,6 +10,7 @@ import { areaRect } from "./file-stage/comment-target";
 import { useStage, useStageJump, useStageKeys } from "./file-stage/stage-context";
 import { Button } from "./ui/Button";
 import { RoundButton } from "./ui/RoundButton";
+import { SegmentedControl } from "./ui/SegmentedControl";
 import { usePanZoom } from "@/hooks/use-pan-zoom";
 import { cn } from "@/lib/cn";
 import { uploadDraftImage } from "@/lib/draft-images";
@@ -227,6 +228,10 @@ function MarksLayer({ marks, press, size, openNote, sending, onOpen, onMove, onR
   </>;
 }
 
+function ToolName({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return <span className="flex items-center gap-1.5">{icon}<span className="max-sm:sr-only">{children}</span></span>;
+}
+
 /** Below this a picture is drawn larger than it is, so a small one can still be marked and commented on. */
 const SMALLEST_SIDE_PX = 160;
 
@@ -241,7 +246,7 @@ export function MarkablePicture({ source, picture, name, target, onUnreadable }:
   const { box: shown, follow } = usePictureBox(frame, image);
   const [grown, setGrown] = useState<CSSProperties>();
   const [armed, setArmed] = useState(false);
-  const [drawing, setDrawing] = useState(false);
+  const [drawing, setDrawing] = useState(true);
   const [marks, setMarks] = useState<Mark[]>([]);
   const [press, setPress] = useState<Press | null>(null);
   const [note, setNote] = useState<OpenNote | null>(null);
@@ -342,7 +347,7 @@ export function MarkablePicture({ source, picture, name, target, onUnreadable }:
   const openMark = note && marks.find((mark) => mark.id === note.id);
   const comments = commentMarks(marks);
   const place = shown && frame.current && openMark && isCommentMark(openMark) ? notePlace(openMark, shown, { width: frame.current.offsetWidth, height: frame.current.offsetHeight }) : null;
-  const arm = () => { setArmed(!armed); setNote(null); setCommenting(false); };
+  const arm = () => { setArmed(!armed); setDrawing(true); setNote(null); setCommenting(false); };
 
   return <div ref={frame} className="relative min-h-0 flex-1 overflow-hidden">
     {target && markupSlot && createPortal(
@@ -361,7 +366,7 @@ export function MarkablePicture({ source, picture, name, target, onUnreadable }:
           className="max-h-[100cqh] max-w-[100cqw] rounded-lg object-contain ring-[0.5px] ring-line select-none" />
       </div>
     </div>
-    {marking && shown && <div ref={layer} role={armed ? "application" : undefined} aria-label={armed ? t("markup.layer", { name }) : undefined}
+    {marking && shown && <div ref={layer} role={armed ? "application" : undefined} aria-label={armed ? drawing ? t("markup.drawStart") : t("markup.layer", { name }) : undefined}
       tabIndex={armed ? 0 : undefined} data-markup-layer={armed ? "drawing" : "idle"}
       onPointerDown={armed ? onPointerDown : undefined} onPointerMove={armed ? onPointerMove : undefined} onPointerUp={armed ? onPointerUp : undefined}
       onPointerCancel={() => setPress(null)}
@@ -382,9 +387,13 @@ export function MarkablePicture({ source, picture, name, target, onUnreadable }:
       <p className="me-1 min-w-0 truncate text-sm text-ink-secondary" aria-live="polite">
         {problem ? <span role="alert" className="text-danger">{t("markup.failed")}</span>
           : marks.length ? <>{t("markup.count", { count: marks.length })}{comments.length > 0 && <span className="text-ink-tertiary max-lg:hidden"> · {t("markup.pinHint")}</span>}</>
-          : t("markup.hint")}
+          : t(drawing ? "markup.drawStart" : "markup.hint")}
       </p>
-      {armed && <StagePillButton label={t("markup.draw")} title={t("markup.drawHint")} pressed={drawing} onClick={() => setDrawing(!drawing)}><Brush size={15} /></StagePillButton>}
+      {armed && <SegmentedControl size="sm" label={t("markup.tools")} value={drawing ? "draw" : "comment"} onChange={(tool) => { closeNote(true); setDrawing(tool === "draw"); }} attr="data-markup-tool"
+        options={[
+          { value: "draw", title: t("markup.drawHint"), label: <ToolName icon={<Brush size={14} />}>{t("markup.draw")}</ToolName> },
+          { value: "comment", label: <ToolName icon={<MessageCircle size={14} />}>{t("stage.comment")}</ToolName> },
+        ]} />}
       {marks.length > 0 && <>
         <StagePillButton label={t("markup.undo")} disabled={sending} onClick={() => { setNote(null); setMarks(marks.slice(0, -1)); }}><Undo2 size={15} /></StagePillButton>
         <StagePillButton label={t("markup.clear")} disabled={sending} onClick={() => { setNote(null); setMarks([]); }}>{t("markup.clear")}</StagePillButton>

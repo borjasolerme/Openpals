@@ -3027,5 +3027,6 @@
   "room.members.remove": "Прибрати {name}",
   "room.members.removeConfirm": "Прибрати {name} з цієї групи?",
   "room.members.everyoneIn": "Усі боти вже в цій групі",
-  "computer.watchOnlyHint": "Ви лише спостерігаєте. Візьміть керування, щоб натискати чи друкувати."
+  "computer.watchOnlyHint": "Ви лише спостерігаєте. Візьміть керування, щоб натискати чи друкувати.",
+  "markup.drawStart": "Проведіть, щоб малювати на зображенні"
 }

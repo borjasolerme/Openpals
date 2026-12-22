@@ -5421,5 +5421,6 @@
   "room.members.remove": "Убрать {name}",
   "room.members.removeConfirm": "Убрать {name} из этой группы?",
   "room.members.everyoneIn": "Все боты уже в этой группе",
-  "computer.watchOnlyHint": "Вы только смотрите. Возьмите управление, чтобы нажимать и печатать."
+  "computer.watchOnlyHint": "Вы только смотрите. Возьмите управление, чтобы нажимать и печатать.",
+  "markup.drawStart": "Проведите, чтобы рисовать на изображении"
 }

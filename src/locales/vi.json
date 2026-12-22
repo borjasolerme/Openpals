@@ -4508,5 +4508,6 @@
   "room.members.remove": "Xóa {name} khỏi nhóm",
   "room.members.removeConfirm": "Xóa {name} khỏi nhóm này?",
   "room.members.everyoneIn": "Mọi bot đều đã có trong nhóm này",
-  "computer.watchOnlyHint": "Bạn chỉ đang xem. Hãy giành quyền điều khiển để nhấp hoặc gõ."
+  "computer.watchOnlyHint": "Bạn chỉ đang xem. Hãy giành quyền điều khiển để nhấp hoặc gõ.",
+  "markup.drawStart": "Kéo để vẽ lên hình"
 }

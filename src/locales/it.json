@@ -5278,5 +5278,6 @@
   "room.members.remove": "Rimuovi {name}",
   "room.members.removeConfirm": "Rimuovere {name} da questo gruppo?",
   "room.members.everyoneIn": "Tutti i bot sono già in questo gruppo",
-  "computer.watchOnlyHint": "Stai solo guardando. Prendi il controllo per fare clic o scrivere."
+  "computer.watchOnlyHint": "Stai solo guardando. Prendi il controllo per fare clic o scrivere.",
+  "markup.drawStart": "Trascina per disegnare sull’immagine"
 }
