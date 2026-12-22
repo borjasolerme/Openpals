@@ -1,4 +1,5 @@
 import type { Bot, InstanceInfo } from "@/state/store-types";
+import { aiName } from "@/lib/ai-name";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { InstanceProviderMark } from "./ProviderIcons";
@@ -8,7 +9,7 @@ export function botModel(bot: Pick<Bot, "modelSelection">, instances: InstanceIn
   if (!instance) return null;
   const id = bot.modelSelection.model || instance.models?.default || "";
   const label = instance.models?.options?.find((option) => option.id === id)?.label ?? id;
-  return { instance, label: label || instance.displayName };
+  return { instance, label: label || aiName(instance.displayName) };
 }
 
 export function botTooltip(bot: Pick<Bot, "name" | "title" | "modelSelection">, instances: InstanceInfo[]): string {
@@ -16,7 +17,7 @@ export function botTooltip(bot: Pick<Bot, "name" | "title" | "modelSelection">, 
   return [
     bot.name,
     bot.title.trim(),
-    model ? t("sidebar.bot.modelBadge", { model: model.label, engine: model.instance.displayName }) : "",
+    model ? t("sidebar.bot.modelBadge", { model: model.label, engine: aiName(model.instance.displayName) }) : "",
   ].filter(Boolean).join(" · ");
 }
 
@@ -28,7 +29,7 @@ export function BotModelBadge({ bot, instances, avatarSize }: {
   const model = botModel(bot, instances);
   if (!model) return null;
   const size = Math.max(14, Math.round(avatarSize * 0.4));
-  const description = t("sidebar.bot.modelBadge", { model: model.label, engine: model.instance.displayName });
+  const description = t("sidebar.bot.modelBadge", { model: model.label, engine: aiName(model.instance.displayName) });
   return (
     <span data-testid="model-badge" role="img" aria-label={description} title={model.label}
       className="absolute -bottom-0.5 -left-0.5 flex items-center justify-center rounded-full border-2 border-panel bg-panel"
@@ -43,7 +44,7 @@ export function BotEngineMark({ bot, instances, className }: { bot: Pick<Bot, "m
   const model = botModel(bot, instances);
   if (!model) return null;
   return (
-    <span data-testid="model-badge" role="img" aria-label={t("sidebar.bot.modelBadge", { model: model.label, engine: model.instance.displayName })}
+    <span data-testid="model-badge" role="img" aria-label={t("sidebar.bot.modelBadge", { model: model.label, engine: aiName(model.instance.displayName) })}
       className={cn("flex shrink-0", className)}>
       <InstanceProviderMark instance={model.instance} size={14} subtle />
     </span>

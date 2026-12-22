@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode 
 import { Check, CircleAlert, ExternalLink, Eye, EyeOff, TriangleAlert } from "lucide-react";
 import { useStore } from "@/state/store";
 import { installCommandFor } from "@/state/engine-install";
+import { aiName } from "@/lib/ai-name";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { imeComposing } from "@/lib/send-key";
@@ -374,7 +375,7 @@ export function KeyRow({
               <div data-key-engine-missing className="flex flex-col gap-1">
                 <p className="flex gap-1.5 text-warning">
                   <TriangleAlert size={13} aria-hidden="true" className="mt-px shrink-0" />
-                  <span>{t("keys.row.engineMissing", { engine: missingEngine.displayName })}</span>
+                  <span>{t("keys.row.engineMissing", { engine: aiName(missingEngine.displayName) })}</span>
                 </p>
                 <code className="select-all break-all rounded-md bg-inset px-2 py-1 font-mono text-sm text-ink">{installCommand}</code>
                 <button type="button" data-key-engine-check className="cursor-pointer self-start text-ink-secondary hover:text-ink hover:underline disabled:opacity-50" disabled={enginesChecking}

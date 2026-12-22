@@ -1,6 +1,7 @@
 // LocalComputerAutoWarning remembers its bot, so a bot switch while it is up never applies the choice to the new bot.
 import { useState } from "react";
 
+import { aiName } from "@/lib/ai-name";
 import { t } from "@/lib/i18n";
 import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
 import { useStore } from "@/state/store";
@@ -85,7 +86,7 @@ export function PermissionsSection({
           <ApprovalModeSelector
             approvalMode={bot.approvalMode}
             autoApprove={bot.autoApprove}
-            providerName={engine?.displayName ?? bot.name}
+            providerName={aiName(engine?.displayName ?? bot.name)}
             driverKind={engine?.driverKind ?? ""}
             onSelect={setApprovalMode}
             menuDirection="down"

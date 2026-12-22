@@ -6,6 +6,7 @@ import { InstanceProviderMark } from "@/components/ProviderIcons";
 import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
 import { IconButton } from "@/components/ui/IconButton";
+import { aiName } from "@/lib/ai-name";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { aiChoices, aiWorks, plainSignIn } from "@/lib/onboarding";
@@ -19,7 +20,7 @@ import type { WelcomeAiNow } from "./welcome-ai";
 function setupFor(instance: InstanceInfo) {
   if (instance.access === "custom") return { intent: "inject" as const };
   return plainSignIn(instance)
-    ? { intent: "cloud" as const, description: t("onboarding.engines.signInHint", { name: instance.displayName }) }
+    ? { intent: "cloud" as const, description: t("onboarding.engines.signInHint", { name: aiName(instance.displayName) }) }
     : { intent: "cloud" as const };
 }
 
@@ -35,7 +36,7 @@ function OtherWay({ instance, open, onToggle }: { instance: InstanceInfo; open: 
         <span className="flex size-4.5 shrink-0 items-center justify-center">
           <InstanceProviderMark instance={instance} size={18} />
         </span>
-        <span className="min-w-0 flex-1 truncate text-lg text-ink">{instance.displayName}</span>
+        <span className="min-w-0 flex-1 truncate text-lg text-ink">{aiName(instance.displayName)}</span>
         <ChevronDown size={14} className={cn("shrink-0 text-ink-secondary transition-transform duration-base", open && "rotate-180")} />
       </button>
       {open && <EngineSetup instance={instance} {...setupFor(instance)} className="mx-4 mb-3.5 border-0 bg-inset" />}
@@ -48,7 +49,7 @@ export function SilentAi({ tested, className }: { tested: WelcomeAiNow; classNam
   return (
     <div role="alert" data-ai-silent className={cn("animate-rise w-full rounded-2xl bg-fill px-4 py-3 text-left text-base leading-relaxed text-ink", className)}>
       {/* The check's own plain reason (signed out, a used-up limit…) when it gave one. */}
-      <p data-ai-reason>{tested.error ?? t("onboarding.engines.noAnswer", { name: tested.instance.displayName })}</p>
+      <p data-ai-reason>{tested.error ?? t("onboarding.engines.noAnswer", { name: aiName(tested.instance.displayName) })}</p>
       {tested.error && <p className="mt-1 text-ink-secondary">{t("onboarding.engines.orAnother")}</p>}
       <Button variant="ghost" onClick={tested.retry} className="-mx-3 mt-1.5">
         <RefreshCw size={12} aria-hidden="true" />
@@ -100,19 +101,19 @@ export function ConnectAi({ tested }: { tested: WelcomeAiNow | null }) {
         <p role="status" data-ai-connected className="animate-rise flex items-center gap-2 text-lg text-success">
           <Check size={15} strokeWidth={2.5} aria-hidden="true" />
           {/* An AI with no way to send a test message keeps the line it always had. */}
-          {t(tested?.state === "passed" ? "onboarding.engines.answered" : "onboarding.engines.connected", { name: connected.displayName })}
+          {t(tested?.state === "passed" ? "onboarding.engines.answered" : "onboarding.engines.connected", { name: aiName(connected.displayName) })}
         </p>
       ) : tested?.state === "testing" ? (
         <p role="status" data-ai-checking className="animate-rise flex items-center gap-2 text-lg text-ink-secondary">
           <Spinner size={15} />
-          {t("onboarding.engines.checkingAnswer", { name: tested.instance.displayName })}
+          {t("onboarding.engines.checkingAnswer", { name: aiName(tested.instance.displayName) })}
         </p>
       ) : (
         <>
           {tested?.state === "failed" && <SilentAi tested={tested} className="mb-3" />}
           {!tested && backup && (
             <p data-ai-backup className="animate-rise mb-3 text-base text-ink-secondary">
-              {t("onboarding.engines.freeBackup", { name: backup.displayName })}
+              {t("onboarding.engines.freeBackup", { name: aiName(backup.displayName) })}
             </p>
           )}
           {recommended ? (

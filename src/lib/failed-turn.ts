@@ -1,4 +1,5 @@
 import { offersSignIn } from "@/components/EngineSetup";
+import { aiName } from "./ai-name";
 import { t } from "@/lib/i18n";
 import { plainErrorLine } from "@/lib/plain-error";
 import type { Bot, InstanceInfo, Message } from "@/state/store-types";
@@ -36,5 +37,5 @@ export function activityPreview(tool: ActivityTool, engine: InstanceInfo | undef
   if (cause !== null && tool.partial) return t("chat.error.partialPreview");
   if (cause === null) return advanced ? tool.name : STATUS_MARKER.test(tool.name) ? tool.name.replace(STATUS_MARKER, "") : toolStepLabel(tool);
   const signedOut = signedOutEngine(tool, engine);
-  return signedOut ? t("sidebar.preview.signedOut", { name: signedOut.displayName }) : plainErrorLine(cause) ?? cause;
+  return signedOut ? t("sidebar.preview.signedOut", { name: aiName(signedOut.displayName) }) : plainErrorLine(cause) ?? cause;
 }

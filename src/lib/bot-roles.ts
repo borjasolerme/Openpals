@@ -1,18 +1,8 @@
-import { CLASSIC_ROLE_IDS, readyBot } from "./ready-bots";
+import { CLASSIC_ROLE_IDS, readyBot, type ReadyBot } from "./ready-bots";
 
-export interface BotRole {
-  id: string;
-  name: string;
-  title: string;
-  description: string;
-  soul: string;
-  apps: string[];
-}
+export type BotRole = Pick<ReadyBot, "id" | "name" | "title" | "description" | "soul" | "apps">;
 
-export const BOT_ROLES: BotRole[] = CLASSIC_ROLE_IDS.map((id) => {
-  const { name, title, description, soul, apps } = readyBot(id)!;
-  return { id, name, title, description, soul, apps };
-});
+export const BOT_ROLES: BotRole[] = CLASSIC_ROLE_IDS.map((id) => readyBot(id)!);
 
 export function botRole(id: string): BotRole | undefined {
   return BOT_ROLES.find((role) => role.id === id);

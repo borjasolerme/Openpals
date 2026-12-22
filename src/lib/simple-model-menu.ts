@@ -1,5 +1,6 @@
 import type { InstanceInfo, ModelSelection } from "@/state/store-types";
 import { needsCli, needsSignIn } from "@/components/EngineSetup";
+import { aiName } from "./ai-name";
 import { t } from "./i18n";
 import { filterCustomModels, partitionCustomModels, suggestedModels } from "./custom-models";
 import { isCustomOnly, SIGN_IN_FAMILY_LABEL, signInFamily, splitEngineRail } from "./engine-rail";
@@ -86,7 +87,7 @@ export interface SimpleMenuInput {
 export function providerName(instance: InstanceInfo): string {
   const family = signInFamily(instance);
   if (family) return SIGN_IN_FAMILY_LABEL[family];
-  if (instance.access !== "api") return instance.displayName;
+  if (instance.access !== "api") return aiName(instance.displayName);
   return instance.displayName.replace(/\s*\((?:API key|API)\)$/i, "") || instance.displayName;
 }
 
@@ -153,7 +154,7 @@ function heading(instance: InstanceInfo, listed: readonly InstanceInfo[]): Pick<
   const family = signInFamily(instance);
   if (instance.access === "api") return { label: `${provider} · ${t("model.simple.apiKey")}`, provider };
   const several = family !== undefined && listed.filter((other) => signInFamily(other) === family).length > 1;
-  const account = several && instance.displayName !== provider ? instance.displayName : undefined;
+  const account = several && aiName(instance.displayName) !== provider ? aiName(instance.displayName) : undefined;
   return { label: account ? `${provider} · ${account}` : provider, provider, account };
 }
 
@@ -162,7 +163,7 @@ function currentRow(input: SimpleMenuInput): MenuCurrent {
   const active = instances.find((instance) => instance.instanceId === selection.instanceId);
   const option = active?.models.options.find((candidate) => candidate.id === selection.model);
   const name = option?.label ?? selection.model;
-  const row = { instance: active, label: modelName(active, selection.model, selection.variant), title: active ? `${active.displayName} · ${name}${variantSuffix(active, selection.model, selection.variant)}` : name, warning: false, pending: false };
+  const row = { instance: active, label: modelName(active, selection.model, selection.variant), title: active ? `${aiName(active.displayName)} · ${name}${variantSuffix(active, selection.model, selection.variant)}` : name, warning: false, pending: false };
   if (!active) return loading ? { ...row, pending: true } : { ...row, meta: t("model.simple.unavailable"), warning: true };
   if (!option && input.refreshing === active.instanceId) return { ...row, pending: true };
   if (option?.orgBlocked) return { ...row, meta: t("model.orgBlocked"), warning: true, blocked: true };
@@ -171,7 +172,7 @@ function currentRow(input: SimpleMenuInput): MenuCurrent {
   const family = signInFamily(active);
   const accounts = family ? instances.filter((instance) => signInFamily(instance) === family).length : 0;
   // With several accounts of one kind, the row always says which one runs it, the bot's own model included.
-  const account = accounts > 1 || active.snapshot.chatgptPlan ? active.displayName : undefined;
+  const account = accounts > 1 || active.snapshot.chatgptPlan ? aiName(active.displayName) : undefined;
   if (bot.follows === true) return { ...row, meta: [t("model.simple.botsModel", { name: bot.name }), account].filter(Boolean).join(" · ") };
   if (account) return { ...row, meta: account };
   return option?.provider ? { ...row, meta: option.provider } : row;

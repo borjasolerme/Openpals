@@ -1,5 +1,6 @@
 import { EffortRow, ModelPicker } from "../ModelPicker";
 import { X } from "lucide-react";
+import { aiName } from "@/lib/ai-name";
 import { cn } from "@/lib/cn";
 import { useStore } from "@/state/store";
 import type { Bot, InstanceInfo } from "@/state/store-types";
@@ -88,7 +89,7 @@ export function FallbackChain({ bot, onChange }: { bot: Bot; onChange: (fallback
     .find((model) => model.trim() && !taken(instance.instanceId, model));
   const available = state.instances.filter((instance) =>
     instance.snapshot.state === "available" && Boolean(instance.models.default.trim()) && freeModel(instance) !== undefined);
-  const nameOf = (instanceId: string) => state.instances.find((instance) => instance.instanceId === instanceId)?.displayName ?? instanceId;
+  const nameOf = (instanceId: string) => aiName(state.instances.find((instance) => instance.instanceId === instanceId)?.displayName ?? instanceId);
   const modelsOf = (entry: NonNullable<Bot["fallback"]>[number], index: number) => {
     const offered = offeredBy(state.instances.find((candidate) => candidate.instanceId === entry.instanceId))
       .filter((model) => !taken(entry.instanceId, model.id, index));
@@ -143,7 +144,7 @@ export function FallbackChain({ bot, onChange }: { bot: Bot; onChange: (fallback
             {available.map((instance) => (
               <option key={instance.instanceId} value={instance.instanceId}>
                 {instance.instanceId === bot.modelSelection.instanceId
-                  ? `${instance.displayName} · ${t("botPanel.backups.sameAccount")}` : instance.displayName}
+                  ? `${aiName(instance.displayName)} · ${t("botPanel.backups.sameAccount")}` : aiName(instance.displayName)}
               </option>
             ))}
           </Select>

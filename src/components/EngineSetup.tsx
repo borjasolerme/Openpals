@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { AlertTriangle, Check, Copy, Download, ExternalLink, KeyRound, LogIn, TerminalSquare, X } from "lucide-react";
 import { api, useStore } from "@/state/store";
 import type { InstanceInfo } from "@/state/store-types";
+import { aiName } from "@/lib/ai-name";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { copyText } from "@/lib/copy-text";
@@ -199,7 +200,7 @@ function ServerEngineInstall({ instance, mode, command, quiet = false }: { insta
         <Download size={14} />
         {busy
           ? t("engineSetup.serverInstalling")
-          : t(mode === "update" ? "engineSetup.serverUpdate" : "engineSetup.serverInstall", { name: instance.displayName })}
+          : t(mode === "update" ? "engineSetup.serverUpdate" : "engineSetup.serverInstall", { name: aiName(instance.displayName) })}
       </Button>
       {standalone && mode === "install" && !busy && !done && (
         <p className="text-center text-xs text-ink-tertiary">
@@ -444,7 +445,7 @@ export function InstanceAccountNotes({ instance, listsModels }: { instance: Inst
       {account !== null && <p className="mt-1 truncate text-sm text-ink-tertiary" title={account}>{account}</p>}
       {instance.modelsUnconfirmed && listsModels && (
         <p data-models-unconfirmed className="mt-1 text-sm text-ink-tertiary">
-          {t("model.unconfirmed", { name: instance.displayName })}
+          {t("model.unconfirmed", { name: aiName(instance.displayName) })}
         </p>
       )}
     </>
@@ -478,7 +479,7 @@ function ApiKeyEngineSetup({ instance, className, unframed, configured = false }
           <KeyRound size={14} />
         </span>
         <div className="min-w-0">
-          <div className="text-base font-semibold text-ink">{t(copy.title, { name: instance.displayName })}</div>
+          <div className="text-base font-semibold text-ink">{t(copy.title, { name: aiName(instance.displayName) })}</div>
           {copy.description && <p className="mt-0.5 text-sm leading-relaxed text-ink-secondary">{t(copy.description)}</p>}
         </div>
       </div>
@@ -527,8 +528,8 @@ export function EngineSetup({
   const provider = deviceSignInProvider(instance.driverKind);
   const command = signInOnly ? signInCommand : installCommand;
   const title = signInOnly
-    ? t("engineSetup.signInTitle", { name: instance.displayName })
-    : t("engineSetup.setupTitle", { name: instance.displayName });
+    ? t("engineSetup.signInTitle", { name: aiName(instance.displayName) })
+    : t("engineSetup.setupTitle", { name: aiName(instance.displayName) });
   const description = descriptionOverride ?? (signInOnly
     ? browserSignIn
       ? t("engineSetup.chatgpt.description")
@@ -560,7 +561,7 @@ export function EngineSetup({
   if (!install || instance.snapshot.authenticationUnavailableReason) {
     return (
       <div className={cn(!unframed && "rounded-xl border border-hairline/40 bg-control/30 p-3", className)}>
-        <div className="text-base font-semibold text-ink">{t("engineSetup.notReady", { name: instance.displayName })}</div>
+        <div className="text-base font-semibold text-ink">{t("engineSetup.notReady", { name: aiName(instance.displayName) })}</div>
         <p className="mt-1 text-sm leading-relaxed text-ink-secondary">
           {instance.snapshot.authenticationUnavailableReason ?? instance.snapshot.reason ?? t("engineSetup.noReason")}
         </p>

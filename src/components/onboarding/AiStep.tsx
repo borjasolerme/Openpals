@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { engineReady } from "@/components/EngineLibrary";
 import { InstanceProviderMark } from "@/components/ProviderIcons";
+import { aiName } from "@/lib/ai-name";
 import { openExternalLink } from "@/lib/app-links";
 import { t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
@@ -21,7 +22,7 @@ const PLAN_HINT: Readonly<Record<string, LocaleKey>> = {
 
 function AiRow({ instance, tested, onDialog }: { instance: InstanceInfo; tested: WelcomeAiNow | null; onDialog: () => void }) {
   const pill = useSignInPill(instance);
-  const name = instance.displayName;
+  const name = aiName(instance.displayName);
   const ready = engineReady(instance);
   const hintKey = PLAN_HINT[instance.driverKind];
   const hint = instance.snapshot.account?.email || (hintKey ? t(hintKey) : undefined);

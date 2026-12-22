@@ -94,7 +94,7 @@ export function ExportTranscriptMenu({
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        aria-label="Export conversation"
+        aria-label={t("chat.export.conversation")}
         aria-haspopup="menu"
         aria-expanded={open}
         className={cn(
@@ -102,7 +102,7 @@ export function ExportTranscriptMenu({
           open ? "text-accent" : "text-ink-secondary hover:text-ink",
           className,
         )}
-        title="Export conversation as Markdown"
+        title={t("chat.export.conversationTitle")}
       >
         <Share size={18} />
       </button>
@@ -111,32 +111,32 @@ export function ExportTranscriptMenu({
         <div
           role="menu"
           data-side="bottom"
-          aria-label="Export options"
+          aria-label={t("chat.export.options")}
           className={cn("absolute right-0 top-full z-40 mt-1 w-55 overflow-hidden", MENU_SHEET, motion.className)} {...motion.exitProps}
         >
           <div className={MENU_HEADING}>
-            Export Conversation
+            {t("chat.export.conversation")}
           </div>
 
           {!hasMessages ? (
             <div className="px-2 py-1.5 text-sm text-ink-secondary">
-              No messages to export yet.
+              {t("chat.export.empty")}
             </div>
           ) : (
             <>
               <MenuItem
                 onClick={() => void handleCopy()}
                 icon={<Copy size={16} />}
-                label="Copy as Markdown"
+                label={t("chat.export.copy")}
               />
 
               {copyFailed && (
                 <div role="status" className="px-2 py-1.5 text-sm text-ink-secondary">
-                  Clipboard unavailable. Download the Markdown file instead.
+                  {t("chat.export.noClipboard")}
                 </div>
               )}
 
-              <MenuItem onClick={handleDownload} icon={<Download size={16} />} label="Download as .md" />
+              <MenuItem onClick={handleDownload} icon={<Download size={16} />} label={t("chat.export.download")} />
             </>
           )}
         </div>

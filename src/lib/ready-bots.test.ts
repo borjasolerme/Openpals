@@ -27,7 +27,7 @@ describe("ready-made bots", () => {
       expect(Object.keys(BOT_COLORS)).toContain(bot.look.color);
       expect(MASCOT_BODY_IDS).toContain(bot.look.mascotBody);
       expect(READY_BOT_CATEGORIES).toContain(bot.category);
-      expect(bot.tryAsking.length).toBeGreaterThanOrEqual(2);
+      expect(bot.tryAsking).not.toBe("");
       expect(bot.description.length).toBeLessThanOrEqual(120);
     }
   });

@@ -4,6 +4,7 @@ import { Check, KeyRound, X } from "lucide-react";
 import { useStore } from "@/state/store";
 import type { InstanceInfo } from "@/state/store-types";
 import { dismissAppCopySwitch, useAppCopySwitch } from "@/state/engine-install";
+import { aiName } from "@/lib/ai-name";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { RefreshEngines } from "./EngineLibrary";
@@ -18,7 +19,7 @@ export function AppCopyNotice({ instance, className }: { instance: InstanceInfo;
   return (
     <div data-app-copy-notice className={cn("flex items-start gap-2", className)}>
       <p role="status" className="min-w-0 flex-1 text-sm leading-relaxed text-ink-secondary">
-        {t("engineSetup.usingAppCopy", { name: instance.displayName })}
+        {t("engineSetup.usingAppCopy", { name: aiName(instance.displayName) })}
       </p>
       <IconButton
         size="sm"
@@ -41,9 +42,9 @@ export function AppCopySetup({ instance, className, unframed }: { instance: Inst
           <Check size={14} />
         </span>
         <div className="min-w-0">
-          <div className="text-base font-semibold text-ink">{t("engineSetup.appCopy.title", { name: instance.displayName })}</div>
+          <div className="text-base font-semibold text-ink">{t("engineSetup.appCopy.title", { name: aiName(instance.displayName) })}</div>
           <p className="mt-0.5 text-sm leading-relaxed text-ink-secondary">
-            {t("engineSetup.appCopy.description", { name: instance.displayName })}
+            {t("engineSetup.appCopy.description", { name: aiName(instance.displayName) })}
           </p>
         </div>
       </div>

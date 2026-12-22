@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Check, MoreHorizontal, Plus } from "lucide-react";
 import { api, useStore } from "@/state/store";
 import type { InstanceInfo } from "@/state/store-types";
+import { aiName } from "@/lib/ai-name";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import type { LocaleKey } from "@/locales";
@@ -119,7 +120,7 @@ function AccountMenu({ group, instance, onRename }: { group: AccountGroup; insta
         {t("accounts.remove")}
       </Button>}
       <IconButton size="lg" onClick={() => setOpen((value) => !value)} disabled={busy} aria-haspopup="menu" aria-expanded={open}
-        label={t("accounts.menu", { name: instance.displayName })}
+        label={t("accounts.menu", { name: aiName(instance.displayName) })}
         icon={busy ? <Spinner size={14} /> : <MoreHorizontal size={16} />} />
       {open && (
         <div role="menu" className={cn("absolute right-0 top-full z-40 mt-1 w-55 overflow-hidden text-base", MENU_SHEET)}>
@@ -131,7 +132,7 @@ function AccountMenu({ group, instance, onRename }: { group: AccountGroup; insta
       {error && <p role="alert" className="absolute right-0 top-full z-30 mt-1 w-65 rounded-lg bg-card p-2 text-sm text-danger shadow-base">{error}</p>}
       <ConfirmDialog
         open={confirm === "signOut"}
-        title={t("accounts.signOutTitle", { name: instance.displayName })}
+        title={t("accounts.signOutTitle", { name: aiName(instance.displayName) })}
         body={t("accounts.signOutBody")}
         confirmLabel={t("accounts.signOut")}
         onCancel={() => setConfirm(null)}
@@ -139,7 +140,7 @@ function AccountMenu({ group, instance, onRename }: { group: AccountGroup; insta
       />
       <ConfirmDialog
         open={confirm === "remove"}
-        title={t("accounts.removeTitle", { name: instance.displayName })}
+        title={t("accounts.removeTitle", { name: aiName(instance.displayName) })}
         body={t(COPY[group].removeBody)}
         confirmLabel={t("accounts.remove")}
         tone="neutral"
@@ -215,7 +216,7 @@ function AccountRow({ group, instance, signingIn, onSignIn, onSignInDone }: {
         {renaming ? <RenameForm instance={instance} onDone={() => setRenaming(false)} /> : (
           <>
             <div className="min-w-0 flex-1">
-              <div className="truncate text-base font-medium text-ink" title={instance.displayName}>{instance.displayName}</div>
+              <div className="truncate text-base font-medium text-ink" title={aiName(instance.displayName)}>{aiName(instance.displayName)}</div>
               <div className="truncate text-sm text-ink-secondary" title={detail}>{detail}</div>
             </div>
             {state !== "signedIn" && state !== "unavailable" && !blocked && !signingIn && (

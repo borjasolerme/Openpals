@@ -58,7 +58,7 @@ export function ReadyBotGallery({ search, onDialog, onAdded }: {
           </Button>
         </div>
         <p className="mt-3 text-base leading-normal text-ink-secondary">{bot.description}</p>
-        <p className="mt-2 text-sm italic text-ink-tertiary">{t("readyBots.try", { prompt: bot.tryAsking[0]! })}</p>
+        <p className="mt-2 text-sm italic text-ink-tertiary">{t("readyBots.try", { prompt: bot.tryAsking })}</p>
         {(bot.apps.length > 0 || bot.routines?.length) && <p className="mt-auto pt-2 text-sm text-ink-tertiary">
           {[bot.apps.length > 0 && t("readyBots.worksWith", { apps: bot.apps.map((app) => APP_LABELS[app] ?? app).join(", ") }),
             bot.routines?.length && t("readyBots.pausedRoutine")].filter(Boolean).join(" · ")}

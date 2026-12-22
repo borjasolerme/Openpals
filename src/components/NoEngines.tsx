@@ -5,6 +5,7 @@ import { EngineGroupLabel } from "@/components/EngineGroupLabel";
 import { EngineSetup, installCommandFor } from "@/components/EngineSetup";
 import { InstanceProviderMark } from "@/components/ProviderIcons";
 import { WindowDragStrip } from "@/components/DesktopCapabilities";
+import { aiName } from "@/lib/ai-name";
 import { splitEngineRail } from "@/lib/engine-rail";
 import { t } from "@/lib/i18n";
 import { productName } from "../lib/brand";
@@ -47,7 +48,7 @@ export function NoEngines() {
               <div key={instance.instanceId} className="rounded-xl border border-hairline/40 bg-card p-3.5">
                 <div className="flex items-center gap-2 text-lg font-medium text-ink">
                   <InstanceProviderMark instance={instance} size={16} />
-                  {instance.displayName}
+                  {aiName(instance.displayName)}
                 </div>
                 <EngineSetup
                   instance={instance}

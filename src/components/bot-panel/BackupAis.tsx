@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent
 import { createPortal } from "react-dom";
 import { ChevronDown, LifeBuoy, Plus } from "lucide-react";
 
+import { aiName } from "@/lib/ai-name";
 import { cn } from "@/lib/cn";
 import { configuredModelInstances } from "@/lib/engine-rail";
 import { t } from "@/lib/i18n";
@@ -246,7 +247,7 @@ export function BackupAis({ bot, onChange }: { bot: Bot; onChange: (fallback: Ba
                     exclude={others(index)}
                     onPick={(picked) => onChange(chain.map((candidate, at) => (at === index ? picked : candidate)))}
                     label={t("botPanel.backups.row", { position: index + 1, model: name })}
-                    title={instance ? `${instance.displayName} · ${name}` : name}
+                    title={instance ? `${aiName(instance.displayName)} · ${name}` : name}
                     data-panel-action="backup-change"
                     className="group flex h-8 min-w-0 flex-1 items-center gap-2 rounded-lg bg-fill-subtle pl-2.5 pr-2 text-left text-base text-ink hover:bg-fill aria-expanded:bg-fill"
                   >

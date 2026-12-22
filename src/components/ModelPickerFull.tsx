@@ -1,5 +1,6 @@
 import { Check, KeyRound, Plus, Search } from "lucide-react";
 import type { InstanceInfo } from "@/state/store-types";
+import { aiName } from "@/lib/ai-name";
 import { isClaudeAccount, SIGN_IN_FAMILY_LABEL, signInFamily, splitEngineRail, type SignInFamily } from "@/lib/engine-rail";
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
@@ -115,7 +116,7 @@ function railProviders(instances: InstanceInfo[], selectedInstance: InstanceInfo
     return {
       instance,
       target: family ? opensOn[family] ?? instance : instance,
-      label: family ? SIGN_IN_FAMILY_LABEL[family] : instance.displayName,
+      label: family ? SIGN_IN_FAMILY_LABEL[family] : aiName(instance.displayName),
       selected: family ? signInFamily(selectedInstance) === family : instance.instanceId === selectedInstance?.instanceId,
     };
   };
@@ -199,7 +200,7 @@ export function ClaudeAccountSelect({ accounts, selectedId, onSelect }: {
           if (account) onSelect(account);
         }}
       >
-        {accounts.map((account) => <option key={account.instanceId} value={account.instanceId}>{account.displayName}</option>)}
+        {accounts.map((account) => <option key={account.instanceId} value={account.instanceId}>{aiName(account.displayName)}</option>)}
       </Select>
     </label>
   );

@@ -1,5 +1,6 @@
 import { useState, type ComponentProps, type ReactNode } from "react";
 
+import { aiName } from "@/lib/ai-name";
 import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
 import type { Bot } from "@/state/store-types";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
@@ -33,7 +34,7 @@ export function useThreadApproval(bot: Bot | undefined): { choice: ApprovalChoic
   const choice: ApprovalChoice | undefined = bot && engine ? {
     approvalMode: bot.approvalMode,
     autoApprove: bot.autoApprove,
-    providerName: engine.displayName,
+    providerName: aiName(engine.displayName),
     driverKind: engine.driverKind,
     onSelect,
     busy: Boolean(bot.busy),
