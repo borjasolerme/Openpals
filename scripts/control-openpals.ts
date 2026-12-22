@@ -210,7 +210,7 @@ export function verificationServerEnvironment(parentEnv: NodeJS.ProcessEnv, data
   // How often @devs reports are asked about, in ms, so a check sees a fix arrive without an hour's wait.
   if (/^\d{1,7}$/.test(parentEnv.OPENPALS_DEVS_STATUS_MS ?? "")) childEnv.OPENPALS_DEVS_STATUS_MS = parentEnv.OPENPALS_DEVS_STATUS_MS;
   // The quiet-status knobs in ms, so a long tool call shows its sign of life without a minute's wait.
-  for (const knob of ["OPENPALS_ACP_QUIET_NOTICE_MS", "OPENPALS_ACP_QUIET_TICK_MS"] as const) {
+  for (const knob of ["OPENPALS_COMPUTER_IDLE_HANDOVER_MS", "OPENPALS_ACP_QUIET_NOTICE_MS", "OPENPALS_ACP_QUIET_TICK_MS"] as const) {
     if (/^\d{1,7}$/.test(parentEnv[knob] ?? "")) childEnv[knob] = parentEnv[knob];
   }
   // The UI checks drive this fixture from a real browser, as `pnpm dev` does; OPENPALS_DEV_TRUST_LOCAL_BROWSER=0 tests the sign-in.

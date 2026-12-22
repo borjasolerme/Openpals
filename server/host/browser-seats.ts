@@ -4,10 +4,8 @@ import { settledWithin } from "../lazy-computer-claims.ts";
 import type { ComputerHolder } from "../computer-wait.ts";
 import { serverLine } from "../server-lines.ts";
 import type { TurnOwner, TurnResources } from "../turn-resources.ts";
+import { IdleHandover } from "./idle-handover.ts";
 
-/** Longer than a model usually thinks between two browser calls. A holder quiet for this long, while another conversation
- * waits, gives the browser up; its next call is refused once, so nothing lands on a page it did not open. */
-const BROWSER_IDLE_HANDOVER_MS = 60_000;
 const POLL_MS = 250;
 
 export const browserResource = (session: string) => `browser:${session}`;
@@ -42,21 +40,9 @@ export interface BrowserSeatDeps {
 }
 
 export function createBrowserSeats(deps: BrowserSeatDeps) {
-  const now = deps.now ?? Date.now, idleMs = deps.idleHandoverMs ?? BROWSER_IDLE_HANDOVER_MS, pollMs = deps.pollMs ?? POLL_MS;
+  const now = deps.now ?? Date.now, pollMs = deps.pollMs ?? POLL_MS;
   const waits = new Map<string, Promise<void>>();
-  const lastUse = new Map<string, { generation: string; at: number }>();
-  const handedOver = new Map<string, TurnOwner>();
-
-  const handOverIfQuiet = (resource: string, session: string, waiter: TurnOwner) => {
-    const holder = deps.resources.blocker(resource, waiter);
-    if (!holder) return;
-    const seen = lastUse.get(resource);
-    if (seen?.generation !== holder.generation) { lastUse.set(resource, { generation: holder.generation, at: now() }); return; }
-    if (now() - seen.at < idleMs || deps.working(session)) return;
-    deps.resources.releaseOne(resource, holder);
-    for (const [generation, owner] of handedOver) if (!deps.active(owner)) handedOver.delete(generation);
-    handedOver.set(holder.generation, holder);
-  };
+  const idle = new IdleHandover({ resources: deps.resources, active: deps.active, now, ...(deps.idleHandoverMs !== undefined ? { idleMs: deps.idleHandoverMs } : {}) });
 
   const wait = (owner: TurnOwner, resource: string, session: string): Promise<void> => {
     const running = waits.get(owner.generation);
@@ -74,7 +60,7 @@ export function createBrowserSeats(deps: BrowserSeatDeps) {
       let acquired = false;
       try {
         while (deps.active(owner)) {
-          handOverIfQuiet(resource, session, owner);
+          idle.releaseIfQuiet(resource, owner, deps.working(session));
           if (deps.claim(owner, resource)) { acquired = true; break; }
           await new Promise<void>((resolve) => { setTimeout(resolve, pollMs).unref?.(); });
         }
@@ -97,13 +83,13 @@ export function createBrowserSeats(deps: BrowserSeatDeps) {
         await settledWithin(wait(owner, resource, session), deps.callWaitMs, signal);
         if (!deps.resources.owns(resource, owner)) return browserBusyText(deps.callWaitMs);
       }
-      lastUse.set(resource, { generation: owner.generation, at: now() });
-      if (handedOver.delete(owner.generation)) return BROWSER_HANDED_OVER;
+      idle.used(resource, owner);
+      if (idle.lostIt(owner)) return BROWSER_HANDED_OVER;
       return now() - askedAt > deps.actWithinMs ? BROWSER_WAITED : null;
     },
     /** The call just answered: the quiet time a holder is allowed starts now. */
     used(owner: TurnOwner, session: string): void {
-      lastUse.set(browserResource(session), { generation: owner.generation, at: now() });
+      idle.used(browserResource(session), owner);
     },
   };
 }

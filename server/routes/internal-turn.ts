@@ -1,3 +1,4 @@
+import { LENT_COMPUTER_PREFIX, type IdleHandover } from "../host/idle-handover.ts";
 import type { createBrowserHost } from "../host/browser.ts";
 import type { AppConfig } from "../config.ts";
 import type { BotRecord, GroupRecord, Message, Store } from "../store.ts";
@@ -80,6 +81,7 @@ export interface InternalTurnRouteDeps {
   store: Store;
   toolResults: ToolResults;
   uploadPaths: BrowserHost["uploadPaths"];
+  computerSeats: Pick<IdleHandover, "during">;
   workComputers: Pick<ReturnType<typeof createWorkComputers>, "lendsChrome" | "lendsScreen" | "browserRpc" | "rpc">;
 }
 
@@ -89,7 +91,7 @@ export function createInternalTurnRoutes(deps: InternalTurnRouteDeps): InternalR
     claimedBoatId, computerCallGate, computerPreviewSurface, computerSelectionTurns, confirmLentAction, connectorThread,
     currentBrowserSession, dataExportRoots, dataSheets, directRequestOwners, handoffs, highlevelHost, ingestEngineHook,
     internalCapabilityIsActive, lazyClaims, liveTurnByThread, messageFileRootsForThread, personPreference, phones, roomFeedsBot,
-    savedSteps, selectTurnPlace, selectableComputers, store, toolResults, uploadPaths, workComputers,
+    savedSteps, selectTurnPlace, selectableComputers, store, toolResults, uploadPaths, workComputers, computerSeats,
   } = deps;
   return async ({ req, res, url, path, method, auth, json, readBody }, { internalCapability, internalSender, readInternalBody, requireActiveInternalCapability, memorySource }) => {
     if (path === "/api/internal/computer/select" && (method === "GET" || method === "POST")) {
@@ -245,11 +247,11 @@ export function createInternalTurnRoutes(deps: InternalTurnRouteDeps): InternalR
       if (lentComputerId) {
         const abort = new AbortController();
         res.once("close", () => { if (!res.writableEnded) abort.abort(); });
-        return json(res, 200, { result: await savedSteps.journalCall(internalCapability, directRequestOwners.get(internalCapability.threadId), "cua", body, () => workComputers.rpc(body, {
+        return json(res, 200, { result: await savedSteps.journalCall(internalCapability, directRequestOwners.get(internalCapability.threadId), "cua", body, () => computerSeats.during(`${LENT_COMPUTER_PREFIX}${lentComputerId}`, internalCapability, () => workComputers.rpc(body, {
           computerId: lentComputerId, gate: () => computerCallGate(internalCapability, abort.signal),
           confirm: (kind) => confirmLentAction(internalCapability, kind), assertActive: requireActiveInternalCapability,
           active: () => !abort.signal.aborted && internalCapabilityIsActive(internalCapability),
-        })) });
+        }))) });
       }
       if (internalCapability.boxId === undefined) return json(res, 403, { error: "this turn has no cloud computer" });
       const abort = new AbortController();

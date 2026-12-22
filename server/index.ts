@@ -280,7 +280,7 @@ import { loginSite } from "../shared/logins.ts";
 import { browserRestartRefusal } from "./browser-live.ts";
 import { browserEngineStatus } from "./browser-engine.ts";
 import { chromeLauncher } from "./browser/chrome/launcher.ts";
-import { botThreadLimitText, maxConcurrentBotThreads } from "./bot-thread-limits.ts"; import { createBrowserSeats } from "./host/browser-seats.ts"; import { createBrowserHost } from "./host/browser.ts"; 
+import { botThreadLimitText, maxConcurrentBotThreads } from "./bot-thread-limits.ts"; import { createBrowserSeats } from "./host/browser-seats.ts"; import { COMPUTER_HANDED_OVER, IdleHandover, LENT_COMPUTER_PREFIX } from "./host/idle-handover.ts"; import { createBrowserHost } from "./host/browser.ts"; 
 import { createScreenFrameSource, rememberTurnFrame, type ScreenCapture } from "./screen-frame-source.ts";
 import { screenFrameHash, settledFrameIsNews } from "./screen-frame-gate.ts";
 import { RoutineRequestService } from "./routine-requests.ts"; import { routineRunCard, routineRunFallbackText } from "./routine-run-card.ts";
@@ -1505,6 +1505,8 @@ function claimTurnResource(owner: TurnOwner, resource: string): boolean {
   return true;
 }
 
+const computerSeats = new IdleHandover({ resources: turnResources, active: (owner) => activeInternalGenerationByThread.get(owner.threadId) === owner.generation, ...(Number(process.env.OPENPALS_COMPUTER_IDLE_HANDOVER_MS) > 0 ? { idleMs: Number(process.env.OPENPALS_COMPUTER_IDLE_HANDOVER_MS) } : {}) });
+function claimComputer(owner: TurnOwner, resource: string): boolean { if (resource.startsWith(LENT_COMPUTER_PREFIX)) computerSeats.releaseIfQuiet(resource, owner); return claimTurnResource(owner, resource); }
 function releaseTurnResources(owner: TurnOwner | undefined): void {
   if (!owner) return;
   if (lazyClaims.get(owner.threadId)?.owner.generation === owner.generation) lazyClaims.delete(owner.threadId);
@@ -1568,7 +1570,7 @@ async function bindTurnComputer(owner: TurnOwner, resource: string, exclusive = 
   try {
     while (true) {
       if (!active()) throw new DirectTurnSetupCancelled("Computer wait cancelled");
-      if (!exclusive || claimTurnResource(owner, resource)) break;
+      if (!exclusive || claimComputer(owner, resource)) break;
       if (!waitingMessage) {
         const position = turnResources.startWaiting(resource, owner);
         const estimateMs = turnResources.waitEstimateMs(resource);
@@ -4027,11 +4029,12 @@ async function computerCallGate(internalCapability: InternalCapability, signal?:
       held = { held: true, helpOpen: false, blockedReason: yourComputerWaiting(threadId, generation) ?? lazyClaim.pendingReason ?? CONTROL_BUSY };
     } else {
       const computer = turnComputerResources.get(threadId);
-      if (computer && computer.owner.generation === generation && !claimTurnResource(computer.owner, computer.resource)) {
+      if (computer && computer.owner.generation === generation && !claimComputer(computer.owner, computer.resource)) {
         held = { held: true, helpOpen: false, blockedReason: CONTROL_BUSY };
       } else if (!internalCapabilityIsActive(internalCapability)) {
         // A call from a turn that is over never reaches the screen.
         return { held: true, helpOpen, blockedReason: "This turn no longer has this computer, so this call was not performed." };
+      } else if (computerSeats.lostIt(internalCapability)) { return { held: true, helpOpen, blockedReason: COMPUTER_HANDED_OVER };
       } else if (personHeld) {
         return { held: true, helpOpen, blockedReason: CONTROL_HANDED_BACK };
       } else {
@@ -4156,7 +4159,7 @@ function mountBotBoat(
 function mountLentComputer(botId: string, owner: TurnOwner, computer: LentMount, onRejected: (failure: string, error?: unknown) => void): NonNullable<SendTurnInput["integrations"]>["localComputer"] {
   lazyClaims.set(owner.threadId, {
     owner, lazy: true, label: computer.name, onRejected,
-    claim: async () => { await bindTurnComputer(owner, `computer:lent:${computer.id}`, true); },
+    claim: async () => { await bindTurnComputer(owner, `${LENT_COMPUTER_PREFIX}${computer.id}`, true); },
   });
   const control = controlIntegration(botId, owner.threadId, owner.generation, { lentComputerId: computer.id });
   return {
@@ -7542,7 +7545,7 @@ ROUTES.push(createInternalRoutes({
     aboutMeFacts, attachmentNameInThread, browserIntegration, browserRuntime, browserSeats, cfg, chatApps, claimTurnResource, claimedBoatId, computerCallGate,
     computerPreviewSurface, computerSelectionTurns, confirmLentAction, connectorThread, currentBrowserSession, dataExportRoots, dataSheets, directRequestOwners,
     handoffs, highlevelHost, ingestEngineHook, internalCapabilityIsActive, lazyClaims, liveTurnByThread, messageFileRootsForThread, personPreference, phones,
-    roomFeedsBot, savedSteps, selectTurnPlace, selectableComputers, store, toolResults, uploadPaths, workComputers,
+    roomFeedsBot, savedSteps, selectTurnPlace, selectableComputers, store, toolResults, uploadPaths, workComputers, computerSeats,
   }),
   requestRoutes: createInternalRequestRoutes({
     appliesDirectly, connectorThread, internalCapabilityIsActive, liveTurnByThread, messageFileRootsForThread, modelRequests, outsideDrivenThread, profileRequests,
