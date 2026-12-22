@@ -4,6 +4,12 @@
   "main": "vinext/server/fetch-handler",
   "compatibility_date": "2026-11-24",
   "compatibility_flags": ["nodejs_compat"],
+  // openpals.si serves the landing page; www.openpals.si is redirected to it by a redirect rule on the Cloudflare zone.
+  // Pushes to main deploy it: .github/workflows/deploy-web.yml.
+  "routes": [
+    { "pattern": "openpals.si", "custom_domain": true },
+    { "pattern": "www.openpals.si", "custom_domain": true }
+  ],
   "assets": {
     "binding": "ASSETS",
     "not_found_handling": "none"

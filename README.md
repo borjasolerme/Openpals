@@ -5,6 +5,7 @@
 </p>
 
 <p align="center">
+  <a href="https://openpals.si">Website</a> ·
   <a href="#getting-started">Getting started</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#architecture">Architecture</a> ·
