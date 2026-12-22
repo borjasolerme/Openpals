@@ -30,7 +30,7 @@ export interface StageGridProps {
 const ROW_HEIGHT = 28;
 const FONT_SIZE = 12.5;
 const CHARACTER_WIDTH = 7;
-const COLUMN_WIDTHS = { min: 56, max: 360, padding: 16 };
+const COLUMN_WIDTHS = { min: 56, max: 360, padding: 24 };
 const GUTTER_MIN = 40;
 const EDGE_SCROLL_PX = 32;
 const SETTLE_MS = 150;

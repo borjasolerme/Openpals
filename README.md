@@ -92,30 +92,30 @@ bots that should use the same logged-in browser.
 
 ## A look inside
 
-The whole app shares one design: the same pill buttons, chips and soft greys in every skin, in light and dark, and
-with the system's Increase contrast setting on.
+The whole app shares one design: the same round buttons, flat bots and soft greys, in light and dark, and with the
+system's Increase contrast setting on.
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/assets/screenshots/bots.png" alt="The Researcher's chat: your request for offsite venues near Lisbon in a blue bubble, and its answer with a table of three venues and a link to offsite-venues.xlsx" width="100%">
+      <img src="docs/assets/screenshots/bots.png" alt="Seven bots in a flat list, each a coloured shape with two eyes, and the Researcher's chat: your request for offsite venues near Lisbon in an orange bubble, and its answer with a table of three venues and a link to offsite-venues.xlsx" width="100%">
       <br>
       <sub><b>A flat list of bots.</b> Each bot keeps one chat, and replies can carry tables, files and code.</sub>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/assets/screenshots/file-viewer.png" alt="offsite-venues.xlsx open beside the Researcher's chat: the chat with the venue table and the file link on the left, and on the right the spreadsheet's venue rows with zoom and Find in file above them and Shortlist and Costs (EUR) sheet tabs below" width="100%">
+      <img src="docs/assets/screenshots/file-viewer.png" alt="offsite-venues.xlsx open in the app: the venue rows, with zoom, the Shortlist and Costs (EUR) sheet tabs, comment, download and close buttons above them, and a box to ask the bot about the file below" width="100%">
       <br>
       <sub><b>Files open in the app.</b> Spreadsheets with their sheet tabs, PDFs with zoom, and Word pages.</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/assets/screenshots/automations.png" alt="The Automations page in list view, with an All bots filter, a List and Calendar switch and a blue New button: nine automations across the bots, among them a weekday morning brief, a weekly digest at 16:00 Portugal time, a New signup webhook, and a paused automation that runs when a pull request event happens in GitHub" width="100%">
+      <img src="docs/assets/screenshots/automations.png" alt="The Automations page with a List and Calendar switch and a black New button: eight automations across the bots, each described in one sentence, among them a weekday morning brief, a Friday research digest, a New signup webhook, and a paused one that runs when a pull request event happens in GitHub" width="100%">
       <br>
       <sub><b>Automations in plain words.</b> A schedule, a webhook, or an event in a connected app, each with a bot that runs it.</sub>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/assets/screenshots/model-picker.png" alt="The model menu open in the Developer's chat: the bot's model checked, a choice between this thread only and the bot's default, more Claude models, an Effort setting, a local model option, and links to model providers and API keys" width="100%">
+      <img src="docs/assets/screenshots/model-picker.png" alt="The model menu open in the Developer's chat: the bot's model checked, more Claude models, a Thinking setting from Low to Max, and a link to manage AI accounts" width="100%">
       <br>
       <sub><b>Any model you already pay for.</b> Each bot picks its own engine, model and thinking level.</sub>
     </td>
@@ -127,7 +127,7 @@ with the system's Increase contrast setting on.
       <sub><b>Pick where your bots live.</b> This computer, or a server the app sets up for you with a Boat key or SSH.</sub>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/assets/screenshots/phone.png" alt="Two phone screens in dark mode: the bot list with the Planner, a blue star, on top and six bots below, and the Planner's chat with your question in a blue bubble and the morning brief across the full width" width="100%">
+      <img src="docs/assets/screenshots/phone.png" alt="Two phone screens in dark mode: the list of seven bots with the Planner, a blue star, on top, and the Planner's chat with your question in a blue bubble and its morning brief below" width="100%">
       <br>
       <sub><b>On your phone too.</b> The same bots in a browser or the paired phone app, in light or dark.</sub>
     </td>
