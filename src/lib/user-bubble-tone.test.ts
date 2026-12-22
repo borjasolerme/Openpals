@@ -1,10 +1,8 @@
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { contrastRatio, relativeLuminance, toOklch } from "./color-contrast";
 import { BOT_COLORS, BOT_COLOR_NAMES } from "./mascot";
 import { SKIN_IDS } from "./skins";
+import { skinTokens } from "../../scripts/skin-tokens.mjs";
 import {
   BUBBLE_TEXT_MIN,
   mentionChipBackground,
@@ -13,18 +11,6 @@ import {
   userBubbleStyle,
   userBubbleTone,
 } from "./user-bubble-tone";
-
-const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../styles.css"), "utf8");
-
-function declarations(body: string): Record<string, string> {
-  return Object.fromEntries([...body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map(([, name, value]) => [name, value.trim()]));
-}
-
-const theme = declarations(css.match(/@theme\s*\{([^}]*)\}/)?.[1] ?? "");
-const skin = (id: string) => ({
-  ...theme,
-  ...declarations(css.match(new RegExp(`\\[data-skin="${id}"\\]\\s*\\{([^}]*)\\}`))?.[1] ?? ""),
-});
 
 function hueDistance(a: number, b: number): number {
   const d = Math.abs(a - b) % 360;
@@ -64,7 +50,7 @@ describe("user bubble tone", () => {
     "clears AA for %s × %s, including the pieces inside the bubble",
     (id, color) => {
       const tone = userBubbleTone(color);
-      const page = skin(id)["--color-app"];
+      const page = skinTokens(id)["--color-app"];
       expect(page, id).toMatch(/^#[0-9a-f]{6}$/i);
       for (const [end, fill] of [["light end", tone.background], ["deep end", tone.deep]] as const) {
         expect(contrastRatio(tone.ink, fill), `body, ${end}`).toBeGreaterThanOrEqual(BUBBLE_TEXT_MIN);

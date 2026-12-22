@@ -10,15 +10,15 @@ export type MascotState = CursorState;
 const MASCOT_STATES = CURSOR_STATES;
 
 export const BOT_COLORS = {
-  green: "#009957",
-  blue: "#377FE6",
-  red: "#D94B52",
-  orange: "#E78531",
-  purple: "#8057C8",
+  green: "#10ab61",
+  blue: "#1680f3",
+  red: "#e72e3b",
+  orange: "#ee620d",
+  purple: "#8351e4",
   cyan: "#0EA5C6",
-  pink: "#D84F8B",
-  yellow: "#D8A729",
-  teal: "#01A492",
+  pink: "#e52f8b",
+  yellow: "#da830e",
+  teal: "#10a693",
   coral: "#E5634E",
   silver: "#A8ADB4",
   chrome: "#B3BAC4",

@@ -16,7 +16,7 @@ const MENTION_CHIP_MIX = 0.22;
 const SELECTION_BLACK_MIX = 0.35;
 const SELECTION_WHITE_MIX = 0.55;
 
-const YELLOW_HUES = { from: 65, to: 115 };
+const YELLOW_HUES = { from: 55, to: 115 };
 
 export type UserBubbleTone = {
   background: string;

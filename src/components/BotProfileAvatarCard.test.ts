@@ -126,6 +126,6 @@ describe("BotProfileAvatarCard color picker", () => {
     const markup = renderCard(makeBot({ color: "blue" }));
 
     expect(markup).toContain("data-avatar-face-color");
-    expect(markup).toContain('stop-color="#377FE6"');
+    expect(markup).toContain('stop-color="#1680f3"');
   });
 });

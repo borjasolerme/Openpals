@@ -40,7 +40,7 @@ describe("skins", () => {
       const body = css.match(new RegExp(`\\[data-skin="${id}"\\]\\s*\\{([^}]*)\\}`))?.[1] ?? "";
       const token = (name: string) => body.match(new RegExp(`(?:^|\\s)${name}:\\s*([^;]+);`))?.[1]?.trim();
       const expected = id === "midnight" || id === "daylight"
-        ? `${token("--color-ink")}0f`
+        ? "color-mix(in srgb, var(--neutral-ink) 6%, transparent)"
         : "color-mix(in srgb, var(--color-raised) 70%, transparent)";
       expect(token("--color-menu-hover"), id).toBe(expected);
     }

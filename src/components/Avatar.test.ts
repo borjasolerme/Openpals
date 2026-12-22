@@ -48,7 +48,7 @@ describe("MascotAvatar body", () => {
     expect(markup).not.toContain('fill="#000000"');
     expect(markup).not.toContain("{{GRADIENT}}");
     expect(markup).toContain("url(#");
-    expect(markup).toContain('stop-color="#377FE6"');
+    expect(markup).toContain('stop-color="#1680f3"');
   });
 });
 

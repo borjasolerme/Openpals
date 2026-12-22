@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
+import { skinTokens } from "../scripts/skin-tokens.mjs";
 
 const require = createRequire(import.meta.url);
 const { SKIN_CHROME, DEFAULT_SKIN, skinChrome, isKnownSkin, skinIsLight } = require("./skin-overlay.cjs");
@@ -10,11 +11,6 @@ const { SKIN_CHROME, DEFAULT_SKIN, skinChrome, isKnownSkin, skinIsLight } = requ
 const here = dirname(fileURLToPath(import.meta.url));
 const css = readFileSync(join(here, "../src/styles.css"), "utf8");
 const skinIds = readFileSync(join(here, "../src/lib/skins.ts"), "utf8");
-
-function cssToken(skin, name) {
-  const block = css.match(new RegExp(`\\[data-skin="${skin}"\\]\\s*\\{([^}]*)\\}`))?.[1] ?? "";
-  return block.match(new RegExp(`${name}\\s*:\\s*(#[0-9a-fA-F]+)`))?.[1]?.toLowerCase() ?? null;
-}
 
 describe("skin overlay chrome", () => {
   it("covers exactly the skins the renderer ships", () => {
@@ -27,7 +23,7 @@ describe("skin overlay chrome", () => {
 
   it("matches each skin's --color-app (the header strip is bg-app)", () => {
     for (const [skin, chrome] of Object.entries(SKIN_CHROME)) {
-      expect(chrome.color.toLowerCase()).toBe(cssToken(skin, "--color-app"));
+      expect(chrome.color.toLowerCase()).toBe(skinTokens(skin)["--color-app"].toLowerCase());
     }
   });
 

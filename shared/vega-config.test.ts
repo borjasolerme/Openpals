@@ -20,7 +20,7 @@ describe("vegaConfig", () => {
     expect(VEGA_CATEGORY_RANGE).toHaveLength(10);
     expect(new Set(VEGA_CATEGORY_RANGE).size).toBe(10);
     for (const colour of VEGA_CATEGORY_RANGE) {
-      expect(contrast(colour, "#111111"), `${colour} on dark`).toBeGreaterThanOrEqual(3);
+      expect(contrast(colour, "#121212"), `${colour} on dark`).toBeGreaterThanOrEqual(3);
       expect(contrast(colour, "#ffffff"), `${colour} on light`).toBeGreaterThanOrEqual(3);
     }
   });

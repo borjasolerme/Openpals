@@ -1228,7 +1228,7 @@ describe("the panel's switches", () => {
     fixture.apps = { phase: "ready", connectedSlugs: ["gmail"], apps: [app("gmail", "write")] };
     const html = capture(() => PageBody({ page: "apps", bot: makeBot({ color: "blue" }), derived: derived() }) as ReactNode).html;
     expect(html.match(/role="switch"/g)).toHaveLength(1);
-    expect(html).toContain("background-color:#377FE6");
+    expect(html).toContain("background-color:#1680f3");
     expect(Switch).toBeDefined();
   });
 });

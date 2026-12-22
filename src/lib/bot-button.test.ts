@@ -1,24 +1,10 @@
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { BOT_BUTTON, botButton, botButtonStyle, botButtonTone } from "./bot-button";
 import { contrastRatio, mixSrgb } from "./color-contrast";
 import { BOT_COLOR_NAMES } from "./mascot";
 import { SKIN_IDS, THEME_SKINS } from "./skins";
 import { userBubbleTone } from "./user-bubble-tone";
-
-const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../styles.css"), "utf8");
-
-function declarations(body: string): Record<string, string> {
-  return Object.fromEntries([...body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map(([, name, value]) => [name, value.trim()]));
-}
-
-const theme = declarations(css.match(/@theme\s*\{([^}]*)\}/)?.[1] ?? "");
-const skin = (id: string) => ({
-  ...theme,
-  ...declarations(css.match(new RegExp(`\\[data-skin="${id}"\\]\\s*\\{([^}]*)\\}`))?.[1] ?? ""),
-});
+import { css, skinTokens } from "../../scripts/skin-tokens.mjs";
 
 /** A token with alpha, as the eye sees it over `background`. */
 function over(color: string, background: string): string {
@@ -60,7 +46,7 @@ describe("a bot's own button", () => {
   it.each(SKIN_IDS.flatMap((id) => BOT_COLOR_NAMES.map((color) => [id, color] as const)))(
     "reads at AA for %s × %s, resting, hovered, pressed, focused and disabled",
     (id, color) => {
-      const tokens = skin(id);
+      const tokens = skinTokens(id);
       const tone = botButtonTone(color);
       for (const [state, fill] of [["resting", tone.fill], ["hover", tone.hover], ["pressed", tone.pressed]] as const) {
         expect(contrastRatio(tone.ink, fill), `${state} label`).toBeGreaterThanOrEqual(LABEL_MIN);
