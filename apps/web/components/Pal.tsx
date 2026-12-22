@@ -20,11 +20,11 @@ const EYES = [
   [149, 117],
 ] as const;
 
-export type Pose = { lookX: number; lookY: number; tilt: number; happy: boolean };
+export type Pose = { lookX: number; lookY: number; tilt: number; mood: "awake" | "happy" | "asleep" };
 
-export const RESTING: Pose = { lookX: 0, lookY: 0, tilt: 0, happy: false };
+export const RESTING: Pose = { lookX: 0, lookY: 0, tilt: 0, mood: "awake" };
 
-/** A mascot with a live face: it can look around (-1 to 1 on each axis), lean, blink and smile. */
+/** A mascot with a live face: it can look around (-1 to 1 on each axis), lean, blink, smile and sleep. */
 export function Pal({ name, pose = RESTING, blinkDelay = 0 }: { name: MascotName; pose?: Pose; blinkDelay?: number }) {
   const { viewBox, face } = BODIES[name];
   const style = {
@@ -34,7 +34,7 @@ export function Pal({ name, pose = RESTING, blinkDelay = 0 }: { name: MascotName
     "--blink": `${blinkDelay}s`,
   } as CSSProperties;
   return (
-    <svg className={pose.happy ? "pal happy" : "pal"} viewBox={viewBox} style={style} aria-hidden="true">
+    <svg className={`pal ${pose.mood}`} viewBox={viewBox} preserveAspectRatio="xMidYMax meet" style={style} aria-hidden="true">
       <use href={`/mascots/${name}.svg#body`} />
       <g transform={`translate(${face[0]} ${face[1]}) scale(0.68) translate(-120 -122.5)`}>
         <g className="pal-face">

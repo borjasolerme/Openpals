@@ -3,6 +3,7 @@
 import type { CSSProperties } from "react";
 import { Logo } from "../Logo";
 import { Mascot, type MascotName } from "../Mascot";
+import { Pal, RESTING } from "../Pal";
 import { part, useScene } from "../useScene";
 
 const MODEL_BEATS = [2200, 2200, 2200];
@@ -38,19 +39,20 @@ const MOVE_BEATS = [80, 900, 650, 650, 3000, 400];
 const MOVE_REST = 4;
 const MOVERS: MascotName[] = ["planner", "writer", "inbox"];
 
-/** Three grey bots hop across one by one and get their colour on the other side. */
+/** Three sleeping grey bots hop across one by one, and wake up in colour on the other side. */
 export function MoveScene() {
   const { ref, step } = useScene<HTMLDivElement>(MOVE_BEATS, MOVE_REST);
   const visible = step > 0 && step < MOVE_BEATS.length - 1;
   return (
     <div className={part("mover", visible)} ref={ref} aria-hidden="true">
-      <span className="mover-tray" />
-      <span className="mover-tray mover-home" />
-      {MOVERS.map((name, index) => (
-        <span className={part("mover-bot", step >= index + 2)} key={name}>
-          <Mascot name={name} size={36} />
-        </span>
-      ))}
+      {MOVERS.map((name, index) => {
+        const moved = step >= MOVERS.length + 1 - index;
+        return (
+          <span className={part("mover-bot", moved)} style={{ "--at": index } as CSSProperties} key={name}>
+            <Pal name={name} pose={{ ...RESTING, mood: moved ? "happy" : "asleep" }} />
+          </span>
+        );
+      })}
     </div>
   );
 }

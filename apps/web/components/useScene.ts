@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { prefersStill, usePlaying } from "./usePlaying";
 
 /**
@@ -12,7 +12,7 @@ export function useScene<T extends HTMLElement>(beats: readonly number[], rest =
   const [step, setStep] = useState(rest);
   const playing = usePlaying(ref);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!prefersStill()) setStep(0);
   }, []);
 

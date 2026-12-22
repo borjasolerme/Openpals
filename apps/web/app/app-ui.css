@@ -1,0 +1,267 @@
+/* The app's own chat components, redrawn at its light theme's shapes. */
+.app-surface,
+.app-bubble,
+.app-table {
+  background: #fff;
+  color: #1c1c1c;
+  text-align: left;
+}
+
+.app-surface {
+  border-radius: 20px;
+  box-shadow:
+    0 0 0 0.5px rgb(28 28 28 / 12%),
+    0 1px 2px rgb(28 28 28 / 5%);
+}
+
+.app-surface strong {
+  font-weight: 500;
+}
+
+.app-surface span,
+.app-surface time,
+.app-surface p {
+  color: #6b6b6b;
+}
+
+.app-caption {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 4px;
+  color: #77777a;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.app-caption svg {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.app-caption strong {
+  color: #55555a;
+  font-weight: 500;
+}
+
+.app-bubble {
+  width: fit-content;
+  max-width: 100%;
+  padding: 9px 15px;
+  border-radius: 18px;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.app-bubble.mine {
+  background: var(--accent);
+  color: #fff;
+}
+
+.app-bubble ul {
+  margin-top: 6px;
+  padding-left: 18px;
+  list-style: disc;
+}
+
+.app-bubble li {
+  padding: 2px 0;
+}
+
+.app-bubble li::marker {
+  color: #a9a9a5;
+}
+
+.app-bubble strong {
+  font-weight: 600;
+}
+
+.app-automation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 16px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.app-automation strong,
+.app-automation span {
+  display: block;
+}
+
+.app-automation strong {
+  font-weight: 600;
+}
+
+.app-automation span {
+  font-size: 13px;
+}
+
+.app-switch {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 24px;
+  border-radius: 99px;
+  background: var(--accent);
+}
+
+.app-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.app-run {
+  padding: 13px 16px 14px;
+  font-size: 15px;
+}
+
+.app-run > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.app-run i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #007a44;
+}
+
+.app-run span,
+.app-run time {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-run time {
+  margin-left: auto;
+}
+
+.app-run p {
+  margin: 4px 0 0 18px;
+  font-size: 14px;
+}
+
+.app-file {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 268px;
+  max-width: 100%;
+  padding: 9px 14px 9px 12px;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.app-file svg {
+  flex: none;
+}
+
+.app-file strong,
+.app-file span {
+  display: block;
+}
+
+.app-file span {
+  font-size: 13px;
+}
+
+.app-ask {
+  padding: 11px 8px 8px;
+  font-size: 15px;
+}
+
+.app-asker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  font-size: 13px;
+}
+
+.app-ask > strong {
+  display: block;
+  padding: 2px 8px 6px;
+}
+
+.app-ask li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 38px;
+  padding: 0 8px;
+  border-radius: 12px;
+  font-size: 14px;
+  transition: background-color 0.15s;
+}
+
+.app-ask li.on {
+  background: #efefef;
+}
+
+.app-ask kbd {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: #efefef;
+  color: #6b6b6b;
+  font: 500 12px/1 inherit;
+  font-family: inherit;
+}
+
+.app-chat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px 6px 8px;
+  border-radius: 99px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.app-table {
+  width: 100%;
+  border-radius: 18px;
+  box-shadow:
+    0 0 0 0.5px rgb(28 28 28 / 12%),
+    0 1px 2px rgb(28 28 28 / 5%);
+  border-spacing: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.app-table th,
+.app-table td {
+  padding: 9px 16px;
+  text-align: left;
+}
+
+.app-table th {
+  font-weight: 500;
+}
+
+.app-table td {
+  border-top: 1px solid rgb(28 28 28 / 8%);
+}
+
+.app-table td:first-child,
+.app-table th:first-child {
+  width: 76px;
+  padding-right: 0;
+  font-variant-numeric: tabular-nums;
+}

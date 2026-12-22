@@ -17,30 +17,12 @@ export const BOTS: Bot[] = [
   { id: "designer", name: "Designer", job: "Makes colour palettes.", says: "Three palettes are ready." },
 ];
 
-export const ACTIVITY: Array<{ bot: MascotName; text: string }> = [
-  { bot: "planner", text: "Planner sent your morning brief" },
-  { bot: "inbox", text: "Inbox filed 31 newsletters" },
-  { bot: "developer", text: "Developer ran the nightly tests" },
-  { bot: "researcher", text: "Researcher shortlisted three venues" },
-  { bot: "travel", text: "Travel checked you in" },
-  { bot: "designer", text: "Designer shared three palettes" },
-  { bot: "writer", text: "Writer drafted the newsletter" },
-  { bot: "planner", text: "Planner held 16:00 for focus" },
-];
-
 export const PROMPTS: Array<{ bot: MascotName; name: string; text: string }> = [
   { bot: "researcher", name: "Researcher", text: "Find three venues near Lisbon for 30 people" },
   { bot: "writer", name: "Writer", text: "Draft this month's newsletter" },
   { bot: "travel", name: "Travel", text: "Check me in for tomorrow's flight" },
   { bot: "developer", name: "Developer", text: "Why did last night's tests fail?" },
   { bot: "inbox", name: "Inbox", text: "What needs me today?" },
-];
-
-export const AUTOMATIONS: Array<{ bot: MascotName; title: string; when: string }> = [
-  { bot: "planner", title: "Morning brief", when: "Every weekday at 8:00" },
-  { bot: "inbox", title: "Tidy the inbox", when: "Every weekday at 17:30" },
-  { bot: "developer", title: "Nightly test run", when: "Every day at 2:00" },
-  { bot: "developer", title: "Review new pull requests", when: "When GitHub opens one" },
 ];
 
 export const ENGINES = ["Claude Code", "Codex", "Cursor", "OpenCode", "Gemini", "GitHub Copilot"];

@@ -38,7 +38,7 @@ export function BotCarousel() {
               )}
               <Pal
                 name={bot.id}
-                pose={{ lookX: -Math.sign(offset), lookY: 0, tilt: -Math.sign(offset) * 6, happy: offset === 0 }}
+                pose={{ lookX: -Math.sign(offset), lookY: 0, tilt: -Math.sign(offset) * 6, mood: offset === 0 ? "happy" : "awake" }}
                 blinkDelay={-index * 1.3}
               />
               <span className="team-name">{bot.name}</span>
