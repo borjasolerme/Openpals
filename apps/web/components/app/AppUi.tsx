@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Logo } from "../Logo";
 import { Mascot, type MascotName } from "../Mascot";
 
 /** The line above a message an automation sent: which one, and when. */
@@ -104,5 +105,31 @@ export function AppChatChip({ bots, name }: { bots: MascotName[]; name: string }
       </span>
       {name}
     </span>
+  );
+}
+
+const AI_STATES = { used: "In use", limit: "At its limit", ready: "Ready" } as const;
+
+/** A bot's main AI and the backup that takes over at a usage limit. */
+export function AppBackups({ bot, name, rows }: { bot: MascotName; name: string; rows: Array<{ ai: string; role: string; state: keyof typeof AI_STATES }> }) {
+  return (
+    <div className="app-surface app-backups">
+      <span className="app-asker">
+        <Mascot name={bot} size={18} />
+        {name}
+      </span>
+      <ul>
+        {rows.map((row) => (
+          <li key={row.ai}>
+            <Logo name={row.ai} size={18} />
+            <div>
+              <strong>{row.ai}</strong>
+              <span>{row.role}</span>
+            </div>
+            <em className={row.state}>{AI_STATES[row.state]}</em>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

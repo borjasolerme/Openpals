@@ -61,15 +61,9 @@ export function DownloadLink() {
   );
 }
 
-/** The line under the main button: the other platforms, or what is on offer when this one has no file yet. */
+/** The line under the main button when there is no file for the visitor's platform: what is on offer instead. */
 export function PlatformNote() {
   const { platform, offered } = useDownload();
-  if (offered) {
-    return (
-      <p className="platform-note">
-        <a href={DOWNLOAD_URL}>More platforms</a>
-      </p>
-    );
-  }
+  if (offered) return null;
   return <p className="platform-note">{platform === "windows" ? "Windows soon. On Mac and Linux today." : "For Mac and Linux."}</p>;
 }

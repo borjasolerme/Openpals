@@ -795,6 +795,156 @@
   85% { transform: scale(1.06, 0.92); }
 }
 
+/* ---------- Subscriptions ---------- */
+@property --use {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --percent {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.plans {
+  --unit: 3.2px;
+  --pal: 92px;
+  --pace: 0.7s;
+  position: relative;
+  height: 580px;
+  border-radius: 28px;
+  background: var(--panel);
+  overflow: hidden;
+}
+
+.plans.on {
+  --pace: 2.4s;
+}
+
+.plans .app-backups {
+  position: absolute;
+  top: 36px;
+  right: 40px;
+  width: 340px;
+}
+
+.plans-chart {
+  position: absolute;
+  inset: auto 40px 104px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.plans-chart::after {
+  content: "";
+  position: absolute;
+  inset: 100% -40px auto;
+  height: 2px;
+  background: var(--ink);
+}
+
+.plans-limit {
+  position: absolute;
+  bottom: calc(100 * var(--unit));
+  left: 0;
+  width: 50%;
+  border-bottom: 2px dashed #c3c0b8;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 28px;
+  text-align: right;
+}
+
+.plan {
+  position: relative;
+  padding: 0 12px;
+  transition:
+    --use var(--pace) cubic-bezier(0.4, 0, 0.3, 1),
+    --percent var(--pace) cubic-bezier(0.4, 0, 0.3, 1);
+}
+
+.plan i {
+  display: block;
+  position: absolute;
+  inset: auto 12px 0;
+  height: calc(var(--use) * var(--unit));
+  border-radius: 18px 18px 0 0;
+  background: var(--tint);
+  transition: background-color 0.25s;
+}
+
+.plan.on i {
+  background: #e5484d;
+}
+
+.plan strong,
+.plan em {
+  position: absolute;
+  left: 12px;
+  white-space: nowrap;
+}
+
+.plan strong {
+  top: 22px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+
+.plan strong svg {
+  color: var(--tint);
+}
+
+.plan em {
+  top: 48px;
+  color: var(--muted);
+  font-size: 14px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.plan em::before {
+  counter-reset: percent var(--percent);
+  content: counter(percent) "% used";
+}
+
+.plan.on em {
+  color: #cd2834;
+}
+
+.plan.on em::before {
+  content: "At its limit";
+}
+
+.plans-pal {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(var(--use) * var(--unit));
+  left: calc((var(--plan) + 0.5) * 25% + (var(--slot) - 0.5) * var(--pal));
+  width: var(--pal);
+  height: var(--pal);
+  transition:
+    --use var(--pace) cubic-bezier(0.4, 0, 0.3, 1),
+    left 0.7s cubic-bezier(0.4, 0, 0.3, 1);
+}
+
+.plans-pal.home {
+  animation: hop-even 0.7s var(--ease);
+}
+
+.plans-pal .pal {
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 100%;
+}
+
+.plans-pal.on {
+  animation: hop-odd 0.7s var(--ease);
+}
+
 /* ---------- Phone ---------- */
 @media (max-width: 720px) {
   .say {
@@ -853,5 +1003,53 @@
   .handoff > .pal,
   .handoff-guest {
     --pal: 92px;
+  }
+
+  .plans {
+    --unit: 1.9px;
+    --pal: 40px;
+    height: 580px;
+    border-radius: 22px;
+  }
+
+  .plans .app-backups {
+    top: 14px;
+    right: 14px;
+    left: 14px;
+    width: auto;
+  }
+
+  .plans-chart {
+    inset-inline: 10px;
+    bottom: 104px;
+  }
+
+  .plan {
+    padding: 0;
+  }
+
+  .plan i {
+    inset-inline: 4px;
+    border-radius: 10px 10px 0 0;
+  }
+
+  .plan strong,
+  .plan em {
+    right: 0;
+    left: 0;
+    justify-items: center;
+    font-size: 13px;
+    text-align: center;
+  }
+
+  .plan strong {
+    top: 16px;
+    display: grid;
+    gap: 4px;
+  }
+
+  .plan em {
+    top: 60px;
+    font-size: 12px;
   }
 }

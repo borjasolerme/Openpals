@@ -1,31 +1,16 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { BotCarousel } from "../components/BotCarousel";
-import { APPS, BOTS, DOWNLOAD_URL, ENGINES, GITHUB_URL } from "../components/data";
+import { APPS, DOWNLOAD_URL, ENGINES, GITHUB_URL } from "../components/data";
 import { DownloadButton, DownloadLink, PlatformNote } from "../components/Download";
 import { Logo } from "../components/Logo";
-import { Mascot, type MascotName } from "../components/Mascot";
 import { PalRow } from "../components/PalRow";
 import { RevealOnScroll } from "../components/RevealOnScroll";
 import { BriefScene, CalendarScene, HandoffScene, ReplayScene } from "../components/scenes/FeatureScenes";
+import { PlansScene } from "../components/scenes/PlansScene";
 import { ApproveScene, MachinesScene, TerminalScene } from "../components/scenes/PrivateScenes";
 import { AccessScene, ModelScene, MoveScene } from "../components/scenes/TileScenes";
 import { Stage } from "../components/Stage";
 import { Typewriter } from "../components/Typewriter";
-
-const PLANS = [
-  { name: "Claude Code", use: 92, tint: "#d97757", limit: true },
-  { name: "Codex", use: 38, tint: "#111111", limit: false },
-  { name: "Cursor", use: 22, tint: "#6b6b6b", limit: false },
-  { name: "Gemini", use: 12, tint: "#3a6df0", limit: false },
-];
-
-const ASSIGNED: Array<{ bot: MascotName; plan: string; switchTo?: string }> = [
-  { bot: "developer", plan: "Claude Code", switchTo: "Codex" },
-  { bot: "researcher", plan: "Codex" },
-  { bot: "writer", plan: "Gemini" },
-  { bot: "designer", plan: "Cursor" },
-  { bot: "planner", plan: "Gemini" },
-];
 
 const FAQ = [
   { q: "Is it free?", a: "Yes. Openpals is open source. Bots run on subscriptions you already pay for." },
@@ -127,47 +112,8 @@ export default function Page() {
 
         <section className="block" id="subscriptions">
           <SectionHead title="Bring your own subscriptions." lead="Sign in to as many as you like." rest="Each bot uses the one you pick." />
-          <div className="plans">
-            <article className="card" data-reveal>
-              {PLANS.map((plan) => (
-                <div className={plan.limit ? "plan limit" : "plan"} style={{ "--use": `${plan.use}%`, "--tint": plan.tint } as CSSProperties} key={plan.name}>
-                  <strong>
-                    <Logo name={plan.name} size={18} />
-                    {plan.name}
-                  </strong>
-                  <em>{plan.use}% used</em>
-                  {plan.limit ? <span className="limit-badge">Limit reached</span> : null}
-                  <span className="meter" aria-hidden="true">
-                    <i />
-                  </span>
-                </div>
-              ))}
-            </article>
-            <article className="card" data-reveal>
-              {ASSIGNED.map((row) => {
-                const bot = BOTS.find((item) => item.id === row.bot);
-                const from = PLANS.find((plan) => plan.name === row.plan);
-                const to = PLANS.find((plan) => plan.name === row.switchTo);
-                return (
-                  <div className={to ? "assign swapping" : "assign"} key={row.bot}>
-                    <Mascot name={row.bot} size={30} />
-                    <strong>{bot?.name}</strong>
-                    <span className={to ? "engine-chip swap" : "engine-chip"}>
-                      <span style={{ "--tint": from?.tint } as CSSProperties}>
-                        <Logo name={row.plan} size={13} />
-                        {row.plan}
-                      </span>
-                      {to ? (
-                        <span style={{ "--tint": to.tint } as CSSProperties}>
-                          <Logo name={to.name} size={13} />
-                          {to.name}
-                        </span>
-                      ) : null}
-                    </span>
-                  </div>
-                );
-              })}
-            </article>
+          <div data-reveal>
+            <PlansScene />
           </div>
         </section>
 

@@ -265,3 +265,48 @@
   padding-right: 0;
   font-variant-numeric: tabular-nums;
 }
+
+.app-backups {
+  padding: 12px 16px 4px;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.app-backups .app-asker {
+  padding: 0 0 4px;
+}
+
+.app-backups li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+}
+
+.app-backups li + li {
+  border-top: 1px solid rgb(28 28 28 / 8%);
+}
+
+.app-backups li strong,
+.app-backups li span {
+  display: block;
+}
+
+.app-backups li span {
+  font-size: 13px;
+}
+
+.app-backups em {
+  margin-left: auto;
+  color: #6b6b6b;
+  font-size: 13px;
+  font-style: normal;
+}
+
+.app-backups em.used {
+  color: #007a44;
+}
+
+.app-backups em.limit {
+  color: #cd2834;
+}

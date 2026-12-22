@@ -254,13 +254,8 @@ section {
 
 .platform-note {
   flex-basis: 100%;
-  min-height: 1.5em;
   color: var(--muted);
   font-size: 14px;
-}
-
-.platform-note a:hover {
-  color: var(--ink);
 }
 
 .two-tone {
@@ -564,13 +559,6 @@ section {
   animation: typing 1.4s linear forwards;
 }
 
-.card {
-  border-radius: 20px;
-  background: #fff;
-  box-shadow: var(--outline);
-  overflow: hidden;
-}
-
 /* ---------- Engine and app marquees ---------- */
 .engines {
   padding: 72px 0 8px;
@@ -643,134 +631,6 @@ section {
 
 .section-head .two-tone {
   max-width: 420px;
-}
-
-/* ---------- Plans: your subscriptions, per bot ---------- */
-.plans {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
-
-.plan {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 8px 12px;
-  padding: 18px 20px;
-  border-bottom: 1px solid #f2f1ef;
-}
-
-.plan:last-child {
-  border-bottom: 0;
-}
-
-.plan strong {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 500;
-}
-
-.plan strong svg,
-.engine-chip svg {
-  color: var(--tint);
-}
-
-.plan em {
-  grid-column: 2;
-  grid-row: 1;
-  justify-self: end;
-  font-style: normal;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.meter {
-  grid-column: span 2;
-  height: 6px;
-  border-radius: 999px;
-  background: #efeeeb;
-  overflow: hidden;
-}
-
-.meter i {
-  display: block;
-  height: 100%;
-  width: var(--use);
-  border-radius: inherit;
-  background: var(--tint);
-  animation: meter 10s var(--ease) infinite;
-}
-
-.plan.limit .meter i {
-  animation-name: meter-full;
-}
-
-.plan.limit em {
-  animation: limit-label 10s infinite;
-}
-
-.limit-badge {
-  grid-column: 2;
-  grid-row: 1;
-  justify-self: end;
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: #fde8e6;
-  color: #b42318;
-  font-size: 12px;
-  font-weight: 500;
-  opacity: 0;
-  animation: limit-badge 10s infinite;
-}
-
-.assign {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 20px;
-  border-bottom: 1px solid #f2f1ef;
-}
-
-.assign:last-child {
-  border-bottom: 0;
-}
-
-.assign strong {
-  font-weight: 500;
-}
-
-.engine-chip {
-  position: relative;
-  display: grid;
-  min-width: 126px;
-  font-size: 13px;
-}
-
-.engine-chip span {
-  grid-area: 1 / 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: #fff;
-}
-
-.engine-chip.swap span:first-child {
-  animation: swap-out 10s infinite;
-}
-
-.engine-chip.swap span:last-child {
-  opacity: 0;
-  animation: swap-in 10s infinite;
-}
-
-.assign.swapping {
-  animation: row-flash 10s infinite;
 }
 
 /* ---------- Bot carousel ---------- */
@@ -1351,48 +1211,6 @@ details p {
   }
 }
 
-@keyframes meter {
-  0% { width: 4%; }
-  40%, 100% { width: var(--use); }
-}
-
-@keyframes meter-full {
-  0% { width: 30%; background: var(--tint); }
-  40% { width: 100%; background: var(--tint); }
-  48%, 94% { width: 100%; background: #e5484d; }
-  100% { width: 30%; background: var(--tint); }
-}
-
-@keyframes limit-badge {
-  0%, 42% { opacity: 0; transform: scale(0.8); }
-  48%, 94% { opacity: 1; transform: none; }
-  100% { opacity: 0; }
-}
-
-@keyframes limit-label {
-  0%, 42% { opacity: 1; }
-  46%, 96% { opacity: 0; }
-  100% { opacity: 1; }
-}
-
-@keyframes swap-out {
-  0%, 52% { opacity: 1; transform: none; }
-  56%, 94% { opacity: 0; transform: translateY(-8px); }
-  100% { opacity: 1; transform: none; }
-}
-
-@keyframes swap-in {
-  0%, 52% { opacity: 0; transform: translateY(8px); }
-  58%, 94% { opacity: 1; transform: none; }
-  100% { opacity: 0; }
-}
-
-@keyframes row-flash {
-  0%, 52% { background: transparent; }
-  56% { background: #eef3ff; }
-  70%, 100% { background: transparent; }
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -1407,9 +1225,7 @@ details p {
     opacity: 1;
   }
 
-  .typing,
-  .engine-chip.swap span:last-child,
-  .limit-badge {
+  .typing {
     display: none;
   }
 
@@ -1445,8 +1261,7 @@ details p {
   }
 
   .features,
-  .private-cards,
-  .plans {
+  .private-cards {
     grid-template-columns: 1fr;
   }
 
