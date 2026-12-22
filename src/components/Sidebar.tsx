@@ -471,7 +471,6 @@ export const Sidebar = localeMemo(function Sidebar({ open, onClose, collapseToIc
             const collapsed = !headless && sectionCollapsed(id);
             const queued = collapsed ? sectionBotItems.flatMap((bot) =>
               sidebarBotActivityTasks(bot, state.pendingQueued).filter((task) => task.queued).map((task) => `${bot.name}: ${task.title}`)) : [];
-            const count = sectionBotItems.length + sectionGroupItems.length;
             const attention = collapsed
               ? sidebarSectionAttention(sectionBotItems, sectionGroupItems)
               : undefined;
@@ -494,7 +493,6 @@ export const Sidebar = localeMemo(function Sidebar({ open, onClose, collapseToIc
                     line={simple}
                     collapsed={collapsed}
                     attention={attention}
-                    count={count}
                     onToggle={layoutInteractive ? () => toggleSection(id) : undefined}
                     {...layout.header(id)}
                   />

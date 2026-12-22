@@ -84,12 +84,11 @@ describe("SidebarSectionHeader as a Simple-mode line", () => {
     expect(html).not.toContain("lucide-trash");
   });
 
-  it("shows how many it holds, and the arrow in its place on hover, focus or touch", () => {
-    const html = renderToStaticMarkup(line({ count: 12 }));
+  it("shows no count, and the arrow on hover, focus or touch", () => {
+    const html = renderToStaticMarkup(line());
     expect(html).toMatch(/group\/section flex h-7.5 items-center gap-1\.5 rounded-md px-2 pb-1\.5 pt-2 hover:bg-fill[ "]/);
-    expect(html).toMatch(/tabular-nums[^"]*group-hover\/section:opacity-0[^"]*">12</);
     expect(html).toMatch(/lucide-chevron-right[^"]*opacity-0 group-hover\/section:opacity-100 group-focus-within\/section:opacity-100 touch:opacity-100/);
-    expect(renderToStaticMarkup(line())).not.toContain("tabular-nums");
+    expect(html).not.toContain("tabular-nums");
     expect(html).toMatch(/<button[^>]*title="[^"]*Work[^"]*"/);
   });
 

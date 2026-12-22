@@ -52,12 +52,12 @@ afterEach(async () => {
 });
 
 describe("Simple-mode sidebar layout", () => {
-  it("lists every bot in one flat list with no heading, then group chats under a quiet heading with their number", async () => {
+  it("lists every bot in one flat list with no heading, then group chats under a quiet heading with no number", async () => {
     await mount();
     expect(sections()).toEqual([BOTS_SECTION_ID, CHANNELS_SECTION_ID]);
     expect(sidebar.items()).toEqual(["atlas", "bea", "dodo", "room"]);
     expect(headings()).toEqual(["Group chats"]);
-    expect(sidebar.find("[data-section]")!.textContent).toContain("1");
+    expect(sidebar.find("[data-section]")!.textContent).toBe("Group chats");
   });
 
   it.each([false, true])("shows what is pinned as tiles above the list when asked to, with no heading of its own (advanced: %s)", async (advanced) => {
