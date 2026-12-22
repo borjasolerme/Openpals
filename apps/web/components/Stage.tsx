@@ -23,7 +23,6 @@ export function Stage() {
 
   return (
     <div className="stage" onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
-      <div className="stage-glow" aria-hidden="true" />
       <div className="stage-tabs" role="tablist" aria-label="What Openpals does">
         {TABS.map((tab, index) => (
           <button

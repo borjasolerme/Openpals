@@ -3,17 +3,17 @@ import type { MascotName } from "./Mascot";
 export const GITHUB_URL = "https://github.com/borjasolerme/Openpals";
 export const DOWNLOAD_URL = `${GITHUB_URL}/releases/latest`;
 
-export type Bot = { id: MascotName; name: string; color: string; job: string; says: string };
+export type Bot = { id: MascotName; name: string; job: string; says: string };
 
-/** The demo team from the app's own screenshots, with the colours of the app's palette. */
+/** The demo team from the app's own screenshots. */
 export const BOTS: Bot[] = [
-  { id: "planner", name: "Planner", color: "#377FE6", job: "Sends your morning brief.", says: "Here's your morning brief." },
-  { id: "researcher", name: "Researcher", color: "#8057C8", job: "Finds and compares options.", says: "Three venues fit 30 people." },
-  { id: "writer", name: "Writer", color: "#E5634E", job: "Drafts in your tone.", says: "Here's a first draft." },
-  { id: "developer", name: "Developer", color: "#E78531", job: "Runs your tests at night.", says: "Fixed. All tests pass." },
-  { id: "inbox", name: "Inbox", color: "#009957", job: "Tells you what needs you.", says: "Two things need you today." },
-  { id: "travel", name: "Travel", color: "#0EA5C6", job: "Checks you in for flights.", says: "You're checked in." },
-  { id: "designer", name: "Designer", color: "#D84F8B", job: "Makes colour palettes.", says: "Three palettes are ready." },
+  { id: "planner", name: "Planner", job: "Sends your morning brief.", says: "Here's your morning brief." },
+  { id: "researcher", name: "Researcher", job: "Finds and compares options.", says: "Three venues fit 30 people." },
+  { id: "writer", name: "Writer", job: "Drafts in your tone.", says: "Here's a first draft." },
+  { id: "developer", name: "Developer", job: "Runs your tests at night.", says: "Fixed. All tests pass." },
+  { id: "inbox", name: "Inbox", job: "Tells you what needs you.", says: "Two things need you today." },
+  { id: "travel", name: "Travel", job: "Checks you in for flights.", says: "You're checked in." },
+  { id: "designer", name: "Designer", job: "Makes colour palettes.", says: "Three palettes are ready." },
 ];
 
 export const ACTIVITY: Array<{ bot: MascotName; text: string }> = [

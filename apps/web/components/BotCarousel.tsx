@@ -2,10 +2,10 @@
 
 import { useState, type CSSProperties } from "react";
 import { BOTS } from "./data";
-import { Mascot } from "./Mascot";
+import { Pal } from "./Pal";
 import { useTicker } from "./useTicker";
 
-/** Every bot on its own grainy orb, turning by itself; click an orb to pick one. */
+/** The team in a ring that turns by itself, all watching the bot in the middle; click one to bring it there. */
 export function BotCarousel() {
   const [hovered, setHovered] = useState(false);
   const [tick, setTick] = useTicker(2600, !hovered);
@@ -19,11 +19,11 @@ export function BotCarousel() {
           let offset = index - active;
           if (offset > count / 2) offset -= count;
           if (offset < -count / 2) offset += count;
-          const style = { "--bot": bot.color, "--offset": offset, "--abs": Math.abs(offset) } as CSSProperties;
+          const style = { "--offset": offset, "--abs": Math.abs(offset) } as CSSProperties;
           return (
             <button
               type="button"
-              className={offset === 0 ? "orb-slot center" : "orb-slot"}
+              className={offset === 0 ? "team-slot center" : "team-slot"}
               style={style}
               onClick={() => setTick(index)}
               aria-label={bot.name}
@@ -32,15 +32,17 @@ export function BotCarousel() {
               key={bot.id}
             >
               {offset === 0 && (
-                <span className="orb-bubble" key={tick}>
+                <span className="team-bubble" key={tick}>
                   {bot.says}
                 </span>
               )}
-              <span className="orb">
-                <Mascot name={bot.id} size={120} />
-              </span>
-              <span className="orb-name">{bot.name}</span>
-              <span className="orb-job">{bot.job}</span>
+              <Pal
+                name={bot.id}
+                pose={{ lookX: -Math.sign(offset), lookY: 0, tilt: -Math.sign(offset) * 6, happy: offset === 0 }}
+                blinkDelay={-index * 1.3}
+              />
+              <span className="team-name">{bot.name}</span>
+              <span className="team-job">{bot.job}</span>
             </button>
           );
         })}

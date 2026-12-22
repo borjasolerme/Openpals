@@ -3,14 +3,13 @@ import { BotCarousel } from "../components/BotCarousel";
 import { APPS, BOTS, DOWNLOAD_URL, ENGINES, GITHUB_URL } from "../components/data";
 import { Logo } from "../components/Logo";
 import { Mascot, type MascotName } from "../components/Mascot";
+import { PalRow } from "../components/PalRow";
 import { RevealOnScroll } from "../components/RevealOnScroll";
 import { BriefScene, CalendarScene, HandoffScene, ReplayScene } from "../components/scenes/FeatureScenes";
 import { ApproveScene, MachinesScene, TerminalScene } from "../components/scenes/PrivateScenes";
 import { AccessScene, ModelScene, MoveScene } from "../components/scenes/TileScenes";
 import { Stage } from "../components/Stage";
 import { Typewriter } from "../components/Typewriter";
-
-const ORBIT: MascotName[] = ["planner", "researcher", "writer", "developer", "inbox", "travel", "designer", "sun", "saucer", "asteroid"];
 
 const PLANS = [
   { name: "Claude Code", use: 92, tint: "#d97757", limit: true },
@@ -290,62 +289,48 @@ export default function Page() {
             ))}
           </div>
         </section>
-
-        <section className="closing">
-          <div className="orbit" aria-hidden="true">
-            <div className="orbit-core grain" />
-            <div className="orbit-ring">
-              {ORBIT.map((name, index) => (
-                <span style={{ "--a": `${(index * 360) / ORBIT.length}deg` } as CSSProperties} key={name}>
-                  <Mascot name={name} size={54} />
-                </span>
-              ))}
-            </div>
-          </div>
-          <div className="closing-copy" data-reveal>
-            <h2>Meet your pals.</h2>
-            <div className="actions">
-              <DownloadButton light />
-              <a className="button button-outline-light" href={GITHUB_URL}>
-                View on GitHub
-              </a>
-            </div>
-          </div>
-        </section>
       </main>
 
-      <footer className="footer">
-        <div className="footer-brand">
-          <a className="brand" href="/">
-            <img src="/icon.svg" alt="" width="26" height="26" />
-            Openpals
-          </a>
-          <p>Your own AI bots, open source.</p>
-          <div className="footer-mascots" aria-hidden="true">
-            {BOTS.map((bot) => (
-              <Mascot name={bot.id} size={22} key={bot.id} />
-            ))}
+      <div className="ending">
+        <section className="closing">
+          <h2 data-reveal>Meet your pals.</h2>
+          <div className="actions" data-reveal>
+            <DownloadButton light />
+            <a className="button button-outline-light" href={GITHUB_URL}>
+              View on GitHub
+            </a>
           </div>
-        </div>
-        <nav aria-label="Product">
-          <strong>Product</strong>
-          <a href={DOWNLOAD_URL}>Download</a>
-          <a href="#features">Features</a>
-          <a href="#faq">FAQ</a>
-        </nav>
-        <nav aria-label="Open source">
-          <strong>Open source</strong>
-          <a href={GITHUB_URL}>GitHub</a>
-          <a href={`${GITHUB_URL}/blob/main/CONTRIBUTING.md`}>Contributing</a>
-          <a href={`${GITHUB_URL}/blob/main/LICENSE`}>Apache-2.0</a>
-        </nav>
-        <nav aria-label="Run it">
-          <strong>Run it</strong>
-          <a href={`${GITHUB_URL}/blob/main/docs/deploy-vps.md`}>Self-hosting</a>
-          <a href={`${GITHUB_URL}/blob/main/docs/phone-web-app.md`}>Phone</a>
-          <a href={`${GITHUB_URL}/releases`}>Releases</a>
-        </nav>
-      </footer>
+          <PalRow />
+        </section>
+
+        <footer className="footer">
+          <div className="footer-brand">
+            <a className="brand" href="/">
+              <img src="/icon.svg" alt="" width="26" height="26" />
+              Openpals
+            </a>
+            <p>Your own AI bots, open source.</p>
+          </div>
+          <nav aria-label="Product">
+            <strong>Product</strong>
+            <a href={DOWNLOAD_URL}>Download</a>
+            <a href="#features">Features</a>
+            <a href="#faq">FAQ</a>
+          </nav>
+          <nav aria-label="Open source">
+            <strong>Open source</strong>
+            <a href={GITHUB_URL}>GitHub</a>
+            <a href={`${GITHUB_URL}/blob/main/CONTRIBUTING.md`}>Contributing</a>
+            <a href={`${GITHUB_URL}/blob/main/LICENSE`}>Apache-2.0</a>
+          </nav>
+          <nav aria-label="Run it">
+            <strong>Run it</strong>
+            <a href={`${GITHUB_URL}/blob/main/docs/deploy-vps.md`}>Self-hosting</a>
+            <a href={`${GITHUB_URL}/blob/main/docs/phone-web-app.md`}>Phone</a>
+            <a href={`${GITHUB_URL}/releases`}>Releases</a>
+          </nav>
+        </footer>
+      </div>
     </>
   );
 }
