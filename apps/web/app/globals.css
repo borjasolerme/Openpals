@@ -252,6 +252,17 @@ section {
   animation: rise 0.9s 0.1s var(--ease) both;
 }
 
+.platform-note {
+  flex-basis: 100%;
+  min-height: 1.5em;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.platform-note a:hover {
+  color: var(--ink);
+}
+
 .two-tone {
   text-wrap: pretty;
   font-size: 18px;

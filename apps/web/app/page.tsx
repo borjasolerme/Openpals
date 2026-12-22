@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { BotCarousel } from "../components/BotCarousel";
 import { APPS, BOTS, DOWNLOAD_URL, ENGINES, GITHUB_URL } from "../components/data";
+import { DownloadButton, DownloadLink, PlatformNote } from "../components/Download";
 import { Logo } from "../components/Logo";
 import { Mascot, type MascotName } from "../components/Mascot";
 import { PalRow } from "../components/PalRow";
@@ -34,26 +35,6 @@ const FAQ = [
   { q: "Can I use it on my phone?", a: "Yes. Move your bots to an always-on server, then open them on your phone." },
   { q: "Can bots use my computer?", a: "Yes, if you allow it. They click, browse and install on a computer you pick." },
 ];
-
-function AppleLogo() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 16 16" width="15" height="15">
-      <path
-        fill="currentColor"
-        d="M11.2 8.5c0-1.6 1.3-2.4 1.4-2.5-.8-1.1-2-1.3-2.4-1.3-1-.1-2 .6-2.5.6s-1.3-.6-2.2-.6C4.4 4.7 3.3 5.4 2.7 6.4c-1.2 2.1-.3 5.2.9 6.9.6.8 1.2 1.7 2.1 1.7.8 0 1.2-.5 2.2-.5s1.3.5 2.2.5c.9 0 1.5-.8 2-1.7.6-.9.9-1.8.9-1.9 0 0-1.8-.7-1.8-2.9ZM9.6 3.6c.4-.6.8-1.3.7-2.1-.7 0-1.5.5-2 1-.4.5-.8 1.3-.7 2 .8.1 1.5-.4 2-.9Z"
-      />
-    </svg>
-  );
-}
-
-function DownloadButton({ light = false }: { light?: boolean }) {
-  return (
-    <a className={light ? "button button-light" : "button button-dark"} href={DOWNLOAD_URL}>
-      <AppleLogo />
-      Download for Mac
-    </a>
-  );
-}
 
 /** A section opening: heading on the left, a two-tone line on the right. */
 function SectionHead({ title, lead, rest }: { title: ReactNode; lead: string; rest?: string }) {
@@ -113,9 +94,7 @@ export default function Page() {
           <a className="button button-ghost button-small" href={GITHUB_URL}>
             GitHub
           </a>
-          <a className="button button-dark button-small" href={DOWNLOAD_URL}>
-            Download
-          </a>
+          <DownloadLink />
         </div>
       </header>
 
@@ -131,6 +110,7 @@ export default function Page() {
             <a className="button button-ghost" href={GITHUB_URL}>
               View on GitHub
             </a>
+            <PlatformNote />
           </div>
           <p className="two-tone hero-right">
             <strong>Use your Claude Code, Codex, Cursor or Gemini subscription.</strong> Or several at once, a different one per bot.

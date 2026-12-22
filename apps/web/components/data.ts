@@ -2,6 +2,7 @@ import type { MascotName } from "./Mascot";
 
 export const GITHUB_URL = "https://github.com/borjasolerme/Openpals";
 export const DOWNLOAD_URL = `${GITHUB_URL}/releases/latest`;
+export const LATEST_RELEASE_API = "https://api.github.com/repos/borjasolerme/Openpals/releases/latest";
 
 export type Bot = { id: MascotName; name: string; job: string; says: string };
 
