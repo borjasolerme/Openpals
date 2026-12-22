@@ -47,7 +47,7 @@ export function HeroChat() {
             <Mascot name="researcher" size={20} />
             Researcher
           </span>
-          <span className="app-chip app-model">Claude Sonnet 5</span>
+          <span className="app-chip app-model">Claude 5</span>
         </div>
 
         <div className="app-messages">

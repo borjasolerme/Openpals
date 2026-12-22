@@ -13,7 +13,7 @@ function randomPose(): Pose {
     lookX: Math.random() * 2 - 1,
     lookY: Math.random() * 1.6 - 0.8,
     tilt: Math.round(Math.random() * 32 - 16),
-    happy: Math.random() < 0.3,
+    mood: Math.random() < 0.3 ? "happy" : "awake",
   };
 }
 
@@ -46,7 +46,7 @@ export function PalRow() {
         const dy = event.clientY - (box.top + box.height / 2);
         const distance = Math.hypot(dx, dy);
         const reach = Math.max(distance, box.width);
-        return { lookX: dx / reach, lookY: dy / reach, tilt: Math.round((dx / reach) * 8), happy: distance < box.width / 2 };
+        return { lookX: dx / reach, lookY: dy / reach, tilt: Math.round((dx / reach) * 8), mood: distance < box.width / 2 ? "happy" : "awake" };
       }),
     );
   };

@@ -1,0 +1,405 @@
+/* ---------- Automations: one day going by ---------- */
+.stage-view:has(.day),
+.stage-view:has(.computers) {
+  place-items: stretch;
+  padding: 0;
+}
+
+.stage,
+.stage-tabs,
+.stage-tab {
+  transition:
+    background-color 0.45s,
+    color 0.3s;
+}
+
+.stage:has(.night) {
+  background: #101012;
+}
+
+.stage:has(.night) .stage-tabs {
+  background: rgb(255 255 255 / 7%);
+}
+
+.stage:has(.night) .stage-tab {
+  color: #a3a3a6;
+}
+
+.stage:has(.night) .stage-tab.active {
+  background: rgb(255 255 255 / 14%);
+  color: #fff;
+}
+
+.day {
+  --pal: 116px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 44px 44px 72px;
+  color: var(--ink);
+  transition: color 0.45s;
+}
+
+.day.night {
+  color: #fff;
+}
+
+.day-now {
+  display: grid;
+  grid-template-columns: 400px minmax(0, 360px);
+  justify-content: center;
+  align-items: end;
+  gap: 72px;
+}
+
+.day-clock {
+  display: block;
+  margin-bottom: 14px;
+  font-size: 158px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.055em;
+  line-height: 1;
+}
+
+.day-now > .scene-stack {
+  align-items: end;
+  min-height: 170px;
+}
+
+.day-message {
+  display: grid;
+  gap: 8px;
+}
+
+.night .app-caption,
+.night .app-caption strong {
+  color: #b4b4b7;
+}
+
+.day-ground {
+  position: relative;
+  height: calc(var(--pal) * 1.3);
+  border-bottom: 2px solid currentcolor;
+}
+
+.day-pal {
+  position: absolute;
+  bottom: 0;
+  width: var(--pal);
+  margin-left: calc(var(--pal) / -2);
+}
+
+.day-pal .pal {
+  width: var(--pal);
+  height: var(--pal);
+  transform-origin: 50% 100%;
+}
+
+.day-pal.on .pal {
+  transform: scale(1.3);
+}
+
+.day-marker {
+  position: absolute;
+  bottom: -9px;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.day-hour {
+  position: absolute;
+  top: calc(100% + 18px);
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  transform: translateX(-50%);
+}
+
+.night .day-hour {
+  color: #a3a3a6;
+}
+
+.day-hour:nth-last-child(5) { transform: none; }
+.day-hour:last-child { transform: translateX(-100%); }
+
+.day-stars {
+  position: absolute;
+  top: 12%;
+  left: 6%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  color: #fff;
+  background: currentcolor;
+  box-shadow:
+    8vw 90px,
+    3vw 210px,
+    12vw -24px,
+    64vw -30px,
+    73vw 130px,
+    68vw 220px,
+    75vw 10px;
+  opacity: 0;
+  transition: opacity 0.7s;
+}
+
+.night .day-stars {
+  opacity: 0.7;
+}
+
+/* ---------- Your computer: the Mac closes, the bots move on ---------- */
+.computers {
+  --u: 1.3px;
+  --laptop: 40;
+  --server: 380;
+  --phone: 650;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 64px 0 76px;
+}
+
+.computers-line {
+  text-align: center;
+  font-size: clamp(46px, 5.6vw, 76px);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.devices {
+  position: relative;
+  width: calc(790 * var(--u));
+  height: calc(260 * var(--u));
+}
+
+.devices::after {
+  content: "";
+  position: absolute;
+  inset: 100% -50vw auto;
+  height: 2px;
+  background: var(--ink);
+}
+
+.device {
+  position: absolute;
+  bottom: 0;
+}
+
+.device em {
+  position: absolute;
+  top: calc(100% + 20px);
+  left: 50%;
+  color: var(--muted);
+  font-size: 15px;
+  font-style: normal;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.laptop {
+  left: calc(var(--laptop) * var(--u));
+  width: calc(270 * var(--u));
+}
+
+.laptop-lid {
+  display: block;
+  width: calc(232 * var(--u));
+  height: calc(152 * var(--u));
+  margin: 0 auto;
+  border: calc(7 * var(--u)) solid #1b1b1d;
+  border-radius: calc(12 * var(--u)) calc(12 * var(--u)) 0 0;
+  background: #cfddfb;
+  transform-origin: 50% 100%;
+  transition:
+    transform 0.7s cubic-bezier(0.6, 0, 0.3, 1),
+    background-color 0.2s 0.5s;
+}
+
+.laptop.on .laptop-lid {
+  background: #1b1b1d;
+  transform: scale(1.1, 0.05);
+}
+
+.laptop-base {
+  display: block;
+  height: calc(11 * var(--u));
+  border-radius: calc(3 * var(--u)) calc(3 * var(--u)) calc(10 * var(--u)) calc(10 * var(--u));
+  background: #b9b7b0;
+}
+
+.server {
+  left: calc(var(--server) * var(--u));
+  display: grid;
+  width: calc(200 * var(--u));
+  height: calc(132 * var(--u));
+  border-radius: calc(12 * var(--u)) calc(12 * var(--u)) 0 0;
+  background: #1b1b1d;
+}
+
+.server i {
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--u));
+  padding: 0 calc(16 * var(--u));
+}
+
+.server i + i {
+  border-top: calc(2 * var(--u)) solid #38383b;
+}
+
+.server i::before,
+.server i::after {
+  content: "";
+  height: calc(7 * var(--u));
+  border-radius: 99px;
+  background: #55555a;
+  transition: background-color 0.3s;
+}
+
+.server i::before {
+  width: calc(7 * var(--u));
+}
+
+.server i::after {
+  width: calc(54 * var(--u));
+  margin-left: auto;
+  background: #38383b;
+}
+
+.server.on i::before {
+  background: #3ec88a;
+  animation: server-light 0.9s steps(2, jump-none) infinite;
+}
+
+.server i:nth-child(2)::before { animation-delay: -0.35s; }
+.server i:nth-child(3)::before { animation-delay: -0.6s; }
+
+@keyframes server-light {
+  to { opacity: 0.35; }
+}
+
+.phone {
+  left: calc(var(--phone) * var(--u));
+  width: calc(100 * var(--u));
+}
+
+.phone-screen {
+  display: grid;
+  place-items: center;
+  height: calc(184 * var(--u));
+  margin-bottom: calc(8 * var(--u));
+  border: calc(6 * var(--u)) solid #1b1b1d;
+  border-radius: calc(20 * var(--u));
+  background: #cfddfb;
+  overflow: hidden;
+}
+
+.phone-bot {
+  grid-area: 1 / 1;
+  width: calc(58 * var(--u));
+  opacity: 0;
+  transform: translateY(60%) scale(0.5);
+  transition: opacity 0.15s;
+}
+
+.phone-bot.on {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.15s,
+    transform 0.5s var(--spring);
+}
+
+.phone .say {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 50%;
+}
+
+.computers-pal {
+  position: absolute;
+  bottom: calc(18 * var(--u));
+  left: calc((var(--laptop) + 38 + var(--n) * 66) * var(--u));
+  width: calc(60 * var(--u));
+}
+
+.computers-pal .pal {
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.computers-pal.on {
+  bottom: calc(132 * var(--u));
+  left: calc((var(--server) + 6 + var(--n) * 64) * var(--u));
+  transition:
+    left 0.75s cubic-bezier(0.4, 0, 0.3, 1),
+    bottom 0.75s cubic-bezier(0.2, 1.7, 0.5, 1);
+}
+
+/* ---------- Phone ---------- */
+@media (max-width: 1240px) {
+  .computers {
+    --u: 1px;
+  }
+}
+
+@media (max-width: 860px) {
+  .computers {
+    --u: 0.54px;
+    --laptop: 0;
+    --server: 290;
+    --phone: 530;
+    padding: 48px 0 60px;
+  }
+
+  .devices {
+    width: calc(630 * var(--u));
+  }
+
+  .device em {
+    top: calc(100% + 14px);
+    font-size: 13px;
+  }
+
+  .phone .say {
+    right: 0;
+    left: auto;
+    border-radius: 20px 20px 5px;
+    transform-origin: 100% 100%;
+  }
+
+  .day {
+    --pal: 54px;
+    padding: 24px 14px 52px;
+  }
+
+  .day-now {
+    grid-template-columns: minmax(0, 360px);
+    gap: 16px;
+  }
+
+  .day-clock {
+    margin-bottom: 8px;
+    font-size: 84px;
+    text-align: center;
+  }
+
+  .day-now > .scene-stack {
+    align-items: start;
+    min-height: 146px;
+  }
+
+  .day-hour {
+    top: calc(100% + 14px);
+    font-size: 13px;
+  }
+
+}
