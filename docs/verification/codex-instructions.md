@@ -23,6 +23,27 @@ receipts (including sessions created before this change) cause one adoption
 update. Current thread configuration restores the latest rules after compaction.
 Removed rules get an explicit developer update and empty native configuration.
 
+Each receipt also keeps a short digest per stable prompt section and the label
+and opening words of each section. When only some sections changed and their
+order held, the update sends just those sections, each quoting the earlier text
+it replaces or withdraws; the whole block is sent when the native rules
+changed, sections moved, an earlier text cannot be quoted, or the last update's
+delivery is unknown. An update is counted before it is sent. A resumed thread
+starts a fresh session only at an edit that would take its developer content
+past the limit: 800,000 characters on Codex's own ChatGPT login with OpenAI's
+provider, 85,000 elsewhere. An app-server that rejects `thread/inject_items`
+moves a replayable conversation to a fresh session. Every update or reset is
+written to the native log under `codex.instructions` with the changed section
+ids, its length, the count before it and the limit. A Codex room session is
+keyed on its identity, standing rules, profile, team memory, browser and
+connected-app sections, so other stable sections reach it as updates.
+
+With Codex 0.178.0 and a loopback Responses fixture, six turns of a bot whose
+persona is 37,500 characters, each turn on a fresh app-server and one manual
+compaction, sent each team-memory change as a 446-character update; every model
+request carried the persona once, the current team memory last and the native
+rule.
+
 A rejected native resume fails the turn instead of starting an empty thread.
 The existing history and cursor remain available; automatic canonical replay is
 separate work in #759. Unknown native-update methods fail before user submission

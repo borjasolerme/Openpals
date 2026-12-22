@@ -45,14 +45,15 @@ import { classifyError, computeBackoff, interruptibleDelay, RETRY_MAX_ATTEMPTS }
 import { appendNative } from "./native.ts";
 import { answersAlone, permissionLaunchCwd, shellRequest } from "./permission-command.ts";
 import { commandSummary, toolDetailPreview } from "../tool-summary.ts";
-import { codexDeveloperInstructions, syncCodexInstructions } from "./codex-instructions.ts";
+import { codexDeveloperInstructions, codexInstructionLimit, codexStableLayout, syncCodexInstructions, type CodexSessionReset } from "./codex-instructions.ts";
 import { volatileContextNote, withContextNote } from "./prompt-split.ts";
 import type { ApprovalMode } from "../../shared/approval-mode.ts";
 import { CodexDeviceAuthController } from "./codex-device-auth.ts"; import { messageItem } from "../harness/text-items.ts";
 import { codexAccountEmail, codexHome } from "./codex-identity.ts";
+import { codexAudioCatalogArgs } from "./codex-audio-catalog.ts";
 import { linkSharedCodexHome } from "./codex-shared-home.ts";
-import { boundedLabel, containsControlCharacter, mcpAppApprovalForm, plainRecord } from "./codex-app-approval.ts";
-import { archivedNativeCodexThread, CODEX_MISSING_CREDENTIALS, codexProviderMismatch, CODEX_SIGN_IN_EXPIRED, codexLimitFacts, codexNotSignedIn, CodexRpcError, codexSignInExpired, codexPlanModelRefused, codexSignInRefused, codexUserError, missingNativeCodexThread, type CodexRoute } from "./codex-errors.ts";
+import { additionalPermissionSummary, boundedLabel, containsControlCharacter, grantedPermissions, mcpAppApprovalForm, plainRecord } from "./codex-app-approval.ts";
+import { archivedNativeCodexThread, CODEX_MISSING_CREDENTIALS, codexProviderMismatch, CODEX_SIGN_IN_EXPIRED, codexLimitFacts, codexNotSignedIn, CodexRpcError, codexInvalidEncryptedContent, codexSignInExpired, codexPlanModelRefused, codexPlanUnsupportedInput, codexSignInRefused, codexUserError, missingNativeCodexThread, type CodexRoute } from "./codex-errors.ts";
 import { codexLoginCheck, codexLoginStatus, storedCodexLogin } from "./codex-login.ts";
 import { keyRejected, noteKeyAccepted, noteKeyRejected } from "../key-rejections.ts";
 import { classifyResumeFailure, instructionsOverflowNotice, mayReplay, rebuiltSessionNotice, recoveryPromptFor } from "../resume-recovery.ts";
@@ -108,22 +109,6 @@ interface CodexApprovalParams {
   turn: Record<string, unknown>;
   /** Legacy settings for an older app-server that rejects the named-profile field. */
   fallback?: Omit<CodexApprovalParams, "fallback">;
-}
-
-/** RequestPermissionProfile uses null for permission families that were not
- * requested; GrantedPermissionProfile requires those keys to be absent. */
-function grantedPermissions(raw: unknown): Record<string, unknown> {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
-  return Object.fromEntries(
-    Object.entries(raw as Record<string, unknown>).filter(([, value]) => value !== null && value !== undefined),
-  );
-}
-
-function additionalPermissionSummary(permissions: unknown, reason: unknown): string {
-  const requested = grantedPermissions(permissions);
-  const exact = JSON.stringify(requested);
-  const prefix = typeof reason === "string" && reason.trim() ? `${reason.trim()} — ` : "";
-  return `${prefix}Requested permissions: ${exact}`;
 }
 
 /** Thread-config overrides adding `patterns` to the person's shell exclusions. Codex keeps two
@@ -485,7 +470,7 @@ export const CodexDriver: ProviderDriver<CodexConfig> = {
       // Interrupt state belongs to this turn so activity on other threads cannot cancel or revive its retry.
       let stopRequested = false;
       let promptSubmitted = false;
-      let recoveredMissingSession = false, instructionsOverflowed = false;
+      let recoveredMissingSession = false, droppedSession: CodexSessionReset = false, droppedUnsupportedSession = false;
       let loginRaceRetried = false;
       const stopSignal = new AbortController();
       const { threadId } = turn;
@@ -543,7 +528,8 @@ export const CodexDriver: ProviderDriver<CodexConfig> = {
         if (authBridge) Object.assign(env, authBridge.env, { ELECTRON_RUN_AS_NODE: "1" });
         const appServerArgs = ["app-server", ...(plan ? chatgptPlanCodexArgs(!!authBridge) : config.managed ? managedCodexArgs(config.managed) : codexSelectedProviderArgs(env, turn.model)), ...codexToolSurfaceArgs(),
           // Native shell snapshots can restore variables the shell policy removed.
-          ...(turn.toolScope === undefined && !authBridge ? [] : ["-c", "features.shell_snapshot=false"])];
+          ...(turn.toolScope === undefined && !authBridge ? [] : ["-c", "features.shell_snapshot=false"]),
+          ...(route !== "own" ? [] : codexAudioCatalogArgs(decodeCodexSelection(turn.model || models.default).model, env, join(DATA_DIR, "codex-audio-catalog")))];
         const codexConfig = codexConfigMcp(env), declaredInCodexConfig = codexConfig.names;
         if (turn.toolScope !== undefined) appServerArgs.push(...codexMcpDisableArgs(declaredInCodexConfig));
         const baseEnv = new Map(Object.entries(env).filter(([, value]) => value !== undefined));
@@ -653,7 +639,7 @@ export const CodexDriver: ProviderDriver<CodexConfig> = {
           stdio: ["pipe", "pipe", "pipe"],
         }, "bot"));
 
-      let abandoned = false;
+      let abandoned = false, resumedNativeThread = false;
       let codexThreadId: string | null = null;
       let codexTurnId: string | null = null;
       let startingNativeTurn = false;
@@ -664,6 +650,8 @@ export const CodexDriver: ProviderDriver<CodexConfig> = {
         lastError: "",
         lastErrorSetup: false,
         retryError: "",
+        invalidEncrypted: false,
+        invalidatedSessionId: undefined as string | undefined,
         authRecovery: false,
         lastText: "",
         sawStreamDelta: false,
@@ -776,7 +764,7 @@ export const CodexDriver: ProviderDriver<CodexConfig> = {
         const complete = () => {
           if (active.get(threadId)?.stop !== stop) return;
           active.delete(threadId);
-          emit({ ...base(threadId, turnId), type: "turn.completed", ok, stopReason, cost: null, ...(state.usage ? { usage: state.usage } : {}) });
+          emit({ ...base(threadId, turnId), type: "turn.completed", ok, stopReason, cost: null, ...(state.usage ? { usage: state.usage } : {}), ...(!ok && state.invalidatedSessionId ? { invalidatedSessionId: state.invalidatedSessionId } : {}) });
         };
         completeStoppedTurn = complete;
         if (await stop()) return;
@@ -988,8 +976,15 @@ export const CodexDriver: ProviderDriver<CodexConfig> = {
         void relaunch("auth", raw, "auth_required").catch(() => {});
         return true;
       };
-      const turnError = (error: { message?: unknown; codexErrorInfo?: unknown }) => {
+      const noteInvalidEncrypted = (session: string | null) => { state.invalidEncrypted = true; if (session) state.invalidatedSessionId = session; };
+      const turnError = (error: { message?: unknown; codexErrorInfo?: unknown; additionalDetails?: unknown }) => {
+        if (codexInvalidEncryptedContent(error)) noteInvalidEncrypted(resumedNativeThread ? codexThreadId : null);
         const raw = String(error.message);
+        if (!droppedUnsupportedSession && resumedNativeThread && !state.streamed && !stopRequested && turn.recoveryText?.trim() && codexPlanUnsupportedInput(raw, route)) {
+          droppedUnsupportedSession = true;
+          void relaunch("unsupported_input", raw, "rpc_error").catch(() => {});
+          return;
+        }
         const refused = chatgptTurn && loginMark() !== null && (codexSignInRefused(error) ||
           (state.authRecovery && !/\b403\b|forbidden/i.test(raw) && /\b401\b|unauthorized/i.test(raw)));
         if (retryLoginRace(raw, refused)) return;
@@ -1188,7 +1183,7 @@ export const CodexDriver: ProviderDriver<CodexConfig> = {
             if (abandoned) break;
             reportUnsupportedCalls(rolloutAt, (message) => emit({ ...base(threadId, turnId), type: "runtime.notice", message }));
             void settle(t.status === "completed", t.status === "completed" ? null :
-              (classifyError({ text: state.lastError }).reason === "provider_safety" ? "provider_safety" : (state.lastError || t.status || "failed")));
+              (classifyError({ text: state.lastError }).reason === "provider_safety" ? "provider_safety" : (!stopRequested && state.invalidEncrypted ? "invalid_encrypted_content" : (state.lastError || t.status || "failed"))));
             break;
           }
           case "error": {
@@ -1197,6 +1192,7 @@ export const CodexDriver: ProviderDriver<CodexConfig> = {
             if (!error.message) break;
             // 0.160 reports each of its own reconnects ("Reconnecting... 1/5") with willRetry: true.
             if (p.willRetry === true) {
+              if (codexInvalidEncryptedContent(error)) noteInvalidEncrypted(resumedNativeThread ? codexThreadId : null);
               state.retryError = String(error.message);
               break;
             }
@@ -1370,11 +1366,10 @@ export const CodexDriver: ProviderDriver<CodexConfig> = {
           : config.authMode === "chatgpt-plan"
             ? { model: turn.model, modelProvider: "openai_chatgpt_plan" }
             : decodeCodexSelection(turn.model);
-        const cursor = !instructionsOverflowed && typeof turn.resumeCursor === "string" ? turn.resumeCursor : null;
+        const cursor = !droppedSession && !droppedUnsupportedSession && typeof turn.resumeCursor === "string" ? turn.resumeCursor : null;
         let startedModel: string | null = null;
-        let resumedNativeThread = false;
         // The dropped session was left before anything ran, so replaying the chat repeats no side effects.
-        let { text: promptText, replayed: rebuiltFromReplay } = instructionsOverflowed
+        let { text: promptText, replayed: rebuiltFromReplay } = droppedSession || droppedUnsupportedSession
           ? recoveryPromptFor({ recoveryText: turn.recoveryText, currentText: turn.text, failure: "before-accept" }) : { text: turn.text, replayed: false };
         if (cursor) {
           const resumeThread = () => request("thread/resume", {
@@ -1409,7 +1404,7 @@ export const CodexDriver: ProviderDriver<CodexConfig> = {
               producedOutput: state.sawStreamDelta,
             });
             if (recoveredMissingSession || stopRequested || state.settled ||
-                !turn.recoveryText?.trim() || !(missingNativeCodexThread(error, cursor) || archivedNativeCodexThread(error, cursor) || codexProviderMismatch(error)) || !mayReplay(failure)) throw error;
+                !turn.recoveryText?.trim() || !(missingNativeCodexThread(error, cursor) || archivedNativeCodexThread(error, cursor) || codexProviderMismatch(error) || (error instanceof CodexRpcError && codexInvalidEncryptedContent(error))) || !mayReplay(failure)) throw error;
             // Codex no longer has the thread, or keeps it under another provider: rebuild once, or every later turn fails the same way.
             recoveredMissingSession = true;
             const rebuild = recoveryPromptFor({ recoveryText: turn.recoveryText, currentText: turn.text, failure });
@@ -1425,7 +1420,7 @@ export const CodexDriver: ProviderDriver<CodexConfig> = {
               model: selection.model,
               ...(selection.modelProvider ? { modelProvider: selection.modelProvider } : {}),
               ...approvalParams.thread,
-              ephemeral: false,
+              ephemeral: turn.ephemeral === true,
             });
           let started;
           try {
@@ -1442,8 +1437,13 @@ export const CodexDriver: ProviderDriver<CodexConfig> = {
         }
         if (!codexThreadId) throw new Error("Codex did not return a native thread id");
         const { deliverVolatile, hadVolatile, commitVolatile, resetSession } = await syncCodexInstructions(threadId, codexThreadId, developerInstructions,
-          promptSplit ? turn.systemVolatile ?? "" : "", resumedNativeThread, request, Boolean(turn.mentionTurn));
-        if (resetSession) { instructionsOverflowed = true; return relaunch("instruction_overflow", "Codex did not shut down while moving this conversation to a fresh session", "rpc_error"); }
+          promptSplit ? turn.systemVolatile ?? "" : "", resumedNativeThread, request, Boolean(turn.mentionTurn), {
+            layout: promptSplit ? codexStableLayout(stableInstructions, turn.systemStableLayout) : undefined,
+            limit: codexInstructionLimit(loginMark() !== null, selection.modelProvider),
+            canReset: Boolean(turn.recoveryText?.trim()),
+            log: (msg) => appendNative(threadId, { dir: "out", source: "codex.instructions", msg }),
+          });
+        if (resetSession) { droppedSession = resetSession; return relaunch(resetSession.replace("-", "_"), "Codex did not shut down while moving this conversation to a fresh session", "rpc_error"); }
         if (deliverVolatile) {
           promptText = withContextNote(
             volatileContextNote(promptSplit ? turn.systemVolatile ?? "" : "", hadVolatile),
@@ -1451,7 +1451,7 @@ export const CodexDriver: ProviderDriver<CodexConfig> = {
           );
         }
         emit({ ...base(threadId, turnId), type: "session.started", sessionId: codexThreadId, model: startedModel ?? turn.model ?? null, ...(rebuiltFromReplay ? { rebuilt: true } : {}) });
-        if (rebuiltFromReplay) emit({ ...base(threadId, turnId), type: "runtime.notice", message: instructionsOverflowed ? instructionsOverflowNotice("Codex") : rebuiltSessionNotice("Codex") });
+        if (rebuiltFromReplay) emit({ ...base(threadId, turnId), type: "runtime.notice", message: droppedSession ? instructionsOverflowNotice("Codex", droppedSession) : rebuiltSessionNotice("Codex") });
         const turnInput = [
           ...(promptText ? [{ type: "text" as const, text: promptText }] : []),
           ...await codexImageInputs(turn.images),
@@ -1489,10 +1489,12 @@ export const CodexDriver: ProviderDriver<CodexConfig> = {
         const message = refused ? codexSignInExpired(raw) : codexUserError(raw, route);
         const needsAuth = refused || /(?:\b401\b|unauthorized|missing bearer|authentication required)/i.test(raw);
         const verdict = classifyError(failure);
-        if (!state.settled && !abandoned && !recoveredMissingSession && !stopRequested && !needsAuth && codexTurnId === null && earlyNotifications.length === 0 && verdict.transient && attempt < RETRY_MAX_ATTEMPTS - 1 && state.sawStreamDelta === false) {
+        const invalidEncrypted = codexInvalidEncryptedContent(e);
+        if (!invalidEncrypted && !state.settled && !abandoned && !recoveredMissingSession && !stopRequested && !needsAuth && codexTurnId === null && earlyNotifications.length === 0 && verdict.transient && attempt < RETRY_MAX_ATTEMPTS - 1 && state.sawStreamDelta === false) {
           return relaunch(verdict.reason, message, "rpc_error");
         }
         if (!state.settled && !abandoned) {
+          if (invalidEncrypted) noteInvalidEncrypted(resumedNativeThread ? codexThreadId : (!droppedSession && !codexThreadId && typeof turn.resumeCursor === "string" ? turn.resumeCursor : null));
           if (refused) loginRefused(); else if (chatgptTurn && CODEX_MISSING_CREDENTIALS.test(raw)) loginCheck.forget();
           emit({
             ...base(threadId, turnId), type: "runtime.error",
@@ -1500,7 +1502,7 @@ export const CodexDriver: ProviderDriver<CodexConfig> = {
               ? `${message} A tool action may have run. Check its effects before trying again.` : message,
             ...(needsAuth ? { setup: true } : codexLimitFacts(raw, route)),
           });
-          await settle(false, needsAuth ? "auth_required" : verdict.reason === "provider_safety" ? "provider_safety" : "rpc_error");
+          await settle(false, needsAuth ? "auth_required" : verdict.reason === "provider_safety" ? "provider_safety" : state.invalidEncrypted ? "invalid_encrypted_content" : "rpc_error");
         }
       }
     };

@@ -9,17 +9,13 @@ import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import type { LocaleKey } from "@/locales";
 import { mcpServersForBot, mcpServersOfBot, mcpSwitch, useMcpServers } from "@/lib/mcp-servers";
-import { instanceSupportsLocalComputer, localComputerDisabledReason, localComputerSelectable } from "@/lib/local-computer";
-import { placeBlocked, placeFacts, placeHasIssue, placeViewFor, usePlaceSeat, type PlaceSeat } from "@/lib/place-view";
 import { shortPath } from "@/lib/short-path";
 import { isOwnThreadFolder } from "../../../shared/thread-folder";
 import { useDesktopCapabilities } from "../DesktopCapabilities";
 import { CloudBackendPicker } from "../CloudBackendPicker";
-import { WORKS_ON_CHOICES, WorksOnGrid, type WorksOnMode } from "../WorksOnGrid";
 import { BotSharedLogins } from "../work-computer/SharedLogins";
-import { WorkPlaceChooser } from "../work-computer/WorkPlace";
+import { BotWorkPlace } from "../work-computer/WorkPlace";
 import { Card } from "../bot-panel/rows";
-import { sameChoice, workChoiceOf, workPatch } from "@/lib/work-computers";
 import { Switch } from "../SettingsPrimitives";
 import { PhoneAppsCard } from "./PhoneAppsCard";
 import { ProposalStatus } from "./ProposalStatus";
@@ -621,36 +617,6 @@ function CloudPreference({ bot, patch }: { bot: Bot; patch: ReturnType<typeof us
   );
 }
 
-function DraftWorksOn({ bot, patch, seat }: { bot: Bot; patch: ReturnType<typeof useBotSettingsDerived>["patch"]; seat: PlaceSeat }) {
-  const { state } = useStore();
-  const { capabilities } = useDesktopCapabilities();
-  const providerSupportsLocal = instanceSupportsLocalComputer(state.instances, bot);
-  const localReason = localComputerDisabledReason({ capabilities, providerSupportsLocal });
-  const named = { ...bot, name: bot.name || t("sidebar.newBotSimple") };
-  const options = WORKS_ON_CHOICES.map(([mode, labelKey, descriptionKey, Icon]) => {
-    const view = placeViewFor(placeFacts({
-      bot: named, place: mode ?? "auto", seat, config: state.config, instances: state.instances,
-      local: {
-        ready: localComputerSelectable({ capabilities, providerSupportsLocal }),
-        reason: localReason ?? t("computer.unavailableLocal"),
-      },
-    }));
-    return {
-      mode, labelKey, descriptionKey, Icon, view,
-      selected: mode === null ? !bot.computer : bot.computer === mode,
-      disabled: placeBlocked(view),
-      issue: placeHasIssue(view),
-      note: placeHasIssue(view) ? view.line : mode === "local" ? localReason ?? undefined : undefined,
-    };
-  });
-  const choose = (mode: WorksOnMode) => patch(mode === "browser" ? { computer: mode, browser: true } : { computer: mode });
-  return <>
-    <div className="text-lg font-medium text-ink">{t("computer.worksOn")}</div>
-    <p className="mt-1 text-sm leading-5 text-ink-secondary">{t("computer.worksOnHint")}</p>
-    <WorksOnGrid options={options} onSelect={choose} />
-  </>;
-}
-
 export type AccessPart = "worksOn" | "folder" | "apps" | "phone" | "xResearch" | "mcp" | "tools" | "browser" | "webhooks" | "always";
 
 export function AccessSection({
@@ -678,11 +644,6 @@ export function AccessSection({
     browserEnabled,
   } = derived;
   const browserInstallable = state.config?.browserEngine?.installable === true;
-  const { capabilities } = useDesktopCapabilities();
-  const placeSeat = usePlaceSeat(capabilities);
-  const worksOn = placeViewFor(placeFacts({
-    bot, place: bot.computer ?? "auto", seat: placeSeat, config: state.config, instances: state.instances,
-  }));
   // The same list the Vault tab shows: Composio's connected accounts plus the native HighLevel connection.
   const apps = useBotApps(bot);
   const inventoryReady = apps.phase === "ready";
@@ -696,31 +657,10 @@ export function AccessSection({
   return (
     <div className="flex flex-col gap-4">
       {shows("worksOn") && <div className="rounded-xl bg-card p-4" data-testid="access-works-on">
-        <div className="mb-3 text-lg font-medium text-ink">{t("workComputer.settingsTitle", { name: bot.name || t("sidebar.newBotSimple") })}</div>
-        <WorkPlaceChooser
-          value={workChoiceOf(bot)}
-          onChange={(choice) => {
-            if (sameChoice(workChoiceOf(bot), choice)) return;
-            patch(choice.kind === "server" ? { ...workPatch(choice), browser: true } : workPatch(choice));
-          }}
-        />
+        <BotWorkPlace bot={bot} patch={patch} />
+        <ProposalStatus bot={bot} kind="owner" />
         {!draft && builtInBrowserEnabled(state.config) && <Card><BotSharedLogins bot={bot} /></Card>}
-        <div className="mt-4 border-t border-hairline/40 pt-4">
-          {draft ? <DraftWorksOn bot={bot} patch={patch} seat={placeSeat} /> : <>
-            <div className="text-lg font-medium text-ink">{t("access.worksOn", { name: bot.name, short: worksOn.short })}</div>
-            <ProposalStatus bot={bot} kind="owner" />
-            <Button
-              onClick={() => {
-                dispatch({ type: "toggleSettings", open: false });
-                dispatch({ type: "toggleComputer", open: true });
-              }}
-              className="mt-3"
-            >
-              {t("place.action.openComputerPanel")}
-            </Button>
-          </>}
-          <CloudPreference bot={bot} patch={patch} />
-        </div>
+        <CloudPreference bot={bot} patch={patch} />
       </div>}
 
       {shows("folder") && <WorkingFolder bot={bot} />}

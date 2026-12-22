@@ -133,6 +133,9 @@ export interface SendTurnInput {
   resumeCursor?: unknown;
   /** Start without the previous native context or retained process; wins over resumeCursor. */
   sessionReset?: boolean;
+  /** No later turn resumes this session (a room turn that sends the whole conversation each time), so a driver whose engine
+   * can skip saving it does: the engine's own apps list every saved session as the person's history. */
+  ephemeral?: boolean;
   /** Hold the startup ACK until prompt dispatch (Claude: first model activity); a retired transient setup failure or sign-in refusal may reject with TurnNotStartedError. */
   startupRecovery?: boolean;
   /** Given to a driver with `capabilities.engineAdmission`: awaited right before it starts an engine process ("process") or
@@ -148,6 +151,8 @@ export interface SendTurnInput {
   /** `system` without its volatile sections (systemVolatile). A per-thread CLI process keys on this half; request-per-turn drivers
    * carry the volatile half in the newest user message so the cached prefix stays byte-identical. */
   systemStable?: string;
+  /** Id, length and label of each section of systemStable, in order, so a driver can resend only the sections that changed. */
+  systemStableLayout?: Array<[string, number, string]>;
   systemVolatile?: string;
   /** The message tags teammates, so digest-based delivery must not suppress the mentions note even when it is unchanged. */
   mentionTurn?: boolean;

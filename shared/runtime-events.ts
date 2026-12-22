@@ -63,6 +63,8 @@ export type RuntimeEvent = RuntimeEventBase &
         stopReason?: string | null;
         cost?: number | null;
         denials?: string[];
+        /** With ok: false: a resumed session id the provider refused to continue, cleared before the next turn. */
+        invalidatedSessionId?: string;
         /** THIS turn's token total, as the provider reports it at the end: the
          * one figure the harness accumulates. thread.token-usage.updated means
          * something different per driver and must never be summed. */

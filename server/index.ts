@@ -206,7 +206,7 @@ import { createTtsRoutes } from "./routes/tts.ts";
 import { turnStartLogLine } from "./turn-log.ts";
 import { TurnStops, outwardActions, stoppedTurnOutcome, turnEvidence } from "./turn-outcome.ts";
 import { buildRecoveryText, buildTurnContext, engineIsFresh, replaysNatively } from "./turn-context.ts";
-import { Handoffs, handedStateUsable, isContextMessage, recordHanded, renderUnseen, sessionStart, unseenMessages, withUnseenMessages, type ContextMessage } from "./delta-context.ts";
+import { codexModelsCompatible } from "./drivers/codex-catalog.ts"; import { createSessionHandoffs } from "./host/session-handoffs.ts"; import { handedStateUsable, isContextMessage, recordHanded, renderUnseen, sessionStart, unseenMessages, withUnseenMessages, type ContextMessage } from "./delta-context.ts";
 import { extractReplayImages, extractTurnImages } from "./turn-images.ts";
 import { videoFrameImages } from "./turn-video.ts";
 import { callTitleExcerpt } from "./thread-title.ts";
@@ -271,7 +271,7 @@ import { listSignedInSites, signOutOfSites } from "./browser-sites.ts";
 import { HeldSecrets, LoginStore } from "./login-store.ts";
 import { OnePasswordLogins, onePasswordUnavailable, sdkOnePasswordClient, type OnePasswordSdk } from "./onepassword.ts";
 import { nativeRequire } from "./data/engine.ts";
-import { createFillLoginTurn } from "./host/fill-login-turn.ts";
+import { createFillLoginTurn, savedLoginFirst } from "./host/fill-login-turn.ts";
 import { BotLogins, cardLoginPlace, cardSignInElsewhere, observeSignInPage, type ObservedPage } from "./bot-logins.ts";
 import { relayFrame } from "./browser-relay.ts";
 import { browserEvidence, stepContext } from "./browser-steps.ts";
@@ -280,7 +280,7 @@ import { loginSite } from "../shared/logins.ts";
 import { browserRestartRefusal } from "./browser-live.ts";
 import { browserEngineStatus } from "./browser-engine.ts";
 import { chromeLauncher } from "./browser/chrome/launcher.ts";
-import { botThreadLimitText, maxConcurrentBotThreads } from "./bot-thread-limits.ts"; import { createBrowserSeats } from "./host/browser-seats.ts"; import { createBrowserHost } from "./host/browser.ts"; 
+import { botThreadLimitText, maxConcurrentBotThreads } from "./bot-thread-limits.ts"; import { createBrowserSeats } from "./host/browser-seats.ts"; import { COMPUTER_HANDED_OVER, IdleHandover, LENT_COMPUTER_PREFIX } from "./host/idle-handover.ts"; import { createBrowserHost } from "./host/browser.ts"; 
 import { createScreenFrameSource, rememberTurnFrame, type ScreenCapture } from "./screen-frame-source.ts";
 import { screenFrameHash, settledFrameIsNews } from "./screen-frame-gate.ts";
 import { RoutineRequestService } from "./routine-requests.ts"; import { routineRunCard, routineRunFallbackText } from "./routine-run-card.ts";
@@ -1505,6 +1505,8 @@ function claimTurnResource(owner: TurnOwner, resource: string): boolean {
   return true;
 }
 
+const computerSeats = new IdleHandover({ resources: turnResources, active: (owner) => activeInternalGenerationByThread.get(owner.threadId) === owner.generation, ...(Number(process.env.OPENPALS_COMPUTER_IDLE_HANDOVER_MS) > 0 ? { idleMs: Number(process.env.OPENPALS_COMPUTER_IDLE_HANDOVER_MS) } : {}) });
+function claimComputer(owner: TurnOwner, resource: string): boolean { if (resource.startsWith(LENT_COMPUTER_PREFIX)) computerSeats.releaseIfQuiet(resource, owner); return claimTurnResource(owner, resource); }
 function releaseTurnResources(owner: TurnOwner | undefined): void {
   if (!owner) return;
   if (lazyClaims.get(owner.threadId)?.owner.generation === owner.generation) lazyClaims.delete(owner.threadId);
@@ -1568,7 +1570,7 @@ async function bindTurnComputer(owner: TurnOwner, resource: string, exclusive = 
   try {
     while (true) {
       if (!active()) throw new DirectTurnSetupCancelled("Computer wait cancelled");
-      if (!exclusive || claimTurnResource(owner, resource)) break;
+      if (!exclusive || claimComputer(owner, resource)) break;
       if (!waitingMessage) {
         const position = turnResources.startWaiting(resource, owner);
         const estimateMs = turnResources.waitEstimateMs(resource);
@@ -2238,7 +2240,7 @@ for (const pending of startupCatalogs) {
     broadcast({ kind: "config", ...configStatus() });
   }, () => {});
 }
-if (skillsLibraryEnabled(cfg)) {
+if (skillsLibraryEnabled(cfg) && !store.botsUnreadable) {
   try {
     const sweep = runSkillsLibraryBootSweep({
       bots: store.bots,
@@ -2255,7 +2257,7 @@ if (skillsLibraryEnabled(cfg)) {
   }
 }
 // Reconcile stale bot references before Electron can ACK the journal, so id reuse never attaches a bot to someone else's new account.
-let browserCleanupReferencesReconciled = true;
+let browserCleanupReferencesReconciled = !store.botsUnreadable;
 try {
   const committedProfileIds = new Set(browserCleanup.committedProfileIds());
   for (const bot of store.bots) {
@@ -4027,11 +4029,12 @@ async function computerCallGate(internalCapability: InternalCapability, signal?:
       held = { held: true, helpOpen: false, blockedReason: yourComputerWaiting(threadId, generation) ?? lazyClaim.pendingReason ?? CONTROL_BUSY };
     } else {
       const computer = turnComputerResources.get(threadId);
-      if (computer && computer.owner.generation === generation && !claimTurnResource(computer.owner, computer.resource)) {
+      if (computer && computer.owner.generation === generation && !claimComputer(computer.owner, computer.resource)) {
         held = { held: true, helpOpen: false, blockedReason: CONTROL_BUSY };
       } else if (!internalCapabilityIsActive(internalCapability)) {
         // A call from a turn that is over never reaches the screen.
         return { held: true, helpOpen, blockedReason: "This turn no longer has this computer, so this call was not performed." };
+      } else if (computerSeats.lostIt(internalCapability)) { return { held: true, helpOpen, blockedReason: COMPUTER_HANDED_OVER };
       } else if (personHeld) {
         return { held: true, helpOpen, blockedReason: CONTROL_HANDED_BACK };
       } else {
@@ -4156,7 +4159,7 @@ function mountBotBoat(
 function mountLentComputer(botId: string, owner: TurnOwner, computer: LentMount, onRejected: (failure: string, error?: unknown) => void): NonNullable<SendTurnInput["integrations"]>["localComputer"] {
   lazyClaims.set(owner.threadId, {
     owner, lazy: true, label: computer.name, onRejected,
-    claim: async () => { await bindTurnComputer(owner, `computer:lent:${computer.id}`, true); },
+    claim: async () => { await bindTurnComputer(owner, `${LENT_COMPUTER_PREFIX}${computer.id}`, true); },
   });
   const control = controlIntegration(botId, owner.threadId, owner.generation, { lentComputerId: computer.id });
   return {
@@ -4652,13 +4655,7 @@ async function compactConversation(input: {
   }
 }
 
-const handoffs = new Handoffs({
-  order: (threadId) => store.activePath(threadId).filter(isContextMessage).map((m) => m.id),
-  read: (botId, threadId, instanceId) => store.taskByThread(botId, threadId)?.handedMessages?.[instanceId],
-  write: (botId, threadId, instanceId, state) => store.setHandedMessages(botId, threadId, instanceId, state),
-  replies: (threadId, turnId) => store.activePath(threadId)
-    .filter((m) => m.role === "bot" && m.kind === "text" && !m.from && m.turnId === turnId).map((m) => m.id),
-});
+const handoffs = createSessionHandoffs(store);
 const roomSessions = createRoomSessions({ settings: () => cfg.context, messagesFor: (threadId) => store.messagesFor(threadId) });
 const nativeCompactTokens = (instance: { driverKind: string; instanceId: string }) => instance.driverKind === "claudeAgent" ? Number(autoCompactWindow({ ...process.env, ...cfg.instances?.[instance.instanceId]?.environment })) : undefined;
 
@@ -5248,6 +5245,8 @@ async function beginTurn(
         ? task.handedMessages?.[instanceId] : undefined;
       const unseen = handed && handedStateUsable(handed, cursor, contextOrder) ? unseenMessages(replayable, contextOrder, handed) : undefined;
       const externalUpdate = Boolean(opts?.coordination?.resumed || unseen?.some((m) => m.keep));
+      // The provider cannot decrypt the reasoning another model left in a Codex thread, so a switch of model starts a new one.
+      const modelChanged = Boolean(instance.driverKind === "codex" && handed && handed.session === cursor && !codexModelsCompatible(handed.model, model));
       // What a resumed session keeps from its launch; Codex reasserts model and provider on resume, but an in-flight turn and an omitted effort keep the prior selection.
       const persistentConfig = [bot.name, bot.title, bot.description,
         ...(instance.driverKind === "codex" ? [model, effort ?? null] : [])];
@@ -5273,12 +5272,12 @@ async function beginTurn(
         // A Codex thread keeps the last effort it was sent and no turn can clear it, so one holding a level is rebuilt, not resumed.
         const effortHeld = !effort && typeof handed?.effort === "string";
         const handedStale = Boolean(handed && (!unseen || effortHeld || (externalUpdate && handed.config !== config)));
-        const { block: unseenBlock, placed } = unseen && !handedStale ? renderUnseen(unseen) : { block: "", placed: [] };
+        const { block: unseenBlock, placed } = unseen && !handedStale && !modelChanged ? renderUnseen(unseen) : { block: "", placed: [] };
         const { turnText: contextTurnText, resume } = buildTurnContext({
           text: userTurnText,
           transcript: replay.transcript,
           rewound,
-          fresh: fresh || contextReset,
+          fresh: fresh || contextReset || modelChanged,
           externallyUpdated: Boolean(externalContextMarker) || handedStale,
           replaysNatively: replaysNatively(instance.driverKind),
         });
@@ -5297,7 +5296,7 @@ async function beginTurn(
           resumeCursor, sessionReset: !resume, recoveryText,
           handoff: strictResume ? {
             botId: bot.id, instanceId, config, resumeCursor: typeof resumeCursor === "string" ? resumeCursor : undefined,
-            ...(instance.driverKind === "codex" ? { effort: effort ?? null } : {}),
+            ...(instance.driverKind === "codex" ? { effort: effort ?? null, model: model || null } : {}),
             started: sessionStart(contextOrder, contextTurnText !== userTurnText ? windowIds : [], carried),
             recovery: sessionStart(contextOrder, recoveryText !== undefined ? windowIds : [], carried),
             resumed: sessionStart(contextOrder, [], [...placed, ...carried]),
@@ -5712,7 +5711,7 @@ async function beginTurn(
         ...(dispatchContext.recoveryText !== undefined ? { recoveryText: withTurnClock(clock, dispatchContext.recoveryText + shareNote.text) } : {}),
         transcript,
         system: prompt.text,
-        systemStable: prompt.stable,
+        systemStable: prompt.stable, systemStableLayout: prompt.stableLayout,
         systemVolatile: prompt.volatile,
         mentionTurn: tagged.length > 0,
         integrations,
@@ -6268,7 +6267,7 @@ const validateModelProposal = (selection: ModelSelection, current?: BotRecord): 
 const teamMemory = new TeamMemory(join(DATA_DIR, "team-memory.json"));
 const teamMemoryRequests = createTeamMemoryRequests({ teamMemory, store, decide: (row) => appendDecision(DATA_DIR, row) });
 const outboundRequests = new OutboundRequestService();
-const outboundHold = createOutboundHold({ store, dataDir: DATA_DIR, outboundRequests, holdMs: OUTBOUND_HOLD_MS, connectorThread, activeGroupTurnForBot, notify });
+const outboundHold = createOutboundHold({ store, dataDir: DATA_DIR, outboundRequests, holdMs: OUTBOUND_HOLD_MS, connectorThread, activeGroupTurnForBot, notify, activeRoutineRunForThread });
 
 const profileRequests = new ProfileRequestService({
   store,
@@ -6858,8 +6857,8 @@ function signInPlace(bot: BotRecord, threadId: string): Surface | null {
 }
 
 /** Appends the new card first, so a failed append leaves the older one actionable. */
-function requestSignIn(from: BotRecord, threadId: string, rawSite: unknown, rawReason: unknown):
-  { messageId: string; site: string; place: Surface } | { status: number; error: string } {
+async function requestSignIn(from: BotRecord, threadId: string, rawSite: unknown, rawReason: unknown):
+  Promise<{ messageId: string; site: string; place: Surface } | { status: number; error: string }> {
   const owner = connectorThread(from.id, threadId);
   if (!owner) return { status: 403, error: "source conversation does not belong to sender" };
   const target = normalizeSignInSite(rawSite);
@@ -6867,6 +6866,7 @@ function requestSignIn(from: BotRecord, threadId: string, rawSite: unknown, rawR
   const place = signInPlace(from, threadId);
   if (!place) return { status: 409, error: "this conversation has no browser or computer for the person to sign in on" };
   const reason = typeof rawReason === "string" ? rawReason.trim().slice(0, 240) : "";
+  if (place === "browser" && !reason && !fillLoginTried(from.id, threadId) && (await botLogins.candidates(from.id, new URL(target.url).hostname.toLowerCase())).length) return { status: 409, error: savedLoginFirst(target.site) };
   const message = store.appendMessage(threadId, {
     role: "bot",
     kind: "signin",
@@ -6952,7 +6952,7 @@ async function botBrowserTarget(bot: BotRecord): Promise<{ session: string; spec
   return target && { ...target, env: browserRuntimeEnv({ ...target.spec.env, AGENT_BROWSER_SESSION: target.session }) };
 }
 
-const { fillLoginForTurn } = createFillLoginTurn({
+const { fillLoginForTurn, fillLoginTried } = createFillLoginTurn({
   place: signInPlace, current: (bot, threadId) => botForThread(bot.id, threadId) ?? bot, builtInBrowserOn: () => builtInBrowserEnabled(cfg),
   browserSelectable, moveToBrowser: (turn) => selectTurnPlace(turn, "browser"), myChrome: (bot) => usesMyChrome(bot.browserProfile),
   target: botBrowserTarget, claim: claimTurnResource, withSecretInput: (session, spec, fill, ctx) => browserRuntime.withSecretInput(session, spec, fill, ctx),
@@ -7545,7 +7545,7 @@ ROUTES.push(createInternalRoutes({
     aboutMeFacts, attachmentNameInThread, browserIntegration, browserRuntime, browserSeats, cfg, chatApps, claimTurnResource, claimedBoatId, computerCallGate,
     computerPreviewSurface, computerSelectionTurns, confirmLentAction, connectorThread, currentBrowserSession, dataExportRoots, dataSheets, directRequestOwners,
     handoffs, highlevelHost, ingestEngineHook, internalCapabilityIsActive, lazyClaims, liveTurnByThread, messageFileRootsForThread, personPreference, phones,
-    roomFeedsBot, savedSteps, selectTurnPlace, selectableComputers, store, toolResults, uploadPaths, workComputers,
+    roomFeedsBot, savedSteps, selectTurnPlace, selectableComputers, store, toolResults, uploadPaths, workComputers, computerSeats,
   }),
   requestRoutes: createInternalRequestRoutes({
     appliesDirectly, connectorThread, internalCapabilityIsActive, liveTurnByThread, messageFileRootsForThread, modelRequests, outsideDrivenThread, profileRequests,
@@ -7811,7 +7811,7 @@ server.listen(PORT, "127.0.0.1", async () => {
   drainQueuedChannelSends();
   void cloudComputerPower.armRunning();
   startUpkeep({ bots: () => store.bots, retentionDays: () => threadEventLogRetentionDays(cfg), busy: threadBusy, openDirectHandoff: (threadId) => coordinator.activeDirect(threadId) });
-  startStorageSweeps({ env: process.env, dataDir: DATA_DIR, bots: () => store.bots, groups: () => store.groups, instances: () => Object.values(providerConfigs()), threadBusy, handedOff: (threadId) => coordinator.activeDirect(threadId), paused: () => workspaceMaintenance.active, turnsRunning: () => store.bots.some((bot) => botHasActiveTurn(bot.id)) || store.groups.some(groupIsWorking) || Boolean(routines?.hasActiveRuns()), logQuiet: (threadId) => bus.logQuiet(threadId) });
+  if (!store.rostersUnreadable) startStorageSweeps({ env: process.env, dataDir: DATA_DIR, bots: () => store.bots, groups: () => store.groups, instances: () => Object.values(providerConfigs()), threadBusy, handedOff: (threadId) => coordinator.activeDirect(threadId), paused: () => workspaceMaintenance.active, turnsRunning: () => store.bots.some((bot) => botHasActiveTurn(bot.id)) || store.groups.some(groupIsWorking) || Boolean(routines?.hasActiveRuns()), logQuiet: (threadId) => bus.logQuiet(threadId) });
   if (enginesRead) {
     await enginesRead;
     if (companyShutdown) return;
@@ -7922,7 +7922,7 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
  * or null until routines have loaded and that is known. */
 function keptAttachmentFiles(): Set<string> | null {
   const routineFiles = routines?.attachmentPaths();
-  if (!routineFiles || !calendarCalls) return null;
+  if (!routineFiles || !calendarCalls || store.botsUnreadable) return null;
   return keptAttachmentNames([...store.bots.map((bot) => bot.avatarUrl), cfg.profile?.avatarUrl], [...routineFiles,
     ...calendarCalls.list().flatMap((call) => call.attachments?.map((file) => file.path) ?? []), ...[...turnAttachmentsByTurn.values()].flat().map((file) => file.path)]);
 }

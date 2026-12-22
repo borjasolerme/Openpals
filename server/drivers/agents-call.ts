@@ -534,10 +534,15 @@ export async function callTool(called: string, input: Json, context: ToolCallCon
     const site = typeof args.site === "string" ? args.site.trim() : "";
     if (!site) return { text: "request_sign_in needs site: the page's address or its domain, such as example.com.", isError: true };
     const reason = typeof args.reason === "string" ? args.reason.trim().slice(0, 240) : "";
-    const r = await api("/api/internal/request-sign-in", {
-      method: "POST",
-      body: JSON.stringify({ fromBotId: BOT_ID, fromThreadId: THREAD_ID, site, ...(reason ? { reason } : {}) }),
-    });
+    let r: Json;
+    try {
+      r = await api("/api/internal/request-sign-in", {
+        method: "POST",
+        body: JSON.stringify({ fromBotId: BOT_ID, fromThreadId: THREAD_ID, site, ...(reason ? { reason } : {}) }),
+      });
+    } catch (error) {
+      return { text: error instanceof Error ? error.message : String(error), isError: true };
+    }
     return {
       text: `The person was asked to sign in to ${r.site ?? site} on ${SIGN_IN_PLACES[String(r.place)] ?? "the place you work"}. Your turn ends now: say in one short line that you are waiting for them, then stop. Openpals resumes you when they finish or decline. Never ask for the password or a code in chat.`,
     };

@@ -55,12 +55,13 @@ function setup(bot: HoldBot) {
     dataDir,
     outboundRequests,
     holdMs: 1_000,
+    activeRoutineRunForThread: () => null,
     connectorThread: () => ({ group: undefined }),
     activeGroupTurnForBot: () => null,
     notify: (notification) => notified.push(notification),
   };
   const input = { bot, threadId: "t1", tool: "GMAIL_SEND_EMAIL", calls, opaque: false, fullAccess: false };
-  return { hold: createOutboundHold(deps), dataDir, appended, patches, activity, notified, outboundRequests, input };
+  return { hold: createOutboundHold(deps), deps, dataDir, appended, patches, activity, notified, outboundRequests, input };
 }
 
 const bot = (outbound: HoldBot["outbound"], notifications = true): HoldBot => ({ id: "b1", name: "Scout", color: "green", outbound, notifications });
@@ -209,5 +210,29 @@ describe("Full access with no sending rule of its own", () => {
     expect(allowing.appended).toHaveLength(1);
     allowing.outboundRequests.resolve({ threadId: "t1", requestId: allowing.appended[0].message.card!.requestId as string, behavior: "deny" });
     await expect(pending).resolves.toMatchObject({ ok: false });
+  });
+
+  it.each([{ manual: false }, null])("asks for code it cannot inspect, but refuses at once in a scheduled run nobody watches (%j)", async (run) => {
+    const held = setup(bot({ policy: "allow" }));
+    const hold = createOutboundHold({ ...held.deps, activeRoutineRunForThread: () => run });
+    const answer = hold.hold({ ...held.input, opaque: true, active: () => true });
+    if (run) {
+      expect(await answer).toEqual({ ok: false, text: expect.stringMatching(/use a direct app tool/i) });
+      expect([held.appended, held.notified, held.activity]).toEqual([[], [], []]);
+      expect(await hold.hold({ ...held.input, active: () => true }), "a plain send still follows the sending rule").toEqual({ ok: true, approved: false });
+      expect(await hold.hold({ ...held.input, opaque: true, fullAccess: true, active: () => true }), "Full access needs no card").toEqual({ ok: true, approved: false });
+      return;
+    }
+    expect(held.appended).toHaveLength(1);
+    held.outboundRequests.resolve({ threadId: "t1", requestId: held.appended[0].message.card!.requestId as string, behavior: "deny" });
+    await expect(answer).resolves.toMatchObject({ ok: false });
+  });
+
+  it.each([{ manual: true }, { manual: false, byPerson: true }])("still asks when a person started the run (%j)", async (run) => {
+    const held = setup(bot(undefined));
+    const answer = createOutboundHold({ ...held.deps, activeRoutineRunForThread: () => run }).hold({ ...held.input, opaque: true, active: () => true });
+    expect(held.appended).toHaveLength(1);
+    held.outboundRequests.resolve({ threadId: "t1", requestId: held.appended[0].message.card!.requestId as string, behavior: "deny" });
+    await expect(answer).resolves.toMatchObject({ ok: false });
   });
 });

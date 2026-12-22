@@ -209,7 +209,6 @@ export class BrowserService {
 
   async #open(profile: ProfileState, epoch: number): Promise<Running> {
     const fresh = profile.fresh;
-    profile.fresh = false;
     rmSync(profile.downloadDir, { recursive: true, force: true });
     mkdirSync(profile.downloadDir, { recursive: true, mode: 0o700 });
     const opened = await this.#options.backend(profile.key).open({ key: profile.key, mode: "headless", fresh, viewport: profile.hub.viewport(), downloadDir: profile.downloadDir });
@@ -256,6 +255,7 @@ export class BrowserService {
       await opened.close().catch(() => undefined);
       throw error;
     }
+    profile.fresh = false;
     profile.run = run;
     profile.lastUsed = Date.now();
     void opened.exited.then(() => this.#exited(profile, run));

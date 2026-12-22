@@ -1,7 +1,7 @@
 // Mid-turn sends wait here off the transcript (else they become the active leaf mid-turn) and survive Stop: stop-then-steer is the feature.
 
 import { newId } from "./contracts.ts";
-import { chatFollowups, saveChatFollowup, settleChatFollowups } from "./message-db.ts";
+import { chatFollowups, saveChatFollowup, settleChatFollowups, type ChatFollowup } from "./message-db.ts";
 import { drainCoalesceHead } from "./admission.ts";
 import { spokenLineFields } from "./live-call-record.ts";
 import { workOriginSchema, type WorkOrigin } from "./peer-provenance.ts";
@@ -56,22 +56,35 @@ export interface HeldSteerQueue {
   items: QueueEntry["items"];
 }
 
+/** A placement hint stored beside a follow-up payload; rows from older builds do not carry it. */
+type PlacedPayload = ChatFollowup["payload"] & { first?: boolean };
+
+/** `first`: ahead of everything queued but the person's own messages sent before it. Live enqueue and restore share
+ * this, so the two orders cannot drift. */
+function insertQueuedItem(entry: QueueEntry, item: QueueEntry["items"][number], first?: boolean): void {
+  const ahead = first ? entry.items.findIndex((other) => other.peerAsk !== undefined || other.unattended === true || other.queuedAt > item.queuedAt) : -1;
+  if (ahead < 0) entry.items.push(item);
+  else entry.items.splice(ahead, 0, item);
+}
+
 export function restoreSteeredMessages(): void {
   queues.clear();
   for (const row of chatFollowups("bot")) {
     if (row.status !== "pending") continue;
     const entry = queues.get(row.threadId) ?? { botId: row.ownerId, items: [] };
     if (entry.botId !== row.ownerId) throw new Error("queued task belongs to another bot");
-    const { via, callId, origin: storedOrigin, ...payload } = row.payload;
+    const { via, callId, origin: storedOrigin, first, ...payload } = row.payload as PlacedPayload;
     const origin = workOriginSchema.safeParse(storedOrigin);
-    entry.items.push({
+    insertQueuedItem(entry, {
       ...payload,
       ...spokenLineFields(via, callId),
       ...(origin.success ? { origin: origin.data } : {}),
       messageId: row.id,
       prompt: row.payload.prompt ?? row.payload.text,
-      queuedAt: row.payload.queuedAt ?? Date.now(),
-    });
+      // A row from a build before queuedAt has no time of its own: it was written before anything this build queues,
+      // and a fixed time keeps a later first insert behind it on every restart.
+      queuedAt: row.payload.queuedAt ?? 0,
+    }, first);
     queues.set(row.threadId, entry);
   }
 }
@@ -131,11 +144,9 @@ export function queueSteeredMessage(
     ...(options.rowId ? { rowId: options.rowId } : {}),
     ...(options.mentions?.length ? { mentions: options.mentions } : {}),
   };
-  saveChatFollowup({ id, kind: "bot", ownerId: botId, threadId, payload: item });
-  // `first`: ahead of everything queued but the person's own messages sent before it.
-  const ahead = options.first ? entry.items.findIndex((other) => other.peerAsk !== undefined || other.unattended === true || other.queuedAt > item.queuedAt) : -1;
-  if (ahead < 0) entry.items.push(item);
-  else entry.items.splice(ahead, 0, item);
+  const placed: PlacedPayload = { ...item, ...(options.first ? { first: true } : {}) };
+  saveChatFollowup({ id, kind: "bot", ownerId: botId, threadId, payload: placed });
+  insertQueuedItem(entry, item, options.first);
   queues.set(threadId, entry);
   changed();
   return { id };
@@ -202,33 +213,33 @@ export function drainSteeredMessages(
     if (rest.length > 0) queues.set(threadId, { botId: entry.botId, items: rest });
     else queues.delete(threadId);
     changed();
-    const appended: Message[] = [];
-    for (const item of group) {
-      const recorded = item.rowId ? store.messagesFor?.(threadId).find((message) => message.id === item.rowId) : undefined;
-      appended.push(
-        recorded ?? store.appendMessage(threadId, {
-          role: "user",
-          kind: "text",
-          text: item.text,
-          replyToId: item.replyToId,
-          sendId: item.sendId,
-          ...(item.dataContext ? { dataContext: item.dataContext } : {}),
-          queueId: item.messageId,
-          peerAsk: item.peerAsk,
-          sender: item.sender,
-          ...spokenLineFields(item.via, item.callId),
-          ...(item.fromApp ? { fromApp: item.fromApp } : {}),
-          ...(item.reaction ? { reaction: item.reaction } : {}),
-        }),
-      );
-    }
-    const last = appended.at(-1);
-    if (!last) continue;
-    // A blank line keeps each message its own Markdown block; otherwise a trailing attachment tag merges into the next and stops being an image.
-    const prompt = group.map((item) => item.prompt).join("\n\n");
-    const mentions = group.flatMap((item) => item.mentions ?? []);
     let running: void | Promise<void>;
     try {
+      const appended: Message[] = [];
+      for (const item of group) {
+        const recorded = item.rowId ? store.messagesFor?.(threadId).find((message) => message.id === item.rowId) : undefined;
+        appended.push(
+          recorded ?? store.appendMessage(threadId, {
+            role: "user",
+            kind: "text",
+            text: item.text,
+            replyToId: item.replyToId,
+            sendId: item.sendId,
+            ...(item.dataContext ? { dataContext: item.dataContext } : {}),
+            queueId: item.messageId,
+            peerAsk: item.peerAsk,
+            sender: item.sender,
+            ...spokenLineFields(item.via, item.callId),
+            ...(item.fromApp ? { fromApp: item.fromApp } : {}),
+            ...(item.reaction ? { reaction: item.reaction } : {}),
+          }),
+        );
+      }
+      const last = appended.at(-1);
+      if (!last) continue;
+      // A blank line keeps each message its own Markdown block; otherwise a trailing attachment tag merges into the next and stops being an image.
+      const prompt = group.map((item) => item.prompt).join("\n\n");
+      const mentions = group.flatMap((item) => item.mentions ?? []);
       running = run(
         entry.botId,
         threadId,

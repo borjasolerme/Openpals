@@ -25,7 +25,7 @@ import {
 import {
   dispatchRefusal, engineFacts, loadOwnerNotices, nextScheduledRun, recoverRun, requeueOnce, weekRuns, type RoutineAlert, type RoutineFailureFacts, type RoutineOwnerNotice,
 } from "./routine-recovery.ts";
-import { activeMs, askOf, settleAsk, waitingFor, type RoutineRunAsk } from "./routine-waits.ts";
+import { activeMs, openAsk, settleAsk, waitingFor, type RoutineRunAsk } from "./routine-waits.ts";
 import { failsLikeLastOutcome, outcomesNewestFirst } from "./routine-outcomes.ts";
 import { EVENT_RETRY_WINDOW_MS, loadEventReceipts, MAX_EVENT_RECEIPTS, type EventRunReceipt } from "./routine-event-receipts.ts";
 import { attachmentPathsOf, attachmentsMalformed, cloneRoutine, cloneRun } from "./routine-attachments.ts";
@@ -1253,16 +1253,18 @@ export class RoutineManager {
       run.status = "running";
       run.attention = undefined;
     } else if (event.type === "request.opened") {
-      run.asked ??= askOf(event, this.now());
-      this.wait(run, waitingFor(run.asked));
+      this.wait(run, waitingFor(openAsk(run, event, this.now())));
     } else if (event.type === "request.resolved") {
       const unanswered = settleAsk(run, event, this.now());
       if (unanswered) {
         void this.stopRun(run, unanswered, "stopped");
         return cloneRun(run);
       }
-      run.status = "running";
-      run.attention = undefined;
+      if (run.asked) this.wait(run, waitingFor(run.asked));
+      else {
+        run.status = "running";
+        run.attention = undefined;
+      }
     } else if (event.type === "item.completed" && event.itemType === "assistant_text") {
       run.output = keptRunOutput(run.output, redactSecretsInText(event.text).trim(), 2_000);
     } else if (event.type === "runtime.error") {

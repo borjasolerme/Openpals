@@ -78,6 +78,19 @@ describe("delete_trigger", () => {
 
 describe("a schedule's script in the trigger tool", () => {
   const schedule = { type: "interval", every_minutes: 5 };
+  it("turns a watch into the program Openpals writes, with the watch as its args, and refuses one it cannot run", async () => {
+    const { calls, context: ctx } = context({ response: { ok: true, status: 201, body: { state: "pending", requestId: "r-1" } } });
+    const watch = { app: "gmail", tool: "GMAIL_FETCH_EMAILS", items: "messages", id: "messageId", op: "new_items" };
+    await callTool("trigger", { action: "create", when: "schedule", name: "Support", instructions: "Answer new support mail.", schedule, watch }, ctx);
+    const sent = (calls[0]!.body as { routine: { script: { code: string; args: { watch: unknown } } } }).routine.script;
+    expect(sent.code).toContain('tools.app("gmail", "GMAIL_FETCH_EMAILS", callArgs)');
+    expect(sent.args.watch).toEqual(watch);
+    const refused = context();
+    expect((await callTool("trigger", { action: "update", trigger_id: "t-1", watch: { app: "gmail", tool: "GMAIL_X" } }, refused.context)).text).toMatch(/op is one of/);
+    expect((await callTool("trigger", { action: "update", trigger_id: "t-1", watch, script: "return;" }, refused.context)).text).toMatch(/Choose watch or script/);
+    expect(refused.calls).toEqual([]);
+  });
+
   it("sends the script with its args, and tells the bot it waits for the person's approval", async () => {
     const { calls, context: ctx } = context({ response: { ok: true, status: 201, body: { state: "pending", requestId: "r-1", detail: "Script code:\nreturn;" } } });
     const result = await callTool("trigger", { action: "create", when: "schedule", name: "Watch CI", instructions: "Find what broke.", schedule, script: "return;", script_args: { repo: "web" } }, ctx);

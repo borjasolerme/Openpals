@@ -18,6 +18,10 @@ export const LENT_SCREEN_BROWSING =
 /** Added to every failed browser call in the person's Chrome: the screen tools still work there, exactly as without Chrome. */
 export const LENT_BROWSER_FALLBACK = `Do this page with the screen tools on this computer instead, as you would without their Chrome connected: ${SCREEN_WAY}`;
 
+/** A bot on a lent computer whose screen works never browses in the server's own hidden browser: the person chose that
+ * computer, signed in as they are. */
+export const LENT_OWN_BROWSER_REFUSED = `Your own browser on the server isn't used while you work on the person's computer. ${LENT_BROWSER_FALLBACK}`;
+
 /** The person connected their Chrome there: websites go through the browser tools first, which act without the mouse. */
 export function lentChromeBrowsing(name: string): string {
   return `For a website, use your agent_browser_* tools first: on this computer they drive the person's own Chrome on ${name}, signed in as they are, without taking the mouse, so it works even while the person uses the computer. agent_browser_open opens your page in a new tab of their Chrome; work only in tabs you opened, and never close the person's own tabs unless they ask. Your screen tools stay available: if the agent_browser_* tools are missing, Chrome isn't connected, or a browser call fails, do the page with the screen instead, as you would without Chrome: ${SCREEN_WAY} Use the screen tools too for apps that aren't web pages.`;

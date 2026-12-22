@@ -128,7 +128,7 @@ describe("Edit Profile boundary markers in sections", () => {
       'Where this bot runs its shell and file tools.</div><div class="mt-1 text-sm leading-snug text-ink-secondary">A teammate can propose this',
     );
     expect(markup).toContain(
-      'Where Scout works: Chooses for you</div><div class="mt-1 text-sm leading-snug text-ink-secondary">Owner-only',
+      '</section><div class="mt-1 text-sm leading-snug text-ink-secondary">Owner-only',
     );
     expect(markup).toContain("Inbound triggers wired to this bot.");
   });

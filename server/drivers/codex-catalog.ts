@@ -449,3 +449,11 @@ async function catalogAround(
     fetchImpl,
   );
 }
+
+/** Fast and other service tiers apply per turn on the same base model; any other change of model or provider starts a
+ * fresh thread, since the provider cannot decrypt the reasoning another model left in it. */
+export function codexModelsCompatible(previous: string | null | undefined, next: string | null | undefined): boolean {
+  if (!previous || !next || previous === next) return true;
+  const from = decodeCodexSelection(previous), to = decodeCodexSelection(next);
+  return from.modelProvider === to.modelProvider && from.model === to.model;
+}

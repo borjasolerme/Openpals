@@ -81,10 +81,12 @@ describe("Computer panel Works on", () => {
     try { return render(config); } finally { fixture.view.current = "browser"; }
   };
 
-  it("lists this computer on a desktop or self-hosted server", () => {
+  it("lists where the bot can work, not a grid of modes", () => {
     const markup = computerTab({});
-    expect(places(markup)).toEqual(["Auto", "Cloud desktop", "This computer", "Browser", "Off"]);
-    expect(markup).toContain("Choose where this bot works.</p>");
+    expect(places(markup)).toEqual([]);
+    expect(markup.match(/data-work-place="true"/g)).toHaveLength(1);
+    expect(markup).toContain("Your server");
+    expect(markup).not.toContain("Choose where this bot works.</p>");
   });
 
 });

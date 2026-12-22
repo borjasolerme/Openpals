@@ -48,6 +48,18 @@ describe("shared computer authority and lifecycle", () => {
     await expect(broker.request(operation, alice.person, () => true)).rejects.toThrow(/offline/);
     broker.close();
   });
+  it("runs a call once the job before it ends", async () => {
+    const broker = new SharedComputers(() => true);
+    const computer = registration({ computer: true }); broker.register(computer, alice, secret);
+    const operation = { computer_id: computer.id, action: "computer_call" as const, tool_name: "list_apps", arguments: {} };
+    const answer = async (result: object) => { const job = await broker.poll(computer.id, "owner", secret); broker.complete(computer.id, "owner", secret, job!.id, result); };
+    const first = broker.request(operation, alice.person, () => true), second = broker.request(operation, alice.person, () => true);
+    await answer({ n: 1 });
+    await expect(first).resolves.toEqual({ n: 1 });
+    await answer({ n: 2 });
+    await expect(second).resolves.toEqual({ n: 2 });
+    broker.close();
+  });
   it("waits for a command as long as the command may run, and a non-command action still 45 seconds", async () => {
     vi.useFakeTimers();
     const lent = () => {

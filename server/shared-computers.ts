@@ -72,6 +72,8 @@ const DELIVERY_MS = 10_000;
 /** How long a request waits for a computer seen this recently to finish reconnecting. */
 const RECONNECTING_MS = 60_000;
 const RECONNECT_WAIT_MS = 15_000;
+/** How long a call waits for the job before it on the same computer. */
+const BUSY_WAIT_MS = 20_000;
 const OFFLINE = "This shared computer is offline. Keep its desktop app open; do not substitute files on the server.";
 const RESTARTING = "This server is restarting. Lending resumes by itself once it is back.";
 const lentButOffline = (name: string, seen: number, device: "PC" | "Mac" | "computer" = "computer") => `${name} is lent but has been offline for ${Math.max(1, Math.round((Date.now() - seen) / 60_000))} min: Openpals on it is closed, or the ${device} is asleep or locked. Tell the person in one sentence to open Openpals on that ${device}; do not substitute files on the server.`;
@@ -310,6 +312,8 @@ export class SharedComputers {
     if (operation.action === "run_command" && entry.registration.commandTimeouts && !entry.registration.longCommands && (operation.timeout_seconds ?? 0) > OLD_MAX_COMMAND_SECONDS) {
       throw failure(`${entry.registration.name} runs an older Openpals that stops a command after at most ${OLD_MAX_COMMAND_SECONDS} seconds. Give timeout_seconds of ${OLD_MAX_COMMAND_SECONDS} or less, or run longer jobs in the background with output to a file.`, 400);
     }
+    const listing = operation.action === "computer_tools" || operation.action === "browser_tools";
+    for (const deadline = Date.now() + (listing ? 0 : BUSY_WAIT_MS); entry.jobs.size >= 1 && active() && Date.now() < deadline;) await new Promise(resolve => setTimeout(resolve, 100));
     if (entry.jobs.size >= 1) throw failure("This shared computer is busy. Wait for its current action to finish.");
     if (!active()) throw failure("The requesting turn ended", 401);
     const { timeout_seconds: _timeout, ...withoutTimeout } = operation;

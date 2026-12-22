@@ -1,0 +1,46 @@
+# The landing page at https://openpals.si: every push to main that touches apps/web (or the lockfile) builds it and
+# deploys it as the Cloudflare Worker openpals-web, which serves openpals.si and www.openpals.si (custom domains in
+# apps/web/wrangler.jsonc; www redirects to the apex by a redirect rule on the Cloudflare zone).
+# Secrets: CLOUDFLARE_API_TOKEN (Workers Scripts edit on the account, Workers Routes and DNS edit on openpals.si)
+# and CLOUDFLARE_ACCOUNT_ID.
+name: Deploy website (openpals.si)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/web/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/deploy-web.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-web
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Build and deploy apps/web
+    if: github.repository == 'borjasolerme/Openpals'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@ff378ebe6b225b0680b81c1ad4498ae0d1d3a5e3 # v6.0.10
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @openpals/web...
+      - run: pnpm build
+        working-directory: apps/web
+      - run: pnpm exec wrangler deploy
+        working-directory: apps/web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

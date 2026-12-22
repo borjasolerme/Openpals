@@ -34,6 +34,8 @@ describe("readClaudeModelCatalog", () => {
       contextWindow: 1_000_000,
     });
     expect(ids.indexOf("claude-sonnet-5-5")).toBe(ids.indexOf("claude-sonnet-5") - 1);
+    expect(ids.indexOf("claude-opus-5-6")).toBe(ids.indexOf("claude-opus-5-5") - 1);
+    expect(ids.indexOf("claude-sonnet-5-6")).toBe(ids.indexOf("claude-sonnet-5-5") - 1);
     expect(STATIC_CLAUDE_MODELS.default).toBe("claude-sonnet-5");
   });
 

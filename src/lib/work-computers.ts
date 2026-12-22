@@ -19,7 +19,7 @@ export interface WorkComputer {
   paused: boolean;
   lastSeenAt: number;
   lastUsedAt: number | null;
-  scopes: { folders: number; terminal: boolean; screen: boolean };
+  scopes: { folders: number; terminal: boolean; screen: boolean; chrome?: boolean };
 }
 
 export type WorkComputerState = "online" | "busy" | "paused" | "offline" | "stopped";
@@ -28,6 +28,36 @@ export function workComputerState(computer: Pick<WorkComputer, "online" | "busy"
   if (computer.online) return computer.busy ? "busy" : "online";
   if (!computer.lent) return "stopped";
   return computer.paused ? "paused" : "offline";
+}
+
+/** The one thing a lent computer's row says: a state word when it can't be used, the fix when something is missing,
+ * else what it does (its screen). */
+export type WorkComputerNote = { kind: "state"; state: Exclude<WorkComputerState, "online" | "busy"> } | { kind: "fix"; fix: "screen" | "chrome" } | { kind: "screen" };
+
+export function workComputerNote(computer: Pick<WorkComputer, "online" | "busy" | "paused" | "lent" | "screenReady" | "scopes">): WorkComputerNote {
+  const state = workComputerState(computer);
+  if (state !== "online" && state !== "busy") return { kind: "state", state };
+  if (!computer.scopes.screen || computer.screenReady === false) return { kind: "fix", fix: "screen" };
+  if (!computer.scopes.chrome) return { kind: "fix", fix: "chrome" };
+  return { kind: "screen" };
+}
+
+const machineKey = (name: string) => name.toLowerCase().replace(/\.local$/, "").replace(/[^\p{L}\p{N}]/gu, "");
+
+/** A lent computer that is the server's own machine (a Mac mini lending itself), matched by name: the list shows it once. */
+export function serverMachine(serverName: string | null, computers: readonly Pick<WorkComputer, "id" | "name">[]): string | null {
+  if (!serverName) return null;
+  const key = machineKey(serverName);
+  return computers.find((computer) => machineKey(computer.name) === key)?.id ?? null;
+}
+
+/** Where a new bot works when its defaults name no place: a lent computer whose screen can be used, the server's own
+ * machine first; else the server. */
+export function bestWorkChoice(serverName: string | null, computers: readonly WorkComputer[]): WorkChoice {
+  const usable = computers.filter((computer) => computer.lent && workComputerNote(computer).kind !== "state" && computer.scopes.screen && computer.screenReady !== false);
+  const own = serverMachine(serverName, usable);
+  const pick = own ?? usable[0]?.id;
+  return pick ? { kind: "mac", id: pick } : { kind: "server" };
 }
 
 /** Where a bot works: the server it lives on, a computer lent to it, or a place set elsewhere (a bot's own cloud

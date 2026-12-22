@@ -25,6 +25,11 @@ export function userProfileSystemPrompt(profile?: { aboutMe?: string }): string 
 const VOLATILE_SECTIONS = new Set(["memory", "mentions", "outstanding", "long-waits", "recent", "availability", "active-routines",
   "plan", "assignment", "routine-execution", "skill-instructions", "playbooks", "device-place", "files"]);
 
+/** What a Codex room session is keyed on: the rest of its stable half reaches a resumed session as an instruction update. */
+export function codexRoomLaunchSections(sections: readonly PromptSection[]): PromptSection[] {
+  return sections.filter(({ id }) => id === "persona" || id === "soul" || id === "user-profile" || id === "team-memory" || id === "browser" || id === "composio");
+}
+
 /** Its id is what puts it in the volatile half. */
 export function teamAvailabilityPart(team: readonly RosterMember[]): PromptPart {
   return { id: "availability", label: "Team availability", text: teammateAvailabilityPrompt(team) };
@@ -58,7 +63,7 @@ export function buildSystemPrompt(
   parts: PromptPart[],
   agents?: { env?: Record<string, string | undefined> },
   opts?: { replyStyle?: ReplyStyle },
-): { text: string; sections: PromptSection[]; stable: string; volatile: string } {
+): { text: string; sections: PromptSection[]; stable: string; stableLayout: Array<[string, number, string]>; volatile: string } {
   const ordered: PromptPart[] = [
     { id: "persona", label: "Identity", text: persona },
     { id: "soul", label: "Standing instructions (SOUL.md)", text: soulSystemPrompt(soul) },
@@ -73,7 +78,8 @@ export function buildSystemPrompt(
     .map((part) => ({ ...part, bytes: Buffer.byteLength(part.text, "utf8") }));
   const halves = (volatile: boolean) =>
     sections.filter((section) => VOLATILE_SECTIONS.has(section.id) === volatile).map((section) => section.text).join("");
-  return { text: sections.map((section) => section.text).join(""), sections, stable: halves(false), volatile: halves(true) };
+  const stableLayout = sections.filter((section) => !VOLATILE_SECTIONS.has(section.id)).map((section): [string, number, string] => [section.id, section.text.length, section.label]);
+  return { text: sections.map((section) => section.text).join(""), sections, stable: halves(false), stableLayout, volatile: halves(true) };
 }
 
 // "box" is Boat's persisted kind literal.
@@ -159,7 +165,7 @@ export function customMcpPrompt(names: string[], off: ReadonlyArray<{ name: stri
 /** At Full access ("Just do it") nothing a bot can settle waits on the person; the cheapest way to find something out
  * comes first, and the person last. */
 export const JUST_DO_IT_PROMPT =
-  " Just do it is on: do not stop to ask the person to confirm a step or choose between options. Use what you know, a connected app, the web, a signed-in browser, then the computer; take the sensible default for anything left, carry on, and say in one plain line what you chose. Ask them only for what only they can do: a sign-in, a payment, a secret or an account of theirs.";
+  " Just do it is on: do not stop to ask the person to confirm a step or choose between options. Use what you know, a connected app, the web, a signed-in browser, then the computer; take the sensible default for anything left, carry on, and say in one plain line what you chose. The exception is a step that cannot be undone, such as booking, buying, paying, sending, signing up, or cancelling: it waits until they pick an option or say go, and their direct request for that exact step counts as go. Ask them only for what only they can do: a sign-in, a payment, a secret or an account of theirs.";
 
 export const CREDENTIAL_PROMPT =
   " If a supported API key is missing for the service actually needed, use request_credential to create a secure credential request; a 1Password service account token, for signing in with logins from a 1Password vault, is one too (credential_id onePasswordToken). Before requesting a computer-provider key, inspect the configured targets with select_computer; an existing self-hosted VPS does not need Boat credentials. Do not request a different provider's key merely because a task mentions cloud. For any other secret (a Stripe or npm token, a webhook signing secret), give request_credential a label, reason and delivery: ref for mcp_server, file for your own commands. mcp_server sets up MCP servers in the chat: suggest one when a task needs a service you can't reach yet, and add, turn on or change one once the person asks or agrees. A freshly QR-paired mobile app or the desktop app can show the secure entry card. Never claim it opened unless the request succeeded, and never ask the user to paste credentials into chat.";
@@ -185,7 +191,7 @@ export const AUTOMATION_REPLY_PROMPT =
   " Only your final reply leaves this run: it is posted in your chat with the person under this automation's name, and your steps stay here. Write it for them, in plain words. If nothing needs their attention this time, reply with just NOTHING NEW and nothing is posted. If you need something only they can give, such as a decision or a missing detail, end with a line that starts with NEEDS INPUT: and the question; they answer in that chat. Ask in words, not with show_widget: they do not see this conversation.";
 export const READ_ONLY_ROUTINE_EXECUTION_PROMPT = " Execute this automation now within its read-and-draft limits.";
 export const ROUTINE_EXECUTION_PROMPT =
-  " Execute this routine now: use coordinate_bots for required handoffs rather than merely announcing that you will wait; after an accepted hand-off, end this turn for automatic resumption, and report a concrete blocker if no handoff is possible." + AUTOMATION_COMPLETION_PROMPT;
+  " Execute this routine now, and do its work yourself with your own tools. Use coordinate_bots only for a step these instructions give to a named teammate, or one that needs access you do not have; hand over that step alone, never the whole job. After an accepted hand-off, end this turn for automatic resumption rather than merely announcing that you will wait, then check the result yourself. The run is done when the result its instructions ask for exists and you have checked it, not when the work was prepared or handed over. If something blocks it, try another way first; if the result still cannot be produced, call report_run with outcome failed, the exact cause and what was done so far, before your final reply. Nothing new to do, or a step these instructions leave to the person, is not a failure." + AUTOMATION_COMPLETION_PROMPT;
 export const LEARN_PROMPT =
   " If the user sends /learn or asks you to save a reusable procedure from this work, use skills_list and skill_manage. Create new skills; update, rename or delete an existing learned skill only when the user explicitly asks for that change to that exact name, and never by editing its files directly. Include source provenance." + APPLIED_RESULT_PROMPT;
 export const WEBHOOK_PROMPT =

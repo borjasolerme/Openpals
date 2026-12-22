@@ -14,6 +14,7 @@ import {
   composioSystemPrompt,
   customMcpPrompt,
   CREDENTIAL_PROMPT,
+  JUST_DO_IT_PROMPT,
   LEARN_PROMPT,
   PROFILE_PROMPT,
   TRIGGER_PROMPT,
@@ -36,6 +37,10 @@ describe("the stable half", () => {
     expect(built.volatile).toContain("thread-1");
     expect(built.text).toContain("thread-1");
   });
+});
+
+it("Just do it still waits for a go before a step that cannot be undone", () => {
+  expect(JUST_DO_IT_PROMPT).toMatch(/cannot be undone, such as booking, buying, paying, sending.*waits until they pick an option or say go/);
 });
 
 describe("sign-ins with a Google or Microsoft account", () => {
@@ -102,6 +107,9 @@ describe("buildSystemPrompt", () => {
     expect(built.text).toContain("@Fig");
 
     expect(built.stable).toBe(`You are Kiwi. Search past sessions.${REPLY_HABITS_PROMPT}`);
+    expect(built.stableLayout.map(([id]) => id)).toEqual(built.sections.filter((section) => built.stable.includes(section.text)).map((section) => section.id));
+    expect(built.stableLayout.reduce((total, [, length]) => total + length, 0)).toBe(built.stable.length);
+    expect(built.stableLayout.find(([id]) => id === "reply-habits")).toEqual(["reply-habits", REPLY_HABITS_PROMPT.length, "How to reply"]);
     // A German person once read "Now the edits." between a bot's German lines: every line they see is in their language.
     expect(REPLY_HABITS_PROMPT).toContain("in the language they use with you, including a short note between steps and a message you pass on for them");
     expect(built.volatile).toContain("likes tea");
