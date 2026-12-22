@@ -4,7 +4,7 @@
 // (its code, its instructions, its bot) or the person switching it off while it ran drops the result.
 import { runsOnce } from "../shared/limit-reset.ts";
 import type { RoutineCheckResult } from "./routine-check-types.ts";
-import type { Routine } from "./routines.ts";
+import type { Routine, RoutineRun } from "./routines.ts";
 
 /** What a script run was started for. */
 export interface ScriptRan { sha256: string; prompt: string; botId: string; enabled: boolean }
@@ -23,11 +23,18 @@ export function scriptResultKept(ran: ScriptRan, current: Pick<Routine, "script"
 export const lastTick = (routine: Pick<Routine, "schedule" | "enabled" | "nextRunAt">): boolean =>
   runsOnce(routine.schedule) || (!routine.enabled && routine.nextRunAt === null);
 
+const DAY_MS = 24 * 60 * 60_000;
+
 /** The run row a scheduled script leaves where nothing else would show it, or null: a one-time script that failed or
  * was held has no next tick (a failed run); a repeating one leaves one row when a failure streak starts (missed, so it is
- * in the run history and To review without holding back its later sends), and none for the failures after it. */
-export function scriptLostRun(routine: Pick<Routine, "script" | "schedule">, result: RoutineCheckResult, scheduled: boolean): { line: string; status: "failed" | "missed" } | null {
+ * in the run history and To review without holding back its later sends), and none for the failures after it. A script
+ * held at its day's runs leaves one such row a day. */
+export function scriptLostRun(routine: Pick<Routine, "id" | "script" | "schedule">, result: RoutineCheckResult, scheduled: boolean, runs: readonly RoutineRun[], now: number): { line: string; status: "failed" | "missed" } | null {
   if (!scheduled || !routine.script || result.run) return null;
+  if (result.trouble && result.script?.outcome === "held") {
+    const told = runs.some((run) => run.routineId === routine.id && run.status === "missed" && run.error === result.trouble && run.createdAt > now - DAY_MS);
+    return told ? null : { line: result.trouble, status: "missed" };
+  }
   if (!runsOnce(routine.schedule)) return result.trouble && result.script?.failures === 1 ? { line: result.trouble, status: "missed" } : null;
   if (result.trouble) return { line: result.trouble, status: "failed" };
   return result.script?.outcome === "held" && result.quiet ? { line: result.quiet.output, status: "failed" } : null;

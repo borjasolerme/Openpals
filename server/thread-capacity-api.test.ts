@@ -308,59 +308,6 @@ describe("per-bot thread capacity through an isolated HTTP fixture", () => {
     }
   }, 90_000);
 
-  it("holds routine runs behind an active group turn and starts them once it ends", async () => {
-    const { botId } = await botWithThreads(1);
-    const createdRoom = await api("POST", "/api/groups", {
-      name: "Routine gate room",
-      memberIds: [botId],
-      setup: { bulletin: "Answer briefly.", defaultResponder: { kind: "member", botId } },
-    });
-    expect(createdRoom.status).toBe(201);
-    const room = createdRoom.body.group;
-    const created = await api("POST", "/api/routines", {
-      name: "Group gate probe",
-      prompt: "Write the deferred digest.",
-      target: "bot",
-      botId,
-      runOn: "maus",
-      enabled: true,
-      schedule: { type: "daily", time: "23:00" },
-    });
-    expect(created.status).toBe(201);
-    const routineId = created.body.routine.id;
-    const runState = async (id: string) =>
-      (await api("GET", "/api/routines")).body.runs.find((run: any) => run.id === id);
-    const roomWorking = async () =>
-      (await api("GET", "/api/bots?messages=0")).body.groups.find((group: any) => group.id === room.id)?.working;
-    try {
-      const sent = await api("POST", `/api/groups/${room.id}/messages`, { text: "Hold the room turn open." });
-      expect(sent.status).toBe(202);
-      expect(sent.body.queued).toBeUndefined();
-      // Room turns run in the member's shared workspace, so the gated fake holds under the bot id, not the room thread id.
-      await dump(botId);
-      await expect.poll(roomWorking, { timeout: 15_000 }).toBe(true);
-      const run = (await api("POST", `/api/routines/${routineId}/run`)).body.run;
-      await new Promise((resolve) => setTimeout(resolve, 12_000));
-      const held = await runState(run.id);
-      expect(held?.status).toBe("queued");
-      expect(held?.deferredAt).toEqual(expect.any(Number));
-      finish(botId);
-      await expect.poll(roomWorking, { timeout: 15_000 }).toBe(false);
-      await expect.poll(async () => (await runState(run.id))?.status, { timeout: 20_000 }).toBe("running");
-      const started = await runState(run.id);
-      expect(started.threadId).toBeTruthy();
-      expect(started.threadId).not.toBe(room.threadId);
-      await dump(started.threadId);
-    } finally {
-      finish(room.threadId);
-      for (const threadId of await busyThreads(botId)) finish(threadId);
-      await expect.poll(async () => (await busyThreads(botId)).length, { timeout: 15_000 }).toBe(0);
-      await api("DELETE", `/api/groups/${room.id}`).catch(() => undefined);
-      await api("DELETE", `/api/routines/${routineId}`).catch(() => undefined);
-      await api("DELETE", `/api/bots/${botId}`).catch(() => undefined);
-    }
-  }, 120_000);
-
   it("starts a person's 1:1 turn while the same bot's room turn is still running", async () => {
     const { botId, threads } = await botWithThreads(1);
     const threadId = threads[0];
@@ -445,6 +392,40 @@ describe("per-bot thread capacity through an isolated HTTP fixture", () => {
         if ((await busyThreads(botId)).length === 0) break;
         await new Promise((resolve) => setTimeout(resolve, 250));
       }
+      await api("DELETE", `/api/groups/${room.id}`).catch(() => undefined);
+      await api("DELETE", `/api/bots/${botId}`).catch(() => undefined);
+    }
+  }, 120_000);
+
+  it("runs a routine beside the bot's room turn when a slot is free", async () => {
+    await limit(2);
+    const { botId } = await botWithThreads(1);
+    const room = (await api("POST", "/api/groups", {
+      name: "Routine overlap room",
+      memberIds: [botId],
+      setup: { bulletin: "Answer briefly.", defaultResponder: { kind: "member", botId } },
+    })).body.group;
+    const roomWorking = async () => (await api("GET", "/api/bots?messages=0")).body.groups.find((group: any) => group.id === room.id)?.working;
+    const routineId = (await api("POST", "/api/routines", {
+      name: "Room overlap probe", prompt: "ROUTINE_BESIDE_ROOM", target: "bot", botId, runOn: "maus", enabled: true, schedule: { type: "daily", time: "23:00" },
+    })).body.routine.id;
+    const runState = async (id: string) => (await api("GET", "/api/routines")).body.runs.find((run: any) => run.id === id);
+    try {
+      expect((await api("POST", `/api/groups/${room.id}/messages`, { text: "Hold the room turn open." })).status).toBe(202);
+      await dump(botId);
+      await expect.poll(roomWorking, { timeout: 15_000 }).toBe(true);
+      const run = (await api("POST", `/api/routines/${routineId}/run`)).body.run;
+      await expect.poll(async () => (await runState(run.id))?.status, { timeout: 15_000 }).toBe("running");
+      const { threadId } = await runState(run.id);
+      expect(JSON.stringify((await dump(threadId)).prompt)).toContain("ROUTINE_BESIDE_ROOM");
+      expect(await roomWorking()).toBe(true);
+      finish(threadId);
+      await expect.poll(async () => (await runState(run.id))?.status, { timeout: 15_000 }).toBe("completed");
+      expect(await roomWorking()).toBe(true);
+    } finally {
+      finish(botId);
+      await expect.poll(roomWorking, { timeout: 15_000 }).toBe(false);
+      await api("DELETE", `/api/routines/${routineId}`).catch(() => undefined);
       await api("DELETE", `/api/groups/${room.id}`).catch(() => undefined);
       await api("DELETE", `/api/bots/${botId}`).catch(() => undefined);
     }

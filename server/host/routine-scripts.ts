@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 
 import { runsOnce } from "../../shared/limit-reset.ts";
 import type { RoutineScriptRun, RoutineScriptTest } from "../../shared/routines.ts";
-import type { CheckHold } from "../routine-check-pacing.ts";
+import { CHECK_RUNS_PER_DAY, type CheckHold } from "../routine-check-pacing.ts";
 import { SCRIPT_LINES } from "../routine-check-types.ts";
 import { recordsText } from "../records-block.ts";
 import { boundedOutput, failedCallsText, scriptSha256, SEND_CHARS, type ScriptOutcome, type ScriptReminder, type ScriptTools } from "../routine-script.ts";
@@ -81,8 +81,9 @@ export function scriptResult(routine: Pick<Routine, "prompt" | "scriptRun" | "sc
   }
   if (outcome.send && hold) {
     // A one-time routine has no next run to ask again at.
-    const held = runsOnce(routine.schedule) ? SCRIPT_LINES.heldOnce : SCRIPT_LINES.held;
-    return { script: { ...kept, failures, outcome: "held", output: joined(held, outcome.output, failed), at }, quiet: { output: held } };
+    const once = runsOnce(routine.schedule), capped = !once && hold === "capped";
+    const held = once ? SCRIPT_LINES.heldOnce : capped ? SCRIPT_LINES.capped(CHECK_RUNS_PER_DAY) : SCRIPT_LINES.held;
+    return { ...(capped ? { trouble: held } : {}), script: { ...kept, failures, outcome: "held", output: joined(held, outcome.output, failed), at }, quiet: { output: held } };
   }
   const quiet = !outcome.send && !outcome.done && !outcome.remind;
   const quietSince = quiet && !failures ? (before?.outcome === "quiet" ? before.quietSince ?? at : at) : undefined;

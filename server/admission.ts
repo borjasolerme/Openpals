@@ -8,7 +8,7 @@ export type AdmissionSurface =
   | "room" // room send while the channel works: always queue
   | "room-steer" // manual steer of a queued room message: head only
   | "guarded" // guarded external send: refuse when anything is busy
-  | "unattended" // routines/webhooks: busy means a missed run
+  | "unattended" // routines/webhooks, each on a thread of its own: busy means a missed run
   | "peer" // delegations and resume drains: slot-aware admission
   | "opened-thread" // a bot's self-opened thread: queue behind a slot
   | "incident"; // a queued problem report about another bot's thread: never refused
@@ -85,10 +85,10 @@ function imagesBlockSteer(message: AdmissionMessage): boolean {
   return message.carriesImages === true && message.engineCanSteerImages !== true;
 }
 
-/** Whether a live room turn holds this work back. A person's own send (sent now, or queued earlier) waits only for a
- * room turn on its own thread; every other kind of work waits for any room turn of the bot. */
-export function roomTurnHolds(roomTurn: { threadId: string } | null | undefined, threadId: string, personSend: boolean): boolean {
-  return Boolean(roomTurn) && (!personSend || roomTurn!.threadId === threadId);
+/** Whether a live room turn holds this work back. A person's own send (sent now, or queued earlier) and an automation's
+ * run wait only for a room turn on their own thread; every other kind of work waits for any room turn of the bot. */
+export function roomTurnHolds(roomTurn: { threadId: string } | null | undefined, threadId: string, besideRoomTurn: boolean): boolean {
+  return Boolean(roomTurn) && (!besideRoomTurn || roomTurn!.threadId === threadId);
 }
 
 export function admit(
@@ -136,7 +136,7 @@ export function admit(
     }
     case "unattended": {
       if (state.botPresent === false) return { action: "refuse", code: "missing" };
-      if (state.atCapacity || state.groupTurn) return { action: "refuse", code: "busy" };
+      if (state.atCapacity) return { action: "refuse", code: "busy" };
       return { action: "start" };
     }
     case "peer": {

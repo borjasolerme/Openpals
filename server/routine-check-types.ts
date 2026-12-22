@@ -32,6 +32,7 @@ export const SCRIPT_LINES = {
   quiet: "The script found nothing for the AI, so no run started.",
   held: "The script asked to wake the bot while another run of this automation was going or its AI runs for the day were used up, so it kept nothing and asks again at its next run.",
   heldOnce: "The script asked to wake the bot while another run of this automation was going or its AI runs for the day were used up. It runs only once, so the bot was not woken.",
+  capped: (runs: number) => `This automation has already woken the bot ${runs} times in 24 hours, the most it may, so it waits until one of those is a day old. Have its script check for something new before it wakes the bot.`,
   dropped: "The automation changed while its script ran, so what the script found was not kept.",
   failed: (failure: string) => `The script failed: ${failure}`,
   failedCalls: (call: string) => `A tool call in the script failed: ${call}`,

@@ -103,7 +103,7 @@ describe("admission golden tables", () => {
   it("unattended: shares startTurn admission; busy means a missed run, never a queue", () => {
     expect(admit("unattended", {}, { botPresent: true })).toEqual({ action: "start" });
     expect(admit("unattended", {}, { botPresent: true, atCapacity: true })).toEqual({ action: "refuse", code: "busy" });
-    expect(admit("unattended", {}, { botPresent: true, groupTurn: true })).toEqual({ action: "refuse", code: "busy" });
+    expect(admit("unattended", {}, { botPresent: true, groupTurn: true })).toEqual({ action: "start" });
     expect(admit("unattended", {}, { botPresent: false })).toEqual({ action: "refuse", code: "missing" });
     expect(admit("unattended", {}, { botPresent: false, atCapacity: true })).toEqual({ action: "refuse", code: "missing" });
     expect(admit("unattended", {}, { botPresent: true, threadBusy: true, botBusy: true })).toEqual({ action: "start" });

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { CHECK_BOOT_HOLD_MS } from "../routine-check-pacing.ts";
+import { CHECK_BOOT_HOLD_MS, CHECK_RUNS_PER_DAY } from "../routine-check-pacing.ts";
 import { SCRIPT_LINES } from "../routine-check-types.ts";
 import type { ScriptTools } from "../routine-script.ts";
 import { RoutineManager, type Routine, type RoutineInput, type RoutineRun } from "../routines.ts";
@@ -168,6 +168,30 @@ describe("a routine's script on the scheduler", () => {
     expect(h.started).toHaveLength(2);
     expect(h.started[1]!.prompt).toContain("look 2");
     expect(h.manager.listRoutines().find((one) => one.id === routine.id)).toMatchObject({ enabled: false, scriptRun: { state: { n: 2 }, outcome: "sent" } });
+  });
+
+  it("says once a day that its runs for the day are used up, and wakes the bot again when one is a day old", async () => {
+    const h = harness();
+    const routine = h.create("return { send: { prompt: 'look' } };");
+    const shown = () => h.manager.listRoutines().find((one) => one.id === routine.id)!;
+    const missed = () => h.manager.listRuns().filter((run) => run.status === "missed");
+    await first(h);
+    for (let run = 1; run < CHECK_RUNS_PER_DAY; run++) {
+      h.complete(h.manager.listRuns()[0]!);
+      await every(h);
+    }
+    h.complete(h.manager.listRuns()[0]!);
+    expect(h.started).toHaveLength(CHECK_RUNS_PER_DAY);
+    expect(shown().checkTrouble).toBeUndefined();
+    await every(h);
+    await every(h);
+    expect(h.started).toHaveLength(CHECK_RUNS_PER_DAY);
+    expect(shown()).toMatchObject({ enabled: true, checkTrouble: SCRIPT_LINES.capped(CHECK_RUNS_PER_DAY), scriptRun: { outcome: "held", failures: 0 } });
+    expect(missed().map((run) => run.error)).toEqual([SCRIPT_LINES.capped(CHECK_RUNS_PER_DAY)]);
+    h.advance(24 * 60 * MINUTE);
+    await h.tick();
+    expect(h.started).toHaveLength(CHECK_RUNS_PER_DAY + 1);
+    expect(shown().checkTrouble).toBeUndefined();
   });
 
   it("counts a failure, says so on the routine, and leaves one missed run when a failure streak starts", async () => {

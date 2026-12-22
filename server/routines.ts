@@ -1197,7 +1197,7 @@ export class RoutineManager {
       return this.runChecks(routineId, hold, manual);
     }
     const allocations: ResultsThreadAllocation[] = [];
-    const lost = scriptLostRun(current, result, manual === undefined);
+    const lost = scriptLostRun(current, result, manual === undefined, this.runs, this.now());
     let run: RoutineRun | undefined, lostRun: RoutineRun | undefined;
     try {
       this.commitMutation(() => {
