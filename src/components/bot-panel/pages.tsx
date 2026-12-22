@@ -25,9 +25,10 @@ import type { useBotSettingsDerived } from "../bot-settings/useBotSettingsDerive
 import { RoutineList } from "../routines/RoutineList";
 import { BrowserLogins } from "./browser-logins";
 import { useOpenComputer, WherePage } from "./ComputerTab";
+import { RoutinePage } from "./RoutinePage";
 import { SettingsPage } from "./SettingsPage";
 import { memoryNotes, withMemoryNote, withoutMemoryNote } from "./memory-notes";
-import type { SimplePageId } from "./page-registry";
+import type { OpenPage, SimplePageId } from "./page-registry";
 import { Input } from "../ui/Input";
 import { BotSwitch, buttonCls, Card, LinkRow, NoteRow, RadioRow, RowIcon, rowCls, RowText, SwitchRow, TextRow, TrashButton } from "./rows";
 import { useMemoryDoc } from "./use-memory-doc";
@@ -130,9 +131,9 @@ export function AppsPage({ bot, derived }: PageContext) {
   );
 }
 
-export function RoutinesPage({ bot, derived }: PageContext) {
+export function RoutinesPage({ bot, derived, onOpen }: PageContext & { onOpen: OpenPage }) {
   const { state, dispatch } = useStore();
-  const [editing, setEditing] = useState<Routine | "new" | null>(null);
+  const [adding, setAdding] = useState(false);
   return (
     <>
       <RoutineList
@@ -140,21 +141,20 @@ export function RoutinesPage({ bot, derived }: PageContext) {
         runs={state.routineRuns}
         loading={state.routinesLoadState === "loading" && derived.botRoutines.length === 0}
         error={state.routinesLoadState === "error"}
-        onOpen={setEditing}
+        onOpen={(routine) => onOpen("routine", routine.id)}
         onLogs={(routine) => dispatch({ type: "showRoutines", section: "logs", botId: bot.id, routineId: routine.id })}
         onToggle={(routine) => dispatch({ type: "updateRoutine", routineId: routine.id, patch: { enabled: !routine.enabled } })}
       />
       <Card>
-        <LinkRow data-panel-action="new-routine" icon={Plus} onClick={() => setEditing("new")}>{t("botPanel.routines.add")}</LinkRow>
+        <LinkRow data-panel-action="new-routine" icon={Plus} onClick={() => setAdding(true)}>{t("botPanel.routines.add")}</LinkRow>
       </Card>
       <p className="mx-1 text-base leading-normal text-ink-secondary">{t("botPanel.routines.ask", { name: bot.name })}</p>
-      {editing && (
+      {adding && (
         <RoutineEditor
           key={bot.id}
-          routine={editing === "new" ? undefined : editing}
           bots={[bot]}
           lockedBotId={bot.id}
-          onClose={() => setEditing(null)}
+          onClose={() => setAdding(false)}
         />
       )}
     </>
@@ -443,9 +443,10 @@ export function BrowserPage({ bot, derived }: PageContext) {
   return <BrowserLogins bot={bot} browserEnabled={derived.browserEnabled} onOpenBrowser={() => openComputer("browser")} />;
 }
 
-export function PageBody({ page, onOpen, editingInstructions, onEditInstructions, ...context }: PageContext & {
+export function PageBody({ page, routine, onOpen, editingInstructions, onEditInstructions, ...context }: PageContext & {
   page: SimplePageId;
-  onOpen?: (page: SimplePageId) => void;
+  routine?: Routine;
+  onOpen: OpenPage;
   editingInstructions?: boolean;
   onEditInstructions?: (open: boolean) => void;
 }): ReactNode {
@@ -457,7 +458,9 @@ export function PageBody({ page, onOpen, editingInstructions, onEditInstructions
     case "apps":
       return <AppsPage {...context} />;
     case "routines":
-      return <RoutinesPage {...context} />;
+      return <RoutinesPage {...context} onOpen={onOpen} />;
+    case "routine":
+      return routine ? <RoutinePage key={routine.id} bot={context.bot} routine={routine} /> : null;
     case "memory":
       return <MemoryPage {...context} />;
     case "skills":

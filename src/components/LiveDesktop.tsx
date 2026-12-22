@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Hand, Minimize2, RefreshCw, Send } from "lucide-react";
+import { Hand, RefreshCw, Send } from "lucide-react";
 import type RFB from "@novnc/novnc";
 import { cn } from "@/lib/cn";
 import { connectDesktop, typeOnDesktop } from "@/lib/desktop-connection";
 import { t } from "@/lib/i18n";
-import { useCaptionChrome, useDesktopCapabilities } from "./DesktopCapabilities";
+import { COMPUTER_STAGE, COMPUTER_STAGE_SCREEN, ComputerStageBottom, ComputerStageButton, ComputerStageTop } from "./ComputerStage";
 import { Button } from "./ui/Button";
 import { Spinner } from "./ui/Spinner";
 import { IconButton } from "./ui/IconButton";
@@ -32,8 +32,6 @@ export function LiveDesktop({ target, threadId, name, poster, expanded, onExpand
   const [attempt, setAttempt] = useState(0);
   const [text, setText] = useState("");
   const live = useRef(false);
-  const { dragProps, noDragStyle } = useCaptionChrome();
-  const macInset = useDesktopCapabilities().capabilities.windowChrome === "mac-inset";
   const unreachable = useRef(onUnreachable);
   unreachable.current = onUnreachable;
 
@@ -75,61 +73,25 @@ export function LiveDesktop({ target, threadId, name, poster, expanded, onExpand
   }, [expanded, connection]);
 
   const label = t("computer.viewerTitle", { name });
-  const pill = (
-    <span className="pointer-events-none flex items-center gap-1.5 rounded-full bg-black/70 px-2.5 py-1 text-xs font-medium text-white shadow-sm">
-      <span className="size-1.5 rounded-full bg-success" aria-hidden="true" />
-      {t("computer.inControl")}
-    </span>
-  );
 
   return (
     <div
       data-live-desktop
       data-state={connection}
       data-expanded={expanded ? "true" : undefined}
-      className={cn(expanded ? "fixed inset-0 z-[65] flex flex-col bg-app" : "relative h-full w-full")}
+      className={cn(expanded ? COMPUTER_STAGE : "relative h-full w-full")}
       onKeyDown={(event) => {
         if (expanded && event.key === "Escape" && !(event.target instanceof HTMLCanvasElement)) onExpandedChange(false);
       }}
     >
       {expanded && (
-        <header {...dragProps} className={cn("flex shrink-0 flex-wrap items-center gap-2 border-b border-hairline/40 bg-panel px-3 py-2", macInset && "pl-21.5")}>
-          <span className="min-w-0 truncate text-base font-medium text-ink">{label}</span>
-          {pill}
-          <form
-            style={noDragStyle}
-            className="ml-auto flex min-w-0 items-center gap-1"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (!rfb.current || connection !== "connected" || !text) return;
-              typeOnDesktop(rfb.current, text);
-              setText("");
-            }}
-          >
-            <Input
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-              maxLength={4096}
-              autoComplete="off"
-              autoCapitalize="off"
-              spellCheck={false}
-              placeholder={t("desktopViewer.text")}
-              aria-label={t("desktopViewer.text")}
-              className="w-44 max-sm:w-28"
-            />
-            <IconButton type="submit" disabled={connection !== "connected" || !text} label={t("desktopViewer.send")} icon={<Send size={14} aria-hidden="true" />} />
-          </form>
-          <Button style={noDragStyle} onClick={() => onExpandedChange(false)}>
-            <Minimize2 size={14} aria-hidden="true" />
-            <span className="max-sm:hidden">{t("desktopViewer.exitFullscreen")}</span>
-          </Button>
-          <Button variant="primary" style={noDragStyle} pending={handingBack} onClick={onHandBack}>
-            <Hand size={14} aria-hidden="true" />
-            {t("computer.handBack")}
-          </Button>
-        </header>
+        <ComputerStageTop
+          label={label}
+          status={<><span className="size-1.5 rounded-full bg-success" aria-hidden="true" />{t("computer.inControl")}</>}
+          onExit={() => onExpandedChange(false)}
+        />
       )}
-      <div className={cn("relative overflow-hidden bg-inset", expanded ? "min-h-0 flex-1" : "h-full w-full")}>
+      <div className={expanded ? COMPUTER_STAGE_SCREEN : "relative h-full w-full overflow-hidden bg-inset"}>
         {poster && connection !== "connected" && (
           <img src={poster} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-contain opacity-50" />
         )}
@@ -150,6 +112,36 @@ export function LiveDesktop({ target, threadId, name, poster, expanded, onExpand
           </div>
         )}
       </div>
+      {expanded && (
+        <ComputerStageBottom>
+          <form
+            className="flex min-w-0 items-center gap-1"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!rfb.current || connection !== "connected" || !text) return;
+              typeOnDesktop(rfb.current, text);
+              setText("");
+            }}
+          >
+            <Input
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+              maxLength={4096}
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              placeholder={t("desktopViewer.text")}
+              aria-label={t("desktopViewer.text")}
+              className="w-60 border-transparent bg-white/12 text-white placeholder:text-white/55 max-sm:w-36"
+            />
+            <IconButton type="submit" disabled={connection !== "connected" || !text} label={t("desktopViewer.send")} icon={<Send size={14} aria-hidden="true" />} className="text-white/75 hover:bg-white/15 hover:text-white" />
+          </form>
+          <ComputerStageButton pending={handingBack} onClick={onHandBack}>
+            <Hand size={14} aria-hidden="true" />
+            {t("computer.handBack")}
+          </ComputerStageButton>
+        </ComputerStageBottom>
+      )}
     </div>
   );
 }

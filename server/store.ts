@@ -9,6 +9,7 @@ import { removeBotFolder, soulHash, writeSoulMirror } from "./bot-folder.ts";
 import type { BotProfilePatch } from "./bot-profile.ts";
 import { DATA_DIR, EVENTS_DIR, NATIVE_DIR, loadBrowserProfileIdAliases } from "./config.ts";
 import * as mdb from "./message-db.ts";
+import { forgetLibraryStars } from "./library-stars.ts";
 import { forgetBotMemoryJournal, journalFile } from "./memory-journal.ts";
 import { runCommand, type Command } from "./commands.ts";
 import { workspaceDir } from "./workspace.ts"; import { taskIn } from "./thread-lookup.ts";
@@ -463,6 +464,7 @@ export class Store {
     for (const threadId of new Set([group.threadId, ...(group.tasks ?? []).map((task) => task.threadId)])) {
       this.deleteThreadRecord(threadId);
     }
+    forgetLibraryStars(id);
     this.emit({ type: "group.deleted", groupId: id });
     return true;
   }
@@ -1006,6 +1008,7 @@ export class Store {
       rmSync(journalFile(id), { force: true });
     } catch {}
     mdb.deleteBotMemoryFiles(id);
+    forgetLibraryStars(id);
     forgetBotMemoryJournal(id);
     try {
       rmSync(join(DATA_DIR, "skill-state", id), { recursive: true, force: true });

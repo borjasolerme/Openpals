@@ -142,6 +142,7 @@ const { WorkPlaceChooser } = await import("./work-computer/WorkPlace");
 const { BotSharedLogins } = await import("./work-computer/SharedLogins");
 const { ModelPicker } = await import("./ModelPicker");
 const { RoutineList } = await import("./routines/RoutineList");
+const { LibraryList } = await import("./LibraryList");
 const { RoutineEditor } = await import("./RoutinesPage");
 const { SignedInSites } = await import("./SignedInSites");
 const { AvatarImageGenerator } = await import("./AvatarImageGenerator");
@@ -641,13 +642,16 @@ describe("the Details tab", () => {
     expect(some.html.indexOf('data-panel-row="model"')).toBeLessThan(some.html.indexOf('data-panel-page="routines"'));
   });
 
-  it("lists the bot's routines by name, and opens the routines page from them", () => {
+  it("lists the bot's routines by name, and opens each one's page, or the routines page for all of them", () => {
     fixture.derived.botRoutines = [routine({ name: "Morning mail" }), routine({ id: "r2", name: "Weekly report", enabled: false })];
     const rendered = botTab(makeBot());
     expect(rendered.html).toContain("Morning mail");
     expect(rendered.html).toContain("Weekly report");
-    (rendered.nodes.find((node) => Array.isArray(node.props.routines))!.props.onOpen as () => void)();
+    const rows = rendered.nodes.find((node) => Array.isArray(node.props.routines))!.props as { onOpenAll: () => void; onOpen: (routine: Routine) => void };
+    rows.onOpenAll();
     expect(onOpen).toHaveBeenLastCalledWith("routines");
+    rows.onOpen(routine({ id: "r2" }));
+    expect(onOpen).toHaveBeenLastCalledWith("routine", "r2");
   });
 
   it("lists Find and Activity for this conversation as rows that run them, leaving Copy and Download to Share", () => {
@@ -813,10 +817,10 @@ describe("the Bot settings page", () => {
 });
 
 describe("the Library tab", () => {
-  it("says what it will hold while the bot has made nothing, then what it remembers, its skills and its folder", () => {
+  it("shows what the bot made, then what it remembers, its skills and its folder", () => {
     const rendered = library(makeBot());
-    expect(rendered.html).toContain('data-panel-empty="library"');
-    const order = ['data-panel-empty="library"', 'data-panel-page="memory"', 'data-panel-page="skills"', 'data-panel-page="folder"'].map((marker) => rendered.html.indexOf(marker));
+    expect(ofType(rendered, LibraryList)!.props).toMatchObject({ owner: { kind: "bots", id: "scout" }, empty: "Pages, files, and apps this bot makes show up here" });
+    const order = ['data-panel-page="memory"', 'data-panel-page="skills"', 'data-panel-page="folder"'].map((marker) => rendered.html.indexOf(marker));
     expect(order.every((index) => index > -1)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
@@ -925,11 +929,11 @@ describe("the drill-in pages", () => {
     settings: SettingsPage, apps: AppsPage, routines: RoutinesPage, memory: MemoryPage, skills: SkillsPage, folder: FolderPage, browser: BrowserPage, where: WherePage,
   } as const;
   // The walker reads only what a component returns, so each page is called as the function PageBody picks.
-  const body = (page: keyof typeof PAGE, bot = makeBot()) => capture(() => PAGE[page]({ bot, derived: derived() }) as ReactNode);
+  const body = (page: keyof typeof PAGE, bot = makeBot()) => capture(() => PAGE[page]({ bot, derived: derived(), onOpen }) as ReactNode);
 
   it("draws one component per Simple page", () => {
     for (const page of Object.keys(PAGE) as Array<keyof typeof PAGE>) {
-      const picked = ofType(capture(() => PageBody({ page, bot: makeBot(), derived: derived() }) as ReactNode), PAGE[page])!;
+      const picked = ofType(capture(() => PageBody({ page, bot: makeBot(), derived: derived(), onOpen }) as ReactNode), PAGE[page])!;
       expect(picked.props.bot, page).toMatchObject({ id: "scout" });
     }
   });
@@ -1034,7 +1038,10 @@ describe("the drill-in pages", () => {
     expect(rendered.html).not.toContain("Open schedules");
     expect(has(rendered, "data-panel-action", "routine-logs")).toBe(false);
     click(find(rendered, "data-panel-action", "new-routine"));
-    expect(ofType(body("routines"), RoutineEditor)!.props).toMatchObject({ lockedBotId: "scout", routine: undefined });
+    expect(ofType(body("routines"), RoutineEditor)!.props).toMatchObject({ lockedBotId: "scout" });
+    expect(ofType(body("routines"), RoutineEditor)!.props.routine).toBeUndefined();
+    (list.props.onOpen as (routine: Routine) => void)(morning);
+    expect(onOpen).toHaveBeenLastCalledWith("routine", "r1");
   });
 
   it("lists what MEMORY.md remembers, forgets one line through the memory file route, and adds one", async () => {
@@ -1236,7 +1243,7 @@ describe("the bot settings dialog", () => {
 describe("the panel's switches", () => {
   it("are the shared switch, in the bot's own color when on", () => {
     fixture.apps = { phase: "ready", connectedSlugs: ["gmail"], apps: [app("gmail", "write")] };
-    const html = capture(() => PageBody({ page: "apps", bot: makeBot({ color: "blue" }), derived: derived() }) as ReactNode).html;
+    const html = capture(() => PageBody({ page: "apps", bot: makeBot({ color: "blue" }), derived: derived(), onOpen }) as ReactNode).html;
     expect(html.match(/role="switch"/g)).toHaveLength(1);
     expect(html).toContain("background-color:#1680f3");
     expect(Switch).toBeDefined();

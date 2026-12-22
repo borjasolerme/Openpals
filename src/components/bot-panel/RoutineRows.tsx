@@ -10,10 +10,11 @@ import { BotSwitch, Card, LabelAction, RowText, rowCls } from "./rows";
 const FIRST_SHOWN = 3;
 
 /** The bot's routines in its panel: each with its schedule and a switch, the first few until the person asks for the rest. */
-export function RoutineRows({ routines, color, onOpen, onToggle }: {
+export function RoutineRows({ routines, color, onOpenAll, onOpen, onToggle }: {
   routines: readonly Routine[];
   color: BotColor;
-  onOpen: () => void;
+  onOpenAll: () => void;
+  onOpen: (routine: Routine) => void;
   onToggle: (routine: Routine) => void;
 }) {
   const [all, setAll] = useState(false);
@@ -24,11 +25,11 @@ export function RoutineRows({ routines, color, onOpen, onToggle }: {
     <Card
       label={t("botSettings.simple.routines")}
       anchor="routines"
-      action={<LabelAction data-panel-page="routines" onClick={onOpen}>{t("routines.drawer.allRuns")}</LabelAction>}
+      action={<LabelAction data-panel-page="routines" onClick={onOpenAll}>{t("routines.drawer.allRuns")}</LabelAction>}
     >
       {shown.map((routine) => (
         <div key={routine.id} data-panel-row="routine" className={`${rowCls} group/routine relative hover:bg-fill`}>
-          <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left after:absolute after:inset-0">
+          <button type="button" data-panel-page={`routine:${routine.id}`} onClick={() => onOpen(routine)} className="min-w-0 flex-1 text-left after:absolute after:inset-0">
             <RowText title={<span className="block truncate">{routine.name}</span>} hint={routine.enabled ? scheduleLabel(routine.schedule) : routineScheduleState(routine)} />
           </button>
           {!routineFinished(routine) && (

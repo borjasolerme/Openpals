@@ -313,6 +313,8 @@ export const CLIENT_ALLOW: ReadonlyArray<{ methods: readonly string[]; path: Reg
   { methods: ["PATCH"], path: /^\/api\/bots\/[\w-]+\/profile$/ },
   { methods: ["PATCH"], path: /^\/api\/bots\/[\w-]+$/ }, // display fields only: see clientBotPatchViolation
   { methods: ["PUT"], path: /^\/api\/bots\/order$/ }, // the fleet's display order; the handler accepts only bots the caller sees
+  { methods: ["GET"], path: /^\/api\/(?:bots|groups)\/[\w-]+\/library$/ }, // what was made there; the handler answers only for what the caller sees
+  { methods: ["PUT"], path: /^\/api\/(?:bots|groups)\/[\w-]+\/library\/star$/ },
   { methods: ["PUT"], path: /^\/api\/pins$/ }, // pins and their order; the handler accepts only what the caller sees
   { methods: ["POST"], path: /^\/api\/bots\/[\w-]+\/respond$/ },
   { methods: ["POST"], path: /^\/api\/threads\/[\w-]+\/respond$/ },

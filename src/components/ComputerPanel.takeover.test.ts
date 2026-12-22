@@ -292,6 +292,20 @@ describe("taking control of a VPS desktop in place", () => {
     expect(document.activeElement).toBe(trigger);
   });
 
+  it("full screen says a click or a key does nothing while only watching, and leaves on a click beside the picture", async () => {
+    await open(vpsBot());
+    await press("Full screen");
+    const watch = () => document.querySelector<HTMLElement>("[data-watch-full-screen]");
+    const hint = () => watch()!.querySelector("[data-watch-hint]")?.textContent;
+    expect(hint()).toBeUndefined();
+    flushSync(() => watch()!.querySelector("img")!.click());
+    expect(hint()).toBe("You're only watching. Take control to click or type.");
+    expect(fixture.controls, "a click on the picture must not reach the bot's computer").toEqual([]);
+    flushSync(() => watch()!.querySelector("img")!.parentElement!.click());
+    await settle();
+    expect(watch()).toBeNull();
+  });
+
   it("closing the panel, leaving its Screen view or closing the page gives back the hold it took", async () => {
     await open(vpsBot());
     await press("Take control");

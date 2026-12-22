@@ -132,7 +132,11 @@ export function referencedFileName(href: string): string | null {
 
 /** Lexical on purpose: `resolve` and `fileURLToPath` follow the runner OS, and `/C:/notes.md` is not `C:\\notes.md`. */
 export function referencedPathIdentity(href: string, allowForwardSlashUNC = true): string {
-  const path = referencedPath(href, true, allowForwardSlashUNC);
+  return pathIdentity(referencedPath(href, true, allowForwardSlashUNC));
+}
+
+/** The same for a path that is not a link, so nothing in it is decoded. */
+export function pathIdentity(path: string): string {
   if (/^[a-z]:[\\/]/i.test(path) || path.startsWith("\\\\") || path.startsWith("//")) {
     return `windows:${win32.resolve(path)}`;
   }

@@ -1,25 +1,33 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { createPortal } from "react-dom";
-import { ChevronRight, FileText, Folder, MessagesSquare, Users } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { ChevronRight, FileText, Folder, MessagesSquare } from "lucide-react";
 
 import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import { BOT_PANEL_ID } from "@/lib/side-panel";
 import { responderShortLabel } from "@/lib/room-responder";
+import { SIDEBAR_INLINE, useMediaQuery } from "@/lib/use-media-query";
 import type { LocaleKey } from "@/locales";
 import { useStore } from "@/state/store";
 import type { Bot, Group } from "@/state/store-types";
 import { BotAvatar } from "../Avatar";
-import { ManageMembersPanel } from "../ManageMembersPanel";
+import { LibraryList } from "../LibraryList";
 import { useBulletinEditor } from "../RoomBulletin";
 import { RoomMoreMenu } from "../RoomMoreMenu";
 import { RoomWorkingFolder, roomWorkingFolder } from "../RoomWorkingFolder";
 import { buttonCls, Card, ColRow, NavRow, rowCls, RowIcon, RowText } from "../bot-panel/rows";
+import { MembersTab } from "./MembersTab";
 import { ResponderPage } from "./ResponderPage";
 import { TextArea } from "../ui/Input";
+import { tabPanelProps, Tabs } from "../ui/Tabs";
 import { SidePanel, SidePanelHeader } from "../side-panel/SidePanel";
 
 type RoomPage = "responder" | "folder";
+const ROOM_TABS = ["details", "library", "members"] as const;
+type RoomTab = (typeof ROOM_TABS)[number];
+const TAB_LABEL: Record<RoomTab, LocaleKey> = { details: "botPanel.tab.details", library: "botPanel.tab.library", members: "room.panel.members" };
+
+/** The tab each group's panel was last on, for as long as the window is open. */
+const lastTabs = new Map<string, RoomTab>();
 
 const PAGES: Record<RoomPage, { title: LocaleKey; intro: LocaleKey }> = {
   responder: { title: "room.panel.whoResponds", intro: "room.panel.responder.intro" },
@@ -115,18 +123,21 @@ function InstructionsRow({ group }: { group: Group }) {
 export function RoomPanel({ group, onClose }: { group: Group; onClose: () => void }) {
   const { state } = useStore();
   const [page, setPage] = useState<RoomPage | null>(null);
-  const [membersOpen, setMembersOpen] = useState(false);
+  const [tab, setTab] = useState<RoomTab>(() => lastTabs.get(group.id) ?? "details");
+  const phone = !useMediaQuery(SIDEBAR_INLINE, true);
   const panelRef = useRef<HTMLElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
-  const membersRowRef = useRef<HTMLButtonElement>(null);
   const leftPage = useRef<RoomPage | null>(null);
   const members = useMemo(
     () => group.memberIds.map((id) => state.bots.find((bot) => bot.id === id)).filter((bot): bot is Bot => Boolean(bot)),
     [group.memberIds, state.bots],
   );
   const folder = roomWorkingFolder(group);
-  const closeMembers = useCallback(() => setMembersOpen(false), []);
 
+  const openTab = (next: RoomTab) => {
+    lastTabs.set(group.id, next);
+    setTab(next);
+  };
   const openPage = (next: RoomPage) => {
     setPage(next);
     bodyRef.current?.scrollTo({ top: 0 });
@@ -155,57 +166,59 @@ export function RoomPanel({ group, onClose }: { group: Group; onClose: () => voi
   };
 
   return (
-    <>
-      <SidePanel ref={panelRef} id={BOT_PANEL_ID} aria-labelledby="room-panel-title" data-room-panel onKeyDown={onKeyDown}>
-        <SidePanelHeader title={page && t(PAGES[page].title)} back={page ? { label: group.name, onBack: back } : undefined}
-          actions={page === null && <RoomMoreMenu group={group} />} closeLabel={t("botSettings.simple.close")} onClose={onClose} />
+    <SidePanel ref={panelRef} id={BOT_PANEL_ID} aria-labelledby="room-panel-title" data-room-panel onKeyDown={onKeyDown}>
+      <SidePanelHeader title={page && t(PAGES[page].title)} back={page ? { label: group.name, onBack: back } : undefined}
+        actions={page === null && <RoomMoreMenu group={group} />} closeLabel={t("botSettings.simple.close")} onClose={onClose} />
 
-        <div ref={bodyRef} className="@container relative min-h-0 flex-1 overflow-y-auto px-5 pb-7">
-          {page === null ? (
-            <>
-              <RoomHero group={group} members={members} />
-              <Card>
-                <NavRow
-                  data-panel-page="responder"
-                  icon={MessagesSquare}
-                  title={t("room.panel.whoResponds")}
-                  value={responderShortLabel(group, members)}
-                  onClick={() => openPage("responder")}
+      <div ref={bodyRef} className="@container relative min-h-0 flex-1 overflow-y-auto px-5 pb-7">
+        {page === null ? (
+          <>
+            <RoomHero group={group} members={members} />
+            <Tabs id="room-panel" label={group.name} value={tab} onChange={openTab} className="mb-2.5 mt-3.5 [justify-content:safe_center]"
+              options={ROOM_TABS.map((id) => ({ value: id, label: t(TAB_LABEL[id]), attrs: { "data-panel-tab": id } }))} />
+            <div {...tabPanelProps("room-panel", tab)}>
+              {tab === "details" && (
+                <Card>
+                  <NavRow
+                    data-panel-page="responder"
+                    icon={MessagesSquare}
+                    title={t("room.panel.whoResponds")}
+                    value={responderShortLabel(group, members)}
+                    onClick={() => openPage("responder")}
+                  />
+                  <NavRow
+                    data-panel-page="folder"
+                    icon={Folder}
+                    title={t("room.folder.title")}
+                    value={folder?.name ?? t("room.panel.folder.own")}
+                    tooltip={folder?.path}
+                    onClick={() => openPage("folder")}
+                  />
+                  <InstructionsRow group={group} />
+                </Card>
+              )}
+              {tab === "library" && (
+                <LibraryList
+                  key={group.id}
+                  owner={{ kind: "groups", id: group.id }}
+                  version={`${group.messages.at(-1)?.id ?? ""}:${Boolean(group.working)}`}
+                  empty={t("room.library.empty")}
+                  onShown={() => { if (phone) onClose(); }}
                 />
-                <NavRow
-                  data-panel-page="folder"
-                  icon={Folder}
-                  title={t("room.folder.title")}
-                  value={folder?.name ?? t("room.panel.folder.own")}
-                  tooltip={folder?.path}
-                  onClick={() => openPage("folder")}
-                />
-                <InstructionsRow group={group} />
-                <NavRow
-                  ref={membersRowRef}
-                  data-panel-row="members"
-                  icon={Users}
-                  title={t("room.panel.members")}
-                  value={String(members.length)}
-                  onClick={() => setMembersOpen(true)}
-                />
-              </Card>
-            </>
-          ) : (
-            <div data-panel-page-view={page}>
-              <span id="room-panel-title" className="sr-only">{group.name}</span>
-              <p className="mx-1 text-base leading-normal text-ink-secondary">{t(PAGES[page].intro)}</p>
-              <div className="mt-4 flex flex-col gap-3">
-                {page === "responder" ? <ResponderPage group={group} members={members} /> : <RoomWorkingFolder group={group} heading={false} />}
-              </div>
+              )}
+              {tab === "members" && <MembersTab key={group.id} group={group} members={members} />}
             </div>
-          )}
-        </div>
-      </SidePanel>
-      {membersOpen && createPortal(
-        <ManageMembersPanel group={group} onClose={closeMembers} triggerRef={membersRowRef} />,
-        document.body,
-      )}
-    </>
+          </>
+        ) : (
+          <div data-panel-page-view={page}>
+            <span id="room-panel-title" className="sr-only">{group.name}</span>
+            <p className="mx-1 text-base leading-normal text-ink-secondary">{t(PAGES[page].intro)}</p>
+            <div className="mt-4 flex flex-col gap-3">
+              {page === "responder" ? <ResponderPage group={group} members={members} /> : <RoomWorkingFolder group={group} heading={false} />}
+            </div>
+          </div>
+        )}
+      </div>
+    </SidePanel>
   );
 }

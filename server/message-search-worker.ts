@@ -1,6 +1,13 @@
 import { existsSync } from "node:fs";
 import { Worker } from "node:worker_threads";
+import type { LibraryItem } from "../shared/library.ts";
 import type { SearchHit } from "./message-search-query.ts";
+
+/** What the worker reads, each with the answer it gives. */
+export type MessageRead =
+  | { read: "search"; query: string; limit: number; threadId?: string }
+  | { read: "library"; threadIds: readonly string[] };
+export type MessageReadReply = { id: number; found: unknown[] } | { id: number; failed: true };
 
 class SearchUnavailable extends Error {
   readonly status = 503;
@@ -11,7 +18,7 @@ export class MessageSearchWorker {
   private stopping: Promise<void> = Promise.resolve();
   private sequence = 0;
   private readonly pending = new Map<number, {
-    resolve: (hits: SearchHit[]) => void;
+    resolve: (found: unknown[]) => void;
     reject: (error: Error) => void;
     timer: ReturnType<typeof setTimeout>;
   }>();
@@ -24,6 +31,14 @@ export class MessageSearchWorker {
   }
 
   search(query: string, limit: number, threadId?: string): Promise<SearchHit[]> {
+    return this.ask<SearchHit>({ read: "search", query, limit, threadId });
+  }
+
+  library(threadIds: readonly string[]): Promise<LibraryItem[]> {
+    return this.ask<LibraryItem>({ read: "library", threadIds });
+  }
+
+  private ask<Found>(read: MessageRead): Promise<Found[]> {
     if (this.pending.size >= 8) return Promise.reject(new SearchUnavailable("Search is busy. Try again shortly."));
     if (!this.worker) {
       const source = new URL("./message-search.worker.ts", import.meta.url);
@@ -33,14 +48,14 @@ export class MessageSearchWorker {
         execArgv: [],
       });
       this.worker = worker;
-      worker.on("message", (reply: { id: number; hits?: SearchHit[]; failed?: boolean }) => {
+      worker.on("message", (reply: MessageReadReply) => {
         if (this.worker !== worker) return;
         const request = this.pending.get(reply.id);
         if (!request) return;
         clearTimeout(request.timer);
         this.pending.delete(reply.id);
-        if (reply.failed) request.reject(new SearchUnavailable("Search could not finish. Try again shortly."));
-        else request.resolve(reply.hits ?? []);
+        if ("failed" in reply) request.reject(new SearchUnavailable("Search could not finish. Try again shortly."));
+        else request.resolve(reply.found);
         if (!this.pending.size) worker.unref();
       });
       worker.on("error", () => {
@@ -55,8 +70,8 @@ export class MessageSearchWorker {
     const id = ++this.sequence;
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => { void this.close(); }, this.timeoutMs);
-      this.pending.set(id, { resolve, reject, timer });
-      try { worker.postMessage({ id, query, limit, threadId }); }
+      this.pending.set(id, { resolve: (found) => resolve(found as Found[]), reject, timer });
+      try { worker.postMessage({ id, ...read }); }
       catch { void this.close(); }
     });
   }

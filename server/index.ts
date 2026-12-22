@@ -412,7 +412,7 @@ import { createTodayRoutes } from "./routes/today.ts";
 import { createUsageRoutes } from "./routes/usage.ts";
 import { createBotMessageRoutes } from "./routes/bot-messages.ts";
 import { clearInternalTurn, isInternalTurn, markInternalTurn } from "./internal-turns.ts"; import { createFirstReplyRescue } from "./first-reply-rescue.ts";
-import { createReactionRoutes } from "./routes/reactions.ts"; import { createEmailDraftHost } from "./host/email-drafts.ts"; import { createAutomationIdeasHost } from "./host/automation-ideas.ts"; import { createInboxRoutes } from "./routes/inbox.ts"; import { createRoutineReminders } from "./host/routine-reminders.ts";
+import { createReactionRoutes } from "./routes/reactions.ts"; import { createEmailDraftHost } from "./host/email-drafts.ts"; import { createAutomationIdeasHost } from "./host/automation-ideas.ts"; import { createInboxRoutes } from "./routes/inbox.ts"; import { createLibraryRoutes } from "./routes/library.ts"; import { createRoutineReminders } from "./host/routine-reminders.ts";
 import { createReactions, withReactionNotes, type Reactor } from "./reactions.ts";
 import { createPersonReplies } from "./person-replies.ts";
 import { personKey, relayedPersonKey } from "./person-key.ts";
@@ -7190,7 +7190,7 @@ ROUTES.push(createBotSettingsRoutes({
   requestedTaskBot, threadBusy, activeGroupTurnForBot, checkedModelSelection, engineSwitchNeedsAsk, readCursor,
   canManageCommandAllowlist, commandAllowlistResponse, cardAnswerRefusal,
 }));
-ROUTES.push(createBotOrderRoutes({ store, visibleFor: (auth) => visibleTo(viewerFor(auth)) }), createPinRoutes({ store, visibleFor: (auth) => visibleTo(viewerFor(auth)) }));
+ROUTES.push(createBotOrderRoutes({ store, visibleFor: (auth) => visibleTo(viewerFor(auth)) }), createPinRoutes({ store, visibleFor: (auth) => visibleTo(viewerFor(auth)) }), createLibraryRoutes({ store, visibleFor: (auth) => visibleTo(viewerFor(auth)) }));
 ROUTES.push(createBotPatchRoutes({
   store, cfg, registry, sessions, browserRuntime, browserLive, memoryUpkeep, cacheKeepWarm, supportsApprovalMode,
   routines: () => routines, activeVpsThreads,

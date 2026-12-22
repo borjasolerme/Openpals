@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Hand, Maximize2, Minimize2 } from "lucide-react";
-import { cn } from "@/lib/cn";
+import { Hand, Maximize2 } from "lucide-react";
 import { t } from "@/lib/i18n";
 import { useModalDialog } from "@/hooks/use-modal-dialog";
-import { useCaptionChrome, useDesktopCapabilities } from "./DesktopCapabilities";
+import { COMPUTER_STAGE, COMPUTER_STAGE_SCREEN, ComputerStageBottom, ComputerStageButton, ComputerStageTop } from "./ComputerStage";
 import { Button } from "./ui/Button";
 import { Spinner } from "./ui/Spinner";
 import { ErrorLine } from "./ui/ErrorLine";
@@ -54,6 +53,9 @@ export function FullScreenButton({ held, frame, name, disabled, takeDisabled, er
   );
 }
 
+const HINT_MS = 2500;
+const SENDS_NOTHING = new Set(["Escape", "Tab", "Shift", "Control", "Alt", "Meta"]);
+
 /** The watch-only view: Tab stays inside it, and focus goes back to Full screen when it closes. */
 function WatchFullScreen({ frame, name, takeDisabled, error, onClose, onTakeControl }: {
   frame: string | null;
@@ -65,10 +67,16 @@ function WatchFullScreen({ frame, name, takeDisabled, error, onClose, onTakeCont
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const exitRef = useRef<HTMLButtonElement>(null);
-  const { dragProps, noDragStyle } = useCaptionChrome();
-  const macInset = useDesktopCapabilities().capabilities.windowChrome === "mac-inset";
   const takeRef = useRef<HTMLButtonElement>(null);
   const [tried, setTried] = useState(false);
+  const [hint, setHint] = useState(false);
+  const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (hintTimer.current) clearTimeout(hintTimer.current); }, []);
+  const sayWatching = () => {
+    if (hintTimer.current) clearTimeout(hintTimer.current);
+    setHint(true);
+    hintTimer.current = setTimeout(() => setHint(false), HINT_MS);
+  };
   useModalDialog(dialogRef, onClose);
   // After the dialog has noted Full screen as the place to return to, so autoFocus can't take that place.
   useEffect(() => exitRef.current?.focus(), []);
@@ -93,41 +101,38 @@ function WatchFullScreen({ frame, name, takeDisabled, error, onClose, onTakeCont
 
   const label = t("computer.screenOf", { name });
   return (
-    <div ref={dialogRef} tabIndex={-1} data-watch-full-screen role="dialog" aria-modal="true" aria-label={label} className="fixed inset-0 z-[65] flex flex-col bg-app outline-none">
-      <header {...dragProps} className={cn("flex shrink-0 flex-wrap items-center gap-2 border-b border-hairline/40 bg-panel px-3 py-2", macInset && "pl-[86px]")}>
-        <span className="min-w-0 truncate text-base font-medium text-ink">{label}</span>
-        <span className="pointer-events-none rounded-full bg-black/70 px-2.5 py-1 text-xs font-medium text-white shadow-sm">
-          {t("computer.watchingBotWorks")}
+    <div
+      ref={dialogRef} tabIndex={-1} data-watch-full-screen role="dialog" aria-modal="true" aria-label={label} className={COMPUTER_STAGE}
+      onKeyDown={(event) => {
+        if (!(event.target instanceof HTMLButtonElement) && !SENDS_NOTHING.has(event.key)) sayWatching();
+      }}
+    >
+      <ComputerStageTop label={label} status={t("computer.watchingBotWorks")} onExit={onClose} exitRef={exitRef} />
+      <div className={COMPUTER_STAGE_SCREEN} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+        {frame ? (
+          <img src={frame} alt={label} onClick={sayWatching} className="absolute inset-0 m-auto max-h-full max-w-full rounded-lg" />
+        ) : (
+          <span role="status" className="pointer-events-none absolute inset-0 flex items-center justify-center gap-2 text-sm text-white/65">
+            <Spinner size={16} />
+            {t("computer.waitingFrame")}
+          </span>
+        )}
+        <span role="status" className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center">
+          {hint && <span data-watch-hint className="rounded-full bg-black/80 px-3.5 py-2 text-sm text-white">{t("computer.watchOnlyHint")}</span>}
         </span>
-        <Button ref={exitRef} style={noDragStyle} onClick={onClose} aria-label={t("desktopViewer.exitFullscreen")} className="ml-auto">
-          <Minimize2 size={14} aria-hidden="true" />
-          <span className="max-sm:hidden">{t("desktopViewer.exitFullscreen")}</span>
-        </Button>
-        <Button
+      </div>
+      <ComputerStageBottom>
+        {tried && error && <ErrorLine className="w-full text-center text-white">{error}</ErrorLine>}
+        <ComputerStageButton
           ref={takeRef}
-          variant="primary"
-          style={noDragStyle}
           onClick={() => { setTried(true); onTakeControl(); }}
           disabled={takeDisabled}
           title={t("computer.takeControlTitle")}
         >
           <Hand size={14} aria-hidden="true" />
           {t("computer.takeControl")}
-        </Button>
-      </header>
-      {tried && error && (
-        <ErrorLine className="shrink-0 px-3 py-2">{error}</ErrorLine>
-      )}
-      <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-inset">
-        {frame ? (
-          <img src={frame} alt={label} className="h-full w-full object-contain" />
-        ) : (
-          <span role="status" className="flex items-center gap-2 text-sm text-ink-secondary">
-            <Spinner size={16} />
-            {t("computer.waitingFrame")}
-          </span>
-        )}
-      </div>
+        </ComputerStageButton>
+      </ComputerStageBottom>
     </div>
   );
 }

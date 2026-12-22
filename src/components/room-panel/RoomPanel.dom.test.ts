@@ -82,7 +82,7 @@ afterEach(() => {
 });
 
 describe("the Room panel's card", () => {
-  it("shows the room's faces, name and description, then who responds, the folder, the instructions and the members", () => {
+  it("shows the room's faces, name and description, then who responds, the folder and the instructions, with its library and members as tabs", () => {
     render(room());
     expect($("#room-panel-title")?.textContent).toBe("Desk HQ");
     expect($("[data-room-panel]")?.textContent).toContain("The recruiting desk");
@@ -90,7 +90,7 @@ describe("the Room panel's card", () => {
     expect(rowValue('[data-panel-page="folder"]')).toBe("Its own folder");
     expect($('[data-panel-edit="instructions"]')?.textContent).toContain("Hand out the work here.");
     expect($('[data-panel-edit="instructions"]')?.textContent).not.toContain("Keep it short.");
-    expect(rowValue('[data-panel-row="members"]')).toBe("4");
+    expect([...document.querySelectorAll("[data-panel-tab]")].map((tab) => tab.textContent)).toEqual(["Details", "Library", "Members"]);
     expect($('[data-testid="room-more"]')).not.toBeNull();
   });
 
@@ -198,10 +198,42 @@ describe("Instructions", () => {
 });
 
 describe("Members", () => {
-  it("opens Manage members", () => {
+  const members = () => [...document.querySelectorAll("[data-room-member]")].map((row) => row.getAttribute("data-room-member"));
+  const saved = () => patches().at(-1)?.patch.memberIds;
+
+  it("removes one only after a second click, and Escape keeps it", () => {
     render(room());
-    click($('[data-panel-row="members"]'));
-    expect($('[role="dialog"][aria-label="Manage members: Desk HQ"]')).not.toBeNull();
+    click($('[data-panel-tab="members"]'));
+    expect(members()).toEqual(["lead", "bench", "paper", "match"]);
+    click($('[aria-label="Remove Paperwork"]'));
+    expect(patches()).toEqual([]);
+    expect(press($('[role="alertdialog"] button'), "Escape").defaultPrevented).toBe(true);
+    expect($('[role="alertdialog"]')).toBeNull();
+    click($('[aria-label="Remove Paperwork"]'));
+    click($('[role="alertdialog"]')!.querySelectorAll("button")[1]!);
+    expect(saved()).toEqual(["lead", "bench", "match"]);
+  });
+
+  it("adds a bot that is not in the group yet, and never leaves it empty", () => {
+    render(room({ id: "small", memberIds: ["lead"] }));
+    click($('[data-panel-tab="members"]'));
+    expect($('[aria-label="Remove Desk Manager"]')).toBeNull();
+    click($("[data-room-add-member]"));
+    expect([...$("[data-room-adding]")!.querySelectorAll("li")].map((row) => row.textContent)).toEqual(["Vendor Bench", "Paperwork", "Matcher"]);
+    click($('[aria-label="Add Matcher"]'));
+    expect(saved()).toEqual(["lead", "match"]);
+  });
+
+  it("opens the bot's own chat, and comes back to the tab it was left on", () => {
+    render(room());
+    click($('[data-panel-tab="members"]'));
+    click($('[data-room-member="bench"] button'));
+    expect(fixture.dispatch).toHaveBeenLastCalledWith({ type: "select", id: "bench" });
+    flushSync(() => root.unmount());
+    root = createRoot(host);
+    render(room());
+    expect($('[role="tab"][aria-selected="true"]')?.getAttribute("data-panel-tab")).toBe("members");
+    click($('[data-panel-tab="details"]'));
   });
 });
 

@@ -12,15 +12,18 @@ export const TAB_LABEL: Record<PanelTab, LocaleKey> = {
 
 export type PageId =
   | "settings" | "where"
-  | "setup" | "model" | "instructions" | "approvals" | "always" | "routines" | "apps"
+  | "setup" | "model" | "instructions" | "approvals" | "always" | "routines" | "routine" | "apps"
   | "memory" | "skills"
   | "browser" | "folder" | "android"
   | "voice" | "blurb" | "mcp" | "tools" | "webhooks" | "visibility"
   | "overview" | "prompt" | "history";
 
 /** The pages Simple mode draws; a link to any other page lands where its section does. */
-export const SIMPLE_PAGES = ["settings", "apps", "routines", "memory", "skills", "folder", "browser", "where"] as const satisfies readonly PageId[];
+export const SIMPLE_PAGES = ["settings", "apps", "routines", "routine", "memory", "skills", "folder", "browser", "where"] as const satisfies readonly PageId[];
 export type SimplePageId = (typeof SIMPLE_PAGES)[number];
+
+/** Opens a page over the shown one; `routineId` names the routine of the `routine` page. */
+export type OpenPage = (page: SimplePageId, routineId?: string) => void;
 
 export function isSimplePage(page: PageId): page is SimplePageId {
   return (SIMPLE_PAGES as readonly PageId[]).includes(page);
@@ -40,6 +43,7 @@ export const PAGES: Record<PageId, PageMeta> = {
   instructions: { title: "botSettings.simple.instructions", home: "details" },
   approvals: { title: "botPanel.page.approvals", home: "details" },
   routines: { title: "botSettings.simple.routines", home: "details" },
+  routine: { title: "botSettings.simple.routines", home: "details" },
   apps: { title: "botPanel.appsRow", home: "details", intro: "botPanel.apps.intro" },
   memory: { title: "botPanel.memoryRow", home: "library", intro: "botPanel.memory.intro" },
   skills: { title: "botSettings.simple.skills", home: "library", intro: "botSettings.simple.skillsHint" },

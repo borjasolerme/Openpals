@@ -12,14 +12,14 @@ const routine = (name: string, enabled: boolean, nextRunAt?: number) => ({
 const routines = [routine("off", false), routine("late", true, 30), routine("soon", true, 10), routine("mid", true, 20)];
 
 let host: HTMLDivElement, root: Root;
-const onOpen = vi.fn(), onToggle = vi.fn();
+const onOpenAll = vi.fn(), onOpen = vi.fn(), onToggle = vi.fn();
 const rows = () => [...host.querySelectorAll("[data-panel-row=routine]")];
 beforeEach(async () => {
   setLocale("en");
   vi.clearAllMocks();
   host = document.body.appendChild(document.createElement("div"));
   root = createRoot(host);
-  await act(async () => root.render(createElement(RoutineRows, { routines, color: "green", onOpen, onToggle })));
+  await act(async () => root.render(createElement(RoutineRows, { routines, color: "green", onOpenAll, onOpen, onToggle })));
 });
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); });
 
@@ -35,4 +35,11 @@ it("turns a routine on or off without opening it", async () => {
   await act(async () => rows()[0]!.querySelector<HTMLButtonElement>("[role=switch]")!.click());
   expect(onToggle).toHaveBeenCalledExactlyOnceWith(routines[2]);
   expect(onOpen).not.toHaveBeenCalled();
+});
+
+it("opens the routine clicked, and every run from the heading", async () => {
+  await act(async () => rows()[1]!.querySelector<HTMLButtonElement>("button")!.click());
+  expect(onOpen).toHaveBeenCalledExactlyOnceWith(routines[3]);
+  await act(async () => host.querySelector<HTMLButtonElement>("[data-panel-page=routines]")!.click());
+  expect(onOpenAll).toHaveBeenCalledOnce();
 });

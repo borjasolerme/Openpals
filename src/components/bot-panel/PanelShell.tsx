@@ -10,7 +10,7 @@ import { AvatarEditorCard } from "./AvatarEditorCard";
 import { ComputerTab } from "./ComputerTab";
 import { DetailsTab } from "./DetailsTab";
 import { LibraryTab } from "./LibraryTab";
-import { PANEL_TABS, PAGES, TAB_LABEL, type PanelTab, type PanelTarget, type SimplePageId } from "./page-registry";
+import { PANEL_TABS, PAGES, TAB_LABEL, type OpenPage, type PanelTab, type PanelTarget, type SimplePageId } from "./page-registry";
 import { PageBody, pageSurfaceCls } from "./pages";
 import { linkTarget, usePanelLink, type PanelLink } from "./panel-link";
 import { PanelHero } from "./PanelHero";
@@ -37,6 +37,7 @@ export function BotPanel({ bot, derived, linkedSection, onClose }: {
     const page = initialTarget(linkedSection, link).page;
     return page ? [page] : [];
   });
+  const [routineId, setRoutineId] = useState<string | null>(null);
   const [anchor, setAnchor] = useState<string | null>(() => initialTarget(linkedSection, link).anchor ?? null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingInstructions, setEditingInstructions] = useState(() => Boolean(initialTarget(linkedSection, link).editInstructions));
@@ -66,8 +67,9 @@ export function BotPanel({ bot, derived, linkedSection, onClose }: {
     go({ tab: next });
     requestAnimationFrame(() => bodyRef.current?.scrollTo({ top: stuckAt }));
   };
-  const openPage = (next: SimplePageId) => {
-    places.current.push({ top: bodyRef.current?.scrollTop ?? 0, row: next });
+  const openPage: OpenPage = (next, routine) => {
+    places.current.push({ top: bodyRef.current?.scrollTop ?? 0, row: routine ? `${next}:${routine}` : next });
+    if (routine) setRoutineId(routine);
     setStack((current) => [...current, next]);
     setEditorOpen(false);
     scrollTop();
@@ -116,6 +118,13 @@ export function BotPanel({ bot, derived, linkedSection, onClose }: {
     event.stopPropagation();
   };
 
+  const routine = page === "routine" ? derived.botRoutines.find((candidate) => candidate.id === routineId) : undefined;
+  const routineGone = page === "routine" && !routine;
+  useEffect(() => {
+    if (routineGone) back();
+  }, [routineGone]);
+
+  const title = page && (routine?.name ?? t(PAGES[page].title, { name: bot.name }));
   const backLabel = stack.length > 1 ? t(PAGES[stack[stack.length - 2]!].title, { name: bot.name }) : t(TAB_LABEL[tab]);
 
   return (
@@ -125,7 +134,7 @@ export function BotPanel({ bot, derived, linkedSection, onClose }: {
             <ChatShareMenu bot={bot} className={roundButtonClass} />
             <RoundButton data-panel-gear label={t("botPanel.page.settings")} icon={<Settings size={18} />} onClick={() => openPage("settings")} />
           </>} />
-        : <SidePanelHeader title={t(PAGES[page].title, { name: bot.name })} back={{ label: backLabel, onBack: back }}
+        : <SidePanelHeader title={title} back={{ label: backLabel, onBack: back }}
             closeLabel={t("botSettings.simple.close")} onClose={onClose} />}
 
       <div ref={bodyRef} className="[container-type:size] relative min-h-0 flex-1 overflow-y-auto px-4 pb-7">
@@ -163,6 +172,7 @@ export function BotPanel({ bot, derived, linkedSection, onClose }: {
             <div className={cn("mt-4", pageSurfaceCls)}>
               <PageBody
                 page={page}
+                routine={routine}
                 bot={bot}
                 derived={derived}
                 onOpen={openPage}

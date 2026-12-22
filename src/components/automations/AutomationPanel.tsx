@@ -1,21 +1,18 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Check, Copy, Pause, Pencil, Play, RotateCw, Trash2, X } from "lucide-react";
-import { scriptWatch } from "../../../shared/routine-watch-mark";
 
-import { automationStatus, automationSubtitle, capital, lastReceived, lastWhen, runLine, scriptRunText, scriptTestText, scriptUsesText, STATUS_WORD, webhookCalls, type Automation } from "@/lib/automations";
+import { automationStatus, automationSubtitle, capital, lastReceived, lastWhen, STATUS_WORD, webhookCalls, type Automation } from "@/lib/automations";
 import { cn } from "@/lib/cn";
 import { copyText } from "@/lib/copy-text";
 import { t } from "@/lib/i18n";
-import { isRoutineProblemRun } from "@/lib/routines";
 import { loadWebhookCredentials, webhookCredentialStore } from "@/lib/webhook-credentials";
 import { useStore } from "@/state/store";
 import { useAutomationActions } from "./actions";
 import { FixButton, StatusMark } from "./parts";
+import { AutomationRuns, AutomationScript } from "./sections";
 import { Button } from "../ui/Button";
 import { IconButton } from "../ui/IconButton";
 import { ErrorLine } from "../ui/ErrorLine";
-
-const RECENT = 5;
 
 /** One automation, simply: its sentence, its status, the last five runs (and any failure not seen yet), and what can be
  * done to it. Opening it marks its failed runs seen. */
@@ -26,12 +23,7 @@ export function AutomationPanel({ automation, sentence, onClose, onEdit, onDelet
   onEdit: () => void;
   onDeleted: () => void;
 }) {
-  const { state, dispatch } = useStore();
-  const [unseenRunIds] = useState(() => new Set(automation.runs.filter((run) => isRoutineProblemRun(run) && !run.seenAt).map((run) => run.id)));
-  const visibleRuns = automation.runs.filter((run, index) => index < RECENT || unseenRunIds.has(run.id) || (isRoutineProblemRun(run) && !run.seenAt));
-  useEffect(() => {
-    for (const run of automation.runs) if (isRoutineProblemRun(run) && !run.seenAt) dispatch({ type: "markRoutineRunSeen", runId: run.id });
-  }, [automation.runs, dispatch]);
+  const { state } = useStore();
   const actions = useAutomationActions();
   const status = automationStatus(automation);
   const webhook = automation.kind === "webhook" ? state.webhooks.find((candidate) => candidate.id === automation.id) : undefined;
@@ -41,7 +33,6 @@ export function AutomationPanel({ automation, sentence, onClose, onEdit, onDelet
   const name = automation.name.trim();
   const botName = state.bots.find((bot) => bot.id === automation.botId)?.name ?? t("routines.unavailableBot");
   const instructions = automation.instructions.trim();
-  const watch = scriptWatch(automation.script);
   const reason = status.state === "done" ? t("automations.reason.done") : status.reason;
   const calls = webhook ? webhookCalls(webhook.id, state.webhookAttempts) : [];
   const received = webhook ? lastReceived(webhook, state.webhookAttempts) : null;
@@ -124,50 +115,9 @@ export function AutomationPanel({ automation, sentence, onClose, onEdit, onDelet
 
         {name && instructions && <p data-testid="automation-instructions" className="whitespace-pre-wrap break-words text-base leading-relaxed text-ink">{instructions}</p>}
 
-        {automation.script && (
-          <section data-automation-script={automation.scriptRun?.outcome ?? "never"} className="rounded-xl border border-hairline/45 bg-inset/50 p-3.5 text-sm text-ink-secondary">
-            <h3 className="text-base font-medium text-ink">{t(watch ? "automations.watch.title" : "automations.script.title")}</h3>
-            <p className="mt-0.5">{t(watch ? "automations.watch.help" : "automations.script.help")}</p>
-            <p className={cn("mt-1.5", automation.scriptRun?.outcome === "failed" ? "text-danger" : "text-ink")}>{scriptRunText(automation.scriptRun)}</p>
-            <p className="mt-0.5">{scriptUsesText(automation.script.uses)}</p>
-            {automation.scriptTest && (
-              <div data-automation-script-test={automation.scriptTest.ok ? "ok" : "failed"} className="mt-2">
-                <p className={cn("font-medium", automation.scriptTest.ok ? "text-ink" : "text-danger")}>{scriptTestText(automation.scriptTest)}</p>
-                {(automation.scriptTest.returned ?? automation.scriptTest.error) && <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-inset px-2.5 py-2 font-mono text-sm text-ink">{automation.scriptTest.returned ?? automation.scriptTest.error}</pre>}
-                {automation.scriptTest.output && <>
-                  <p className="mt-1.5 font-medium text-ink">{t("automations.script.test.console")}</p>
-                  <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-inset px-2.5 py-2 font-mono text-sm text-ink">{automation.scriptTest.output.slice(0, 4_000)}</pre>
-                </>}
-              </div>
-            )}
-            <details className="mt-2">
-              <summary className="cursor-pointer select-none font-medium hover:text-ink">{t(watch ? "automations.watch.show" : "automations.script.show")}</summary>
-              <pre className="mt-1.5 max-h-60 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-inset px-2.5 py-2 font-mono text-sm text-ink">{watch ? JSON.stringify(watch, null, 2) : automation.script.code}</pre>
-              {automation.scriptRun?.output && <>
-                <p className="mt-2 font-medium text-ink">{t("automations.script.output")}</p>
-                <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-inset px-2.5 py-2 font-mono text-sm text-ink">{automation.scriptRun.output.slice(0, 4_000)}</pre>
-              </>}
-            </details>
-          </section>
-        )}
+        <AutomationScript automation={automation} />
 
-        <section>
-          <h3 className="mb-2 text-sm font-semibold uppercase tracking-wider text-ink-tertiary">{t("automations.panel.recent")}</h3>
-          {automation.runs.length === 0
-            ? <p className="text-base text-ink-secondary">{t("automations.panel.noRuns")}</p>
-            : <ul className="space-y-1">{visibleRuns.map((run) => {
-              const line = runLine(run);
-              return (
-                <li key={run.id}>
-                  <div className="flex w-full items-baseline gap-2 px-2 py-1.5 text-base">
-                    <span className="shrink-0 text-ink-secondary">{line.when}</span>
-                    <span className={cn("shrink-0 font-semibold", line.mark === "✓" ? "text-success" : line.mark === "✗" ? "text-danger" : "text-warning")}>{line.mark}</span>
-                    <span className="min-w-0 truncate text-ink">{line.text}</span>
-                  </div>
-                </li>
-              );
-            })}</ul>}
-        </section>
+        <AutomationRuns automation={automation} />
         {actions.error && <ErrorLine>{actions.error}</ErrorLine>}
       </div>
 

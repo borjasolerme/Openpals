@@ -8,7 +8,7 @@ import { useChatMoreItems } from "../ChatMoreMenu";
 import { ModelPicker } from "../ModelPicker";
 import type { SidebarMenuItem } from "../SidebarPopoverMenu";
 import type { useBotSettingsDerived } from "../bot-settings/useBotSettingsDerived";
-import type { SimplePageId } from "./page-registry";
+import type { OpenPage } from "./page-registry";
 import { RoutineRows } from "./RoutineRows";
 import { Card, RowIcon, rowCls, rowIconCls, RowText, titleCls } from "./rows";
 
@@ -40,7 +40,7 @@ export function ItemRow({ item }: { item: SidebarMenuItem }) {
 export function DetailsTab({ bot, derived, onOpen }: {
   bot: Bot;
   derived: Derived;
-  onOpen: (page: SimplePageId) => void;
+  onOpen: OpenPage;
 }) {
   const { items } = useChatMoreItems(bot);
   const dispatch = useStoreDispatch();
@@ -75,7 +75,8 @@ export function DetailsTab({ bot, derived, onOpen }: {
         <RoutineRows
           routines={derived.botRoutines}
           color={bot.color}
-          onOpen={() => onOpen("routines")}
+          onOpenAll={() => onOpen("routines")}
+          onOpen={(routine) => onOpen("routine", routine.id)}
           onToggle={(routine) => dispatch({ type: "updateRoutine", routineId: routine.id, patch: { enabled: !routine.enabled } })}
         />
       )}

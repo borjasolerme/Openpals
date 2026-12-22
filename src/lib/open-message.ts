@@ -41,7 +41,7 @@ interface MessageAddress {
   matchText?: string;
 }
 
-async function landOnMessage(target: MessageAddress, state: Conversations, dispatch: React.Dispatch<Action>): Promise<void> {
+export async function landOnMessage(target: MessageAddress, state: Conversations, dispatch: React.Dispatch<Action>): Promise<void> {
   const { threadId, messageId } = target;
   const ownerId = target.botId ?? target.groupId;
   const bot = target.botId ? state.bots.find((candidate) => candidate.id === target.botId) : undefined;

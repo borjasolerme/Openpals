@@ -9,6 +9,8 @@ import type { Message } from "./store.ts";
 import type { UsageTrigger } from "./usage-ledger.ts";
 import { ensureMemoryIndex } from "./message-db-memory-index.ts";
 import { cjkSearchText, cjkTokenParts, ensureSearchIndex, ftsPhrase, hasCjk, withoutSearchMarks } from "./cjk-search.ts";
+import type { LibraryItem } from "../shared/library.ts";
+import { LIBRARY_ROWS } from "./message-library-query.ts";
 import { MessageSearchWorker } from "./message-search-worker.ts";
 import { searchMessagesInDatabase, type SearchHit } from "./message-search-query.ts";
 export type { SearchHit } from "./message-search-query.ts";
@@ -63,6 +65,7 @@ function open(): DatabaseSync {
     -- For the periodic scans, whose WHERE clauses no index above repeats.
     CREATE INDEX IF NOT EXISTS messages_goal_run ON messages(at) WHERE kind = 'goal.run';
     CREATE INDEX IF NOT EXISTS messages_app ON messages(at) WHERE kind = 'app';
+    CREATE INDEX IF NOT EXISTS messages_library ON messages(thread_id, at) WHERE ${LIBRARY_ROWS};
     CREATE INDEX IF NOT EXISTS messages_open_rescue ON messages(at) WHERE kind = 'activity' AND json_extract(json, '$.tool.rescue') IS NOT NULL AND json_extract(json, '$.tool.rescue.settled') IS NULL AND json_extract(json, '$.tool.rescue.over') IS NULL;
     CREATE TABLE IF NOT EXISTS thread_state (
       thread_id TEXT PRIMARY KEY,
@@ -103,6 +106,12 @@ function open(): DatabaseSync {
       id TEXT PRIMARY KEY,
       at INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS library_stars (
+      owner_id TEXT NOT NULL,
+      key TEXT NOT NULL,
+      at INTEGER NOT NULL,
+      PRIMARY KEY (owner_id, key)
+    ) WITHOUT ROWID;
   `);
   const logColumns = db.prepare("PRAGMA table_info(notification_log)").all() as Array<{ name: string }>;
   if (!logColumns.some((column) => column.name === "message_id")) db.exec("ALTER TABLE notification_log ADD COLUMN message_id TEXT");
@@ -622,9 +631,17 @@ export function searchMessages(query: string, limit = 40, threadId?: string): Se
 
 export function searchMessagesAsync(query: string, limit = 40, threadId?: string): Promise<SearchHit[]> {
   if (!query.trim()) return Promise.resolve([]);
+  return readWorker().search(query, limit, threadId);
+}
+
+/** What bots made in these conversations, newest first. */
+export function libraryItems(threadIds: readonly string[]): Promise<LibraryItem[]> {
+  return readWorker().library(threadIds);
+}
+
+function readWorker(): MessageSearchWorker {
   db(); // The owner initializes/migrates the schema before any read-only scan.
-  searchWorker ??= new MessageSearchWorker(DB_FILE());
-  return searchWorker.search(query, limit, threadId);
+  return searchWorker ??= new MessageSearchWorker(DB_FILE());
 }
 
 export interface RecallHit {
