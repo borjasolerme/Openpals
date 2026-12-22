@@ -57,6 +57,7 @@ interface SavedBot { id: string; name: string; toolScope?: { allow?: string[]; d
       })()`);
     };
     const scope = async (id = first.id) => (await bots()).find(bot => bot.id === id)?.toolScope;
+    const statuses = () => evaluate("[...document.querySelectorAll('[role=status]')].map(e=>e.textContent.trim())");
     await selectBot(first.name); await click("Open settings"); await click("Access");
     expect(await snapshot()).toContain("All current tools");
     await mode("custom");
@@ -65,7 +66,7 @@ interface SavedBot { id: string; name: string; toolScope?: { allow?: string[]; d
     await click("Save tool selection");
     const selected = { allow: ["native:*", "mcp:mail:read_notes"], deny: ["mcp:mail:send"] };
     await expect.poll(() => scope()).toEqual(selected);
-    expect(await snapshot()).toContain("Custom selection saved");
+    await expect.poll(snapshot).toContain("Custom selection saved");
 
     await fill("Allow (one per line)", "native:read*");
     expect(await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Save tool selection')?.disabled")).toBe(true);
@@ -78,6 +79,7 @@ interface SavedBot { id: string; name: string; toolScope?: { allow?: string[]; d
     await expect.poll(snapshot).toContain("No tools selected");
     await mode("all"); await click("Save tool selection");
     await expect.poll(() => scope()).toBeUndefined();
+    await expect.poll(statuses).toContain("All current tools");
 
     // A rejected save must leave the server and saved status unrestricted,
     // while keeping the edit available for a successful retry.
@@ -96,6 +98,7 @@ interface SavedBot { id: string; name: string; toolScope?: { allow?: string[]; d
     expect(await scope()).toBeUndefined();
     await click("Save tool selection");
     await expect.poll(() => scope()).toEqual({ allow: ["native:*"], deny: [] });
+    await expect.poll(statuses).toContain("Custom selection saved");
 
     // Hold a failure across a real bot switch. Its late error and draft
     // cannot populate the second bot's editor or write to that bot.
