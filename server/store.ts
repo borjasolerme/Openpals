@@ -1,7 +1,7 @@
-import { existsSync, readFileSync, mkdirSync, rmSync, unlinkSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, unlinkSync } from "node:fs";
 import { join } from "node:path"; import { isDeepStrictEqual } from "node:util";
 
-import { OwnedFile, writeFileAtomic } from "./atomic.ts"; import { saveSoon } from "./save-batch.ts"; import { discardNativeLog } from "./drivers/native.ts";
+import { OwnedFile, writeFileAtomic } from "./atomic.ts"; import { loadRoster } from "./roster-file.ts"; import { saveSoon } from "./save-batch.ts"; import { discardNativeLog } from "./drivers/native.ts";
 import { commitRegistryChange, keptRevocation, saveRegistryFor, touchesPermissions } from "./registry-save.ts";
 import { parseToolScope, toolScopeWidens } from "../shared/tool-scope.ts"; import { grantScopedApps } from "../shared/connector-scopes.ts";
 import { reorderStable } from "../shared/bot-order.ts";
@@ -180,6 +180,8 @@ export class Store {
   private initialLanguage: string | (() => string);
   private personName: () => string | undefined;
   private listeners = new Set<(change: StoreChange) => void>();
+  /** A roster file is there but could not be read: a bot or room missing from memory may only be hidden by that. */
+  readonly botsUnreadable: boolean; readonly rostersUnreadable: boolean;
   private readonly botsFile = new OwnedFile(BOTS_FILE, { mode: 0o600 }); private readonly groupsFile = new OwnedFile(GROUPS_FILE, { mode: 0o600 });
   /** Clearing this slot must not clear a concurrently running task's activity. */
   private legacyActivities = new Map<string, BotActivity>();
@@ -202,17 +204,10 @@ export class Store {
     mkdirSync(DATA_DIR, { recursive: true });
     for (const file of [BOTS_FILE, GROUPS_FILE]) tightenRegistryFile(file);
     // An unreadable bots.json must never read as "every member was deleted".
-    let botsLoaded = false;
-    try {
-      const text = readFileSync(BOTS_FILE, "utf8"); this.bots = JSON.parse(text); this.botsFile.loaded(text); botsLoaded = Array.isArray(this.bots);
-    } catch {
-      this.bots = [];
-    }
-    try {
-      const text = readFileSync(GROUPS_FILE, "utf8"); this.groups = JSON.parse(text); this.groupsFile.loaded(text);
-    } catch {
-      this.groups = [];
-    }
+    const botRoster = loadRoster<BotRecord>(this.botsFile), roomRoster = loadRoster<GroupRecord>(this.groupsFile, { room: true });
+    const botsLoaded = botRoster.loaded;
+    this.bots = botRoster.list; this.groups = roomRoster.list;
+    this.botsUnreadable = botRoster.unreadable; this.rostersUnreadable = botRoster.unreadable || roomRoster.unreadable;
     let botsMigrated = false;
     const browserProfileAliases = loadBrowserProfileIdAliases();
     let groupsMigrated = false;

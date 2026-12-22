@@ -25,7 +25,11 @@ export interface OutboundHoldDeps {
   connectorThread: (botId: string, threadId: string) => { group?: GroupRecord } | null;
   activeGroupTurnForBot: (botId: string) => { threadId: string } | null;
   notify: (notification: Notification | null) => void;
+  activeRoutineRunForThread: (threadId: string) => { manual: boolean; byPerson?: boolean } | null;
 }
+
+const UNATTENDED_CANNOT_RUN_CODE = "Openpals did not run this code or raw request on Composio. It needs the person's approval, "
+  + "and nobody is watching this automation. Use a direct app tool instead. Do not retry it in this run.";
 
 export type OutboundHoldAnswer = { ok: true; approved: boolean } | { ok: false; text: string };
 
@@ -55,6 +59,8 @@ export function createOutboundHold(deps: OutboundHoldDeps): OutboundHold {
       if (!sendsWithoutAsking(currentSender.outbound, fullAccess, opaque)) {
         // No one reads a script run's thread: a card there would wait on nobody.
         if (isScriptThread(threadId)) return refuseOutbound(SCRIPT_CANNOT_ASK);
+        const run = deps.activeRoutineRunForThread(threadId);
+        if (run && !run.manual && !run.byPerson && opaque) return refuseOutbound(UNATTENDED_CANNOT_RUN_CODE);
         const { app, calls, summary } = outboundCard(outboundCalls);
         const owner = connectorThread(currentSender.id, threadId);
         const held = outboundRequests.open({ botId: currentSender.id, threadId, tool: outboundTool, timeoutMs: holdMs });

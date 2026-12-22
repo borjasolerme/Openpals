@@ -12,6 +12,11 @@ type Spec = { command: string; env: Record<string, string> };
 type Turn = { botId: string; threadId: string; generation: string };
 type Answer = { ok: boolean; text: string };
 
+export const savedLoginFirst = (site: string) => `A saved login for ${site} is ready. Call fill_login on the sign-in page first. `
+  + "Ask the person only when it fails or the site needs a step only they can do (SSO, CAPTCHA), and then give reason: what happened.";
+
+const TRIED_FOR_MS = 30 * 60_000;
+
 export interface FillLoginTurnDeps {
   place(bot: BotRecord, threadId: string): Surface | null;
   current(bot: BotRecord, threadId: string): BotRecord;
@@ -60,6 +65,8 @@ export function createFillLoginTurn(deps: FillLoginTurnDeps) {
     return { ok: false, text: `${ONLY_IN_BROWSER}${notHere}. Openpals is moving this conversation to your own browser${chrome}. End this turn now without using the screen tools: the request continues there with your browser tools. Open the site's sign-in page in that browser, then call fill_login.` };
   }
 
+  const attempts = new Map<string, number>();
+
   async function fillLoginForTurn(bot: BotRecord, capability: Turn, rawUsername: unknown, rawSubmit: unknown): Promise<Answer> {
     const threadId = capability.threadId;
     const place = deps.place(bot, threadId);
@@ -97,5 +104,11 @@ export function createFillLoginTurn(deps: FillLoginTurnDeps) {
     }
   }
 
-  return { fillLoginForTurn };
+  return {
+    fillLoginForTurn: (bot: BotRecord, turn: Turn, username: unknown, submit: unknown) => {
+      attempts.set(`${turn.botId}\n${turn.threadId}`, Date.now());
+      return fillLoginForTurn(bot, turn, username, submit);
+    },
+    fillLoginTried: (botId: string, threadId: string) => Date.now() - (attempts.get(`${botId}\n${threadId}`) ?? -Infinity) < TRIED_FOR_MS,
+  };
 }

@@ -14,6 +14,7 @@ import {
   composioSystemPrompt,
   customMcpPrompt,
   CREDENTIAL_PROMPT,
+  JUST_DO_IT_PROMPT,
   LEARN_PROMPT,
   PROFILE_PROMPT,
   TRIGGER_PROMPT,
@@ -36,6 +37,10 @@ describe("the stable half", () => {
     expect(built.volatile).toContain("thread-1");
     expect(built.text).toContain("thread-1");
   });
+});
+
+it("Just do it still waits for a go before a step that cannot be undone", () => {
+  expect(JUST_DO_IT_PROMPT).toMatch(/cannot be undone, such as booking, buying, paying, sending.*waits until they pick an option or say go/);
 });
 
 describe("sign-ins with a Google or Microsoft account", () => {

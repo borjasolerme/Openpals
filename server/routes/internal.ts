@@ -47,7 +47,7 @@ export interface InternalRouteDeps {
   messageFileRootsForThread(senderId: string, threadId: string): string[];
   readAndDraft: ReadAndDraft;
   queuedStatus(node: HandoffView, showTitle?: ((threadId: string) => boolean) | undefined): string;
-  requestSignIn(from: BotRecord, threadId: string, rawSite: unknown, rawReason: unknown): { messageId: string; site: string; place: Surface; } | { status: number; error: string; };
+  requestSignIn(from: BotRecord, threadId: string, rawSite: unknown, rawReason: unknown): Promise<{ messageId: string; site: string; place: Surface; } | { status: number; error: string; }>;
   secretCards: Pick<ReturnType<typeof createSecretCards>, "requestCredential">;
   store: Store;
   threadBusy(botId: string, threadId: string): boolean;

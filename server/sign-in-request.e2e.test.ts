@@ -39,15 +39,16 @@ async function signInFixture() {
     expect((await api("PATCH", "/api/config", { features: { browser: true } })).status).toBe(200);
     const bot = (await api("POST", "/api/bots", { name: "Signer" })).body.bot;
     expect((await api("PATCH", `/api/bots/${bot.id}`, { computer: "browser" })).status).toBe(200);
-    writeFileSync(planPath, JSON.stringify({ [bot.id]: { turns: [
+    const plan = (turns: unknown[]) => writeFileSync(planPath, JSON.stringify({ [bot.id]: { turns } }));
+    plan([
       { steps: [{ tool: "request_sign_in", arguments: { site: "https://www.example.com/dashboard", reason: "The dashboard is behind a login." } }],
         reply: ASKED_REPLY },
       { reply: SIGNED_IN_REPLY },
-    ] } }));
+    ]);
     const messages = async () => (await api("GET", `/api/threads/${bot.threadId}/messages`)).body.messages as any[];
     const send = (text: string) => runControlOpenpals(["send", "--bot", bot.id, "--task", bot.threadId, "--text", text, "--url", url]);
     const wait = async () => (await runControlOpenpals(["wait", "--bot", bot.id, "--task", bot.threadId, "--timeout", "20", "--url", url]) as any).status;
-    return { url, bot, api, evidence, messages, send, wait, stream, close };
+    return { url, bot, api, evidence, messages, send, wait, stream, close, plan };
   } catch (error) {
     await close();
     throw error;
@@ -113,6 +114,25 @@ it.skipIf(process.platform === "win32")("a reply in the chat answers the sign-in
       .toMatchObject({ status: 409, body: { error: "this sign-in request was already answered in the chat" } });
     await new Promise((resolve) => setTimeout(resolve, 1_000));
     expect(evidence()).toHaveLength(2);
+  } finally {
+    await close();
+  }
+}, 90_000);
+
+it.skipIf(process.platform === "win32")("sends the bot to a saved login first, and still asks the person once it says why that is not enough", async () => {
+  const { api, evidence, messages, send, close, plan } = await signInFixture();
+  try {
+    expect((await api("POST", "/api/logins", { site: "example.com", username: "fixture", password: "fixture-only" })).status).toBe(201);
+    const ask = (reason?: string) => ({ tool: "request_sign_in", arguments: { site: "https://www.example.com/dashboard", ...(reason ? { reason } : {}) }, expectError: !reason });
+    plan([{ steps: [ask()], reply: "I will use the saved login." }, { steps: [ask("The site shows a CAPTCHA.")], reply: ASKED_REPLY }]);
+    await send("Check my example.com dashboard.");
+    await expect.poll(async () => (await messages()).some((message) => message.text === "I will use the saved login."), { timeout: 20_000 }).toBe(true);
+    const refused = evidence()[0].evidence.find((entry: any) => entry.step?.tool === "request_sign_in").response.result;
+    expect(refused).toMatchObject({ isError: true, content: [{ text: expect.stringContaining("Call fill_login on the sign-in page first") }] });
+    expect((await messages()).filter((message) => message.kind === "signin")).toEqual([]);
+
+    await send("It did not work.");
+    await expect.poll(async () => (await messages()).filter((message) => message.kind === "signin").length, { timeout: 20_000 }).toBe(1);
   } finally {
     await close();
   }

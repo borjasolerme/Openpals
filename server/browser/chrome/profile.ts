@@ -65,7 +65,7 @@ export interface ProfileRecord {
 
 const RECORD_FILE = "openpals-profile.json";
 
-function readProfileRecord(dir: string): ProfileRecord | null {
+export function readProfileRecord(dir: string): ProfileRecord | null {
   const former = join(dir, FORMER_BROWSER_PROFILE_RECORD);
   if (!existsSync(join(dir, RECORD_FILE)) && existsSync(former)) {
     try { renameSync(former, join(dir, RECORD_FILE)); } catch {}

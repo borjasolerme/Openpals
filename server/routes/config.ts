@@ -50,7 +50,7 @@ export type ModelSelectionCheck = { ok: true; selection: ModelSelection } | { ok
 export type ConfigStatus = Record<string, unknown>;
 
 export interface ConfigRouteDeps {
-  store: Pick<Store, "bots" | "patchBot" | "clearVoiceSelections">;
+  store: Pick<Store, "bots" | "botsUnreadable" | "patchBot" | "clearVoiceSelections">;
   cfg: AppConfig;
   registry: Pick<ProviderRegistry, "get" | "forgetSnapshots">;
   sessions: Pick<SessionRegistry, "revalidateEmailSessions">;
@@ -147,6 +147,9 @@ export function createConfigRoutes(deps: ConfigRouteDeps): RouteHandler {
         : (cfg.browserProfiles ?? [])
             .map((profile) => profile.id)
             .filter((id) => !patch.browserProfiles!.some((profile) => profile.id === id));
+      if (removedBrowserProfileIds.length && store.botsUnreadable) {
+        return json(res, 409, { error: "The bot list could not be read at startup, so a bot may still use this browser profile. Repair or restore bots.json and restart Openpals first." });
+      }
       const browserChoiceChanged = (patch.browserProfiles ?? []).filter((profile) => {
         const current = cfg.browserProfiles?.find((candidate) => candidate.id === profile.id);
         return current !== undefined && (current.browser ?? null) !== (profile.browser ?? null);

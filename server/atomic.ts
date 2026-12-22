@@ -115,6 +115,7 @@ export function writeFileAtomicIfChanged(path: string, data: string, options: At
  * skipped without reading the disk back. */
 export class OwnedFile {
   private last: string | undefined;
+  private refusal: string | undefined;
   readonly path: string;
   private readonly options: AtomicWriteOptions;
 
@@ -127,7 +128,13 @@ export class OwnedFile {
     this.last = text;
   }
 
+  /** Every later write throws `reason`: the file holds something worth repairing that memory does not. */
+  refuseWrites(reason: string): void {
+    this.refusal = reason;
+  }
+
   write(text: string): boolean {
+    if (this.refusal) throw new Error(this.refusal);
     if (text === this.last) return false;
     try {
       writeFileAtomic(this.path, text, this.options);

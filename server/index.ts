@@ -271,7 +271,7 @@ import { listSignedInSites, signOutOfSites } from "./browser-sites.ts";
 import { HeldSecrets, LoginStore } from "./login-store.ts";
 import { OnePasswordLogins, onePasswordUnavailable, sdkOnePasswordClient, type OnePasswordSdk } from "./onepassword.ts";
 import { nativeRequire } from "./data/engine.ts";
-import { createFillLoginTurn } from "./host/fill-login-turn.ts";
+import { createFillLoginTurn, savedLoginFirst } from "./host/fill-login-turn.ts";
 import { BotLogins, cardLoginPlace, cardSignInElsewhere, observeSignInPage, type ObservedPage } from "./bot-logins.ts";
 import { relayFrame } from "./browser-relay.ts";
 import { browserEvidence, stepContext } from "./browser-steps.ts";
@@ -2238,7 +2238,7 @@ for (const pending of startupCatalogs) {
     broadcast({ kind: "config", ...configStatus() });
   }, () => {});
 }
-if (skillsLibraryEnabled(cfg)) {
+if (skillsLibraryEnabled(cfg) && !store.botsUnreadable) {
   try {
     const sweep = runSkillsLibraryBootSweep({
       bots: store.bots,
@@ -2255,7 +2255,7 @@ if (skillsLibraryEnabled(cfg)) {
   }
 }
 // Reconcile stale bot references before Electron can ACK the journal, so id reuse never attaches a bot to someone else's new account.
-let browserCleanupReferencesReconciled = true;
+let browserCleanupReferencesReconciled = !store.botsUnreadable;
 try {
   const committedProfileIds = new Set(browserCleanup.committedProfileIds());
   for (const bot of store.bots) {
@@ -6264,7 +6264,7 @@ const validateModelProposal = (selection: ModelSelection, current?: BotRecord): 
 const teamMemory = new TeamMemory(join(DATA_DIR, "team-memory.json"));
 const teamMemoryRequests = createTeamMemoryRequests({ teamMemory, store, decide: (row) => appendDecision(DATA_DIR, row) });
 const outboundRequests = new OutboundRequestService();
-const outboundHold = createOutboundHold({ store, dataDir: DATA_DIR, outboundRequests, holdMs: OUTBOUND_HOLD_MS, connectorThread, activeGroupTurnForBot, notify });
+const outboundHold = createOutboundHold({ store, dataDir: DATA_DIR, outboundRequests, holdMs: OUTBOUND_HOLD_MS, connectorThread, activeGroupTurnForBot, notify, activeRoutineRunForThread });
 
 const profileRequests = new ProfileRequestService({
   store,
@@ -6854,8 +6854,8 @@ function signInPlace(bot: BotRecord, threadId: string): Surface | null {
 }
 
 /** Appends the new card first, so a failed append leaves the older one actionable. */
-function requestSignIn(from: BotRecord, threadId: string, rawSite: unknown, rawReason: unknown):
-  { messageId: string; site: string; place: Surface } | { status: number; error: string } {
+async function requestSignIn(from: BotRecord, threadId: string, rawSite: unknown, rawReason: unknown):
+  Promise<{ messageId: string; site: string; place: Surface } | { status: number; error: string }> {
   const owner = connectorThread(from.id, threadId);
   if (!owner) return { status: 403, error: "source conversation does not belong to sender" };
   const target = normalizeSignInSite(rawSite);
@@ -6863,6 +6863,7 @@ function requestSignIn(from: BotRecord, threadId: string, rawSite: unknown, rawR
   const place = signInPlace(from, threadId);
   if (!place) return { status: 409, error: "this conversation has no browser or computer for the person to sign in on" };
   const reason = typeof rawReason === "string" ? rawReason.trim().slice(0, 240) : "";
+  if (place === "browser" && !reason && !fillLoginTried(from.id, threadId) && (await botLogins.candidates(from.id, new URL(target.url).hostname.toLowerCase())).length) return { status: 409, error: savedLoginFirst(target.site) };
   const message = store.appendMessage(threadId, {
     role: "bot",
     kind: "signin",
@@ -6948,7 +6949,7 @@ async function botBrowserTarget(bot: BotRecord): Promise<{ session: string; spec
   return target && { ...target, env: browserRuntimeEnv({ ...target.spec.env, AGENT_BROWSER_SESSION: target.session }) };
 }
 
-const { fillLoginForTurn } = createFillLoginTurn({
+const { fillLoginForTurn, fillLoginTried } = createFillLoginTurn({
   place: signInPlace, current: (bot, threadId) => botForThread(bot.id, threadId) ?? bot, builtInBrowserOn: () => builtInBrowserEnabled(cfg),
   browserSelectable, moveToBrowser: (turn) => selectTurnPlace(turn, "browser"), myChrome: (bot) => usesMyChrome(bot.browserProfile),
   target: botBrowserTarget, claim: claimTurnResource, withSecretInput: (session, spec, fill, ctx) => browserRuntime.withSecretInput(session, spec, fill, ctx),
@@ -7807,7 +7808,7 @@ server.listen(PORT, "127.0.0.1", async () => {
   drainQueuedChannelSends();
   void cloudComputerPower.armRunning();
   startUpkeep({ bots: () => store.bots, retentionDays: () => threadEventLogRetentionDays(cfg), busy: threadBusy, openDirectHandoff: (threadId) => coordinator.activeDirect(threadId) });
-  startStorageSweeps({ env: process.env, dataDir: DATA_DIR, bots: () => store.bots, groups: () => store.groups, instances: () => Object.values(providerConfigs()), threadBusy, handedOff: (threadId) => coordinator.activeDirect(threadId), paused: () => workspaceMaintenance.active, turnsRunning: () => store.bots.some((bot) => botHasActiveTurn(bot.id)) || store.groups.some(groupIsWorking) || Boolean(routines?.hasActiveRuns()), logQuiet: (threadId) => bus.logQuiet(threadId) });
+  if (!store.rostersUnreadable) startStorageSweeps({ env: process.env, dataDir: DATA_DIR, bots: () => store.bots, groups: () => store.groups, instances: () => Object.values(providerConfigs()), threadBusy, handedOff: (threadId) => coordinator.activeDirect(threadId), paused: () => workspaceMaintenance.active, turnsRunning: () => store.bots.some((bot) => botHasActiveTurn(bot.id)) || store.groups.some(groupIsWorking) || Boolean(routines?.hasActiveRuns()), logQuiet: (threadId) => bus.logQuiet(threadId) });
   if (enginesRead) {
     await enginesRead;
     if (companyShutdown) return;
@@ -7918,7 +7919,7 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
  * or null until routines have loaded and that is known. */
 function keptAttachmentFiles(): Set<string> | null {
   const routineFiles = routines?.attachmentPaths();
-  if (!routineFiles || !calendarCalls) return null;
+  if (!routineFiles || !calendarCalls || store.botsUnreadable) return null;
   return keptAttachmentNames([...store.bots.map((bot) => bot.avatarUrl), cfg.profile?.avatarUrl], [...routineFiles,
     ...calendarCalls.list().flatMap((call) => call.attachments?.map((file) => file.path) ?? []), ...[...turnAttachmentsByTurn.values()].flat().map((file) => file.path)]);
 }
