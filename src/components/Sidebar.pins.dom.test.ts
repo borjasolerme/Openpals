@@ -106,8 +106,11 @@ describe("dragging in the sidebar", () => {
     expect(sidebar.find('[data-sidebar-pins="empty"]')).not.toBeNull();
     expect(sidebar.item("bea").parentElement!.className).toContain("opacity-50");
     expect(preview()!.textContent).toContain("bea");
-    await letGo({ x: 140, y: PINS_TOP + 40 });
-    await sidebar.click(sidebar.item("bea"));
+    await over({ x: 140, y: PINS_TOP + 40 });
+    const row = sidebar.item("bea");
+    await pointer("pointerup", window, { x: 140, y: PINS_TOP + 40 });
+    await sidebar.click(row);
+    await sidebar.settle();
     expect(saved()).toEqual([["/api/pins", { pinned: ["bea"], unpinned: [] }]]);
     expect(pins()).toEqual(["bea"]);
     expect(sidebar.actions.map((action) => action.type)).toEqual(["pinsArranged"]);
