@@ -128,7 +128,7 @@ function ConversationTaskPicker({
   const startRename = (task: PickerTask) => {
     clearDismiss();
     finishingRename.current = false;
-    setDraft(task.title);
+    setDraft(localizedTaskTitle(task.title));
     setRenaming(task.threadId);
   };
 
@@ -205,7 +205,7 @@ function ConversationTaskPicker({
     if (finishingRename.current) return;
     finishingRename.current = true;
     const currentTitle = tasks.find((task) => task.threadId === threadId)?.title ?? "";
-    const title = save ? nextRename(currentTitle, draft) : null;
+    const title = save ? nextRename(localizedTaskTitle(currentTitle), draft) : null;
     setRenaming(null);
     if (title) onRename(threadId, title);
   };
@@ -367,7 +367,7 @@ function ConversationTaskPicker({
                     <button
                       type="button"
                       onClick={() => startRename(task)}
-                      aria-label={t("task.renameNamed", { title: task.title })}
+                      aria-label={t("task.renameNamed", { title: localizedTaskTitle(task.title) })}
                       title={t("task.renameTitle")}
                       className="rounded-md p-1 text-ink-secondary opacity-0 hover:bg-menu-hover hover:text-ink focus-visible:opacity-100 group-hover:opacity-100 touch:opacity-70"
                     >
