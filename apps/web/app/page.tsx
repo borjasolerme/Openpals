@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
-import { APPS, DOWNLOAD_URL, ENGINES, GITHUB_URL } from "../components/data";
-import { DownloadButton, DownloadLink, PlatformNote } from "../components/Download";
+import { APPS, ENGINES, GITHUB_URL } from "../components/data";
+import { DownloadButton, PlatformNote } from "../components/Download";
 import { Logo } from "../components/Logo";
-import { PalRow } from "../components/PalRow";
 import { RevealOnScroll } from "../components/RevealOnScroll";
 import { AppsScene } from "../components/scenes/AppsScene";
 import { BriefScene, CalendarScene, HandoffScene, ReplayScene } from "../components/scenes/FeatureScenes";
@@ -12,6 +11,8 @@ import { ModelScene } from "../components/scenes/ModelScene";
 import { PhoneScene } from "../components/scenes/PhoneScene";
 import { PlansScene } from "../components/scenes/PlansScene";
 import { ApproveScene, MachinesScene, TerminalScene } from "../components/scenes/PrivateScenes";
+import { SiteEnding, SiteHeader } from "../components/SiteChrome";
+import { SITE_URL } from "../components/site";
 import { Stage } from "../components/Stage";
 import { Typewriter } from "../components/Typewriter";
 
@@ -65,33 +66,19 @@ function Marquee({ items, reverse = false }: { items: string[]; reverse?: boolea
 export default function Page() {
   return (
     <>
+      <link rel="canonical" href={`${SITE_URL}/`} />
       <RevealOnScroll />
 
-      <header className="nav">
-        <a className="brand" href="/">
-          <img src="/icon.svg" alt="" width="28" height="28" />
-          Openpals
-        </a>
-        <nav className="nav-links" aria-label="Main">
-          <a href="#subscriptions">Subscriptions</a>
-          <a href="#features">Features</a>
-          <a href="#faq">FAQ</a>
-        </nav>
-        <div className="nav-actions">
-          <a className="button button-ghost button-small" href={GITHUB_URL}>
-            GitHub
-          </a>
-          <DownloadLink />
-        </div>
-      </header>
+      <SiteHeader />
 
       <main className="frame">
         <section className="hero">
           <h1>
-            Your own AI bots.
+            Your own bots on the Claude
             <br />
-            <span>100% open source.</span>
+            and ChatGPT you already pay for.
           </h1>
+          <p className="two-tone hero-note">100% open source.</p>
           <div className="actions">
             <DownloadButton />
             <a className="button button-ghost" href={GITHUB_URL}>
@@ -212,46 +199,7 @@ export default function Page() {
         </section>
       </main>
 
-      <div className="ending">
-        <section className="closing">
-          <h2 data-reveal>Meet your pals.</h2>
-          <div className="actions" data-reveal>
-            <DownloadButton light />
-            <a className="button button-outline-light" href={GITHUB_URL}>
-              View on GitHub
-            </a>
-          </div>
-          <PalRow />
-        </section>
-
-        <footer className="footer">
-          <div className="footer-brand">
-            <a className="brand" href="/">
-              <img src="/icon.svg" alt="" width="26" height="26" />
-              Openpals
-            </a>
-            <p>Your own AI bots, open source.</p>
-          </div>
-          <nav aria-label="Product">
-            <strong>Product</strong>
-            <a href={DOWNLOAD_URL}>Download</a>
-            <a href="#features">Features</a>
-            <a href="#faq">FAQ</a>
-          </nav>
-          <nav aria-label="Open source">
-            <strong>Open source</strong>
-            <a href={GITHUB_URL}>GitHub</a>
-            <a href={`${GITHUB_URL}/blob/main/CONTRIBUTING.md`}>Contributing</a>
-            <a href={`${GITHUB_URL}/blob/main/LICENSE`}>Apache-2.0</a>
-          </nav>
-          <nav aria-label="Run it">
-            <strong>Run it</strong>
-            <a href={`${GITHUB_URL}/blob/main/docs/deploy-vps.md`}>Self-hosting</a>
-            <a href={`${GITHUB_URL}/blob/main/docs/phone-web-app.md`}>Phone</a>
-            <a href={`${GITHUB_URL}/releases`}>Releases</a>
-          </nav>
-        </footer>
-      </div>
+      <SiteEnding />
     </>
   );
 }

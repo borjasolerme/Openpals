@@ -233,15 +233,18 @@ section {
 }
 
 .hero h1 {
+  grid-column: 1 / -1;
   font-size: clamp(46px, 6vw, 74px);
   font-weight: 400;
   line-height: 1;
   letter-spacing: -0.045em;
+  text-wrap: balance;
   animation: rise 0.9s var(--ease) both;
 }
 
-.hero h1 span {
-  color: var(--faint);
+.hero-note {
+  margin: 16px 0 0;
+  animation: rise 0.9s 0.05s var(--ease) both;
 }
 
 .actions {
@@ -272,7 +275,7 @@ section {
 
 .hero-right {
   grid-column: 2;
-  grid-row: 1;
+  grid-row: 2 / span 2;
   max-width: 430px;
   animation: rise 0.9s 0.2s var(--ease) both;
 }
@@ -1174,6 +1177,10 @@ details p {
 
   .hero .actions {
     margin-top: 12px;
+  }
+
+  .hero-note {
+    margin-top: 0;
   }
 
   .features,
