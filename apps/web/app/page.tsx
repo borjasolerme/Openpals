@@ -74,9 +74,9 @@ export default function Page() {
       <main className="frame">
         <section className="hero">
           <h1>
-            Your own bots on the Claude
+            Your own bots on your
             <br />
-            and ChatGPT you already pay for.
+            Claude and ChatGPT.
           </h1>
           <div className="actions">
             <DownloadButton />
