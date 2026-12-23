@@ -7,9 +7,9 @@ import "./scenes.css";
 import "./stage.css";
 import "./tiles.css";
 
-const title = "Openpals: your own AI bots, open source";
-const description = "AI bots on your Claude Code, Codex, Cursor or Gemini subscription.";
-const preview = { url: "/preview.png", width: 1200, height: 630, alt: "Openpals. Your own AI bots, 100% open source." };
+const title = "Openpals: your own bots on the Claude and ChatGPT you already pay for";
+const description = "Your own bots on the Claude and ChatGPT you already pay for. Free and open source.";
+const preview = { url: "/preview.png", width: 1200, height: 630, alt: "Openpals. Your own bots on the Claude and ChatGPT you already pay for." };
 
 export const metadata = {
   title,
