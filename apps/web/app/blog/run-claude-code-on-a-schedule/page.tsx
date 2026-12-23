@@ -129,11 +129,11 @@ export default function RunClaudeCodeOnASchedule() {
       <figure className="shot">
         <img
           src={`${pictures}/automation-card.webp`}
-          width={1280}
-          height={800}
+          width={800}
+          height={520}
           loading="lazy"
           decoding="async"
-          alt="An Openpals chat. The person asks the bot to repeat the invoice check every Friday at 4 pm, Madrid time, and the bot answers with an automation card showing the schedule and its next three Fridays."
+          alt="An Openpals chat. Under the bot's table of four invoices, the person asks for the check every Friday at 4 pm, Madrid time. The bot's card reads: Weekly on Friday at 16:00 Spain time, first run Friday 4:00 PM, with Pause, Edit and Undo."
         />
       </figure>
 
@@ -154,11 +154,11 @@ export default function RunClaudeCodeOnASchedule() {
       <figure className="shot">
         <img
           src={`${pictures}/result-message.webp`}
-          width={1280}
-          height={800}
+          width={710}
+          height={495}
           loading="lazy"
           decoding="async"
-          alt="A message in the bot's chat with the automation's name and run time above it, listing the new invoices with file name, supplier and total."
+          alt="A message in the bot's chat headed Weekly invoice check, 9:30 AM. It lists four invoices with file name, supplier and total, and marks one as check by hand."
         />
       </figure>
 
