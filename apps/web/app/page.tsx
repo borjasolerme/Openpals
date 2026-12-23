@@ -78,7 +78,6 @@ export default function Page() {
             <br />
             and ChatGPT you already pay for.
           </h1>
-          <p className="two-tone hero-note">100% open source.</p>
           <div className="actions">
             <DownloadButton />
             <a className="button button-ghost" href={GITHUB_URL}>
