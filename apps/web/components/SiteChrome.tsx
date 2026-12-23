@@ -1,7 +1,7 @@
 import { DOWNLOAD_URL, GITHUB_URL } from "./data";
 import { DownloadButton, DownloadLink } from "./Download";
 import { PalRow } from "./PalRow";
-import { BLOG } from "./site";
+import { BLOG, COMPARE_PAGES } from "./site";
 
 /** `home` prefixes the homepage's section links: empty on the homepage, "/" elsewhere. */
 type Props = { home?: string };
@@ -56,6 +56,11 @@ export function SiteEnding({ home = "" }: Props) {
           <a href={`${home}#features`}>Features</a>
           <a href={`${home}#faq`}>FAQ</a>
           <a href={BLOG.path}>Blog</a>
+          {COMPARE_PAGES.map((page) => (
+            <a key={page.path} href={page.path}>
+              {page.footerLabel}
+            </a>
+          ))}
         </nav>
         <nav aria-label="Open source">
           <strong>Open source</strong>

@@ -1,0 +1,23 @@
+# Openpals
+
+> Open-source chat app where every contact is an AI bot. It runs on a computer or server you control and uses the AI plans you already have, such as Claude Code or Codex.
+
+Early release. Mac app for Apple silicon, Linux desktop in beta built from source, server install on Ubuntu or Debian or with Docker. Apache 2.0.
+
+## Start
+- [Website](https://openpals.si/)
+- [Download](https://github.com/borjasolerme/Openpals/releases/latest)
+- [Source and README](https://github.com/borjasolerme/Openpals)
+
+## Guides
+- [How to run Claude Code on a schedule](https://openpals.si/blog/run-claude-code-on-a-schedule)
+- [Openpals and OpenClaw compared](https://openpals.si/compare/openclaw)
+
+## Run it
+- [Install on a server](https://github.com/borjasolerme/Openpals/blob/main/docs/deploy-vps.md)
+- [Self-hosting](https://github.com/borjasolerme/Openpals/blob/main/docs/self-hosting.md)
+- [Use it from a phone](https://github.com/borjasolerme/Openpals/blob/main/docs/phone-web-app.md)
+- [Custom MCP servers](https://github.com/borjasolerme/Openpals/blob/main/docs/custom-mcp-servers.md)
+
+## Support
+- [Issues](https://github.com/borjasolerme/Openpals/issues)
