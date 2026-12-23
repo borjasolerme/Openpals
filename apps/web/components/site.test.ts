@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { BLOG, pageMetadata, POSTS, postJsonLd, postPath, SITE_URL } from "./site";
+import { BLOG, COMPARE_PAGES, compareJsonLd, pageMetadata, POSTS, postBySlug, postJsonLd, postPath, SITE_URL } from "./site";
 
 const sitemap = readFileSync(new URL("../public/sitemap.xml", import.meta.url), "utf8");
 const layout = readFileSync(new URL("../app/layout.tsx", import.meta.url), "utf8");
+const llms = readFileSync(new URL("../public/llms.txt", import.meta.url), "utf8");
 
 describe("blog pages", () => {
   it("keeps the canonical out of the shared layout, so no page points Google at another", () => {
@@ -35,5 +36,44 @@ describe("blog pages", () => {
       });
       expect(crumbs["@type"]).toBe("BreadcrumbList");
     }
+  });
+});
+
+describe("compare pages", () => {
+  it("lists every compare page in the sitemap with its last change", () => {
+    for (const page of COMPARE_PAGES) {
+      expect(sitemap).toMatch(new RegExp(`<loc>${SITE_URL}${page.path}</loc>\\s*<lastmod>${page.modified}</lastmod>`));
+    }
+  });
+
+  it("describes each compare page as a WebPage by Openpals with a breadcrumb from Home", () => {
+    for (const page of COMPARE_PAGES) {
+      const [webPage, crumbs] = compareJsonLd(page);
+      expect(webPage).toMatchObject({
+        "@type": "WebPage",
+        name: page.heading,
+        description: page.description,
+        url: `${SITE_URL}${page.path}`,
+        inLanguage: "en",
+        datePublished: page.published,
+        dateModified: page.modified,
+        publisher: { "@type": "Organization", name: "Openpals" },
+      });
+      expect(crumbs).toMatchObject({
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { position: 1, name: "Home", item: `${SITE_URL}/` },
+          { position: 2, name: page.heading, item: `${SITE_URL}${page.path}` },
+        ],
+      });
+    }
+  });
+});
+
+describe("llms.txt", () => {
+  it("links the guide and every compare page", () => {
+    expect(llms).toMatch(/^# Openpals\n/);
+    expect(llms).toContain(`(${SITE_URL}${postPath(postBySlug("run-claude-code-on-a-schedule"))})`);
+    for (const page of COMPARE_PAGES) expect(llms).toContain(`(${SITE_URL}${page.path})`);
   });
 });

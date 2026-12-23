@@ -343,3 +343,92 @@
   font-size: 15px;
   color: var(--muted);
 }
+
+/* ---------- Bullets, sources, notes ---------- */
+.post > ul {
+  margin: 18px 0;
+  padding-left: 24px;
+  list-style: disc;
+}
+
+.post > ul li + li {
+  margin-top: 8px;
+}
+
+.post li a {
+  text-decoration: underline;
+  text-decoration-color: var(--faint);
+  text-underline-offset: 3px;
+}
+
+.post li a:hover {
+  color: var(--accent);
+}
+
+.post caption {
+  caption-side: bottom;
+  padding-top: 12px;
+  font-size: 14px;
+  color: var(--muted);
+  text-align: left;
+}
+
+.post-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  font-size: 15px;
+}
+
+.post-sources p {
+  color: var(--muted);
+}
+
+.post-sources ul {
+  display: contents;
+}
+
+.post-note {
+  margin-top: 48px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.post .compare-table thead th {
+  width: 40%;
+}
+
+@media (max-width: 720px) {
+  .compare-table thead {
+    display: none;
+  }
+
+  .compare-table tr,
+  .compare-table th,
+  .compare-table td {
+    display: block;
+  }
+
+  .compare-table tr {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .post .compare-table th,
+  .post .compare-table td {
+    padding: 2px 0;
+    border: 0;
+    font-size: 15px;
+  }
+
+  .post .compare-table tbody th {
+    margin-bottom: 4px;
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .compare-table td::before {
+    content: attr(data-label) ". ";
+    color: var(--muted);
+  }
+}

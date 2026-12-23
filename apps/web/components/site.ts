@@ -29,6 +29,27 @@ export const POSTS: BlogPost[] = [
   },
 ];
 
+export type ComparePage = Omit<BlogPost, "slug"> & { path: string; footerLabel: string };
+
+export const COMPARE_PAGES: ComparePage[] = [
+  {
+    path: "/compare/openclaw",
+    title: "OpenClaw alternative with its own chat app | Openpals",
+    heading: "Openpals and OpenClaw compared",
+    footerLabel: "Compared with OpenClaw",
+    description:
+      "Openpals and OpenClaw both run AI agents on your own computer. Compare chat apps, platforms, setup and Claude plans, and see when OpenClaw fits better.",
+    published: "2026-12-23",
+    modified: "2026-12-23",
+  },
+];
+
+export function compareByPath(path: string): ComparePage {
+  const page = COMPARE_PAGES.find((candidate) => candidate.path === path);
+  if (!page) throw new Error(`No compare page ${path}`);
+  return page;
+}
+
 export const postPath = (post: BlogPost) => `${BLOG.path}/${post.slug}`;
 
 export function postBySlug(slug: string): BlogPost {
@@ -76,16 +97,42 @@ export function postJsonLd(post: BlogPost) {
       author: organization,
       publisher: organization,
     },
+    breadcrumbs([
+      ["Blog", `${SITE_URL}${BLOG.path}`],
+      [post.heading, url],
+    ]),
+  ];
+}
+
+export function compareJsonLd(page: ComparePage) {
+  const url = `${SITE_URL}${page.path}`;
+  return [
     {
       "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
-        { "@type": "ListItem", position: 2, name: "Blog", item: `${SITE_URL}${BLOG.path}` },
-        { "@type": "ListItem", position: 3, name: post.heading, item: url },
-      ],
+      "@type": "WebPage",
+      name: page.heading,
+      description: page.description,
+      url,
+      inLanguage: "en",
+      datePublished: page.published,
+      dateModified: page.modified,
+      publisher: organization,
     },
+    breadcrumbs([[page.heading, url]]),
   ];
+}
+
+function breadcrumbs(trail: Array<[name: string, url: string]>) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [["Home", `${SITE_URL}/`], ...trail].map(([name, item], index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name,
+      item,
+    })),
+  };
 }
 
 /** JSON for an inline `<script>`: `<` is escaped so no text in it can close the tag. */
