@@ -286,3 +286,60 @@
     gap: 3px;
   }
 }
+
+/* ---------- Lists, contents, captions ---------- */
+.post ol {
+  margin: 18px 0;
+  padding-left: 24px;
+  list-style: decimal;
+}
+
+.post ol li + li {
+  margin-top: 8px;
+}
+
+.post ol + p,
+.post .post-table + p,
+.post blockquote + p,
+.post .shot + p {
+  margin-top: 18px;
+}
+
+.post-toc {
+  margin: 32px 0;
+  font-size: 16px;
+}
+
+.post-toc p {
+  margin-bottom: 8px;
+  color: var(--muted);
+}
+
+.post-toc ul {
+  padding-left: 20px;
+  list-style: disc;
+}
+
+.post-toc li + li {
+  margin-top: 4px;
+}
+
+.post-toc a {
+  text-decoration: underline;
+  text-decoration-color: var(--faint);
+  text-underline-offset: 3px;
+}
+
+.post-toc a:hover {
+  color: var(--accent);
+}
+
+.post h2[id] {
+  scroll-margin-top: 96px;
+}
+
+.shot figcaption {
+  margin-top: 10px;
+  font-size: 15px;
+  color: var(--muted);
+}

@@ -28,9 +28,45 @@ export default function RunClaudeCodeOnASchedule() {
         <a href="/">Openpals</a>, our free and open source app for running bots on the Claude Code plan you already have.
       </p>
 
+      <nav className="post-toc" aria-labelledby="on-this-page">
+        <p id="on-this-page">On this page</p>
+        <ul>
+          <li>
+            <a href="#three-schedules">The three schedules Claude Code comes with</a>
+          </li>
+          <li>
+            <a href="#desktop-task">Set up the job as a desktop task</a>
+          </li>
+          <li>
+            <a href="#late-runs">Why a 9:00 job runs at 11:00</a>
+          </li>
+          <li>
+            <a href="#prompt">Write the prompt for a run nobody watches</a>
+          </li>
+          <li>
+            <a href="#openpals">Set up a scheduled bot in Openpals</a>
+          </li>
+          <li>
+            <a href="#results">Where the results go</a>
+          </li>
+          <li>
+            <a href="#scripts">Checks that usually find nothing</a>
+          </li>
+          <li>
+            <a href="#laptop-closed">Keep it running with the laptop closed</a>
+          </li>
+          <li>
+            <a href="#missed-runs">If a scheduled run doesn't happen</a>
+          </li>
+          <li>
+            <a href="#which-one">Which one should you use?</a>
+          </li>
+        </ul>
+      </nav>
+
       <WhereItRuns />
 
-      <h2>The three schedules Claude Code comes with</h2>
+      <h2 id="three-schedules">The three schedules Claude Code comes with</h2>
       <p>
         Anthropic's <a href="https://code.claude.com/docs/en/desktop-scheduled-tasks">comparison table</a> lists them. We checked it on 23
         December 2026.
@@ -85,7 +121,28 @@ export default function RunClaudeCodeOnASchedule() {
         <a href="https://code.claude.com/docs/en/headless">headless docs</a> show how.
       </p>
 
-      <h2>Why a 9:00 job runs at 11:00</h2>
+      <h2 id="desktop-task">Set up the job as a desktop task</h2>
+      <p>We'll use one job for the whole guide. Every Friday, list the invoices that arrived in a folder during the week.</p>
+      <ol>
+        <li>In the Claude desktop app, open the Code tab and click Scheduled. Some versions call it Routines.</li>
+        <li>Click New task, give it a name and paste the instructions.</li>
+        <li>Under Advanced settings, choose Only on this computer and pick the invoices folder.</li>
+        <li>
+          In the Trigger card, choose Weekly, then Friday and the hour. Hourly, Daily and Weekdays are there too. For a cron expression,
+          create the task and choose Custom in its Edit form.
+        </li>
+        <li>Click Create, then open the task and click Run now.</li>
+      </ol>
+      <p>
+        Don't skip the last step. The first run is when Claude asks for permission to read files or run a command. Choose "always allow" for
+        the ones this job needs, and most later runs won't stop to wait for you.
+      </p>
+      <p>
+        The task can start a few minutes after the hour you chose. In the app's settings, "Keep computer awake" stops the machine from going
+        to sleep by itself. Closing the lid still puts it to sleep.
+      </p>
+
+      <h2 id="late-runs">Why a 9:00 job runs at 11:00</h2>
       <p>
         A sleeping Mac runs nothing. When it wakes, Claude's desktop app looks back over the last seven days and starts one catch-up run for
         the most recent time it missed. So a report you scheduled for 9:00 can turn up at 11:00, or late at night.
@@ -100,7 +157,29 @@ export default function RunClaudeCodeOnASchedule() {
         hours gets one late run, and anything older is marked as missed.
       </p>
 
-      <h2>Set up a scheduled bot in Openpals</h2>
+      <h2 id="prompt">Write the prompt for a run nobody watches</h2>
+      <p>
+        When you're in the chat, a vague request costs you one more message. On a schedule, you find out on Friday evening. "Summarise the
+        new invoices" leaves open what counts as new and what to do with a file that won't open.
+      </p>
+      <p>This version answers both.</p>
+      <blockquote>
+        <p>
+          Look in ~/Documents/Invoices for PDFs added since last Friday at 4 pm. List the file name, the supplier and the total. If a total
+          isn't readable, write "check by hand". If a file won't open, give me its name and carry on with the rest. If there's nothing new,
+          say "No new invoices" and stop. Don't move, rename or delete anything.
+        </p>
+      </blockquote>
+      <p>
+        "Since last Friday at 4 pm" is there because of late runs. If the job runs on Sunday and the prompt says "the last 7 days", invoices
+        that arrived between Friday evening and Sunday of the week before are left out of both lists.
+      </p>
+      <p>
+        Say what the job may not touch as well. Reading a folder is harmless, and a job that tidies it while you're out can lose a file you
+        need.
+      </p>
+
+      <h2 id="openpals">Set up a scheduled bot in Openpals</h2>
       <p>
         You need a Mac with Apple silicon or a Linux PC (the Linux app is in beta), and Claude Code installed and signed in. Download the app
         from the <a href={DOWNLOAD_URL}>latest release</a>, open it and create a bot. Openpals starts the Claude Code you already have, so
@@ -122,8 +201,8 @@ export default function RunClaudeCodeOnASchedule() {
         <p>Do this every Friday at 4 pm, Madrid time. If there are no new invoices, don't message me.</p>
       </blockquote>
       <p>
-        The bot creates the automation and shows a card with the schedule and its next three dates. Check the time zone there. You can edit,
-        pause or undo it from the same card.
+        The bot creates the automation and shows a card with the schedule and the first run. Check the day, the hour and the time zone
+        there. You can edit, pause or undo it from the same card.
       </p>
 
       <figure className="shot">
@@ -137,7 +216,7 @@ export default function RunClaudeCodeOnASchedule() {
         />
       </figure>
 
-      <h2>Where the results go</h2>
+      <h2 id="results">Where the results go</h2>
       <p>
         Each run works in its own conversation. You get one message in the bot's chat with the result, and you can reply to it. "Which of
         these is over €500?" works, because the bot knows what the run found.
@@ -160,9 +239,10 @@ export default function RunClaudeCodeOnASchedule() {
           decoding="async"
           alt="A message in the bot's chat headed Weekly invoice check, 9:30 AM. It lists four invoices with file name, supplier and total, and marks one as check by hand."
         />
+        <figcaption>A run we started by hand at 9:30 AM to test the job. Scheduled runs arrive the same way, at the hour you set.</figcaption>
       </figure>
 
-      <h2>Checks that usually find nothing</h2>
+      <h2 id="scripts">Checks that usually find nothing</h2>
       <p>
         Say you want to know when a build fails. Asking Claude every five minutes is 288 runs a day, and nearly all of them say the build is
         fine.
@@ -180,7 +260,7 @@ export default function RunClaudeCodeOnASchedule() {
 
       <DayOfChecks />
 
-      <h2>Keep it running with the laptop closed</h2>
+      <h2 id="laptop-closed">Keep it running with the laptop closed</h2>
       <p>
         Put Openpals on a machine that stays on. A Mac mini at home works, and so does a small Linux server. For the server,{" "}
         <a href={`${GITHUB_URL}/blob/main/docs/deploy-vps.md`}>our guide</a> suggests 2 CPUs and 4 GB of RAM. You sign in to Claude Code there
@@ -196,7 +276,29 @@ export default function RunClaudeCodeOnASchedule() {
         commands they can run. The guide sets up HTTPS through your own domain or a private Tailscale network.
       </p>
 
-      <h2>Which one should you use?</h2>
+      <h2 id="missed-runs">If a scheduled run doesn't happen</h2>
+      <p>
+        <strong>Desktop task.</strong> Open the task and look at History. Hover over a skipped run to see the reason, such as the computer
+        being asleep or the previous run still going. If a run started and never finished, open its session. It's often waiting for you to
+        approve something.
+      </p>
+      <p>
+        <strong>
+          <code>/loop</code>.
+        </strong>{" "}
+        It lives in the session where you typed it. Close that session and the checks stop. A loop that paces itself has to be typed again
+        when you come back, so use a desktop task for anything you need tomorrow.
+      </p>
+      <p>
+        <strong>Openpals.</strong> If the computer was off for less than 12 hours, one late run starts when the app is back. After that you
+        get a note saying the run was missed. If the bot is waiting for a permission, you'll find the question in its chat.
+      </p>
+      <p>
+        <strong>Any of them.</strong> Check that Claude Code is still signed in and that you haven't reached your plan's limit. A run that
+        hits the limit can't finish until it resets.
+      </p>
+
+      <h2 id="which-one">Which one should you use?</h2>
       <p>
         Use a desktop task for one or two jobs on a computer that's awake at the right time. Use a cloud task if the work lives in a GitHub
         repo. Openpals makes sense once you have several jobs, want to answer them from your phone, or want one bot on Claude Code and another
