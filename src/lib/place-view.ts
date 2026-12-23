@@ -1,3 +1,4 @@
+import { aiName } from "./ai-name";
 import { activeLocale, t } from "@/lib/i18n";
 import { engineSignedOut } from "@/lib/failed-turn";
 import { browserAvailable, builtInBrowserEnabled, type FeatureFlagConfig } from "@/lib/feature-flags";
@@ -32,8 +33,8 @@ function serverKind(capabilities: DesktopCapabilities): ServerKind {
 function engineFacts(instance: InstanceInfo | undefined, model: string | undefined): PlaceFacts["engine"] {
   const label = instance?.models?.options?.find((option) => option.id === model)?.label;
   return {
-    name: instance?.displayName || instance?.driverKind || model || "",
-    model: label || model || instance?.displayName || "",
+    name: aiName(instance?.displayName || instance?.driverKind || model || ""),
+    model: label || model || aiName(instance?.displayName || ""),
     computer: instance?.capabilities?.computerMcp === true,
     browser: instance?.capabilities?.browserMcp === true,
     signedIn: !engineSignedOut(instance),

@@ -23,6 +23,7 @@ import {
 import { CHAT_MIN_WIDTH, pinnedCircles, setSidebarDensity, universalPins, unreadOnly, useSidebarDensity } from "@/lib/sidebar-preferences";
 import { toast } from "@/lib/toast";
 import { PHONE_LAYOUT, useMediaQuery } from "@/lib/use-media-query";
+import { localizedTaskTitle } from "@/lib/task-title";
 import { ArchivedBotsPanel, botConfirmProps, type BotConfirmKind } from "./ArchivedBotsPanel";
 import { BotPeekCard, useSidebarPeek } from "./BotPeekCard";
 import { Collapse } from "./Collapse";
@@ -470,7 +471,7 @@ export const Sidebar = localeMemo(function Sidebar({ open, onClose, collapseToIc
             const headless = simple && id === BOTS_SECTION_ID && index === 0;
             const collapsed = !headless && sectionCollapsed(id);
             const queued = collapsed ? sectionBotItems.flatMap((bot) =>
-              sidebarBotActivityTasks(bot, state.pendingQueued).filter((task) => task.queued).map((task) => `${bot.name}: ${task.title}`)) : [];
+              sidebarBotActivityTasks(bot, state.pendingQueued).filter((task) => task.queued).map((task) => `${bot.name}: ${localizedTaskTitle(task.title)}`)) : [];
             const attention = collapsed
               ? sidebarSectionAttention(sectionBotItems, sectionGroupItems)
               : undefined;

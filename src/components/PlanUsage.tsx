@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { RefreshCw } from "lucide-react";
 import { api } from "@/state/store";
+import { aiName } from "@/lib/ai-name";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import { SIMPLE_CARD } from "./SettingsPrimitives";
@@ -102,18 +103,11 @@ function windowLabel(label: string): string {
   return label;
 }
 
-function providerLabel(provider: Pick<PlanProvider, "name">): string {
-  const normalized = provider.name.trim().toLowerCase();
-  if (normalized === "chatgpt plan") return t("planUsage.provider.chatgptPlan");
-  if (normalized === "claude (api key)") return t("planUsage.provider.claudeApiKey");
-  return provider.name;
-}
-
 function providerError(provider: Pick<PlanProvider, "error">): string | null {
   const message = provider.error?.trim();
   if (!message) return null;
   const signIn = /^Sign in again in (.+)$/i.exec(message);
-  return signIn ? t("planUsage.signInAgain", { provider: providerLabel({ name: signIn[1]! }) }) : message;
+  return signIn ? t("planUsage.signInAgain", { provider: aiName(signIn[1]!) }) : message;
 }
 
 function WindowRow({
@@ -227,7 +221,7 @@ export function PlanUsageSummary() {
   const busiest = busiestWeekly(report);
   const spending = busiest ? null : monthlySpend(report);
   if (spending) {
-    const name = providerLabel(spending.provider);
+    const name = aiName(spending.provider.name);
     const used = Math.round(Math.min(100, Math.max(0, spending.budget.usedPercent)));
     return <UsageSummaryCard title={t("settings.simple.billing.monthlySpend", { provider: name })} percent={used} label={`${name}: ${t("planUsage.used", { used })}`}
       note={spending.budget.spend ? formatPlanSpend(spending.budget.spend) : null} />;
@@ -237,7 +231,7 @@ export function PlanUsageSummary() {
   }
   const percent = Math.round(Math.min(100, Math.max(0, busiest.used)));
   const when = formatResetDistance(busiest.provider.weekly.resetsAt, now);
-  const name = providerLabel(busiest.provider);
+  const name = aiName(busiest.provider.name);
   return (
     <UsageSummaryCard title={t("settings.simple.billing.weekly", { provider: name })} percent={percent} label={`${name}: ${t("planUsage.used", { used: percent })}`}
       note={when ? t("planUsage.resetsIn", { when }) : null} />
@@ -267,7 +261,7 @@ export function PlanUsage() {
           {report.providers.map((provider) => (
             <div key={provider.id} className="border-t border-hairline/30 pt-3 first:border-t-0 first:pt-0">
               <div className="mb-2 flex min-w-0 items-baseline gap-2">
-                <span className="truncate text-lg font-medium text-ink">{providerLabel(provider)}</span>
+                <span className="truncate text-lg font-medium text-ink">{aiName(provider.name)}</span>
                 {provider.plan && <span className="truncate text-sm text-ink-secondary">{provider.plan}</span>}
               </div>
               {provider.ok ? (

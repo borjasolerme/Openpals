@@ -4,6 +4,7 @@ import { Check, RefreshCw } from "lucide-react";
 import { api, useStore } from "@/state/store";
 import type { InstanceInfo } from "@/state/store-types";
 import { EngineCard, EngineSections, RefreshEngines, engineReady } from "./EngineLibrary";
+import { aiName } from "@/lib/ai-name";
 import { cn } from "@/lib/cn";
 import { useMenuMotion } from "./MenuMotion";
 import { t } from "@/lib/i18n";
@@ -109,7 +110,7 @@ function CustomPicker({ instance, cliDefault, onClose, onSaved }: {
             setSelected(e.target.value);
             setManual("");
           }}
-          aria-label={t("engines.detectedAria", { name: instance.displayName })}
+          aria-label={t("engines.detectedAria", { name: aiName(instance.displayName) })}
           disabled={busy}
         >
           <option value="">{t("engines.selectBinary")}</option>
@@ -129,7 +130,7 @@ function CustomPicker({ instance, cliDefault, onClose, onSaved }: {
           save();
         }}
         placeholder={candidates?.length ? t("engines.manualPath") : "/absolute/path/to/cli"}
-        aria-label={t("engines.customAria", { name: instance.displayName })}
+        aria-label={t("engines.customAria", { name: aiName(instance.displayName) })}
         spellCheck={false}
         disabled={busy}
         className="font-mono text-sm placeholder:font-sans"
@@ -332,7 +333,7 @@ function AntigravityAccountAction({ instance, action }: { instance: InstanceInfo
       {usedBy > 0 && <p className="text-xs text-ink-secondary">{t("accounts.inUse", { count: String(usedBy) })}</p>}
     </div>
     {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-    <ConfirmDialog open={confirming} title={t(remove ? "accounts.removeTitle" : "accounts.signOutTitle", { name: instance.displayName })}
+    <ConfirmDialog open={confirming} title={t(remove ? "accounts.removeTitle" : "accounts.signOutTitle", { name: aiName(instance.displayName) })}
       body={t(remove ? "accounts.removeBodyAntigravity" : "accounts.signOutBody")}
       confirmLabel={label} tone="neutral" pending={running} onCancel={() => { if (!running) setConfirming(false); }} onConfirm={() => void run()} />
   </>;
@@ -409,7 +410,7 @@ function SimpleEngines({ rows, isReady, renderEngine, more }: {
                   <span className="flex min-w-[min(100%,15rem)] flex-1 items-center gap-3">
                     <InstanceProviderMark instance={instance} size={14} subtle />
                     <span className="flex min-w-0 flex-col gap-0.5">
-                      <span className="truncate text-lg leading-5 text-ink">{instance.displayName}</span>
+                      <span className="truncate text-lg leading-5 text-ink">{aiName(instance.displayName)}</span>
                       <span className="truncate text-base text-ink-secondary">{simpleStatus(instance, ready)}</span>
                     </span>
                   </span>
@@ -470,7 +471,7 @@ export function HiddenEngines() {
       <div className="mt-2 flex flex-col gap-1.5">
         {hidden.map((entry) => (
           <div key={entry.instanceId} className="flex items-center justify-between gap-3 rounded-lg border border-hairline/40 bg-inset px-3 py-2">
-            <span className="min-w-0 truncate text-base text-ink">{entry.displayName}</span>
+            <span className="min-w-0 truncate text-base text-ink">{aiName(entry.displayName)}</span>
             <button type="button" data-unhide-engine={entry.instanceId} disabled={busy !== null} onClick={() => unhide(entry.instanceId)}
               className="shrink-0 text-sm font-medium text-accent hover:underline disabled:opacity-50">
               {busy === entry.instanceId ? t("engines.unhiding") : t("engines.unhide")}

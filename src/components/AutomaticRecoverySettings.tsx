@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { api, useStore, type ConfigStatus } from "@/state/store";
+import { aiName } from "@/lib/ai-name";
 import { t } from "@/lib/i18n";
 import { Switch } from "./SettingsPrimitives";
 import { Card } from "./ui/Card";
@@ -56,7 +57,7 @@ export function AutomaticRecoverySettings() {
             <option value="">{t("settings.recovery.chooseEngine")}</option>
             {value.backup && !engine && <option value={value.backup.instanceId} disabled>{t("settings.recovery.unavailable", { name: value.backup.instanceId })}</option>}
             {engines.map((instance) => <option key={instance.instanceId} value={instance.instanceId}
-              disabled={!instance.models.options.some((model) => instance.snapshot.authenticated !== false || model.custom)}>{instance.displayName}</option>)}
+              disabled={!instance.models.options.some((model) => instance.snapshot.authenticated !== false || model.custom)}>{aiName(instance.displayName)}</option>)}
           </Select>
         </div>
         <div className="min-w-0">

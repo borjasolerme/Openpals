@@ -1,4 +1,5 @@
 import { createContext, memo, use, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch } from "react";
+import { aiName } from "@/lib/ai-name";
 import { useAdvancedMode } from "@/lib/interface-mode";
 import { PHONE_LAYOUT, useMediaQuery } from "@/lib/use-media-query";
 import { ChevronLeft, ChevronRight, Monitor, Square, Webhook } from "lucide-react";
@@ -236,7 +237,7 @@ export function FailedTurnRow({ tool, engine, onRetry, botId, threadId, messageA
   return (
     <ErrorRow
       message={cause}
-      headline={signedOut ? t("chat.error.signedOut", { name: signedOut.displayName }) : plainErrorLine(cause)}
+      headline={signedOut ? t("chat.error.signedOut", { name: aiName(signedOut.displayName) }) : plainErrorLine(cause)}
       onRetry={onRetry}
       action={resume}
       setupInstance={tool.setup ? engine : undefined}

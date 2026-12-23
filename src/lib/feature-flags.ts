@@ -1,3 +1,4 @@
+import { aiName } from "./ai-name";
 import { t } from "./i18n";
 
 export interface FeatureFlagConfig {
@@ -42,7 +43,7 @@ export function skillReviewUnavailableEngines(
   return [...new Set(instances
     .filter((instance) => used.has(instance.instanceId))
     .filter((instance) => instance.capabilities?.backgroundText !== true || instance.capabilities?.agentsMcp !== true)
-    .map((instance) => instance.displayName))];
+    .map((instance) => aiName(instance.displayName)))];
 }
 
 export function parseSkillReviewSteps(value: string): number | null {

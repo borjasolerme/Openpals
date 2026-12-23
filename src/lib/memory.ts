@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { ApiError, api } from "@/state/store";
 
 export const MEMORY_INDEX = "MEMORY.md";
@@ -189,8 +190,8 @@ export function capacityStatus(index: MemoryCapacity): CapacityStatus {
   if (index.truncated) {
     const missingLines = index.lines - index.loadedLines;
     warning = missingLines > 0
-      ? `${index.lines} lines saved, ${index.loadedLines} load into every conversation. ${missingLines} ${missingLines === 1 ? "line is" : "lines are"} not being loaded. Trim this file or move notes into a topic file.`
-      : `${formatBytes(index.bytes)} saved, ${formatBytes(index.loadedBytes)} load into every conversation. The rest is not being loaded. Trim this file or move notes into a topic file.`;
+      ? t(missingLines === 1 ? "memory.capacity.linesCut.one" : "memory.capacity.linesCut.many", { lines: index.lines, loadedLines: index.loadedLines, count: missingLines })
+      : t("memory.capacity.bytesCut", { bytes: formatBytes(index.bytes), loadedBytes: formatBytes(index.loadedBytes) });
   }
   return { level, lineShare, byteShare, sentence, warning };
 }

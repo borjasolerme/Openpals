@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, KeyRound, RefreshCw } from "lucide-react";
 import { useStore } from "@/state/store"; import { currentTaskBot } from "@/state/current-task-bot"; import type { Bot, InstanceInfo, ModelSelection } from "@/state/store-types"; import { sameFields, useStoreActions, useStoreSelector } from "@/state/store-select";
 import type { EffortLevel } from "../../shared/wire";
+import { aiName } from "@/lib/ai-name";
 import { filterCustomModels, partitionCustomModels, suggestedModels } from "@/lib/custom-models";
 import { configuredModelInstances, isClaudeAccount, isCustomOnly, modelsAwaitEngine, SIGN_IN_FAMILY_LABEL, signInFamily } from "@/lib/engine-rail";
 import { modelName, shortAccountName, shortModelName, simpleModelMenu, variantSuffix, weeklyUse } from "@/lib/simple-model-menu";
@@ -433,7 +434,7 @@ export function ModelPicker({
   const profile = (state.profile?.id === bot.id ? state.profile : undefined) ?? bot;
   const follows = threadId ? profile.tasks?.find((task) => task.threadId === threadId)?.followsBotModel : undefined;
   const botModelInstance = state.instances.find((instance) => instance.instanceId === profile.modelSelection.instanceId);
-  const botModelName = botModelInstance ? `${botModelInstance.displayName} · ${modelLabel(botModelInstance, profile.modelSelection.model)}${variantSuffix(botModelInstance, profile.modelSelection.model, profile.modelSelection.variant)}` : profile.modelSelection.model;
+  const botModelName = botModelInstance ? `${aiName(botModelInstance.displayName)} · ${modelLabel(botModelInstance, profile.modelSelection.model)}${variantSuffix(botModelInstance, profile.modelSelection.model, profile.modelSelection.variant)}` : profile.modelSelection.model;
   const busyUpdatesBotDefault = Boolean(threadId) && (simpleView ? simpleUpdatesBotDefault : scope === "bot")
     && bot.modelSelection.instanceId === profile.modelSelection.instanceId && bot.modelSelection.model === profile.modelSelection.model;
 
@@ -561,7 +562,7 @@ export function ModelPicker({
     : needsCli(active) ? t("model.setupRequired")
         : needsSignIn(active) && !isCustomOnly(active) && !currentOption?.custom ? t("model.signInRequired") : currentOption?.orgBlocked ? t("model.orgBlocked") : undefined;
   const summary = active
-    ? `${active.displayName} · ${modelLabel(active, selection.model)}${
+    ? `${aiName(active.displayName)} · ${modelLabel(active, selection.model)}${
         modelProvider(active, selection.model) ? ` · ${modelProvider(active, selection.model)}` : ""
       }${selectedVariantLabel ? ` · ${selectedVariantLabel}` : selection.effort
         ? ` · ${t(advanced ? "model.effort.summary" : "model.simple.thinkingSummary", { level: effortLabel(selection.effort) })}` : ""}`
@@ -608,12 +609,12 @@ export function ModelPicker({
         ? <InstanceProviderMark instance={active} size={14} subtle />
         : <span className="flex shrink-0 group-disabled:opacity-50"><InstanceProviderMark instance={active} size={14} subtle /></span>)}
       {!contained && active && showActiveAccount && (
-        <span data-model-account-compact className="hidden max-w-20 truncate @max-4xl/chathead:inline">{active.displayName}</span>
+        <span data-model-account-compact className="hidden max-w-20 truncate @max-4xl/chathead:inline">{aiName(active.displayName)}</span>
       )}
       <span className={cn("flex min-w-0 items-center gap-1", !contained && active && "@max-4xl/chathead:hidden")}>
         <span className="max-w-40 truncate">
           {active && showActiveAccount && (
-            <span data-model-account className="text-ink-secondary">{active.displayName} · </span>
+            <span data-model-account className="text-ink-secondary">{aiName(active.displayName)} · </span>
           )}
           {modelLabel(active, selection.model)}
           {active && modelProvider(active, selection.model) && (
@@ -656,7 +657,7 @@ export function ModelPicker({
       </span>
       <span className="min-w-0 max-w-40 truncate">{showActiveAccount ? shortModelName(active, selection.model) : modelName(active, selection.model)}</span>
       {active && showActiveAccount && (
-        <span data-model-account className="min-w-0 max-w-24 truncate text-ink-tertiary">&nbsp;·&nbsp;{shortAccountName(active.displayName)}</span>
+        <span data-model-account className="min-w-0 max-w-24 truncate text-ink-tertiary">&nbsp;·&nbsp;{shortAccountName(aiName(active.displayName))}</span>
       )}
       {selection.variant !== undefined && <span className="shrink-0 whitespace-pre">{variantSuffix(active, selection.model, selection.variant)}</span>}
       <ChevronDown size={12} strokeWidth={2} aria-hidden="true" className="ml-1 shrink-0 text-ink-tertiary group-hover:text-ink-secondary" />
@@ -711,7 +712,7 @@ export function ModelPicker({
             <>
               <div className="shrink-0 px-3.5 pb-2 pt-3">
                 <div className="flex items-center justify-between gap-3">
-                  <div className="truncate text-lg font-semibold leading-5 text-ink">{signInFamily(railInstance) ? SIGN_IN_FAMILY_LABEL[signInFamily(railInstance)!] : railInstance.displayName}</div>
+                  <div className="truncate text-lg font-semibold leading-5 text-ink">{signInFamily(railInstance) ? SIGN_IN_FAMILY_LABEL[signInFamily(railInstance)!] : aiName(railInstance.displayName)}</div>
                   <div className="flex shrink-0 items-center gap-1">
                     <IconButton
                       data-model-refresh
@@ -719,8 +720,8 @@ export function ModelPicker({
                       onClick={() => refreshModels(railInstance.instanceId)}
                       label={
                         loadingInstances || refreshingId !== null
-                          ? t("model.refreshing", { name: railInstance.displayName })
-                          : t("model.refresh", { name: railInstance.displayName })
+                          ? t("model.refreshing", { name: aiName(railInstance.displayName) })
+                          : t("model.refresh", { name: aiName(railInstance.displayName) })
                       }
                       title={t("model.refreshTitle")}
                       className="disabled:cursor-wait"
@@ -763,7 +764,7 @@ export function ModelPicker({
                     className={cn(MENU_ROW, "text-ink-secondary hover:text-ink")}
                   >
                     <ChevronLeft size={16} strokeWidth={MENU_STROKE} className="shrink-0 rtl:-scale-x-100" aria-hidden="true" />
-                    <span className="min-w-0 flex-1 truncate">{t("model.backTo", { name: railInstance.displayName })}</span>
+                    <span className="min-w-0 flex-1 truncate">{t("model.backTo", { name: aiName(railInstance.displayName) })}</span>
                   </button>
                 </div>
               )}
@@ -803,7 +804,7 @@ export function ModelPicker({
                     {pane === "main" && loadingList ? (
                       <div role="status" className={cn(MENU_LINE, "justify-center text-ink-tertiary")}>
                         <Spinner size={14} className="shrink-0" />
-                        {t("model.loadingModels", { name: railInstance.displayName })}
+                        {t("model.loadingModels", { name: aiName(railInstance.displayName) })}
                       </div>
                     ) : pane === "main" ? (
                       <>

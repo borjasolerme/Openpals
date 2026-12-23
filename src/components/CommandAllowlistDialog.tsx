@@ -7,6 +7,7 @@ import { Button } from "./ui/Button";
 import { Input, TextArea } from "./ui/Input";
 import type { CommandAllowRule, CommandAllowlistResponse } from "../../shared/command-allowlist";
 import { api, useStore } from "@/state/store";
+import { aiName } from "@/lib/ai-name";
 import { t } from "@/lib/i18n";
 import { ErrorLine } from "./ui/ErrorLine";
 
@@ -42,7 +43,7 @@ export function CommandAllowlistDialog({ botId, botName, threadId, onClose }: {
   const exactId = useId();
   const basePath = `/api/bots/${encodeURIComponent(botId)}/command-allowlist`;
   const query = threadId ? `?threadId=${encodeURIComponent(threadId)}` : "";
-  const providerName = (id: string) => state.instances.find((instance) => instance.instanceId === id)?.displayName ?? id;
+  const providerName = (id: string) => aiName(state.instances.find((instance) => instance.instanceId === id)?.displayName ?? id);
 
   useEffect(() => {
     mounted.current = true;

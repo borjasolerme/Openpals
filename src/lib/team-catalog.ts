@@ -31,11 +31,17 @@ const CATALOG_COPY: Record<string, string> = {
   "reddit lead miner": "redditLeadMiner",
   "competitor watch": "competitorWatch",
   "inbox follow-up": "inboxFollowup",
+  "japan life admin": "japanLifeAdmin",
+  "taiwan life admin": "taiwanLifeAdmin",
 };
+
+/** The outcome the community repository gives a shared team whose author wrote none. */
+const SHARED_OUTCOME = "Recreate this team without copying chat history or private settings.";
 
 export function catalogCopy(entry: TeamCatalogEntry): TeamCatalogEntry {
   const id = CATALOG_COPY[entry.name.trim().toLowerCase()];
-  return id ? { ...entry, name: t(`templates.catalog.${id}.name` as LocaleKey), summary: t(`templates.catalog.${id}.summary` as LocaleKey), outcome: entry.outcome ? t(`templates.catalog.${id}.outcome` as LocaleKey) : undefined } : entry;
+  if (id) return { ...entry, name: t(`templates.catalog.${id}.name` as LocaleKey), summary: t(`templates.catalog.${id}.summary` as LocaleKey), outcome: entry.outcome ? t(`templates.catalog.${id}.outcome` as LocaleKey) : undefined };
+  return entry.outcome === SHARED_OUTCOME ? { ...entry, outcome: t("templates.catalog.sharedOutcome") } : entry;
 }
 
 /** Search matches a team by its localized name and summary as well as its English ones, its category, skills and apps. */

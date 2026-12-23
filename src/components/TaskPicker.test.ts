@@ -44,6 +44,7 @@ describe("filterTasks", () => {
 
   it.each([
     ["zh", "New thread", "新建对话"],
+    ["es", "New task", "Nuevo hilo"],
     ["zh-tw", "New thread", "新增對話"],
   ])("matches %s display title for %s while preserving raw search and prefix ranking", async (locale, raw, displayed) => {
     expect(await loadLocale(locale)).toBe(locale);

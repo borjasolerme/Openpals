@@ -140,9 +140,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow({ task, current, 
   const [menu, setMenu] = useState<{ left: number; top: number } | null>(null);
   const menuMotion = useHeldMenuMotion(menu);
   const [renaming, setRenaming] = useState(false);
-  const [draft, setDraft] = useState(task.title);
-  const [deleting, setDeleting] = useState(false);
   const displayTitle = localizedTaskTitle(task.title);
+  const [draft, setDraft] = useState(displayTitle);
+  const [deleting, setDeleting] = useState(false);
   const finishing = useRef(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const actionRef = useRef<HTMLButtonElement>(null);
@@ -158,11 +158,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow({ task, current, 
   const choose = (event: React.MouseEvent) => { if (!selectMode) onSelect(task); else if (tickable) onToggleSelect?.(task, event.shiftKey); };
   const contextMenu = (event: React.MouseEvent) => { event.preventDefault(); if (!selectMode) openMenu(event.clientX, event.clientY); };
   const openMenu = (x: number, y: number) => setMenu({ left: Math.max(8, Math.min(x, window.innerWidth - 228)), top: Math.max(8, Math.min(y, window.innerHeight - 230)) });
-  const startRename = () => { finishing.current = false; setDraft(task.title); setRenaming(true); setMenu(null); };
+  const startRename = () => { finishing.current = false; setDraft(displayTitle); setRenaming(true); setMenu(null); };
   const finishRename = (save: boolean) => {
     if (finishing.current) return;
     finishing.current = true;
-    const title = save ? nextRename(task.title, draft) : null;
+    const title = save ? nextRename(displayTitle, draft) : null;
     setRenaming(false);
     if (title) onRename(task, title);
   };
@@ -235,7 +235,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow({ task, current, 
       <button type="button" disabled={isWorking(task)} onClick={() => { setMenu(null); onArchive(task, isArchived(task) ? null : Date.now()); }} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-lg leading-4.5 text-ink hover:bg-menu-hover disabled:opacity-40">{archived ? <ArchiveRestore size={16} /> : <Archive size={16} />}{archived ? t("task.unarchive") : t("task.archive")}</button>
       <button type="button" disabled={isWorking(task)} onClick={() => { setMenu(null); setDeleting(true); }} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-lg leading-4.5 text-danger hover:bg-menu-hover disabled:opacity-40"><Trash2 size={16} />{t("task.deleteAria")}</button>
     </div>, document.body)}
-    <ConfirmDialog open={deleting} title={t("task.deleteConfirm")} body={t("task.deleteBody", { title: task.title })} confirmLabel={t("task.deleteAria")}
+    <ConfirmDialog open={deleting} title={t("task.deleteConfirm")} body={t("task.deleteBody", { title: displayTitle })} confirmLabel={t("task.deleteAria")}
       onCancel={() => setDeleting(false)} onConfirm={() => { if (!isWorking(task)) onDelete(task); setDeleting(false); }} returnFocusRef={actionRef} />
   </>;
 }, sameThreadRow);
