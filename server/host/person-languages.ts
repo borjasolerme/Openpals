@@ -23,7 +23,7 @@ const fileSchema = z.object({
 
 export interface PersonLanguagesDeps {
   dataDir: string;
-  /** The language set on this server, else the team's default from the Admin. */
+  /** The language set on this server, else the team's default from the Admin. Empty, as config.json may hold it, is none. */
   configured(): string | undefined;
   /** The one person a conversation is private to (a member's own chat on a Team Cloud), else null. */
   privateTo?(threadId: string): string | null;
@@ -56,7 +56,7 @@ export function createPersonLanguages(deps: PersonLanguagesDeps) {
     return heard.size === 1 ? [...heard][0] : undefined;
   };
 
-  const forLine: LineLanguage = (person) => (person ? people.get(person)?.language : undefined) ?? deps.configured() ?? everyones();
+  const forLine: LineLanguage = (person) => (person ? people.get(person)?.language : undefined) ?? (deps.configured() || everyones());
 
   return {
     /** A presence ping from this person's app: the language it shows. Written down only when it changes. */
