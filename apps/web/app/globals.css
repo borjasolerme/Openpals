@@ -271,6 +271,7 @@ section {
 .hero-right {
   grid-column: 2;
   grid-row: 2;
+  margin-top: 32px;
   max-width: 430px;
   animation: rise 0.9s 0.2s var(--ease) both;
 }
@@ -1168,6 +1169,7 @@ details p {
   .hero-right {
     grid-column: auto;
     grid-row: auto;
+    margin-top: 0;
   }
 
   .hero .actions {
