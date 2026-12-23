@@ -1,11 +1,20 @@
 ---
 title: Installation
-description: Build and run Openpals on macOS, Windows, or Ubuntu.
+description: Download Openpals for Mac or Ubuntu, or build it from source.
 icon: Download
 ---
 
-Openpals publishes no prebuilt installers. Build it from source (below); `pnpm package:mac`, `pnpm package:win` and
-`pnpm package:linux` make a desktop package for this computer.
+## Download the app
+
+The [latest release](https://github.com/borjasolerme/Openpals/releases/latest) has the desktop app for:
+
+- **Mac with Apple silicon:** `Openpals-mac-arm64.zip`. Open it and drag **Openpals** to **Applications**. The first
+  time, right-click Openpals → **Open**.
+- **Ubuntu 24.04 x86_64 (beta):** `Openpals-<version>-amd64.deb`, installed with
+  `sudo apt install ./Openpals-<version>-amd64.deb`, or the portable `Openpals-<version>-x86_64.AppImage`.
+
+There is no Windows installer. To build it yourself, see [Build from source](#build-from-source);
+`pnpm package:mac`, `pnpm package:win` and `pnpm package:linux` make a desktop package for this computer.
 
 ## Install an agent CLI
 
