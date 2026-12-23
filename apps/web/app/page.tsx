@@ -88,10 +88,11 @@ export default function Page() {
       <main className="frame">
         <section className="hero">
           <h1>
-            Your own AI bots.
+            Your own bots on the Claude
             <br />
-            <span>100% open source.</span>
+            and ChatGPT you already pay for.
           </h1>
+          <p className="two-tone hero-note">100% open source.</p>
           <div className="actions">
             <DownloadButton />
             <a className="button button-ghost" href={GITHUB_URL}>
