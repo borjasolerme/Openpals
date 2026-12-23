@@ -30,6 +30,12 @@ describe("the language a line for a person is written in", () => {
     expect(set.languages.forLine()).toBe("fr");
   });
 
+  it("is the one the app shows when the one set here is empty", () => {
+    const { languages } = fixture("");
+    languages.heard("ada", "es");
+    expect([languages.forLine(), languages.forPlace()]).toEqual(["es", "es"]);
+  });
+
   it("is English for nobody in particular once two people's apps differ: no one's pick decides for the others", () => {
     const { languages, tick } = fixture();
     languages.heard("ada", "pt-br");
