@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Pin, PinOff, Search, SquarePen, Trash2 } from "lucide-react";
 import { useStore } from "@/state/store";
 import type { Group, Task } from "@/state/store-types";
 import { cn } from "@/lib/cn";
+import { isRtl, placeFloating, viewportSize } from "@/lib/floating";
 import { MENU_SEPARATOR, MENU_SHEET } from "./menu-recipe";
 import { roomThreadsWorkingElsewhere } from "@/lib/room-threads";
 import { useMenuMotion } from "./MenuMotion";
@@ -17,7 +18,7 @@ import { imeComposing } from "@/lib/send-key";
 import { formatUpdatedAt, orderedThreadList, threadByline, threadRecency, threadUpdatedLabel, useRelativeNow } from "./SidebarThreadRow";
 
 export const TASK_PICKER_DISMISS_MS = 500;
-
+const GAP_PX = 4;
 
 /** The click that accompanies a dblclick has detail >= 2 and must not switch or close. */
 export function taskPickerPointerIntent(
@@ -93,6 +94,8 @@ function ConversationTaskPicker({
   const [draft, setDraft] = useState("");
   const [query, setQuery] = useState("");
   const ref = useRef<HTMLDivElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
+  const [left, setLeft] = useState(0);
   const dismissTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const finishingRename = useRef(false);
   const now = useRelativeNow();
@@ -174,6 +177,29 @@ function ConversationTaskPicker({
     };
   }, [open, renaming]);
 
+  useLayoutEffect(() => {
+    if (!open) return;
+    const settle = () => {
+      const root = ref.current, menu = sheet.current;
+      if (!root || !menu) return;
+      const anchor = root.getBoundingClientRect();
+      const spot = placeFloating(anchor, { width: menu.offsetWidth, height: menu.offsetHeight }, viewportSize(), { side: "bottom", align: "end", gap: GAP_PX, rtl: isRtl(root) });
+      setLeft(spot.left - anchor.left);
+    };
+    settle();
+    let frame = 0;
+    // Browsers report media query changes after `resize`, so the header reaches its new layout by the next frame.
+    const onResize = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(settle);
+    };
+    window.addEventListener("resize", onResize);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [open]);
+
   const commitRename = (threadId: string, save: boolean) => {
     // Escape unmounts the input, which fires blur; without this guard blur would save the cancelled draft.
     if (finishingRename.current) return;
@@ -222,7 +248,7 @@ function ConversationTaskPicker({
       </Button>
 
       {motion.shown && (
-        <div data-side="bottom" className={cn("absolute right-0 top-full z-40 mt-1 w-75 overflow-hidden", MENU_SHEET, motion.className)} {...motion.exitProps}>
+        <div ref={sheet} data-side="bottom" style={{ left }} className={cn("absolute top-full z-40 mt-1 w-75 overflow-hidden", MENU_SHEET, motion.className)} {...motion.exitProps}>
           <div>
             <div className="flex items-center gap-2 rounded-md bg-fill-subtle px-2 py-1.5 focus-within:ring-2 focus-within:ring-focus/60">
               <Search size={14} className="shrink-0 text-ink-secondary" />
