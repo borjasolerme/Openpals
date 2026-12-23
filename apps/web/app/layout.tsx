@@ -9,7 +9,7 @@ import "./stage.css";
 import "./tiles.css";
 import "./blog.css";
 
-const title = "Openpals: your own bots on the Claude and ChatGPT you already pay for";
+const title = "Openpals: your own bots on your Claude and ChatGPT";
 const description = "Your own bots on the Claude and ChatGPT you already pay for. Free and open source.";
 
 export const metadata = {

@@ -1,6 +1,6 @@
 export const SITE_URL = "https://openpals.si";
 export const SITE_NAME = "Openpals";
-export const PREVIEW = { url: "/preview.png", width: 1200, height: 630, alt: "Openpals. Your own bots on the Claude and ChatGPT you already pay for." };
+export const PREVIEW = { url: "/preview.png", width: 1200, height: 630, alt: "Openpals. Your own bots on your Claude and ChatGPT." };
 
 export interface BlogPost {
   slug: string;
