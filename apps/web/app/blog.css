@@ -66,7 +66,8 @@
 }
 
 .post-crumbs a:hover,
-.post p a:hover {
+.post p a:hover,
+.post td a:hover {
   color: var(--accent);
 }
 
@@ -90,7 +91,8 @@
   margin-top: 18px;
 }
 
-.post p a {
+.post p a,
+.post td a {
   text-decoration: underline;
   text-decoration-color: var(--faint);
   text-underline-offset: 3px;
@@ -102,6 +104,49 @@
   background: var(--panel);
   font-family: "Geist Mono Variable", ui-monospace, Menlo, monospace;
   font-size: 0.86em;
+}
+
+.post .code-block {
+  margin: 24px 0;
+  border-radius: 18px;
+  background: var(--panel);
+}
+
+.code-block button {
+  display: block;
+  margin-left: auto;
+  padding: 10px 18px;
+  border: 0;
+  background: transparent;
+  font-size: 14px;
+}
+
+.code-block button:hover {
+  color: var(--accent);
+}
+
+.post pre {
+  margin: 0;
+  padding: 20px;
+  overflow-x: auto;
+  white-space: pre;
+  border-radius: 18px;
+  background: var(--panel);
+  font-family: "Geist Mono Variable", ui-monospace, Menlo, monospace;
+  font-size: 14px;
+  line-height: 1.6;
+  font-variant-ligatures: none;
+}
+
+.code-block button + pre {
+  padding-top: 0;
+}
+
+.post pre code {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  font: inherit;
 }
 
 .post blockquote {
@@ -142,6 +187,11 @@
 
 .shot {
   margin: 40px 0;
+}
+
+.shot-narrow {
+  max-width: 377px;
+  margin-inline: auto;
 }
 
 .shot img {
@@ -263,6 +313,7 @@
     margin-top: 48px;
   }
 
+  .post pre,
   .post table {
     font-size: 13px;
   }
@@ -301,6 +352,7 @@
 .post ol + p,
 .post .post-table + p,
 .post blockquote + p,
+.post .code-block + p,
 .post .shot + p {
   margin-top: 18px;
 }

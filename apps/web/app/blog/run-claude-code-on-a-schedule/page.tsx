@@ -256,6 +256,8 @@ export default function RunClaudeCodeOnASchedule() {
         without any AI. When it finds a failure, it wakes the bot, and that's when your plan gets used. A script can wake its bot up to 24
         times a day, and after seven quiet days it wakes it once anyway, so you know the check still works. The{" "}
         <a href={`${GITHUB_URL}/blob/main/apps/docs/content/docs/features/automation.mdx`}>automation docs</a> list the other limits.
+        We built and tested one step by step in{" "}
+        <a href={postPath(postBySlug("run-claude-code-only-when-something-changes"))}>Run Claude Code only when something changes</a>.
       </p>
 
       <DayOfChecks />

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { BLOG, COMPARE_PAGES, compareJsonLd, pageMetadata, POSTS, postBySlug, postJsonLd, postPath, SITE_URL } from "./site";
+import { BLOG, COMPARE_PAGES, compareJsonLd, pageMetadata, POSTS, postJsonLd, postPath, SITE_URL } from "./site";
 
 const sitemap = readFileSync(new URL("../public/sitemap.xml", import.meta.url), "utf8");
 const layout = readFileSync(new URL("../app/layout.tsx", import.meta.url), "utf8");
@@ -71,9 +71,9 @@ describe("compare pages", () => {
 });
 
 describe("llms.txt", () => {
-  it("links the guide and every compare page", () => {
+  it("links every post and every compare page", () => {
     expect(llms).toMatch(/^# Openpals\n/);
-    expect(llms).toContain(`(${SITE_URL}${postPath(postBySlug("run-claude-code-on-a-schedule"))})`);
+    for (const post of POSTS) expect(llms).toContain(`(${SITE_URL}${postPath(post)})`);
     for (const page of COMPARE_PAGES) expect(llms).toContain(`(${SITE_URL}${page.path})`);
   });
 });

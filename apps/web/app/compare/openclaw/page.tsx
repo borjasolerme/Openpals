@@ -1,14 +1,16 @@
+import type { ReactNode } from "react";
 import { PostDate } from "../../../components/blog/PostDate";
 import { GITHUB_URL } from "../../../components/data";
 import { DownloadButton } from "../../../components/Download";
 import { compareByPath, compareJsonLd, inlineJson, pageMetadata, postBySlug, postPath } from "../../../components/site";
 
 const page = compareByPath("/compare/openclaw");
+const changeGuide = postPath(postBySlug("run-claude-code-only-when-something-changes"));
 const scheduleGuide = postPath(postBySlug("run-claude-code-on-a-schedule"));
 
 export const metadata = pageMetadata({ title: page.title, description: page.description, path: page.path });
 
-const ROWS: Array<[topic: string, openpals: string, openclaw: string]> = [
+const ROWS: Array<[topic: string, openpals: ReactNode, openclaw: string]> = [
   [
     "Where you chat",
     "Its own app on Mac and Linux, in a browser or on your phone",
@@ -29,7 +31,13 @@ const ROWS: Array<[topic: string, openpals: string, openclaw: string]> = [
     "Through Claude Code, signed in where Openpals runs",
     "Through the Claude CLI login or a setup token, or an API key",
   ],
-  ["Scheduled work", "Schedules, webhooks and events from connected apps", "Cron jobs, hooks and webhooks"],
+  [
+    "Scheduled work",
+    <>
+      <a href={changeGuide}>Schedules</a>, webhooks and events from connected apps
+    </>,
+    "Cron jobs, hooks and webhooks",
+  ],
   ["Price", "Free. You pay for your AI plan and any server", "Free. You pay for your AI plan or API use and any server"],
   ["Licence", "Apache 2.0", "MIT"],
 ];
