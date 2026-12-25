@@ -20,12 +20,20 @@ export const BLOG = {
 
 export const POSTS: BlogPost[] = [
   {
+    slug: "run-claude-code-from-a-webhook",
+    title: "How to run Claude Code from a webhook | Openpals",
+    heading: "How to run Claude Code from a webhook",
+    description: "Start a fresh Claude Code run on your own machine when a webhook arrives. A tested script with signature checks and a queue, and the same job in Openpals.",
+    published: "2026-12-25",
+    modified: "2026-12-25",
+  },
+  {
     slug: "run-claude-code-only-when-something-changes",
     title: "Run Claude Code only when something changes | Openpals",
     heading: "Run Claude Code only when something changes",
     description: "Put a small check in front of Claude Code so quiet runs cost nothing. A tested cron script, and the same job set up from one message in Openpals.",
     published: "2026-12-24",
-    modified: "2026-12-24",
+    modified: "2026-12-25",
   },
   {
     slug: "run-claude-code-on-a-schedule",
@@ -33,7 +41,7 @@ export const POSTS: BlogPost[] = [
     heading: "How to run Claude Code on a schedule",
     description: "Compare cloud tasks, desktop tasks and /loop, see what happens when your Mac sleeps, and set up a scheduled bot in Openpals.",
     published: "2026-12-23",
-    modified: "2026-12-24",
+    modified: "2026-12-25",
   },
 ];
 

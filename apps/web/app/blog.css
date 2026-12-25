@@ -67,6 +67,7 @@
 
 .post-crumbs a:hover,
 .post p a:hover,
+.post th a:hover,
 .post td a:hover {
   color: var(--accent);
 }
@@ -92,6 +93,7 @@
 }
 
 .post p a,
+.post th a,
 .post td a {
   text-decoration: underline;
   text-decoration-color: var(--faint);
@@ -104,6 +106,10 @@
   background: var(--panel);
   font-family: "Geist Mono Variable", ui-monospace, Menlo, monospace;
   font-size: 0.86em;
+}
+
+.post th code span {
+  white-space: nowrap;
 }
 
 .post .code-block {
