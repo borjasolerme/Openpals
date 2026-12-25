@@ -12,6 +12,7 @@ Early release. Mac app for Apple silicon, Linux desktop in beta built from sourc
 ## Guides
 - [How to run Claude Code on a schedule](https://openpals.si/blog/run-claude-code-on-a-schedule)
 - [Run Claude Code only when something changes](https://openpals.si/blog/run-claude-code-only-when-something-changes)
+- [How to run Claude Code from a webhook](https://openpals.si/blog/run-claude-code-from-a-webhook)
 - [Openpals and OpenClaw compared](https://openpals.si/compare/openclaw)
 
 ## Run it

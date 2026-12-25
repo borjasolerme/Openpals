@@ -258,6 +258,8 @@ export default function RunClaudeCodeOnASchedule() {
         <a href={`${GITHUB_URL}/blob/main/apps/docs/content/docs/features/automation.mdx`}>automation docs</a> list the other limits.
         We built and tested one step by step in{" "}
         <a href={postPath(postBySlug("run-claude-code-only-when-something-changes"))}>Run Claude Code only when something changes</a>.
+        If the other service can call you,{" "}
+        <a href={postPath(postBySlug("run-claude-code-from-a-webhook"))}>start Claude Code from a webhook</a> and skip the checking.
       </p>
 
       <DayOfChecks />

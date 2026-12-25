@@ -6,6 +6,7 @@ import { compareByPath, compareJsonLd, inlineJson, pageMetadata, postBySlug, pos
 
 const page = compareByPath("/compare/openclaw");
 const changeGuide = postPath(postBySlug("run-claude-code-only-when-something-changes"));
+const webhookGuide = postPath(postBySlug("run-claude-code-from-a-webhook"));
 const scheduleGuide = postPath(postBySlug("run-claude-code-on-a-schedule"));
 
 export const metadata = pageMetadata({ title: page.title, description: page.description, path: page.path });
@@ -34,7 +35,7 @@ const ROWS: Array<[topic: string, openpals: ReactNode, openclaw: string]> = [
   [
     "Scheduled work",
     <>
-      <a href={changeGuide}>Schedules</a>, webhooks and events from connected apps
+      <a href={changeGuide}>Schedules</a>, <a href={webhookGuide}>webhooks</a> and events from connected apps
     </>,
     "Cron jobs, hooks and webhooks",
   ],

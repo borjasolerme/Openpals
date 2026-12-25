@@ -254,6 +254,10 @@ $ ~/claude-watch.sh
         AI read it.
       </p>
       <p>
+        Some services can tell you the moment something happens. For those,{" "}
+        <a href={postPath(postBySlug("run-claude-code-from-a-webhook"))}>run Claude Code from a webhook</a>.
+      </p>
+      <p>
         A job that has something to say on every run, like a Monday summary, doesn't need a check.{" "}
         <a href={postPath(postBySlug("run-claude-code-on-a-schedule"))}>Put it on a plain schedule</a>.
       </p>
