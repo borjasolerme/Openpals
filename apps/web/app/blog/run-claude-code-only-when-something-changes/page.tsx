@@ -224,7 +224,8 @@ $ ~/claude-watch.sh
         <strong>Claude fails after the check worked.</strong> The script saves the new version only when Claude has finished. We
         hit this for real: the Linux run found a release while that account was at its weekly limit. Claude stopped with an
         error, the old version stayed in the file, and the next check would have tried again. Save the version first and you
-        lose that release.
+        lose that release. Another guide covers{" "}
+        <a href={postPath(postBySlug("resume-claude-code-after-limit-reset"))}>what to do when Claude Code hits a limit</a>.
       </p>
       <p>
         <strong>You check too often.</strong> GitHub allows{" "}

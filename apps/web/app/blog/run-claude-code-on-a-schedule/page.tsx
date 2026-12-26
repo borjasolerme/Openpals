@@ -299,7 +299,8 @@ export default function RunClaudeCodeOnASchedule() {
       </p>
       <p>
         <strong>Any of them.</strong> Check that Claude Code is still signed in and that you haven't reached your plan's limit. A run that
-        hits the limit can't finish until it resets.
+        hits the limit can't finish until it resets. Here is{" "}
+        <a href={postPath(postBySlug("resume-claude-code-after-limit-reset"))}>how to resume Claude Code after a limit reset</a>.
       </p>
 
       <h2 id="which-one">Which one should you use?</h2>
