@@ -200,9 +200,20 @@
   margin-inline: auto;
 }
 
-.shot img {
+.shot-wide {
+  max-width: 780px;
+  overflow-x: auto;
+}
+
+.shot img,
+.shot-wide {
   border-radius: 18px;
   box-shadow: var(--outline);
+}
+
+.shot-wide img {
+  border-radius: 0;
+  box-shadow: none;
 }
 
 /* ---------- Diagrams ---------- */
@@ -322,6 +333,11 @@
   .post pre,
   .post table {
     font-size: 13px;
+  }
+
+  .shot-wide img {
+    width: 620px;
+    max-width: none;
   }
 
   .post th,

@@ -13,6 +13,7 @@ Early release. Mac app for Apple silicon, Linux desktop in beta built from sourc
 - [How to run Claude Code on a schedule](https://openpals.si/blog/run-claude-code-on-a-schedule)
 - [Run Claude Code only when something changes](https://openpals.si/blog/run-claude-code-only-when-something-changes)
 - [How to run Claude Code from a webhook](https://openpals.si/blog/run-claude-code-from-a-webhook)
+- [How to resume Claude Code after a usage limit reset](https://openpals.si/blog/resume-claude-code-after-limit-reset)
 - [Openpals and OpenClaw compared](https://openpals.si/compare/openclaw)
 
 ## Run it

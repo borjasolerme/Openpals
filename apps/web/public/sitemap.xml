@@ -6,7 +6,11 @@
   </url>
   <url>
     <loc>https://openpals.si/blog</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
+  </url>
+  <url>
+    <loc>https://openpals.si/blog/resume-claude-code-after-limit-reset</loc>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://openpals.si/blog/run-claude-code-from-a-webhook</loc>
@@ -14,11 +18,11 @@
   </url>
   <url>
     <loc>https://openpals.si/blog/run-claude-code-only-when-something-changes</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://openpals.si/blog/run-claude-code-on-a-schedule</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://openpals.si/compare/openclaw</loc>
