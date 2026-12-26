@@ -33,7 +33,7 @@ export const POSTS: BlogPost[] = [
     heading: "How to run Claude Code from a webhook",
     description: "Start a fresh Claude Code run on your own machine when a webhook arrives. A tested script with signature checks and a queue, and the same job in Openpals.",
     published: "2026-12-25",
-    modified: "2026-12-25",
+    modified: "2026-12-26",
   },
   {
     slug: "run-claude-code-only-when-something-changes",

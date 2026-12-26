@@ -333,6 +333,10 @@ loginctl enable-linger`} copy />
       <CodeBlock label="Retry failed issues" code={`mv ~/issue-hook/failed/*.json ~/issue-hook/inbox/
 systemctl --user restart issue-hook`} copy />
       <p>
+        Another guide covers{" "}
+        <a href="/blog/resume-claude-code-after-limit-reset">what to do when Claude Code hits a limit</a>.
+      </p>
+      <p>
         <strong>Your machine is off.</strong> GitHub{" "}
         <a href="https://docs.github.com/en/webhooks/using-webhooks/handling-failed-webhook-deliveries">doesn't send
         failed deliveries again</a> by itself. Open the webhook's recent deliveries and redeliver them. The delivery ID

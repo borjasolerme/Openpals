@@ -99,7 +99,8 @@ export default function ResumeClaudeCodeAfterLimitReset() {
       <p>
         The Desktop row comes from{" "}
         <a href="https://code.claude.com/docs/en/errors#youve-hit-your-session-limit">Anthropic's error guide</a>; we
-        didn't run that one. Its checkbox appears for the 5-hour limit and not for the weekly one.
+        didn't run that one. Its checkbox appears for the 5-hour limit, and{" "}
+        <a href="https://code.claude.com/docs/en/whats-new/2026-w33">the weekly card doesn't have it</a>.
       </p>
       <p>
         The 5-hour limit has two names. Anthropic's docs call it the session limit, while our terminal said "You've
