@@ -20,6 +20,14 @@ export const BLOG = {
 
 export const POSTS: BlogPost[] = [
   {
+    slug: "make-codex-and-claude-code-work-together",
+    title: "Make Codex and Claude Code work together | Openpals",
+    heading: "How to make Codex and Claude Code work together",
+    description: "Let Codex review what Claude Code writes, or the other way round. Two tested scripts, a rule that ends the loop, and the same job with two Openpals bots.",
+    published: "2026-12-27",
+    modified: "2026-12-27",
+  },
+  {
     slug: "resume-claude-code-after-limit-reset",
     title: "Resume Claude Code after a usage limit reset | Openpals",
     heading: "How to resume Claude Code after a usage limit reset",
@@ -33,7 +41,7 @@ export const POSTS: BlogPost[] = [
     heading: "How to run Claude Code from a webhook",
     description: "Start a fresh Claude Code run on your own machine when a webhook arrives. A tested script with signature checks and a queue, and the same job in Openpals.",
     published: "2026-12-25",
-    modified: "2026-12-26",
+    modified: "2026-12-27",
   },
   {
     slug: "run-claude-code-only-when-something-changes",
@@ -41,7 +49,7 @@ export const POSTS: BlogPost[] = [
     heading: "Run Claude Code only when something changes",
     description: "Put a small check in front of Claude Code so quiet runs cost nothing. A tested cron script, and the same job set up from one message in Openpals.",
     published: "2026-12-24",
-    modified: "2026-12-26",
+    modified: "2026-12-27",
   },
   {
     slug: "run-claude-code-on-a-schedule",

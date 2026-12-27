@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Claude Code reviews the branch. It can read files and nothing else.
+set -euo pipefail
+base="${1:-main}"
+git diff "$base" | claude -p "Review the diff on stdin. The full files are in this folder.
+Report only bugs that give a wrong result, each with an input that shows it.
+Say APPROVE when there are none." \
+  --tools "Read,Grep,Glob" --permission-mode dontAsk --no-session-persistence

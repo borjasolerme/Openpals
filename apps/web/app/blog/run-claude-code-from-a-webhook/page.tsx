@@ -356,7 +356,9 @@ systemctl --user restart issue-hook`} copy />
       <p>
         Keep the queue and change two parts. The check at the top depends on the sender, since each service signs requests
         in its own way or sends a plain token. The prompt and the fields you keep depend on the job, such as a contact
-        form or a failed build.
+        form or a failed build. If the job writes code, you can{" "}
+        <a href={postPath(postBySlug("make-codex-and-claude-code-work-together"))}>have Codex review what Claude Code wrote</a>{" "}
+        before you read it.
       </p>
       <p>
         If the service can't call you, have a script look for changes and{" "}
