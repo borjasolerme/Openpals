@@ -215,13 +215,13 @@ End with what Claude found, what you changed and what is still open. If the revi
         Each bot has its own engine, and bots can hand work to each other.
       </p>
       <p>We made two: Builder on Claude Code, and Reviewer on Codex. Then we sent Builder this:</p>
-      <CodeBlock label="Message to Builder" code={`Work in /tmp/shop, on the branch that is checked out.
+      <CodeBlock label="Message to Builder" wrap code={`Work in /tmp/shop, on the branch that is checked out.
 Ask Reviewer to review the changes against main. Tell it to report only bugs that give a wrong result, each with an input that shows it, and not to edit files.
 Check each finding against the code. Fix the real ones and add a test for each, then run npm test.
 Then ask Reviewer to check only those findings again. Stop after that second check, and do not commit.
 End with what Reviewer found, what you changed and what is still open.`} copy />
 
-      <figure className="shot" style={{ maxWidth: 630, marginInline: "auto" }}>
+      <figure className="shot shot-wide" tabIndex={0} role="region" aria-label="Builder and Reviewer working together in Openpals" style={{ maxWidth: 630, marginInline: "auto" }}>
         <img
           src={`${pictures}/handoff.webp`}
           width={1260}
@@ -237,14 +237,14 @@ End with what Reviewer found, what you changed and what is still open.`} copy />
         replied" line to read what the bots told each other.
       </p>
       <p>Then we asked for the same thing on a schedule:</p>
-      <CodeBlock label="Schedule the review" code={`Do this same job every weekday at 7 PM, for the branch that is checked out in /tmp/shop at that time. If it has no changes against main, or you already reviewed the same changes, say nothing.`} copy />
+      <CodeBlock label="Schedule the review" wrap code={`Do this same job every weekday at 7 PM, for the branch that is checked out in /tmp/shop at that time. If it has no changes against main, or you already reviewed the same changes, say nothing.`} copy />
       <p>
         Builder wrote a small check that runs before any AI does. We started the job by hand twice to try it.
         With nothing new on the branch, it ended in about a second without starting a bot. Then we added a file
         with a shipping bug, and the report was in the chat 93 seconds later:
       </p>
 
-      <figure className="shot" style={{ maxWidth: 565, marginInline: "auto" }}>
+      <figure className="shot shot-wide" tabIndex={0} role="region" aria-label="Report from the scheduled review" style={{ maxWidth: 565, marginInline: "auto" }}>
         <img
           src={`${pictures}/scheduled-review.webp`}
           width={1130}

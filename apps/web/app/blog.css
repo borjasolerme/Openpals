@@ -163,6 +163,11 @@
   font: inherit;
 }
 
+.post .code-block-wrap pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .post blockquote {
   margin: 24px 0;
   padding: 20px 24px;
