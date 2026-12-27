@@ -41,6 +41,9 @@ export default function RunClaudeCodeOnASchedule() {
             <a href="#late-runs">Why a 9:00 job runs at 11:00</a>
           </li>
           <li>
+            <a href="#clock-changes">Keep the same hour when the clocks change</a>
+          </li>
+          <li>
             <a href="#prompt">Write the prompt for a run nobody watches</a>
           </li>
           <li>
@@ -155,6 +158,54 @@ export default function RunClaudeCodeOnASchedule() {
         Openpals has the same limit when it runs on your laptop, because its schedule lives inside the app. While your computer is plugged
         in, it holds off idle sleep for the hour before a job and during the run. Shut the lid and it still sleeps. A job missed by up to 12
         hours gets one late run, and anything older is marked as missed.
+      </p>
+
+      <h2 id="clock-changes">Keep the same hour when the clocks change</h2>
+      <p>
+        Most of Europe moves its clocks forward on Sunday 28 March 2027. A job saved in Openpals for Fridays at 16:00, Madrid time, still
+        runs at 16:00 the Friday after. The same job saved as 15:00 UTC starts running at 17:00. Name the city when you ask for the
+        schedule, and check the time zone on the card.
+      </p>
+      <p>
+        Daily jobs in the small hours have a second problem. In Madrid, 2:30 doesn't exist on 28 March, and it happens twice on 31 October.
+        We calculated what four schedulers do with a 2:30 job on days like those.
+      </p>
+      <div className="post-table">
+        <table>
+          <thead>
+            <tr>
+              <td />
+              <th scope="col">Clocks go forward</th>
+              <th scope="col">Clocks go back</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Openpals</th>
+              <td>Runs at 3:30</td>
+              <td>Runs once</td>
+            </tr>
+            <tr>
+              <th scope="row">cron-parser 5.12.0</th>
+              <td>Runs at 3:30</td>
+              <td>Runs once</td>
+            </tr>
+            <tr>
+              <th scope="row">systemd timer (257)</th>
+              <td>Skips that day</td>
+              <td>Runs once</td>
+            </tr>
+            <tr>
+              <th scope="row">APScheduler 3.11.4</th>
+              <td>Runs at 3:30</td>
+              <td>Runs twice</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        A daily job at 4:30 avoids all of this. An hourly one doesn't: when the clocks go back, Openpals leaves a single two-hour gap that
+        night. These are calculated times from 26 December 2026, and we didn't test Claude Code's own cloud or desktop tasks.
       </p>
 
       <h2 id="prompt">Write the prompt for a run nobody watches</h2>
