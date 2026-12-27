@@ -49,7 +49,7 @@ export const POSTS: BlogPost[] = [
     heading: "How to run Claude Code on a schedule",
     description: "Compare cloud tasks, desktop tasks and /loop, see what happens when your Mac sleeps, and set up a scheduled bot in Openpals.",
     published: "2026-12-23",
-    modified: "2026-12-26",
+    modified: "2026-12-27",
   },
 ];
 
