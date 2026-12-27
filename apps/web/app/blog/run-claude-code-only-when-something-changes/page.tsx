@@ -248,7 +248,9 @@ $ ~/claude-watch.sh
       <p>
         The check has to boil down to one value you can compare. A release tag works. So does the result of the last build, a
         price, the number of files in a folder, or a checksum of a page's text. Avoid whole web pages, because a rotating banner
-        or a timestamp looks like a change every time.
+        or a timestamp looks like a change every time. A git branch works too:{" "}
+        <a href={`${postPath(postBySlug("make-codex-and-claude-code-work-together"))}#openpals`}>two bots can review it</a>{" "}
+        only on days when it changed.
       </p>
       <p>
         If deciding needs judgement, such as whether a customer email is urgent, let the script check for new mail and let the

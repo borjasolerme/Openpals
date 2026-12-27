@@ -358,7 +358,9 @@ export default function RunClaudeCodeOnASchedule() {
       <p>
         Use a desktop task for one or two jobs on a computer that's awake at the right time. Use a cloud task if the work lives in a GitHub
         repo. Openpals makes sense once you have several jobs, want to answer them from your phone, or want one bot on Claude Code and another
-        on Codex.
+        on Codex. We tested{" "}
+        <a href={postPath(postBySlug("make-codex-and-claude-code-work-together"))}>Codex and Claude Code working together</a>{" "}
+        on a code review.
       </p>
       <p>
         Start with a job you already do by hand every week, since you'll know straight away if the answer is wrong.{" "}
