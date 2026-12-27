@@ -6,9 +6,10 @@ type CodeBlockProps = {
   code: string;
   label: string;
   copy?: boolean;
+  wrap?: boolean;
 };
 
-export function CodeBlock({ code, label, copy }: CodeBlockProps) {
+export function CodeBlock({ code, label, copy, wrap }: CodeBlockProps) {
   const [copied, setCopied] = useState(0);
 
   useEffect(() => {
@@ -27,7 +28,7 @@ export function CodeBlock({ code, label, copy }: CodeBlockProps) {
   }
 
   return (
-    <div className="code-block">
+    <div className={wrap ? "code-block code-block-wrap" : "code-block"}>
       {copy && (
         <button type="button" onClick={copyCode} aria-live="polite">
           {copied ? "Copied" : "Copy"}
