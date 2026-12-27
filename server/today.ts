@@ -11,7 +11,8 @@ import { classifyToolCall, isReportRoutine, minutesSaved, OUTCOME_CATEGORIES, to
 import { NEEDS_YOU_WINDOW_MS, TODAY_MAX_LINES, TODAY_MAX_WINDOW_MS, type NeedsYouItem, type TodayLine, type TodayReport, type TodayStarter } from "../shared/today.ts";
 import { toolkitName } from "./activity.ts";
 import { classifyError } from "./drivers/retry.ts";
-import { attentionRows, requestSenders, successfulCallsMentioning, workRows, type AttentionRow, type WorkRow } from "./message-db.ts";
+import type { AttentionRow, BrokenApp } from "./message-attention-query.ts";
+import { attentionLater, attentionNow, requestSenders, workRows, type WorkRow } from "./message-db.ts";
 
 export interface TodayViewer {
   /** Engines, plans and connected apps are an admin's to fix; anyone else sees only their bots' questions. */
@@ -61,8 +62,6 @@ const TITLE_CHARS = 160;
 const FAILURE_SETTLES_MS = 30_000;
 /** A run's last turn summary lands this soon after the run is marked finished. */
 const RUN_SETTLES_MS = 60_000;
-/** Enough of an app's name to find its calls however a tool spells it (GOOGLEDRIVE_…, claude_ai_Google_Drive). */
-const APP_WORD_CHARS = 5;
 
 type Owner = { botId?: string; groupId?: string };
 /** A card's fields that tell a question for the person from an approval, a receipt or an offer to switch engines. */
@@ -231,13 +230,21 @@ export function todayReport(sources: TodaySources, viewer: TodayViewer, requeste
 }
 
 /** What only the person can fix right now, across every conversation the viewer may see. */
-export function needsYouNow(sources: TodaySources, viewer: TodayViewer, now = Date.now()): NeedsYouItem[] {
+export async function needsYouNow(sources: TodaySources, viewer: TodayViewer, now = Date.now()): Promise<NeedsYouItem[]> {
+  const rows = await attentionLater.rows(now - NEEDS_YOU_WINDOW_MS);
   const owners = threadOwners(sources);
-  return needsYou(sources, viewer, owners, (threadId): threadId is string => Boolean(threadId && owners.has(threadId) && viewer.thread(threadId)), now);
+  const needs = collectNeeds(sources, viewer, owners, (threadId): threadId is string => Boolean(threadId && owners.has(threadId) && viewer.thread(threadId)), now, rows);
+  return needs.settle(await attentionLater.mended(needs.broken));
 }
 
 function needsYou(sources: TodaySources, viewer: TodayViewer, owners: Map<string, Owner>, seen: (threadId: string | undefined) => threadId is string, now: number): NeedsYouItem[] {
-  const rows = attentionRows(now - NEEDS_YOU_WINDOW_MS).filter((row) => seen(row.threadId));
+  const needs = collectNeeds(sources, viewer, owners, seen, now, attentionNow.rows(now - NEEDS_YOU_WINDOW_MS));
+  return needs.settle(attentionNow.mended(needs.broken));
+}
+
+/** What the rows say needs the person, and the apps to look up before `settle` drops the ones that work again. */
+function collectNeeds(sources: TodaySources, viewer: TodayViewer, owners: Map<string, Owner>, seen: (threadId: string | undefined) => threadId is string, now: number, all: readonly AttentionRow[]): { broken: BrokenApp[]; settle: (mended: readonly string[]) => NeedsYouItem[] } {
+  const rows = all.filter((row) => seen(row.threadId));
   const botOf = (row: AttentionRow) => row.digestBotId ?? row.fromBotId ?? owners.get(row.threadId)?.botId;
   const engineOf = new Map(sources.bots.map((bot) => [bot.id, bot.modelSelection?.instanceId]));
   const lastTurnByBot = new Map<string, number>();
@@ -294,13 +301,6 @@ function needsYou(sources: TodaySources, viewer: TodayViewer, owners: Map<string
     }
   }
 
-  for (const [key, app] of connectionApps) {
-    const item = items.get(key);
-    const worked = item && successfulCallsMentioning(item.at, app.slice(0, APP_WORD_CHARS))
-      .some((call) => toolApps(call.name, call.input ?? undefined).includes(app));
-    if (worked) items.delete(key);
-  }
-
   if (viewer.admin) {
     for (const engine of sources.engines) {
       const key = `signed-out:${engine.instanceId}`;
@@ -317,5 +317,12 @@ function needsYou(sources: TodaySources, viewer: TodayViewer, owners: Map<string
     keep(`question:${work.threadId}`, { kind: "question", id: work.id, at: work.createdAt, botId: work.botId, threadId: work.threadId, text: plainTitle(work.question) });
   }
 
-  return [...items.values()].sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || b.at - a.at);
+  return {
+    broken: [...connectionApps].flatMap(([key, app]) => { const item = items.get(key); return item ? [{ app, at: item.at }] : []; }),
+    settle: (mended) => {
+      const works = new Set(mended);
+      for (const [key, app] of connectionApps) if (works.has(app)) items.delete(key);
+      return [...items.values()].sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || b.at - a.at);
+    },
+  };
 }

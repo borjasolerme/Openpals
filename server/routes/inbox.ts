@@ -2,7 +2,7 @@
 import type { InboxItem, InboxState } from "../../shared/inbox.ts";
 import type { NotificationLogEntry } from "../../shared/notification.ts";
 import { inboxItems } from "../inbox.ts";
-import { latestPersonLineAts } from "../message-db.ts";
+import { attentionLater } from "../message-db.ts";
 import { inboxDone, markInboxDone, messageBehind, recentNotificationLog } from "../notification-log.ts";
 import type { RequestAuth } from "../request-auth.ts";
 import { needsYouNow, type TodaySources } from "../today.ts";
@@ -23,12 +23,14 @@ export interface InboxRouteDeps extends Pick<TodayRouteDeps, "visibleFor"> {
 const rests = (conversation: Resting) => conversation.activity === "waiting-on-you" && !conversation.archivedAt;
 
 export function createInboxRoutes(deps: InboxRouteDeps): RouteHandler {
-  const itemsFor = (auth: RequestAuth): InboxItem[] => {
+  const itemsFor = async (auth: RequestAuth): Promise<InboxItem[]> => {
+    const viewer = todayViewer(deps.visibleFor(auth), auth);
+    const needs = await needsYouNow(deps.sources(), viewer);
+    const asked = needs.flatMap((need) => need.kind === "question" && need.threadId ? [{ threadId: need.threadId, at: need.at }] : []);
+    const answered = new Set(await attentionLater.answered(asked));
     const sources = deps.sources();
     const seen = deps.shown(auth);
     const log: NotificationLogEntry[] = visibleNotifications(auth, recentNotificationLog(), deps.shown);
-    const needs = needsYouNow(sources, todayViewer(deps.visibleFor(auth), auth));
-    const wrote = latestPersonLineAts(needs.flatMap((need) => need.threadId ?? []));
     const rooms = new Map(sources.groups.flatMap((group) => [group, ...(group.tasks ?? [])].map(({ threadId }) => [threadId, group.name])));
     const names = new Map(sources.bots.map((bot) => [bot.id, bot.name]));
     return inboxItems({
@@ -37,17 +39,17 @@ export function createInboxRoutes(deps: InboxRouteDeps): RouteHandler {
       done: inboxDone(),
       botName: (botId) => names.get(botId),
       roomName: (threadId) => rooms.get(threadId),
-      wroteAt: (threadId) => wrote.get(threadId) ?? 0,
+      answered: (threadId) => answered.has(threadId),
     });
   };
   return async ({ res, path, method, auth, json }) => {
-    if (path === "/api/inbox" && method === "GET") return json(res, 200, { items: itemsFor(auth) } satisfies InboxState);
+    if (path === "/api/inbox" && method === "GET") return json(res, 200, { items: await itemsFor(auth) } satisfies InboxState);
     const id = method === "POST" ? path.match(DONE)?.[1] : undefined;
     if (!id) return PASS;
-    const item = itemsFor(auth).find((candidate) => candidate.id === id);
+    const item = (await itemsFor(auth)).find((candidate) => candidate.id === id);
     if (!item) return json(res, 404, { error: "That is no longer in the inbox." });
     markInboxDone(item.id);
     readThreadNotifications(item.threadId, deps.broadcast, auth);
-    return json(res, 200, { items: itemsFor(auth) } satisfies InboxState);
+    return json(res, 200, { items: await itemsFor(auth) } satisfies InboxState);
   };
 }

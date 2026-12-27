@@ -22,7 +22,7 @@ export function createTodayRoutes(deps: TodayRouteDeps): RouteHandler {
   return async ({ res, path, method, url, auth, json }) => {
     if (path === "/api/needs-you") {
       if (method !== "GET") return json(res, 405, { error: "method not allowed" });
-      return json(res, 200, { items: needsYouNow(deps.sources(), viewerFor(auth), deps.now?.() ?? Date.now()) });
+      return json(res, 200, { items: await needsYouNow(deps.sources(), viewerFor(auth), deps.now?.() ?? Date.now()) });
     }
     if (path !== "/api/today") return PASS;
     if (method !== "GET") return json(res, 405, { error: "method not allowed" });

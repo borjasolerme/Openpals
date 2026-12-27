@@ -10,17 +10,17 @@ import type { UsageTrigger } from "./usage-ledger.ts";
 import { ensureMemoryIndex } from "./message-db-memory-index.ts";
 import { cjkSearchText, cjkTokenParts, ensureSearchIndex, ftsPhrase, hasCjk, withoutSearchMarks } from "./cjk-search.ts";
 import type { LibraryItem } from "../shared/library.ts";
+import {
+  attentionInDatabase, FAILED_CALL, mendedAppsInDatabase, MULTI_EXECUTE_INPUT, PERSON_LINE, WORK_KINDS, type AttentionRow, type BrokenApp,
+} from "./message-attention-query.ts";
 import { LIBRARY_ROWS } from "./message-library-query.ts";
 import { MessageSearchWorker } from "./message-search-worker.ts";
+import { shareReads } from "./share-reads.ts";
 import { searchMessagesInDatabase, type SearchHit } from "./message-search-query.ts";
 export type { SearchHit } from "./message-search-query.ts";
 
 const DB_FILE = () => join(DATA_DIR, "messages.db");
-/** The rows the Today page reads, and among them the failed tool calls. JSON.stringify escapes every quote inside a
- * string value, so a stored row holds the bare text "ok":false only as a real key. */
-const WORK_KINDS = "kind IN ('activity', 'digest', 'options')";
 const CARD_KINDS = "kind IN ('secret', 'signin', 'connector')";
-const FAILED_CALL = "kind = 'activity' AND instr(json, '\"ok\":false') > 0";
 
 let handle: DatabaseSync | null = null;
 let handlePath: string | null = null;
@@ -29,6 +29,8 @@ let statements = new Map<string, StatementSync>();
 /** SQLite keeps writing to a database file deleted under it without an error, so the file is looked for again this often. */
 const FILE_RECHECK_MS = 1_000;
 let searchWorker: MessageSearchWorker | null = null;
+/** Its own thread: the inbox never waits behind a search of every message. */
+let attentionWorker: MessageSearchWorker | null = null;
 let closingSearch: Promise<void> = Promise.resolve();
 
 function open(): DatabaseSync {
@@ -461,8 +463,6 @@ export function openRescueMessages(): Array<{ threadId: string; message: Message
   return rows.map((row) => ({ threadId: row.thread_id, message: JSON.parse(row.json) as Message }));
 }
 
-const MULTI_EXECUTE_INPUT = "CASE WHEN json_extract(json, '$.tool.name') LIKE '%MULTI\\_EXECUTE%' ESCAPE '\\' THEN json_extract(json, '$.tool.input') END AS input";
-
 /** One tool call or turn summary in a time window, with only the fields the Today page reads. JSON booleans read as 1 or 0. */
 export interface WorkRow {
   threadId: string;
@@ -489,36 +489,26 @@ export function workRows(since: number, until: number): WorkRow[] {
   ).all(since, until) as unknown as WorkRow[];
 }
 
-/** What might still need the person since a time: open cards, failed tool calls, and the turns that settle them. JSON booleans read as 1 or 0. */
-export interface AttentionRow {
-  threadId: string;
-  id: string;
-  at: number;
-  kind: "options" | "activity" | "digest";
-  fromBotId: string | null;
-  digestBotId: string | null;
-  name: string | null;
-  setup: number | null;
-  place: string | null;
-  output: string | null;
-  input: string | null;
-  card: string | null;
+/** What the inbox and the Today page read to find what rests on the person. */
+export interface AttentionReads<Wrap extends "now" | "later"> {
+  rows(since: number): Wrap extends "now" ? AttentionRow[] : Promise<AttentionRow[]>;
+  mended(broken: readonly BrokenApp[]): Wrap extends "now" ? string[] : Promise<string[]>;
 }
+export const attentionNow: AttentionReads<"now"> = {
+  rows: (since) => attentionInDatabase(db(), since),
+  mended: (broken) => mendedAppsInDatabase(db(), broken),
+};
+/** The same reads in a worker: a week of rows can take seconds from a slow disk, and the server answers nobody while its
+ * own thread reads. Clients asking while one read runs share the next. */
+export const attentionLater: AttentionReads<"later"> & { answered(asked: ReadonlyArray<{ threadId: string; at: number }>): Promise<string[]> } = {
+  rows: shareReads((since: number) => readAttention().attention(since), () => ""),
+  mended: shareReads((broken: readonly BrokenApp[]) => broken.length ? readAttention().mended(broken) : Promise.resolve([]), JSON.stringify),
+  answered: shareReads((asked: ReadonlyArray<{ threadId: string; at: number }>) => asked.length ? readAttention().answered(asked) : Promise.resolve([]), JSON.stringify),
+};
 
-
-export function attentionRows(since: number): AttentionRow[] {
-  const columns = "SELECT thread_id AS threadId, id, at, kind, json_extract(json, '$.from.botId') AS fromBotId, json_extract(json, '$.digest.botId') AS digestBotId, " +
-    "json_extract(json, '$.tool.name') AS name, json_extract(json, '$.tool.setup') AS setup, json_extract(json, '$.tool.place') AS place, " +
-    `substr(json_extract(json, '$.tool.output'), 1, 2000) AS output, ${MULTI_EXECUTE_INPUT}, ` +
-    "CASE WHEN kind = 'options' THEN json_extract(json, '$.card') END AS card";
-  return db().prepare(
-    `${columns} FROM messages INDEXED BY messages_work_at WHERE ${WORK_KINDS} AND kind = 'options' AND at >= ? ` +
-    "AND json_extract(json, '$.card.answered') IS NULL AND coalesce(json_extract(json, '$.card.dismissed'), 0) = 0 " +
-    "AND coalesce(json_extract(json, '$.card.expired'), 0) = 0 AND json_extract(json, '$.inbox') IS NULL " +
-    `UNION ALL ${columns} FROM messages INDEXED BY messages_failed_at WHERE ${FAILED_CALL} AND at >= ? AND json_extract(json, '$.tool.ok') = 0 ` +
-    `UNION ALL ${columns} FROM messages INDEXED BY messages_work_at WHERE ${WORK_KINDS} AND kind = 'digest' AND at >= ? ` +
-    "AND json_extract(json, '$.turnSucceeded') = 1 ORDER BY at",
-  ).all(since, since, since) as unknown as AttentionRow[];
+function readAttention(): MessageSearchWorker {
+  db();
+  return attentionWorker ??= new MessageSearchWorker(DB_FILE());
 }
 
 /** The conversations with a card asked since `since` that has not been answered, oldest first; the caller reads each card. */
@@ -529,15 +519,6 @@ export function threadsWithCardsSince(since: number): string[] {
     "AND json_extract(json, '$.card.requestId') IS NOT NULL AND json_extract(json, '$.card.answered') IS NULL AND coalesce(json_extract(json, '$.card.dismissed'), 0) = 0",
   ).all(since, since) as Array<{ threadId: string }>;
   return rows.map((row) => row.threadId);
-}
-
-/** Successful tool calls after a time whose row mentions `word` (case-insensitive), newest last. */
-export function successfulCallsMentioning(since: number, word: string): Array<{ at: number; name: string; input: string | null }> {
-  return db().prepare(
-    `SELECT at, json_extract(json, '$.tool.name') AS name, ${MULTI_EXECUTE_INPUT} FROM messages ` +
-    `INDEXED BY messages_work_at WHERE ${WORK_KINDS} AND kind = 'activity' AND at > ? AND json LIKE ? ESCAPE '\\' ` +
-    "AND json_extract(json, '$.tool.ok') = 1 ORDER BY at",
-  ).all(since, `%${word.replace(/[\\%_]/g, "\\$&")}%`) as Array<{ at: number; name: string; input: string | null }>;
 }
 
 /** Who sent each request: the fields that tell a person's line from another bot's, the API's or a relay's. */
@@ -565,8 +546,7 @@ export function latestMessageAts(threadIds: readonly string[], forOrdering = fal
 }
 
 export function latestPersonLineAts(threadIds: readonly string[]): Map<string, number> {
-  return newestAts(threadIds, "AND role = 'user' AND kind = 'text' AND json_extract(json, '$.sendId') IS NOT NULL " +
-    "AND json_extract(json, '$.peerAsk') IS NULL AND json_extract(json, '$.relayed') IS NULL");
+  return newestAts(threadIds, PERSON_LINE);
 }
 
 function newestAts(threadIds: readonly string[], where: string, at = "at"): Map<string, number> {
@@ -924,9 +904,9 @@ export function recallMemory(query: string, botId: string, limit = 12, mode: Sea
 
 /** Await before maintenance replaces the database or shutdown releases its lease. */
 export async function closeMessageSearch(): Promise<void> {
-  const worker = searchWorker;
-  searchWorker = null;
-  if (worker) closingSearch = Promise.all([closingSearch, worker.close()]).then(() => {});
+  const workers = [searchWorker, attentionWorker];
+  searchWorker = attentionWorker = null;
+  if (workers.some(Boolean)) closingSearch = Promise.all([closingSearch, ...workers.map((worker) => worker?.close())]).then(() => {});
   await closingSearch;
 }
 

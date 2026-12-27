@@ -23,8 +23,8 @@ export interface InboxSources {
   done: ReadonlySet<string>;
   botName: (botId: string) => string | undefined;
   roomName: (threadId: string) => string | undefined;
-  /** When the person last wrote in the conversation. */
-  wroteAt: (threadId: string) => number;
+  /** Whether the person wrote in the conversation after its question. */
+  answered: (threadId: string) => boolean;
   messageBehind: (threadId: string, at: number, text: string) => MessageBehind | null;
 }
 
@@ -47,7 +47,7 @@ export function inboxItems(sources: InboxSources): InboxItem[] {
     const botId = "botId" in need ? need.botId : need.botIds[0];
     if (!botId || !need.threadId) continue;
     const { threadId, at } = need;
-    if (need.kind === "question" && !waiting.has(threadId) && sources.wroteAt(threadId) > at) continue;
+    if (need.kind === "question" && !waiting.has(threadId) && sources.answered(threadId)) continue;
     const text = need.kind === "connection" ? `${need.app}: ${need.text}` : "text" in need ? need.text : undefined;
     add({ id: need.id, at, reason: need.kind, needsYou: true, botId, threadId, ...located(threadId, at, text ?? ""), ...(text ? { text } : {}) });
   }

@@ -13,7 +13,7 @@ const question = (over: Partial<Extract<NeedsYouItem, { kind: "question" }>> = {
 const inbox = (over: Partial<InboxSources>) => inboxItems({
   needs: [], waiting: [], log: [], done: new Set(),
   botName: (id) => ({ iris: "Iris", leo: "Leo" })[id],
-  roomName: (id) => (id === "room" ? "Equipo web" : undefined), wroteAt: () => 0, messageBehind: (threadId) => ({ id: `${threadId}-message`, sure: true }), ...over,
+  roomName: (id) => (id === "room" ? "Equipo web" : undefined), answered: () => false, messageBehind: (threadId) => ({ id: `${threadId}-message`, sure: true }), ...over,
 });
 
 describe("the inbox", () => {
@@ -29,10 +29,10 @@ describe("the inbox", () => {
   });
 
   it("lets a question go once the person has written in that conversation, unless its bot still waits", () => {
-    const asked = { needs: [question({ at: 50 })], wroteAt: () => 60 };
+    const asked = { needs: [question({ at: 50 })], answered: () => true };
     expect(inbox(asked)).toEqual([]);
     expect(inbox({ ...asked, waiting: [{ botId: "leo", threadId: "room" }] })).toHaveLength(1);
-    expect(inbox({ ...asked, wroteAt: () => 40 })).toHaveLength(1);
+    expect(inbox({ ...asked, answered: () => false })).toHaveLength(1);
   });
 
   it("keeps one row per conversation, the newest", () => {

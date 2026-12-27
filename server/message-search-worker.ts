@@ -1,12 +1,16 @@
 import { existsSync } from "node:fs";
 import { Worker } from "node:worker_threads";
 import type { LibraryItem } from "../shared/library.ts";
+import type { AttentionRow, BrokenApp } from "./message-attention-query.ts";
 import type { SearchHit } from "./message-search-query.ts";
 
 /** What the worker reads, each with the answer it gives. */
 export type MessageRead =
   | { read: "search"; query: string; limit: number; threadId?: string }
-  | { read: "library"; threadIds: readonly string[] };
+  | { read: "library"; threadIds: readonly string[] }
+  | { read: "attention"; since: number }
+  | { read: "mended"; broken: readonly BrokenApp[] }
+  | { read: "answered"; asked: ReadonlyArray<{ threadId: string; at: number }> };
 export type MessageReadReply = { id: number; found: unknown[] } | { id: number; failed: true };
 
 class SearchUnavailable extends Error {
@@ -36,6 +40,18 @@ export class MessageSearchWorker {
 
   library(threadIds: readonly string[]): Promise<LibraryItem[]> {
     return this.ask<LibraryItem>({ read: "library", threadIds });
+  }
+
+  attention(since: number): Promise<AttentionRow[]> {
+    return this.ask<AttentionRow>({ read: "attention", since });
+  }
+
+  mended(broken: readonly BrokenApp[]): Promise<string[]> {
+    return this.ask<string>({ read: "mended", broken });
+  }
+
+  answered(asked: ReadonlyArray<{ threadId: string; at: number }>): Promise<string[]> {
+    return this.ask<string>({ read: "answered", asked });
   }
 
   private ask<Found>(read: MessageRead): Promise<Found[]> {
