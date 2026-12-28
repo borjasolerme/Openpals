@@ -296,7 +296,8 @@ End with what Reviewer found, what you changed and what is still open.`} copy />
         To run <code>pair.sh</code> every night, start it from cron as in our guide to{" "}
         <a href={postPath(postBySlug("run-claude-code-on-a-schedule"))}>running Claude Code on a schedule</a>,
         and put <a href={postPath(postBySlug("run-claude-code-only-when-something-changes"))}>a check in front of
-        it</a> so quiet days cost nothing. To start it when a pull request arrives, use{" "}
+        it</a> so quiet days cost nothing. For a list of different tasks, use{" "}
+        <a href={postPath(postBySlug("run-claude-code-overnight"))}>the overnight script</a>. To start it when a pull request arrives, use{" "}
         <a href={postPath(postBySlug("run-claude-code-from-a-webhook"))}>a webhook</a>.
       </p>
     </article>

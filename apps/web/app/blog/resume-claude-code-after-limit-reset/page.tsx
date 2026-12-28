@@ -120,7 +120,8 @@ Continuing automatically at 1:30pm · esc to cancel`} />
       <ul>
         <li>
           <strong>A permission prompt.</strong> Claude asks for approval as usual after it continues. If nobody is
-          there, it waits.
+          there, it waits. Our <a href={postPath(postBySlug("run-claude-code-overnight"))}>overnight script</a>{" "}
+          refuses those requests and moves on.
         </li>
         <li>
           <strong>A computer that slept.</strong> After more than about 30 minutes asleep across the reset, you have

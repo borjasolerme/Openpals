@@ -157,7 +157,8 @@ export default function RunClaudeCodeOnASchedule() {
       <p>
         Openpals has the same limit when it runs on your laptop, because its schedule lives inside the app. While your computer is plugged
         in, it holds off idle sleep for the hour before a job and during the run. Shut the lid and it still sleeps. A job missed by up to 12
-        hours gets one late run, and anything older is marked as missed.
+        hours gets one late run, and anything older is marked as missed. For several tasks in one night, see{" "}
+        <a href={postPath(postBySlug("run-claude-code-overnight"))}>how to run Claude Code overnight</a>.
       </p>
 
       <h2 id="clock-changes">Keep the same hour when the clocks change</h2>
