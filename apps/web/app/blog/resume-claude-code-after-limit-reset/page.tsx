@@ -137,6 +137,8 @@ Continuing automatically at 1:30pm · esc to cancel`} />
         <code>claude --continue</code> in the same folder and tell Claude to go on. These rules are in{" "}
         <a href="https://code.claude.com/docs/en/interactive-mode#wait-for-a-usage-limit-to-reset">Anthropic's page on
         the wait</a>, which also lists sessions that never get it, such as those using an API key.
+        To go on from a different computer,{" "}
+        <a href={postPath(postBySlug("move-claude-code-session-to-another-computer"))}>move the session there</a> first.
       </p>
       <p>To turn it off, open <code>/config</code> and switch off "Continue automatically at usage limit".</p>
 
