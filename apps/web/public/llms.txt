@@ -16,6 +16,7 @@ Early release. Mac app for Apple silicon, Linux desktop in beta built from sourc
 - [How to resume Claude Code after a usage limit reset](https://openpals.si/blog/resume-claude-code-after-limit-reset)
 - [How to make Codex and Claude Code work together](https://openpals.si/blog/make-codex-and-claude-code-work-together)
 - [How to run Claude Code overnight](https://openpals.si/blog/run-claude-code-overnight)
+- [How to move a Claude Code session to another computer](https://openpals.si/blog/move-claude-code-session-to-another-computer)
 - [Openpals and OpenClaw compared](https://openpals.si/compare/openclaw)
 
 ## Run it

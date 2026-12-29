@@ -106,6 +106,8 @@ export default function RunClaudeCodeOvernight() {
         <code>caffeinate</code> stops the Mac from going to sleep while the script runs. Closing the lid
         still puts it to sleep. On a server you reach over SSH, start the script inside <code>tmux</code> so
         it carries on after you disconnect.
+        To take over one of those conversations on your laptop,{" "}
+        <a href={postPath(postBySlug("move-claude-code-session-to-another-computer"))}>move the session</a>.
       </p>
       <p>
         The three limits are at the top. To give each task 20 minutes and stop starting new ones after six

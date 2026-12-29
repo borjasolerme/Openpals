@@ -20,12 +20,20 @@ export const BLOG = {
 
 export const POSTS: BlogPost[] = [
   {
+    slug: "move-claude-code-session-to-another-computer",
+    title: "Move a Claude Code session to another computer | Openpals",
+    heading: "How to move a Claude Code session to another computer",
+    description: "Copy one .jsonl file into the right folder and resume it. Tested from Linux to a Mac and back, with a script that brings the session over SSH.",
+    published: "2026-12-29",
+    modified: "2026-12-29",
+  },
+  {
     slug: "run-claude-code-overnight",
     title: "How to run Claude Code overnight | Openpals",
     heading: "How to run Claude Code overnight",
     description: "Give Claude Code a list of tasks and read one report in the morning. A tested script with a time limit, a branch per task, and the same job in Openpals.",
     published: "2026-12-28",
-    modified: "2026-12-28",
+    modified: "2026-12-29",
   },
   {
     slug: "make-codex-and-claude-code-work-together",
@@ -41,7 +49,7 @@ export const POSTS: BlogPost[] = [
     heading: "How to resume Claude Code after a usage limit reset",
     description: "Claude Code can wait for your usage limit and continue by itself. See when it does, what claude -p needs, and how to resume a run that already stopped.",
     published: "2026-12-26",
-    modified: "2026-12-28",
+    modified: "2026-12-29",
   },
   {
     slug: "run-claude-code-from-a-webhook",
@@ -65,7 +73,7 @@ export const POSTS: BlogPost[] = [
     heading: "How to run Claude Code on a schedule",
     description: "Compare cloud tasks, desktop tasks and /loop, see what happens when your Mac sleeps, and set up a scheduled bot in Openpals.",
     published: "2026-12-23",
-    modified: "2026-12-28",
+    modified: "2026-12-29",
   },
 ];
 
