@@ -296,7 +296,9 @@ At the end, send me one report. Start with your questions, then list each task w
         <li>
           <strong>"Tests fail before the first task."</strong> Open <code>before.tests</code> in the night's
           folder. In our first try it was <code>npm: command not found</code>, because the shell that started
-          the script hadn't loaded nvm. Cron has the same problem.
+          the script hadn't loaded nvm. Cron has the same problem. Our guide to{" "}
+          <a href={`${postPath(postBySlug("run-codex-on-a-schedule"))}#script`}>Codex on a schedule</a>{" "}
+          shows how to set the path.
         </li>
         <li>
           <strong>The computer slept.</strong> Nothing runs until it wakes up, and the hours keep counting.
