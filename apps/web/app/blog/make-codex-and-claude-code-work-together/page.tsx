@@ -274,7 +274,8 @@ End with what Reviewer found, what you changed and what is still open.`} copy />
         <li>
           <strong><code>npm: command not found</code>.</strong> Our first loop stopped here, because the shell
           that ran it hadn't loaded nvm. The script reports that as failing tests, so look in{" "}
-          <code>.review/round-1-tests.log</code>.
+          <code>.review/round-1-tests.log</code>. Here is{" "}
+          <a href={`${postPath(postBySlug("run-codex-on-a-schedule"))}#script`}>how to set the path in a scheduled script</a>.
         </li>
         <li>
           <strong>The diff is huge.</strong> Claude Code accepts{" "}

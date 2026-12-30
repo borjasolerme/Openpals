@@ -363,7 +363,8 @@ export default function RunClaudeCodeOnASchedule() {
         repo. Openpals makes sense once you have several jobs, want to answer them from your phone, or want one bot on Claude Code and another
         on Codex. We tested{" "}
         <a href={postPath(postBySlug("make-codex-and-claude-code-work-together"))}>Codex and Claude Code working together</a>{" "}
-        on a code review.
+        on a code review. For Codex alone, see{" "}
+        <a href={postPath(postBySlug("run-codex-on-a-schedule"))}>how to run Codex on a schedule</a>.
       </p>
       <p>
         Start with a job you already do by hand every week, since you'll know straight away if the answer is wrong.{" "}

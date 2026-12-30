@@ -20,6 +20,14 @@ export const BLOG = {
 
 export const POSTS: BlogPost[] = [
   {
+    slug: "run-codex-on-a-schedule",
+    title: "Run Codex on a schedule: cron, launchd, systemd | Openpals",
+    heading: "How to run Codex on a schedule",
+    description: "Run codex exec every morning with cron, launchd or systemd. A tested script, the errors we hit, and the same job with a bot that stays quiet on good days.",
+    published: "2026-12-30",
+    modified: "2026-12-30",
+  },
+  {
     slug: "move-claude-code-session-to-another-computer",
     title: "Move a Claude Code session to another computer | Openpals",
     heading: "How to move a Claude Code session to another computer",
@@ -33,7 +41,7 @@ export const POSTS: BlogPost[] = [
     heading: "How to run Claude Code overnight",
     description: "Give Claude Code a list of tasks and read one report in the morning. A tested script with a time limit, a branch per task, and the same job in Openpals.",
     published: "2026-12-28",
-    modified: "2026-12-29",
+    modified: "2026-12-30",
   },
   {
     slug: "make-codex-and-claude-code-work-together",
@@ -41,7 +49,7 @@ export const POSTS: BlogPost[] = [
     heading: "How to make Codex and Claude Code work together",
     description: "Let Codex review what Claude Code writes, or the other way round. Two tested scripts, a rule that ends the loop, and the same job with two Openpals bots.",
     published: "2026-12-27",
-    modified: "2026-12-28",
+    modified: "2026-12-30",
   },
   {
     slug: "resume-claude-code-after-limit-reset",
@@ -73,7 +81,7 @@ export const POSTS: BlogPost[] = [
     heading: "How to run Claude Code on a schedule",
     description: "Compare cloud tasks, desktop tasks and /loop, see what happens when your Mac sleeps, and set up a scheduled bot in Openpals.",
     published: "2026-12-23",
-    modified: "2026-12-29",
+    modified: "2026-12-30",
   },
 ];
 
