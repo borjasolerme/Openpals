@@ -5,6 +5,10 @@
 </p>
 
 <p align="center">
+  <a href="https://nipunaranasinghe.github.io/awesome-ai-agents/#emerging?q=Openpals"><img src="https://img.shields.io/badge/Emerging_in-Awesome_AI_Agents-0969da" alt="Emerging in Awesome AI Agents"></a>
+</p>
+
+<p align="center">
   <a href="https://openpals.si">Website</a> ·
   <a href="#getting-started">Getting started</a> ·
   <a href="#quick-start">Quick start</a> ·
