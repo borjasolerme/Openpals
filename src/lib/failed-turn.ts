@@ -4,6 +4,7 @@ import { t } from "@/lib/i18n";
 import { plainErrorLine } from "@/lib/plain-error";
 import type { Bot, InstanceInfo, Message } from "@/state/store-types";
 import { failedTurnCause } from "../../shared/failed-turn";
+import { requestTooLargeModel } from "../../shared/request-too-large";
 import { toolStepLabel } from "@/lib/tool-step-label";
 import { isClientCancellation, isStoppedTurnName } from "../../shared/client-cancel";
 
@@ -18,7 +19,14 @@ export function engineSignedOut(engine: InstanceInfo | undefined): boolean {
 }
 
 export function signedOutEngine(tool: ActivityTool, engine: InstanceInfo | undefined): InstanceInfo | undefined {
-  return tool.setup && !tool.claudeUpdate && engineSignedOut(engine) ? engine : undefined;
+  return (tool.setup || tool.kind === "sign_in") && !tool.claudeUpdate && engineSignedOut(engine) ? engine : undefined;
+}
+
+/** The failure in the reader's language, for a kind whose stored cause is in the engine's own words. */
+export function failedTurnHeadline(tool: ActivityTool, engine: InstanceInfo | undefined): string | undefined {
+  if (tool.kind === "sign_in" && engine) return t("chat.error.signInAgain", { name: aiName(engine.displayName) });
+  if (tool.kind === "context_full" && !requestTooLargeModel(failedTurnCause(tool.name) ?? "")) return t("chat.error.contextFull");
+  return undefined;
 }
 
 export function claudeUpdateTarget(engine: InstanceInfo | undefined): InstanceInfo | undefined {

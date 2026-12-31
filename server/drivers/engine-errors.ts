@@ -1,6 +1,8 @@
 // Plain words for an engine's failure, shared by every driver: an account out of credits, a usage or rate limit, an
 // overloaded or failing service, or any other HTTP refusal names the provider and keeps its own short reason. Each
 // sentence keeps the words classifyError (retry.ts) reads, so retries, account switching and health codes are unchanged.
+import type { FailedTurnKind } from "../../shared/failed-turn.ts";
+import { requestTooLargeModel } from "../../shared/request-too-large.ts";
 import { redactSecretsInText } from "../redact.ts";
 import { hostTimeZone } from "../turn-clock.ts";
 import { toolCountLimitFromError } from "../tool-count-limit.ts";
@@ -79,6 +81,38 @@ export function engineFailureKind(text: string, status = httpStatusOf(text)): En
   if (toolCountLimitFromError(text) !== undefined) return "tool_count";
   if (status !== null) return status >= 500 ? "server" : "refused";
   return null;
+}
+
+/** Claude Code's "OAuth session expired" and "Not logged in", its long-lived token's "this login reached its time limit
+ * and cannot be renewed", Codex's and Grok's "not signed in". */
+const SIGNED_OUT = /\bfailed to authenticate\b|\b(?:not|isn['’]t) (?:logged|signed) in\b|\b(?:logged|signed) out\b|\bauthentication required\b|\b401 unauthorized\b|\b(?:oauth|login|sign-in)\b.{0,60}\b(?:expired|revoked|cannot be renewed)\b/i;
+const MENTIONS_SIGN_IN = /\bsign(?:ed)?[ -]in\b|\blog(?:ged)?[ -]?in\b/i;
+
+/** Anthropic's "prompt is too long: 215000 tokens > 200000 maximum", OpenAI's context_length_exceeded and "maximum context
+ * length", Codex's "ran out of room in the model's context window". */
+const CONTEXT_FULL = /\bprompt is too long\b|\bcontext_length_exceeded\b|\bmaximum context length\b|\b(?:exceeds?|ran out of room in)\b.{0,40}\bcontext (?:window|length)\b/i;
+
+interface FailureFlags {
+  setup?: boolean;
+  stalled?: boolean;
+  limit?: string;
+  limitResetsAt?: number;
+  claudeUpdate?: boolean;
+  partial?: boolean;
+}
+
+/** What stopped a turn, from its flags and then its words. Undefined for a row that already carries its own next step. */
+export function failedTurnKind(cause: string, flags: FailureFlags = {}): FailedTurnKind | undefined {
+  if (flags.partial || flags.claudeUpdate) return undefined;
+  if (flags.stalled) return "stalled";
+  if (flags.limit || flags.limitResetsAt) return "usage_limit";
+  const engine = engineFailureKind(cause);
+  if (engine === "credits") return "unknown";
+  if (engine === "usage_limit") return "usage_limit";
+  if (CONTEXT_FULL.test(cause) || requestTooLargeModel(cause)) return "context_full";
+  if (httpStatusOf(cause) === 401 || SIGNED_OUT.test(cause) || (flags.setup && MENTIONS_SIGN_IN.test(cause))) return "sign_in";
+  if (engine === "overloaded" || engine === "rate_limit" || engine === "server") return "overloaded";
+  return "unknown";
 }
 
 /** `text` in plain words naming `provider`, or null when it is no failure this knows (the caller keeps the text). */

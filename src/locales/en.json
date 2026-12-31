@@ -1213,6 +1213,8 @@
   "chat.rescue.connect": "Connect your subscription",
   "chat.rescue.connectHint": "Sign in with an AI plan you already pay for",
   "chat.error.signedOut": "{name} isn't signed in yet. Sign in below, then send your message again.",
+  "chat.error.signInAgain": "{name}'s sign-in stopped working. Sign in again, then send your message again.",
+  "chat.error.contextFull": "This conversation is too long for the AI. Make it shorter, then send your message again.",
   "chat.notice.signIn": "Sign in",
   "chat.notice.signInHint": "Open AI settings to sign in again",
   "chat.error.pastUsageLimit": "Past usage-limit notice (reset time passed; check current usage)",

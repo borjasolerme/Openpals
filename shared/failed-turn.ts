@@ -11,9 +11,27 @@ const MARKER = "error:";
  * trace); a sentence a person acts on fits, its next action included. */
 export const FAILED_TURN_MAX_CHARS = 600;
 
+/** What stopped the turn. `overloaded` is any passing refusal: a busy service, a rate limit, a server error. */
+export type FailedTurnKind =
+  | "sign_in" | "usage_limit" | "context_full" | "overloaded" | "stalled" | "restarted" | "stopped" | "unknown";
+
+const RETRY_CAN_HELP: Record<FailedTurnKind, boolean> = {
+  sign_in: false,
+  usage_limit: false,
+  context_full: false,
+  overloaded: true,
+  stalled: true,
+  restarted: true,
+  stopped: true,
+  unknown: true,
+};
+
 export interface FailedTurnTool {
   name: string;
   ok: false;
+  kind?: FailedTurnKind;
+  /** set with `kind`, so a client that does not know a newer kind still knows whether to offer Retry */
+  retryable?: boolean;
   /** fixed by installing or signing in, not by retrying */
   setup?: boolean;
   terminal?: boolean;
@@ -30,12 +48,13 @@ export interface FailedTurnTool {
 /** The activity row a failed turn is stored as. */
 export function failedTurnTool(
   cause: string,
-  flags: { setup?: boolean; terminal?: boolean; claudeUpdate?: boolean; place?: PlaceRow; limitResetsAt?: number; partial?: boolean } = {},
+  flags: { kind?: FailedTurnKind; setup?: boolean; terminal?: boolean; claudeUpdate?: boolean; place?: PlaceRow; limitResetsAt?: number; partial?: boolean } = {},
 ): FailedTurnTool {
   const words = cause.length > FAILED_TURN_MAX_CHARS ? `${cause.slice(0, FAILED_TURN_MAX_CHARS - 1)}…` : cause;
   return {
     name: `${MARKER} ${words}`,
     ok: false,
+    ...(flags.kind ? { kind: flags.kind, retryable: RETRY_CAN_HELP[flags.kind] } : {}),
     ...(flags.setup ? { setup: true } : {}),
     ...(flags.terminal ? { terminal: true } : {}),
     ...(flags.claudeUpdate ? { claudeUpdate: true } : {}),

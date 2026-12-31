@@ -30,6 +30,7 @@ import { flushUsageLedger, type UsageRow, type UsageTrigger } from "../usage-led
 import type { GroupUsageReader } from "../group-thread-usage.ts";
 import { buildMentionNotification, buildNotification, type Notification, unaskedBotThread } from "../notify.ts";
 import type { McpServerSpec, ProviderInstance, RequestOutcome, RuntimeEvent } from "../contracts.ts";
+import { failedTurnKind } from "../drivers/engine-errors.ts";
 import { RETRY_MAX_ATTEMPTS } from "../drivers/retry.ts";
 import type { createQuotaSwitchHost } from "./quota-switch.ts";
 import { decodeGeneratedImage } from "../generated-image.ts";
@@ -560,7 +561,7 @@ export function createConversationFold(deps: ConversationFoldDeps) {
           break;
         }
         landParkedFiles(); // above the failure row, which stays the last, retryable line
-        pushMessage({ role: "bot", kind: "activity", tool: failedTurnTool(event.message, event) });
+        pushMessage({ role: "bot", kind: "activity", tool: failedTurnTool(event.message, { ...event, kind: failedTurnKind(event.message, event) }) });
         if (event.setup && bot) { store.setTaskActivity(bot.id, event.threadId, "dead"); setupRecovery.failed(bot.id, event.threadId); }
         break;
       case "thread.token-usage.updated":

@@ -29,6 +29,11 @@ describe("a failed turn's row", () => {
     expect(Object.keys(failedTurnTool("rate limited", { setup: false }))).toEqual(["name", "ok"]);
   });
 
+  it("says whether sending it again can help only when it says what stopped it", () => {
+    expect(failedTurnTool("Not logged in", { kind: "sign_in" })).toEqual({ name: "error: Not logged in", ok: false, kind: "sign_in", retryable: false });
+    expect(failedTurnTool("It stopped", { kind: "unknown" })).toMatchObject({ kind: "unknown", retryable: true });
+  });
+
   it("is the only way the server writes one", () => {
     const dir = new URL("../server/", import.meta.url);
     const handWritten = readdirSync(dir, { recursive: true, encoding: "utf8" })

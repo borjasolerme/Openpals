@@ -484,6 +484,8 @@ export interface WireMessage extends SetupCardFields, WaitLineField {
     claudeUpdate?: boolean; rescue?: import("./first-reply-rescue.ts").FirstReplyRescue;
   /** error rows: the place this turn could not use. */
     place?: PlaceRow;
+    /** error rows: what stopped the turn, and whether sending the same message again can help. */
+    kind?: import("./failed-turn.ts").FailedTurnKind; retryable?: boolean;
     /** error rows: epoch ms when the usage limit that stopped the turn resets. */
     limitResetsAt?: number;
     /** A failed step on an MCP server, in the reader's language: which server, why, and what to do. */
