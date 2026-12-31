@@ -422,7 +422,7 @@ import { createCardRequester, linePersonKey } from "./host/thread-person.ts";
 import { createThreadRoutes } from "./routes/threads.ts";
 import { createWebhookRoutes } from "./routes/webhooks.ts";
 import { createAppEventRoutes } from "./routes/app-events.ts"; import { createAppEventRoutines } from "./app-event-routines.ts"; import { composioTriggerApi } from "./composio-triggers.ts";
-import type { InternalCapability } from "./internal-capability.ts";
+import type { InternalCapability } from "./internal-capability.ts"; import { InternalCapabilities } from "./internal-auth.ts";
 import { createGroupMemberTurn, type GroupTurnOperation, type GroupTurnOrchestration } from "./host/group-member-turn.ts";
 import { ComputerWaitParked, DirectTurnSetupCancelled } from "./host/turn-setup-errors.ts";
 import { createAuthRoutes } from "./routes/auth.ts";
@@ -1074,7 +1074,7 @@ bus.attach(registry.instances()); bus.subscribe((event) => savedSteps.observe(ev
 onKeyRejectionChange(() => { registry.forgetSnapshots(); broadcast({ kind: "config", ...configStatus() }); });
 // Only an orphan backstop: normal terminal paths revoke a capability synchronously.
 const INTERNAL_CAPABILITY_ORPHAN_MS = 30 * 24 * 60 * 60_000;
-const internalCapabilities = new Map<string, InternalCapability>();
+const internalCapabilities = new InternalCapabilities<InternalCapability>();
 const activeInternalGenerationByThread = new Map<string, string>();
 const internalGenerationByProviderTurn = new ProviderTurnGenerationRegistry();
 const computerSelectionTurns = new Map<string, {
@@ -7538,7 +7538,7 @@ ROUTES.push(createTestingCapabilityRoutes({
   connectorThread, coordinator, handoffOpener, mintInternalCapability, standInRoots, store,
 }));
 ROUTES.push(createInternalRoutes({
-  EXTERNAL_RUNTIME_GENERATION, authorizedInternalCapability, connectorThread, coordinator, externalRuntimeMayCall, internalCapabilityIsActive,
+  EXTERNAL_RUNTIME_GENERATION, authorizedInternalCapability, refusedInternalCall: (header, call) => internalCapabilities.refusal(header, call), connectorThread, coordinator, externalRuntimeMayCall, internalCapabilityIsActive,
   internalToolRoutes, mcpServerDeps, messageFileRootsForThread, readAndDraft: routineReads.fence, queuedStatus, requestSignIn, secretCards, store, threadBusy, usageTrace,
   waitRoutes, waitTurnChecks,
   turnRoutes: createInternalTurnRoutes({

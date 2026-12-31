@@ -38,6 +38,8 @@ export type InternalRouteHandler = (ctx: RouteContext, call: InternalCall) => Pr
 export interface InternalRouteDeps {
   EXTERNAL_RUNTIME_GENERATION: string;
   authorizedInternalCapability(header: string | string[] | undefined): InternalCapability | null;
+  /** What the caller is told when `authorizedInternalCapability` finds nothing. */
+  refusedInternalCall(header: string | string[] | undefined, call: string): string;
   connectorThread(botId: string, threadId: string): { bot: BotRecord; group: undefined; } | { bot: BotRecord; group: GroupRecord; } | null;
   coordinator: Coordinator;
   externalRuntimeMayCall(method: string, path: string): boolean;
@@ -62,7 +64,7 @@ export interface InternalRouteDeps {
 }
 export function createInternalRoutes(deps: InternalRouteDeps): RouteHandler {
   const {
-    EXTERNAL_RUNTIME_GENERATION, authorizedInternalCapability, connectorThread, coordinator, externalRuntimeMayCall, internalCapabilityIsActive,
+    EXTERNAL_RUNTIME_GENERATION, authorizedInternalCapability, refusedInternalCall, connectorThread, coordinator, externalRuntimeMayCall, internalCapabilityIsActive,
     internalToolRoutes, mcpServerDeps, messageFileRootsForThread, readAndDraft, queuedStatus, requestSignIn, secretCards, store, threadBusy, usageTrace,
     waitRoutes, waitTurnChecks, turnRoutes, requestRoutes, recallRoutes, coordinationRoutes, connectorRoutes,
   } = deps;
@@ -71,11 +73,11 @@ export function createInternalRoutes(deps: InternalRouteDeps): RouteHandler {
     if (path.startsWith("/api/internal/")) {
       const internalCapability = authorizedInternalCapability(req.headers.authorization);
       if (!internalCapability) {
-        return json(res, 401, { error: "unauthorized" });
+        return json(res, 401, { error: refusedInternalCall(req.headers.authorization, `${method} ${path}`) });
       }
       const internalSender = store.bot(internalCapability.botId);
       if (!internalSender) {
-        return json(res, 401, { error: "unauthorized" });
+        return json(res, 401, { error: "unauthorized: this bot no longer exists" });
       }
       if (internalCapability.generation === EXTERNAL_RUNTIME_GENERATION && !externalRuntimeMayCall(method, path)) {
         return json(res, 403, { error: "an external runtime can only list its peers, hand them work with coordinate_bots and read assignment_status" });
