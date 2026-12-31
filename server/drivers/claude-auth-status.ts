@@ -14,6 +14,8 @@ interface AuthStatus {
 /** Claude Code (2.1.358) keeps reporting `loggedIn: true` for a stored claude.ai login that Anthropic no longer accepts.
  * Such a login reads as signed out until another one replaces it, or a turn on it works. */
 export class ClaudeStoredLogin {
+  /** The last status named no login, so a refused turn says nothing about the next one. */
+  private absent = false;
   private refused = false;
   private ended = false;
   private worksPastEnd = false;
@@ -21,7 +23,7 @@ export class ClaudeStoredLogin {
 
   get rejected(): boolean { return this.refused || this.ended; }
 
-  refuse(): void { this.refused = true; }
+  refuse(): void { this.refused = !this.absent; }
 
   /** A turn on it worked. The access token of a login past its end works until it runs out. */
   worked(): void {
@@ -30,13 +32,17 @@ export class ClaudeStoredLogin {
   }
 
   replaced(): void {
-    this.refused = this.ended = this.worksPastEnd = false;
+    this.absent = this.refused = this.ended = this.worksPastEnd = false;
     this.seen = {};
   }
 
   read({ signInEndsAt, ...status }: AuthStatus, now = Date.now()): Pick<ProviderSnapshot, "authenticated" | "account" | "reason"> {
-    if (status.authenticated === false) this.replaced();
+    if (status.authenticated === false) {
+      this.replaced();
+      this.absent = true;
+    }
     if (status.authenticated !== true) return status;
+    this.absent = false;
     const email = status.account?.email?.toLowerCase();
     const differs = (before?: string, after?: string) => before !== undefined && after !== undefined && before !== after;
     if (differs(this.seen.endsAt, signInEndsAt) || differs(this.seen.email, email)) this.replaced();

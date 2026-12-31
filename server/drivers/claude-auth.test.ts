@@ -68,6 +68,16 @@ describe("ClaudeStoredLogin", () => {
     expect(login.read(signedIn())).toMatchObject({ authenticated: true });
   });
 
+  it("believes the next login when the refused turn ran with none", () => {
+    const login = new ClaudeStoredLogin();
+    login.read(signedIn());
+    login.read({ authenticated: false });
+    login.refuse();
+    expect(login.read(signedIn())).toMatchObject({ authenticated: true });
+    login.refuse();
+    expect(login.read(signedIn())).toEqual(over);
+  });
+
   it("reads a login past its end as signed out with no turn refused, unless a turn on it still works", () => {
     const login = new ClaudeStoredLogin();
     const ends = "2026-12-31T11:00:00.000Z";
