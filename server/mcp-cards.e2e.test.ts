@@ -10,7 +10,7 @@ const FAKE_MCP = fileURLToPath(new URL("./testing/fake-mcp-server.ts", import.me
 
 async function onAsk(run: (f: {
   api: (method: string, path: string, body?: unknown, expected?: number, token?: string) => Promise<any>;
-  dump: () => any; config: () => any; iris: { id: string; threadId: string }; card: () => Promise<any>; parkOnCard: () => Promise<any>;
+  dump: () => any; config: () => any; iris: { id: string; threadId: string }; card: () => Promise<any>; idle: () => Promise<void>; parkOnCard: () => Promise<any>;
 }) => Promise<void>) {
   const scratch = mkdtempSync(join(tmpdir(), "openpals-mcp-card-"));
   const gate = join(scratch, "finish");
