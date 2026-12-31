@@ -10,6 +10,7 @@ import { build } from "esbuild";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 
 import { CALL_TOOL, DESCRIBE_TOOL, INSTRUCTIONS_CHARS, SEARCH_TOOL, SIGNATURE_CHARS } from "./mcp-directory.ts";
+import { mcpFailureKind } from "./mcp-failure.ts";
 import { gateServer, mcpStdioServer } from "./mcp-gate-config.ts";
 import { SERVER_ROOT } from "./proxy-paths.ts";
 import { removeTempDir } from "./testing/cleanup.ts";
@@ -23,7 +24,10 @@ import { TOOL_LIMIT_ENV } from "./tool-count-limit.ts";
 const TOKEN = "disposable-remote-fixture-token";
 type Frame = { id?: string | number; method?: string; params?: Record<string, unknown> };
 
-async function remoteFixture(mode: "http" | "event-stream" | "sse") {
+async function remoteFixture(mode: "http" | "event-stream" | "sse", options: {
+  /** answer every initialize after the first with this HTTP status */
+  refuseReopening?: number;
+} = {}) {
   const calls: string[] = [];
   const frames: Frame[] = [];
   const events = new EventEmitter();
@@ -47,6 +51,9 @@ async function remoteFixture(mode: "http" | "event-stream" | "sse") {
       frames.push(frame);
       let result: unknown;
       let error: unknown;
+      if (options.refuseReopening && frame.method === "initialize" && frames.filter((sent) => sent.method === "initialize").length > 1) {
+        return res.writeHead(options.refuseReopening).end();
+      }
       if (frame.method === "initialize") {
         result = { protocolVersion: "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "disposable", version: "1" } };
       } else if (frame.method === "tools/list") {
@@ -191,7 +198,7 @@ describe("scoped remote MCP subprocess", () => {
 
   it.each([
     [403, "HTTP 403", "permission (scope)"],
-    [404, "HTTP 404", "Check its URL"],
+    [404, "HTTP 404", "A new session is open, but this request was not retried"],
     [429, "HTTP 429", "Try again in a moment"],
     [503, "HTTP 503", "Try again later"],
     [418, "Remote MCP request failed (HTTP 418)", "HTTP 418"],
@@ -206,6 +213,21 @@ describe("scoped remote MCP subprocess", () => {
     expect(reply.error.message).toContain(hint);
     expect(JSON.stringify(reply)).not.toContain(TOKEN);
     expect(JSON.stringify(reply)).not.toContain(fixture.spec.url);
+  });
+
+  it.each([
+    [401, "then refused the new session's credentials (HTTP 401)", "refused"],
+    [503, "a new session could not be opened", "cant-connect"],
+  ] as const)("says why when a server ends its session and answers the next handshake with HTTP %i", async (status, said, kind) => {
+    fixture = await remoteFixture("http", { refuseReopening: status });
+    start(gateServer({ name: "notes", server: fixture.spec, budget: 0, threadId: "fixture", toolScope: { allow: ["mcp:notes:read"] } })!);
+    await initialize();
+    send({ id: 2, method: "tools/call", params: { name: "read", arguments: { status: 404 } } });
+    const { message } = (await answer()).error;
+    expect(message).toContain(said);
+    expect(message).toContain("was not retried");
+    expect(mcpFailureKind(message)).toBe(kind);
+    expect(fixture.calls).toEqual(["read"]);
   });
 
   it("names a protocol failure instead of the bare remote error", async () => {
@@ -373,6 +395,12 @@ describe("remote MCP tool directory", () => {
     start(mcpStdioServer(spec(fake.url))!);
     await initialize();
     expect((await request("tools/list")).result.tools).toEqual(tools);
+  });
+
+  it("says to check the address of a server that answers 404 before it opened a session", async () => {
+    fake = await startFakeHttpMcp({ exactPath: true });
+    start(mcpStdioServer(spec(`${fake.url}/moved`))!);
+    expect((await request("initialize", {})).error?.message).toBe("This MCP server's address was not found (HTTP 404). Check its URL in Plugins → MCP servers.");
   });
 
   it("lists no more of a remote server's tools than its share of the model's tool limit", async () => {

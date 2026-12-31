@@ -43,6 +43,17 @@ describe("a server's JSON-RPC error", () => {
   });
 });
 
+describe("the negotiated protocol version", () => {
+  it("is on every message after initialize over SSE too", async () => {
+    fake = await startFakeHttpMcp({ transport: "sse" });
+    client = new RemoteMcpClient({ type: "sse", url: fake.url, headers: {} });
+    await client.initialize("fixture", AbortSignal.timeout(5_000));
+    await client.request("tools/list", {}, AbortSignal.timeout(5_000));
+    // the stream's GET, initialize, notifications/initialized, tools/list
+    expect(fake.seenHeaders.map((headers) => headers["mcp-protocol-version"])).toEqual([undefined, undefined, "2025-06-18", "2025-06-18"]);
+  });
+});
+
 describe("HTTP error response details", () => {
   it("extracts bounded JSON-RPC error message and supported versions on HTTP 400", async () => {
     client = new RemoteMcpClient({ type: "http", url: "https://fixture.example/mcp", headers: {} }, {
