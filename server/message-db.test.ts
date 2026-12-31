@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import { DatabaseSync, StatementSync } from "node:sqlite";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DATA_DIR } from "./config.ts";
@@ -430,6 +430,22 @@ describe("message-db", () => {
     expect(path.at(-1)?.id).toBe(fork.id);
     expect(path.at(-1)?.text).toBe("edited");
     expect(reloaded.messagesFor(bot.threadId).filter((m) => m.parentId === first.parentId)).toHaveLength(2);
+  });
+});
+
+describe("updateMessage", () => {
+  it("rewrites a row only when something in it changed", () => {
+    const initial = msg("m-noop", "same content");
+    insertMessage("t-noop", initial);
+    const writes = vi.spyOn(StatementSync.prototype, "run");
+    try {
+      updateMessage("t-noop", { ...initial });
+      updateMessage("t-noop", { ...initial, text: "changed content" });
+      expect(writes.mock.results.map((result) => Number(result.value.changes))).toEqual([0, 1]);
+    } finally {
+      writes.mockRestore();
+    }
+    expect(readMessageText("t-noop", "m-noop")?.text).toBe("changed content");
   });
 });
 
