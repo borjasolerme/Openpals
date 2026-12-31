@@ -353,7 +353,7 @@ export const DEFAULT_LIMITS: Limits = {
   requests: 24,
   executions: 48,
   wakes: 48,
-  queueMs: 2 * 60 * 60_000,
+  queueMs: 4 * 60 * 60_000,
   stallMs: 4 * 60 * 60_000,
   turnStallMs: 20 * 60_000,
   inputWaitMs: Number.POSITIVE_INFINITY,

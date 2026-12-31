@@ -1712,14 +1712,14 @@ describe("Runtime: a settlement the store refused is retried, not lost", () => {
 });
 
 describe("Runtime: the queue window", () => {
-  it("expires a queue entry that never started after two hours", () => {
+  it("expires a queue entry that never started after four hours", () => {
     const w = world();
     w.runner.canStartAnswer = false;
     const root = w.runtime.begin(beginReq());
     const child = ok(w.runtime.enqueue(toBot("builder", root.id)));
     w.runtime.tick();
 
-    w.clock.advance(2 * 60 * 60_000 - 1);
+    w.clock.advance(4 * 60 * 60_000 - 1);
     w.runtime.tick();
     expect(w.store.get(child.id)).toMatchObject({ status: "queued" });
 
