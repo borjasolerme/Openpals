@@ -25,7 +25,7 @@ export interface Conversation { botId: string; threadId: string }
 export interface SignedInMcpDeps {
   /** This server's own loopback address, `http://127.0.0.1:<port>`. */
   origin: string;
-  oauth: Pick<McpOAuthManager, "accessToken" | "authState" | "renewableSince" | "renewRefused">;
+  oauth: Pick<McpOAuthManager, "accessToken" | "authState" | "renewableSince" | "renewRefused" | "renewalHelped">;
   /** The server as this bot may use it now; undefined when it is off, gone or not the bot's to use. */
   server(at: Conversation, name: string): McpServerSpec | undefined;
   mint(turn: Conversation & { generation: string }): string;
@@ -140,6 +140,7 @@ export function createSignedInMcp(deps: SignedInMcpDeps) {
         if (!renewed.token) return say(!signedIn() ? signInText(name) : renewed.answered ? refusedText(name) : notRenewedText(name));
         answer = await forward(req, res, server, url.search, renewed.token, body);
         if (answer.statusCode === 401) { answer.resume(); return say(refusedText(name)); }
+        oauth.renewalHelped(name, server.url);
       }
       relay(answer, res);
     } catch {

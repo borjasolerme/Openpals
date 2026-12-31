@@ -101,6 +101,11 @@ it("renews a sign-in that ends or is refused during the turn, sends the call aga
   expect(oauth.counts.refresh).toBe(2);
   expect(mcp.calls).toHaveLength(4);
   expect(mount()).toEqual(before);
+
+  const third = stored().tokens.access as string;
+  refusing = (value) => value === `Bearer ${third}`;
+  expect((await call(before.docs!)).body.result.isError, "refused again within the minute, though the last renewal worked").toBeFalsy();
+  expect(oauth.counts.refresh).toBe(3);
 });
 
 it("says in words, never with a 401, when a renewed sign-in is still refused", async () => {

@@ -45,7 +45,7 @@ const REFRESH_MARGIN_MS = 2 * 60_000;
 const REQUEST_TIMEOUT_MS = 10_000;
 /** After a renewal the sign-in service did not answer, so later messages don't each wait for it. */
 const UNANSWERED_PAUSE_MS = 60_000;
-/** A server that refuses a token this soon after a renewal refuses the account, not the token's age. */
+/** A server that still refuses right after a renewal refuses the account, not the token's age. */
 const REFUSED_RENEW_MS = 60_000;
 /** Microsoft's codes carry signed data and pass 4096 characters. */
 const MAX_CODE_CHARS = 8192;
@@ -462,6 +462,12 @@ export class McpOAuthManager {
       return { token, answered: true };
     }
     return { token: null, answered: !this.serviceSilent(name, record) };
+  }
+
+  /** The server took the request it had refused once `renewRefused` gave it another token: a later refusal is news. */
+  renewalHelped(name: string, url: string): void {
+    const record = this.store.get(name, url);
+    if (record) this.renewedAfterRefusal.delete(signInKey(name, record));
   }
 
   private serviceSilent(name: string, record: McpOAuthRecord): boolean {
