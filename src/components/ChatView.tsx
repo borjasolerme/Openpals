@@ -27,7 +27,8 @@ import { CODEX_USAGE_URL, codexUsageLimitReached } from "../../shared/codex-usag
 import { ClaudeUpdatePrompt } from "./ClaudeUpdatePrompt";
 import { MacCuaRecoveryActions } from "./MacCuaRecoveryActions";
 import { macCuaPermissionMessage, missingMacCuaPermissions } from "@/lib/mac-cua-permissions";
-import { claudeUpdateTarget, failedTurnCause, signedOutEngine } from "@/lib/failed-turn";
+import { claudeUpdateTarget, failedTurnCause, failedTurnHeadline, signedOutEngine } from "@/lib/failed-turn";
+import { useFailedTurnStep, type FailedTurnStep } from "./use-failed-turn-step";
 import { plainErrorLine } from "@/lib/plain-error";
 import { openPlaceAction, placeRowViewFor, usePlaceSeat, worksOnSimpleLabel } from "@/lib/place-view";
 import type { PlaceRow } from "../../shared/place-view";
@@ -159,6 +160,7 @@ export function ErrorRow({
   headline: plainHeadline,
   onRetry,
   action,
+  step,
   setupInstance,
   claudeUpdateInstance,
 }: {
@@ -166,6 +168,8 @@ export function ErrorRow({
   headline?: string;
   onRetry?: () => void;
   action?: { label: string; onClick: () => void } | null;
+  /** Offered in place of Retry. */
+  step?: FailedTurnStep;
   setupInstance?: InstanceInfo;
   claudeUpdateInstance?: InstanceInfo;
 }) {
@@ -179,7 +183,8 @@ export function ErrorRow({
     ? macCuaPermissionMessage(currentPermissions)
     : null;
   const headline = macCuaReason ?? plainHeadline ?? message;
-  const next = action === undefined ? onRetry && { label: t("chat.retry"), onClick: onRetry } : action;
+  const retry: FailedTurnStep | undefined = onRetry && (step ?? { label: t("chat.retry"), onClick: onRetry });
+  const next: FailedTurnStep | null | undefined = action === undefined ? retry : action;
   const usageUrl = action ? null : message.includes("subscription_sharing_usage_limit_exceeded") ? CHATGPT_USAGE_URL : codexUsageLimitReached(message) ? CODEX_USAGE_URL : null;
   return (
     <ChatNotice
@@ -200,7 +205,7 @@ export function ErrorRow({
         ) : setupInstance &&
         !(setupInstance.snapshot.state === "available" && setupInstance.snapshot.authenticated !== false) ? (
           <EngineSetup instance={setupInstance} className="w-full text-start text-ink-secondary" />
-        ) : next && <Button variant="ghost" size="sm" onClick={next.onClick}>{next.label}</Button>}
+        ) : next && <Button variant="ghost" size="sm" title={next.title} onClick={next.onClick}>{next.label}</Button>}
       </>}
     >
       {headline}
@@ -229,6 +234,7 @@ function PlaceFailedRow({ place, botId, threadId, onRetry }: {
 export function FailedTurnRow({ tool, engine, onRetry, botId, threadId, messageAt }: { tool: NonNullable<Message["tool"]>; engine: InstanceInfo | undefined; onRetry?: () => void; botId?: string; threadId?: string; messageAt?: number }) {
   const resume = useLimitResetContinue(botId, threadId, tool.limitResetsAt);
   const past = usePastLimitNotice(tool, messageAt);
+  const step = useFailedTurnStep(tool, botId, threadId);
   if (tool.place && botId) return <PlaceFailedRow place={tool.place} botId={botId} threadId={threadId} onRetry={onRetry} />;
   const cause = failedTurnCause(tool.name) ?? tool.name;
   if (tool.partial) return <PartlyDoneRow cause={cause} onRetry={onRetry} />;
@@ -237,10 +243,11 @@ export function FailedTurnRow({ tool, engine, onRetry, botId, threadId, messageA
   return (
     <ErrorRow
       message={cause}
-      headline={signedOut ? t("chat.error.signedOut", { name: aiName(signedOut.displayName) }) : plainErrorLine(cause)}
+      headline={signedOut ? t("chat.error.signedOut", { name: aiName(signedOut.displayName) }) : failedTurnHeadline(tool, engine) ?? plainErrorLine(cause)}
       onRetry={onRetry}
       action={resume}
-      setupInstance={tool.setup ? engine : undefined}
+      step={step}
+      setupInstance={tool.setup || tool.kind === "sign_in" ? engine : undefined}
       claudeUpdateInstance={tool.claudeUpdate ? claudeUpdateTarget(engine) : undefined}
     />
   );

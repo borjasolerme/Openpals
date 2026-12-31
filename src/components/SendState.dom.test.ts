@@ -17,7 +17,7 @@ let host: HTMLDivElement;
 let root: Root;
 const draw = (messages: Message[] = []) => act(async () => root.render(createElement(FailedSends, { draftId: draft, messages, simple: true, fallbackName: "Marta" })));
 const button = (label: string) => [...host.querySelectorAll("button")].find((one) => one.textContent === label)!;
-const fail = () => sendOrKeep((action: Action) => { if (action.type === "sendGroup") action.onError?.(); }, draft, send);
+const fail = () => sendOrKeep((action: Action) => { if (action.type === "sendGroup") action.onError?.(true); }, draft, send);
 
 beforeEach(() => {
   setLocale("en");
@@ -49,7 +49,7 @@ describe("a message that failed to send", () => {
     const height = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(900);
     const asked: Message = { id: "m1", role: "bot", kind: "text", at: 1, text: "Which day suits you?" };
     const cited = citationAttachment({ ownerType: "group", ownerId: "g1", threadId: "t1", messageId: "m1" }, { text: "Which day", start: 0, end: 9, prefix: "", suffix: "" });
-    sendOrKeep((action: Action) => { if (action.type === "sendGroup") action.onError?.(); }, draft, { ...send, replyToId: "m1", text: `${send.text}\n\n${serializeCitation(cited)}` });
+    sendOrKeep((action: Action) => { if (action.type === "sendGroup") action.onError?.(true); }, draft, { ...send, replyToId: "m1", text: `${send.text}\n\n${serializeCitation(cited)}` });
     await draw([asked]);
     expect(host.querySelector("[data-folded]")?.textContent).toBe("are you there?");
     expect(button("Show more")).toBeDefined();

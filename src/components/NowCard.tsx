@@ -8,6 +8,7 @@ import { focusActivityRun } from "@/lib/activity-focus";
 import { friendlyNowPhrases } from "@/lib/friendly-activity";
 import { t } from "@/lib/i18n";
 import { turnNowPhrases } from "@/lib/live-activity";
+import { useLateAnswerPhrases } from "@/lib/late-answer";
 import { nowSteps, type NowStep, type NowStepState } from "@/lib/now-steps";
 
 const MARK: Record<NowStepState, string> = { done: "✓", failed: "✕", now: "●" };
@@ -47,8 +48,9 @@ function NowCard({ steps, tail, onOpenActivity }: { steps: readonly NowStep[]; t
 export function useTurnNow(bot: Pick<Bot, "id" | "name" | "threadId">, messages: readonly Message[], lastMessage: Message | undefined, live: TurnLive, advanced: boolean) {
   const dispatch = useStoreDispatch();
   const status = live.status;
-  const exact = turnNowPhrases(status, lastMessage);
-  const shown = advanced ? exact : friendlyNowPhrases(status, lastMessage);
+  const late = useLateAnswerPhrases(messages);
+  const exact = turnNowPhrases(status, lastMessage) ?? late;
+  const shown = advanced || (late && exact === late) ? exact : friendlyNowPhrases(status, lastMessage);
   const steps = useMemo(() => nowSteps(messages, status), [messages, status]);
   const quiet = status && "quiet" in status ? status.quiet : undefined;
   const tail = status?.activity === "command" && "tail" in status ? status.tail : undefined;

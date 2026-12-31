@@ -3,6 +3,9 @@
 // whole plain sentence, so a client that only prints tool names (the phones)
 // still reads it; this payload is what lets the desktop draw its buttons.
 
+/** How long an AI may say nothing before the notice is posted, unless the server is set otherwise. */
+export const DEFAULT_FIRST_REPLY_NOTICE_MS = 20_000;
+
 export interface FirstReplyRescue {
   /** The bot whose turn is waiting: its AI is what "Switch AI" changes. */
   botId: string;

@@ -31,25 +31,86 @@ export function sendArrived(messages: readonly Message[] | undefined, sendId: st
 
 const LOST_SEND_RETRY_MS = [1_000, 3_000, 10_000, 30_000, 60_000, 120_000] as const;
 
+/** Openpals never answered this send, however often it was asked: the message may go again under its own sendId. */
+export class SendLostError extends Error {}
+
+/** A proxy in front of a server that is down answers for it, without the server's own `error`. */
+const answeredByServer = (error: ApiError): boolean => error.status < 502 || error.body?.error !== undefined;
+
+const isLost = (error: unknown): boolean =>
+  error instanceof ApiError ? !answeredByServer(error) : (error as { name?: unknown } | null)?.name !== "AbortError";
+
+const sleeping = new Set<() => void>();
+
+function untilNextTry(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    const wake = () => {
+      clearTimeout(timer);
+      sleeping.delete(wake);
+      resolve();
+    };
+    const timer = setTimeout(wake, ms);
+    sleeping.add(wake);
+  });
+}
+
+/** The server can be reached again: sends waiting for their next try go now. */
+export function retryLostSends(): void {
+  for (const wake of sleeping) wake();
+}
+
+interface Leaving {
+  /** Lost once, or behind one that was: later sends wait for it. */
+  held: boolean;
+  end: Promise<SendLostError | null>;
+}
+
+const leavingByConversation = new Map<string, Leaving[]>();
+
 /** A send whose answer was lost may still have reached the server. It is asked again with the same sendId, which the
  * server never delivers twice, until it answers, refuses, its copy arrives on the live stream, or about four minutes
- * pass, long enough to outlast a network switch or a locked phone. */
+ * pass, long enough to outlast a network switch or a locked phone. Messages written meanwhile in the same
+ * conversation leave after it, in the order they were written. */
 export async function sendReconciled<T>(
   post: () => Promise<T>,
   arrived: () => boolean,
-  wait: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  conversation: string,
+  wait: (ms: number) => Promise<void> = untilNextTry,
 ): Promise<{ body: T } | { arrived: true }> {
-  for (let attempt = 0; ; attempt++) {
-    try {
-      return { body: await post() };
-    } catch (error) {
-      const lost = !(error instanceof ApiError) && (error as { name?: unknown } | null)?.name !== "AbortError";
-      if (!lost) throw error;
-      if (arrived()) return { arrived: true };
-      const delay = LOST_SEND_RETRY_MS[attempt];
-      if (delay === undefined) throw error;
-      await wait(delay);
-      if (arrived()) return { arrived: true };
+  let end!: (lost: SendLostError | null) => void;
+  const mine: Leaving = { held: false, end: new Promise((resolve) => { end = resolve; }) };
+  const line = leavingByConversation.get(conversation) ?? [];
+  leavingByConversation.set(conversation, line);
+  const ahead = [...line];
+  line.push(mine);
+  let gaveUp: SendLostError | null = null;
+  try {
+    for (let attempt = 0; ; attempt++) {
+      for (const earlier of ahead) {
+        if (!earlier.held) continue;
+        mine.held = true;
+        gaveUp = await earlier.end;
+        if (gaveUp) break;
+      }
+      if (mine.held && arrived()) {
+        gaveUp = null;
+        return { arrived: true };
+      }
+      if (gaveUp) throw gaveUp;
+      try {
+        return { body: await post() };
+      } catch (error) {
+        if (!isLost(error)) throw error;
+        if (arrived()) return { arrived: true };
+        mine.held = true;
+        const delay = LOST_SEND_RETRY_MS[attempt];
+        if (delay === undefined) throw gaveUp = new SendLostError(error instanceof Error ? error.message : String(error));
+        await wait(delay);
+      }
     }
+  } finally {
+    end(gaveUp);
+    line.splice(line.indexOf(mine), 1);
+    if (!line.length) leavingByConversation.delete(conversation);
   }
 }

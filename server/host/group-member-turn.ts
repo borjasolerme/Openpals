@@ -68,6 +68,7 @@ import { escapeNotes, requestWorkOrigin } from "../peer-provenance.ts";
 import { expandLearnTurnText } from "../skill-learn.ts";
 import { extractTurnImages } from "../turn-images.ts";
 import { failedTurnTool } from "../../shared/failed-turn.ts";
+import { failedTurnKind } from "../drivers/engine-errors.ts";
 import { groupTurnCwd } from "../room-cwd.ts";
 import { guardTurnDispatch } from "../turn-dispatch-guard.ts";
 import { heldMemberLine } from "../room-holds.ts";
@@ -932,7 +933,7 @@ export function createGroupMemberTurn(deps: GroupMemberTurnDeps) {
             role: "bot",
             kind: "activity",
             from: { botId: bot.id, name: bot.name, color: bot.color },
-            tool: failedTurnTool(message),
+            tool: failedTurnTool(message, { kind: failedTurnKind(message) }),
           });
           reportDispatchError(message);
           watchdog.settle(threadId);

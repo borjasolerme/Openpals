@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { engineFailureKind, engineFailureMessage, errorReplyFailure, httpStatusOf, plainFailureMessage, providerReason, stopCause } from "./engine-errors.ts";
+import { engineFailureKind, engineFailureMessage, errorReplyFailure, failedTurnKind, httpStatusOf, plainFailureMessage, providerReason, stopCause } from "./engine-errors.ts";
 import { classifyError } from "./retry.ts";
 
 const reason = (text: string) => classifyError({ text }).reason;
@@ -213,5 +213,42 @@ describe("stopCause", () => {
         expect(engineFailureKind(cause)).toBeNull();
       }
     }
+  });
+});
+
+describe("failedTurnKind", () => {
+  it.each([
+    ["Failed to authenticate: this login reached its time limit and cannot be renewed", "sign_in"],
+    ["Not logged in · Please run /login", "sign_in"],
+    ["API Error: 401 OAuth session expired", "sign_in"],
+    ["Codex isn't signed in on this computer. Sign in to Codex in Settings → Model providers → Codex.", "sign_in"],
+    ["Claude is signed out.", "sign_in"],
+    ['Grok stopped with an error (HTTP 401; Grok says: "token expired").', "sign_in"],
+    ["You've hit your weekly limit · resets 3pm", "usage_limit"],
+    ["This Claude account has reached its usage limit. Wait for it to reset, or switch this bot to another AI.", "usage_limit"],
+    ['Claude stopped with an error (HTTP 400; Claude says: "prompt is too long: 215000 tokens > 200000 maximum").', "context_full"],
+    ["Codex ran out of room in the model's context window. Start a new thread or clear earlier history before retrying.", "context_full"],
+    ["This message is too large for Flash. Start a new chat or pick a model that accepts more.", "context_full"],
+    ["Claude is overloaded right now (HTTP 529). This is usually temporary, so try again in a few minutes.", "overloaded"],
+    ["Grok hit a rate limit (HTTP 429). Wait a minute, then run it again.", "overloaded"],
+    ["Grok had a temporary server problem (HTTP 503). Try again in a few minutes.", "overloaded"],
+    ["Your Grok account is out of credits. Add credits with Grok, then run it again.", "unknown"],
+    ["The MCP session expired", "unknown"],
+    ["claude exited with code 1", "unknown"],
+    ["", "unknown"],
+  ])("%s is %s", (cause, kind) => {
+    expect(failedTurnKind(cause)).toBe(kind);
+  });
+
+  it("trusts what the engine flagged over its words", () => {
+    expect(failedTurnKind("The request timed out", { stalled: true })).toBe("stalled");
+    expect(failedTurnKind("Come back later", { limit: "model" })).toBe("usage_limit");
+    expect(failedTurnKind("Antigravity needs a Google account — choose Sign in with Google in engine setup", { setup: true })).toBe("sign_in");
+    expect(failedTurnKind("`claude` isn't installed, or isn't on this app's PATH", { setup: true })).toBe("unknown");
+  });
+
+  it("leaves a row that already has its own next step alone", () => {
+    expect(failedTurnKind("Not logged in", { claudeUpdate: true })).toBeUndefined();
+    expect(failedTurnKind("a step failed", { partial: true })).toBeUndefined();
   });
 });
