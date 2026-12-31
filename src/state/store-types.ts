@@ -527,7 +527,7 @@ export type Action =
       replyToId?: string;
       threadId?: string;
       mode?: "chat" | "goal"; mentions?: string[];
-      onError?: () => void;
+      onAccepted?: () => void; onError?: (lost: boolean) => void;
     }
   | {
       type: "patchGroup";
@@ -559,7 +559,10 @@ export type Action =
       replyToId?: string;
       threadId?: string;
       dataContext?: import("../../shared/data-context").DataContext; pointed?: import("../../shared/app-frame/point").PointedElement[]; mode?: "chat" | "goal";
-      followUp?: import("../../shared/follow-up").FollowUp; mentions?: string[]; onError?: () => void;
+      followUp?: import("../../shared/follow-up").FollowUp; mentions?: string[];
+      onAccepted?: () => void;
+      /** `lost`: the server never answered, so the same send may go again later. Otherwise it was refused. */
+      onError?: (lost: boolean) => void;
     }
   | { type: "pendingQueued"; threadId: string; queueId: string; text: string; reason?: SteerQueueReason }
   | { type: "consumePendingQueued"; threadId: string; queueId: string }

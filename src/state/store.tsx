@@ -9,7 +9,7 @@ import { rememberedSidePanel } from "@/lib/side-panel";
 import { isNotificationFeedAction, reduceNotificationFeed } from "./notification-feed";
 import { bumpThreadUpdatedAt, mergeTaskStamps } from "./thread-stamps";
 import { botOpensTo, openBot, visibleNotificationThread, withRememberedTrayPin } from "./thread-navigation";
-import { sendArrived, sendReconciled } from "./optimistic-send";
+import { retryLostSends, sendArrived, SendLostError, sendReconciled } from "./optimistic-send";
 import { roomAnswers, snapshotPatch } from "./room-frames";
 import { savedStateAction, type SavedOwner, type SavedSnapshot } from "./saved-state";
 import { visibleMessages } from "./snapshot-navigation";
@@ -41,6 +41,7 @@ import { toast } from "@/lib/toast";
 import { createBotPatchQueue, flushWhenLeaving, keepaliveFits, type BotUpdatePatch } from "./bot-patch-queue";
 import { liveCallFromFrame, nextLiveCallLookup } from "./live-call";
 import { useChatErrorClear } from "./chat-error";
+import { resendLostMessages } from "@/lib/failed-sends";
 import { openLiveEvents, publishLiveFrame, publishMissedFrames, withoutScreenPixels } from "@/lib/live-events";
 import { unlessRefused } from "@/lib/admin-scope";
 import { ROUTINE_RUNS_WINDOW_MS } from "./routine-runs";
@@ -942,8 +943,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             .then(() => sendReconciled(() => api(`/api/bots/${action.botId}/messages`, {
                 method: "POST",
                 body: JSON.stringify({ text: action.text, replyToId: action.replyToId, threadId, sendId, ...(action.dataContext ? { dataContext: action.dataContext } : {}), ...(action.pointed?.length ? { pointed: action.pointed } : {}), ...(action.mode === "goal" ? { mode: "goal" } : {}), ...(action.followUp ? { followUp: action.followUp } : {}), ...(action.mentions?.length ? { mentions: action.mentions } : {}) }),
-              }), arrived))
+              }), arrived, threadId ?? action.botId))
             .then((sent) => {
+              action.onAccepted?.();
               if (!("body" in sent)) return;
               const body = sent.body;
               if (body?.message && typeof body.threadId === "string") {
@@ -973,7 +975,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
                 rawDispatch({ type: "optimisticMessageRemoved", threadId, sendId });
               }
               showError(error);
-              action.onError?.();
+              action.onError?.(error instanceof SendLostError);
             });
           break;
         }
@@ -1177,8 +1179,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const threadId =
             action.threadId ?? stateRef.current.groups.find((group) => group.id === action.groupId)?.threadId;
           const sendId = action.sendId ?? randomUuid();
+          const arrived = () => sendArrived(stateRef.current.groups.find((group) => group.id === action.groupId && group.threadId === threadId)?.messages, sendId);
           void waitForExecutionSettings(executionBotsBeforeAction)
-            .then(() => api(`/api/groups/${action.groupId}/messages`, {
+            .then(() => sendReconciled(() => api(`/api/groups/${action.groupId}/messages`, {
               method: "POST",
               body: JSON.stringify({
                 text: action.text,
@@ -1187,8 +1190,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
                 sendId,
                 mode: action.mode ?? "chat", ...(action.mentions?.length ? { mentions: action.mentions } : {}),
               }),
-            }))
-            .then((body) => {
+            }), arrived, threadId ?? action.groupId))
+            .then((sent) => {
+              action.onAccepted?.();
+              if (!("body" in sent)) return;
+              const body = sent.body;
               if (body?.message && typeof body.threadId === "string") {
                 rawDispatch({ type: "messageAdded", threadId: body.threadId, message: body.message });
               }
@@ -1215,7 +1221,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
                 rawDispatch({ type: "optimisticMessageRemoved", threadId, sendId });
               }
               showError(error);
-              action.onError?.();
+              action.onError?.(error instanceof SendLostError);
             });
           break;
         }
@@ -1344,6 +1350,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const bot = state.bots.find((candidate) => candidate.id === state.selectedId);
     if (bot && state.activeView === "chat" && botOpensTo(bot) !== bot.threadId) openBot(dispatch, bot);
   }, [state.hydrated, state.bots, state.selectedId, state.activeView, dispatch]);
+
+  useEffect(() => {
+    if (!state.connected || !state.hydrated) return;
+    retryLostSends();
+    resendLostMessages(dispatch);
+  }, [state.connected, state.hydrated, dispatch]);
 
   useEffect(() => {
     let alive = true;
