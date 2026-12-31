@@ -218,6 +218,8 @@
   "server.notify.inRoom": "{bot} en {room}",
   "server.notify.resultsFrom": "Llegaron los resultados de {who}",
   "server.notify.openToSignIn": "Abre Openpals para iniciar sesión en {site}.",
+  "server.notify.lowDisk": "El disco está casi lleno",
+  "server.notify.lowDiskBody": "A {computer} le quedan {free} GB libres. Si se llena, los bots no pueden guardar su trabajo y Openpals se para: libera espacio.",
   "server.rooms.finishingElsewhere": "{bot} está terminando otra conversación; responderá aquí cuando quede libre",
   "server.rooms.finishingElsewhereSpoken": "{bot} está terminando otra conversación",
   "server.rooms.unavailable": "{bot} ya no está disponible; se saltó esta ronda",

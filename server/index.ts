@@ -3,7 +3,7 @@ import { createGmailDrafts } from "./host/gmail-drafts.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { existsSync, readdirSync, realpathSync } from "node:fs";
-import { homedir } from "node:os";
+import { homedir, hostname } from "node:os";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { ToolResults } from "./tool-results.ts";
 import { join } from "node:path";
@@ -92,7 +92,7 @@ import { createAboutMe } from "./about-me.ts"; import { createPersonPreference }
 import { canManage, livePeerRoster, livePeerRosterBlock, peerName, peerRosterSystemPrompt, reachablePeers } from "./peer-roster.ts"; 
 import { cacheUntilConfigChanges, ensureDirs, instanceConfigs, loadConfig, changedInstanceIds, engineLaunches, cacheKeepWarmSettings, threadEventLogMaxBytes, threadEventLogRetentionDays, saveConfig, skillAuthoringEnabled, skillReviewEnabled, skillReviewSteps, autoRecallEnabled, captureQuietMs, roomMemoryCaptureEnabled, tidyHour, builtInBrowserEnabled, persistableInstanceConfigs, type AppConfig, DATA_DIR, onConfigSaved, CLAUDE_API_INSTANCE } from "./config.ts";
 import { serveStatic } from "./static-files.ts";
-import { startUpkeep } from "./host/start-upkeep.ts"; import { startStorageSweeps } from "./host/storage-sweeps.ts";
+import { startUpkeep } from "./host/start-upkeep.ts"; import { startStorageSweeps } from "./host/storage-sweeps.ts"; import { createLowDiskNotice } from "./host/low-disk-notice.ts";
 import { ComputerControl } from "./computer-control.ts";
 import { resetPathCache } from "./env-path.ts";
 import { registerEnginesBinDir } from "./engine-install.ts"; import { engineUpdatesFor } from "./engine-updates-host.ts";
@@ -3491,6 +3491,14 @@ const providerLabel = (provider: string): string => {
 // Rewritten by every dispatch, so a quiet turn never silences the next one.
 const quietTurnThreads = new Set<string>(); const doneNotice = createDoneNotice({ awaitingTeammates: (threadId) => coordinator.awaitingTeammateThreads().has(threadId), queuedFollowUp: hasQueuedPersonMessage }); const personWaits = createPersonWaits({ store, notify, threadsWithCards: threadsWithCardsSince });
 const QUIET_TURN_NEWS: ReadonlySet<Notification["kind"]> = new Set(["done", "turn-failed", "incident"]);
+
+function tellLowDisk(free: string): void {
+  const bot = store.bots[0];
+  if (!bot) return;
+  const language = personLanguages.forPlace();
+  const text = { title: serverLine(language, "server.notify.lowDisk"), body: serverLine(language, "server.notify.lowDiskBody", { computer: hostname().replace(/\.local$/, ""), free }) };
+  broadcast({ kind: "notify", notification: logNotification({ kind: "notice", botId: bot.id, botName: "Openpals", threadId: bot.threadId, ...text }) }, { adminOnly: true });
+}
 
 function notify(notification: Notification | null, _how?: { routine?: boolean }) {
   if (!notification || (QUIET_TURN_NEWS.has(notification.kind) && quietTurnThreads.has(notification.threadId))) return;
@@ -7835,6 +7843,7 @@ server.listen(PORT, "127.0.0.1", async () => {
   void cloudComputerPower.armRunning();
   startUpkeep({ bots: () => store.bots, retentionDays: () => threadEventLogRetentionDays(cfg), busy: threadBusy, openDirectHandoff: (threadId) => coordinator.activeDirect(threadId) });
   if (!store.rostersUnreadable) startStorageSweeps({ env: process.env, dataDir: DATA_DIR, bots: () => store.bots, groups: () => store.groups, instances: () => Object.values(providerConfigs()), threadBusy, handedOff: (threadId) => coordinator.activeDirect(threadId), paused: () => workspaceMaintenance.active, turnsRunning: () => store.bots.some((bot) => botHasActiveTurn(bot.id)) || store.groups.some(groupIsWorking) || Boolean(routines?.hasActiveRuns()), logQuiet: (threadId) => bus.logQuiet(threadId) });
+  createLowDiskNotice({ dir: DATA_DIR, tell: tellLowDisk }).start();
   if (enginesRead) {
     await enginesRead;
     if (companyShutdown) return;

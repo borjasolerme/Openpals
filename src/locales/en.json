@@ -318,6 +318,8 @@
   "server.notify.inRoom": "{bot} in {room}",
   "server.notify.resultsFrom": "Results in from {who}",
   "server.notify.openToSignIn": "Open Openpals to sign in to {site}.",
+  "server.notify.lowDisk": "The disk is almost full",
+  "server.notify.lowDiskBody": "{computer} has {free} GB free. If it fills up, bots can't save their work and Openpals stops: free some space on it.",
   "server.rooms.finishingElsewhere": "{bot} is finishing another conversation — will reply here when free",
   "server.rooms.finishingElsewhereSpoken": "{bot} is finishing another conversation",
   "server.rooms.unavailable": "{bot} is no longer available — skipped this round",
