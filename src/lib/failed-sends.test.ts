@@ -75,6 +75,7 @@ describe("a message that never reached the server", () => {
 
   it("goes by itself with its own id after the app was closed while it was leaving", () => {
     attempt();
+    window.dispatchEvent(new Event("pagehide"));
     reloadFailedSends();
     expect(failedSends(draft)).toHaveLength(1);
     const [again] = reconnect();

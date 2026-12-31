@@ -1,9 +1,13 @@
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { expect, it } from "vitest";
 
 import { runControlOpenpals } from "../scripts/control-openpals.ts";
 import { launchRestartableServer } from "./testing/restartable-server.ts";
 
-it("takes a message sent again with its own id after a restart as the one it already has, in a chat and in a room", async () => {
+const RESEND_WINDOW_MS = 60 * 60_000;
+
+it("takes a message sent again with its own id after a restart, at the end of the time it may be sent again, as the one it already has, in a chat and in a room", async () => {
   const server = await launchRestartableServer();
   const api = async (method: string, path: string, body?: unknown) => {
     const response = await fetch(`${server.url}${path}`, {
@@ -31,6 +35,11 @@ it("takes a message sent again with its own id after a restart as the one it alr
     const kept = await Promise.all(chats.map((chat) => rows(chat.threadId)));
 
     await server.stop();
+    const db = new DatabaseSync(join(server.dataDir, "messages.db"));
+    for (const chat of chats) {
+      db.prepare("UPDATE messages SET at = at - ?, json = json_set(json, '$.at', at - ?) WHERE thread_id = ?").run(RESEND_WINDOW_MS, RESEND_WINDOW_MS, chat.threadId);
+    }
+    db.close();
     await server.start();
 
     for (const [index, chat] of chats.entries()) {

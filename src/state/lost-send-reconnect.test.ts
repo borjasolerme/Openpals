@@ -70,6 +70,7 @@ it("sends a room message whose page closed before the server had it, once, when 
   sendOrKeep(dispatch, DRAFT, message("one"));
   sendOrKeep(dispatch, DRAFT, message("two"));
   await vi.waitFor(() => expect(tries).toBe(2));
+  window.dispatchEvent(new Event("pagehide"));
   flushSync(() => root.unmount());
 
   network = "up";
