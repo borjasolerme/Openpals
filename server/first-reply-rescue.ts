@@ -3,10 +3,12 @@
 // and "Connect your subscription". The notice settles once the AI's first output arrives, and is over (history,
 // no live buttons) once its turn ends without one. Silence later in a turn stays the engine's own business (the ACP
 // quiet watch speaks at 60 s and 180 s).
-import { DEFAULT_FIRST_REPLY_NOTICE_MS, firstReplyOverName, firstReplySettledName, firstReplyWaitingName, type FirstReplyRescue } from "../shared/first-reply-rescue.ts";
+import { firstReplyOverName, firstReplySettledName, firstReplyWaitingName, type FirstReplyRescue } from "../shared/first-reply-rescue.ts";
 import type { RuntimeEvent } from "./contracts.ts";
 import { openRescueMessages } from "./message-db.ts";
 import type { BotRecord, Message, Store } from "./store.ts";
+
+export const DEFAULT_FIRST_REPLY_NOTICE_MS = 20_000;
 
 /** OPENPALS_FIRST_REPLY_NOTICE_MS, else 20 s; 0 turns the rescue off. */
 function firstReplyNoticeMs(env: NodeJS.ProcessEnv = process.env): number {
