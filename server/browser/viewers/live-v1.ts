@@ -7,6 +7,7 @@ import { BROWSER_HELD_ELSEWHERE } from "../../../shared/browser-held.ts";
 import { BROWSER_ASLEEP_ERROR, BROWSER_WAITING, BrowserLiveError, parseBrowserLiveAction } from "../../browser-live.ts";
 import type { BrowserService, BrowserTarget } from "../service.ts";
 import type { Viewer, ViewerOutput } from "./core.ts";
+import { writeBytes } from "../../write-bytes.ts";
 
 const MAX_FRAME = 3 * 1024 * 1024;
 const MAX_BUFFER = 4 * 1024 * 1024;
@@ -96,7 +97,7 @@ export class LiveV1 {
     if (viewer.res.writableLength > MAX_BUFFER) { this.#close(viewer); return; }
     const { type, ...data } = message;
     let written: boolean;
-    try { written = viewer.res.write(`event: ${String(type)}\ndata: ${JSON.stringify(data)}\n\n`); } catch { this.#close(viewer); return; }
+    try { written = writeBytes(viewer.res, `event: ${String(type)}\ndata: ${JSON.stringify(data)}\n\n`); } catch { this.#close(viewer); return; }
     if (!written) {
       viewer.blocked = true;
       viewer.drainTimer = setTimeout(() => this.#close(viewer), HEARTBEAT_MS);
