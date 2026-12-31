@@ -1,7 +1,7 @@
 // Plain words for an engine's failure, shared by every driver: an account out of credits, a usage or rate limit, an
 // overloaded or failing service, or any other HTTP refusal names the provider and keeps its own short reason. Each
 // sentence keeps the words classifyError (retry.ts) reads, so retries, account switching and health codes are unchanged.
-import type { FailedTurnKind } from "../../shared/failed-turn.ts";
+import { failedTurnTool, type FailedTurnKind } from "../../shared/failed-turn.ts";
 import { requestTooLargeModel } from "../../shared/request-too-large.ts";
 import { redactSecretsInText } from "../redact.ts";
 import { hostTimeZone } from "../turn-clock.ts";
@@ -114,6 +114,10 @@ export function failedTurnKind(cause: string, flags: FailureFlags = {}): FailedT
   if (engine === "overloaded" || engine === "rate_limit" || engine === "server") return "overloaded";
   return "unknown";
 }
+
+/** A failed turn's row, with what stopped it read from the engine's words; a place that could not be used says so itself. */
+export const engineFailureTool = (cause: string, flags: Parameters<typeof failedTurnTool>[1] = {}) =>
+  failedTurnTool(cause, flags.place ? flags : { kind: failedTurnKind(cause, flags), ...flags });
 
 /** `text` in plain words naming `provider`, or null when it is no failure this knows (the caller keeps the text). */
 export function engineFailureMessage(

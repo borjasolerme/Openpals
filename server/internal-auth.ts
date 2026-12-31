@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 
 const ENDED_KEPT = 500;
 const LOG_AGAIN_MS = 60_000;
@@ -47,4 +47,19 @@ export class InternalCapabilities<T> extends Map<string, T> {
     this.#ended.add(digest(token));
     for (const oldest of this.#ended) if (this.#ended.size > ENDED_KEPT) this.#ended.delete(oldest); else break;
   }
+}
+
+/** Whose bearer this is, also between turns: a warm engine's connections outlive the turn that started it. A slot is named
+ * "<bot id> <kind>". */
+export function sessionBearerHolder(
+  credentials: ReadonlyMap<string, ReadonlyMap<string, { token: string }>>, kind: string, authorization: string | undefined,
+): { botId: string; threadId: string } | null {
+  const got = Buffer.from(authorization ?? "");
+  for (const [threadId, slots] of credentials) {
+    for (const [slot, { token }] of slots) {
+      const expected = Buffer.from(`Bearer ${token}`);
+      if (slot.endsWith(` ${kind}`) && got.length === expected.length && timingSafeEqual(got, expected)) return { botId: slot.split(" ")[0]!, threadId };
+    }
+  }
+  return null;
 }

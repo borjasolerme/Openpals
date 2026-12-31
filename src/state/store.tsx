@@ -9,7 +9,7 @@ import { rememberedSidePanel } from "@/lib/side-panel";
 import { isNotificationFeedAction, reduceNotificationFeed } from "./notification-feed";
 import { bumpThreadUpdatedAt, mergeTaskStamps } from "./thread-stamps";
 import { botOpensTo, openBot, visibleNotificationThread, withRememberedTrayPin } from "./thread-navigation";
-import { retryLostSends, sendArrived, SendLostError, sendReconciled } from "./optimistic-send";
+import { acceptedSendActions, retryLostSends, sendArrived, SendLostError, sendReconciled } from "./optimistic-send";
 import { roomAnswers, snapshotPatch } from "./room-frames";
 import { savedStateAction, type SavedOwner, type SavedSnapshot } from "./saved-state";
 import { visibleMessages } from "./snapshot-navigation";
@@ -946,29 +946,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
               }), arrived, threadId ?? action.botId))
             .then((sent) => {
               action.onAccepted?.();
-              if (!("body" in sent)) return;
-              const body = sent.body;
-              if (body?.message && typeof body.threadId === "string") {
-                rawDispatch({ type: "messageAdded", threadId: body.threadId, message: body.message });
-              }
-              if (
-                body?.queued &&
-                typeof body.threadId === "string" &&
-                typeof body.queueId === "string"
-              ) {
-                rawDispatch({
-                  type: "optimisticMessageRemoved",
-                  threadId: body.threadId,
-                  sendId,
-                });
-                rawDispatch({
-                  type: "pendingQueued",
-                  threadId: body.threadId,
-                  queueId: body.queueId,
-                  text: action.text,
-                  reason: body.reason === "capacity" || body.reason === "group-turn" ? body.reason : undefined,
-                });
-              }
+              if ("body" in sent) for (const next of acceptedSendActions(sent.body, sendId, action.text, { reason: true })) rawDispatch(next);
             })
             .catch((error) => {
               if (threadId) {
@@ -1193,28 +1171,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             }), arrived, threadId ?? action.groupId))
             .then((sent) => {
               action.onAccepted?.();
-              if (!("body" in sent)) return;
-              const body = sent.body;
-              if (body?.message && typeof body.threadId === "string") {
-                rawDispatch({ type: "messageAdded", threadId: body.threadId, message: body.message });
-              }
-              if (
-                body?.queued &&
-                typeof body.threadId === "string" &&
-                typeof body.queueId === "string"
-              ) {
-                rawDispatch({
-                  type: "optimisticMessageRemoved",
-                  threadId: body.threadId,
-                  sendId,
-                });
-                rawDispatch({
-                  type: "pendingQueued",
-                  threadId: body.threadId,
-                  queueId: body.queueId,
-                  text: action.text,
-                });
-              }
+              if ("body" in sent) for (const next of acceptedSendActions(sent.body, sendId, action.text)) rawDispatch(next);
             })
             .catch((error) => {
               if (threadId) {

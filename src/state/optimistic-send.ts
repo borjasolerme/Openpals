@@ -1,6 +1,6 @@
 // A send shows at once as an optimistic user message; the server's copy, which carries the same sendId, replaces it.
 import { ApiError } from "./api";
-import type { Message } from "./store-types";
+import type { Action, Message } from "./store-types";
 
 export const optimisticMessageId = (sendId: string): string => `optimistic-${sendId}`;
 
@@ -27,6 +27,23 @@ export function optimisticUserMessage(
 /** Whether the server's copy of a send is in these messages. */
 export function sendArrived(messages: readonly Message[] | undefined, sendId: string): boolean {
   return Boolean(messages?.some((message) => message.sendId === sendId && message.id !== optimisticMessageId(sendId)));
+}
+
+/** What the server's answer to a send changes here: its copy of the message, or the message waiting behind a turn. */
+export function acceptedSendActions(
+  body: { message?: Message; threadId?: unknown; queued?: unknown; queueId?: unknown; reason?: unknown } | null | undefined,
+  sendId: string, text: string, opts: { reason?: boolean } = {},
+): Action[] {
+  if (!body || typeof body.threadId !== "string") return [];
+  const { threadId, reason } = body;
+  const actions: Action[] = body.message ? [{ type: "messageAdded", threadId, message: body.message }] : [];
+  if (body.queued && typeof body.queueId === "string") {
+    actions.push({ type: "optimisticMessageRemoved", threadId, sendId }, {
+      type: "pendingQueued", threadId, queueId: body.queueId, text,
+      ...(opts.reason && (reason === "capacity" || reason === "group-turn") ? { reason } : {}),
+    });
+  }
+  return actions;
 }
 
 const LOST_SEND_RETRY_MS = [1_000, 3_000, 10_000, 30_000, 60_000, 120_000] as const;

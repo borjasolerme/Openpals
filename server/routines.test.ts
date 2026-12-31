@@ -986,9 +986,10 @@ describe("persistent routine results destinations", () => {
     }
     const listed = h.manager.listRuns();
     expect(listed).toHaveLength(3);
-    expect(h.manager.runsOfThreads(new Set(["chosen"]))).toEqual(listed.filter((run) => run.routineId === asked.id));
-    expect(h.manager.runsOfThreads(new Set(["chosen", "results-1"]))).toEqual(listed);
-    expect(h.manager.runsOfThreads(new Set(["none"]))).toEqual([]);
+    const ofThreads = (ids: string[]) => h.manager.listRuns(undefined, undefined, (run) => [run.sourceThreadId, run.resultsThreadId].some((id) => id !== undefined && ids.includes(id)));
+    expect(ofThreads(["chosen"])).toEqual(listed.filter((run) => run.routineId === asked.id));
+    expect(ofThreads(["chosen", "results-1"])).toEqual(listed);
+    expect(ofThreads(["none"])).toEqual([]);
   });
 
   it("validates choices, preserves omitted updates, and explicitly creates a new dedicated destination", () => {

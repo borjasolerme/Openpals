@@ -3,7 +3,7 @@ import { createGmailDrafts } from "./host/gmail-drafts.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { existsSync, readdirSync, realpathSync } from "node:fs";
-import { homedir, hostname } from "node:os";
+import { homedir } from "node:os";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { ToolResults } from "./tool-results.ts";
 import { join } from "node:path";
@@ -81,7 +81,7 @@ import { liveDecisionRefusal } from "../shared/live-approval.ts"; import type { 
 import { vpsNotChosenReason } from "./cloud-backend.ts";
 import * as composio from "./composio.ts";
 import { signInCardText } from "./connector-card-text.ts";
-import { buildRecall, recallRooms, recallThreadIds, withRecalled } from "./recall.ts";
+import { recallRooms, recallThreadIds, withRecalled } from "./recall.ts"; import { createAutoRecall } from "./host/auto-recall.ts";
 import { hostTimeZone, takesTurnClock, turnClockLine, withTurnClock } from "./turn-clock.ts";
 import { createMemoryUpkeep, upkeepEnabled } from "./memory-upkeep.ts";
 import { createCacheKeepWarm, type KeepWarmStatus, type KeepWarmTarget } from "./cache-keepwarm.ts";
@@ -90,9 +90,9 @@ import { createSideJobs, helperSelection } from "./side-jobs.ts";
 import type { CaptureTurn, RoomLine } from "./memory-capture.ts";
 import { createAboutMe } from "./about-me.ts"; import { createPersonPreference } from "./host/person-preference.ts";
 import { canManage, livePeerRoster, livePeerRosterBlock, peerName, peerRosterSystemPrompt, reachablePeers } from "./peer-roster.ts"; 
-import { cacheUntilConfigChanges, ensureDirs, instanceConfigs, loadConfig, changedInstanceIds, engineLaunches, cacheKeepWarmSettings, threadEventLogMaxBytes, threadEventLogRetentionDays, saveConfig, skillAuthoringEnabled, skillReviewEnabled, skillReviewSteps, autoRecallEnabled, captureQuietMs, roomMemoryCaptureEnabled, tidyHour, builtInBrowserEnabled, persistableInstanceConfigs, type AppConfig, DATA_DIR, onConfigSaved, CLAUDE_API_INSTANCE } from "./config.ts";
+import { cacheUntilConfigChanges, ensureDirs, instanceConfigs, loadConfig, changedInstanceIds, engineLaunches, cacheKeepWarmSettings, threadEventLogMaxBytes, threadEventLogRetentionDays, saveConfig, skillAuthoringEnabled, skillReviewEnabled, skillReviewSteps, captureQuietMs, roomMemoryCaptureEnabled, tidyHour, builtInBrowserEnabled, persistableInstanceConfigs, type AppConfig, DATA_DIR, onConfigSaved, CLAUDE_API_INSTANCE } from "./config.ts";
 import { serveStatic } from "./static-files.ts";
-import { startUpkeep } from "./host/start-upkeep.ts"; import { startStorageSweeps } from "./host/storage-sweeps.ts"; import { createLowDiskNotice } from "./host/low-disk-notice.ts";
+import { startUpkeep } from "./host/start-upkeep.ts"; import { startStorageSweeps } from "./host/storage-sweeps.ts"; import { createLowDiskNotice, lowDiskNotification } from "./host/low-disk-notice.ts";
 import { ComputerControl } from "./computer-control.ts";
 import { resetPathCache } from "./env-path.ts";
 import { registerEnginesBinDir } from "./engine-install.ts"; import { engineUpdatesFor } from "./engine-updates-host.ts";
@@ -139,7 +139,7 @@ import { escalationsSwitchedOn, peerApprovalGate } from "./escalations.ts";
 import { createTeammateNotices } from "./host/teammate-notices.ts";
 import { createHandoffTicks } from "./handoff-ticks.ts"; import { IDLE_HTTP_SERVER } from "./due-timer.ts";
 
-import { personOf, promptWithReply, replyTargetIn, speakerOf, transcriptText, type PersonName, type ReplyTarget } from "./replies.ts";
+import { promptWithReply, replyTargetIn, speakerOf, transcriptText, type PersonName, type ReplyTarget } from "./replies.ts";
 import type { DataContext } from "./data-context.ts";
 import { promptWithDataContext } from "../shared/data-context.ts";
 import { admit, roomTurnHolds } from "./admission.ts";
@@ -423,7 +423,7 @@ import { createCardRequester, linePersonKey } from "./host/thread-person.ts";
 import { createThreadRoutes } from "./routes/threads.ts";
 import { createWebhookRoutes } from "./routes/webhooks.ts";
 import { createAppEventRoutes } from "./routes/app-events.ts"; import { createAppEventRoutines } from "./app-event-routines.ts"; import { composioTriggerApi } from "./composio-triggers.ts";
-import type { InternalCapability } from "./internal-capability.ts"; import { InternalCapabilities } from "./internal-auth.ts";
+import type { InternalCapability } from "./internal-capability.ts"; import { InternalCapabilities, sessionBearerHolder } from "./internal-auth.ts";
 import { createGroupMemberTurn, type GroupTurnOperation, type GroupTurnOrchestration } from "./host/group-member-turn.ts";
 import { ComputerWaitParked, DirectTurnSetupCancelled } from "./host/turn-setup-errors.ts";
 import { createAuthRoutes } from "./routes/auth.ts";
@@ -753,37 +753,6 @@ function recallThreads(from: BotRecord): { roomByThread: Map<string, GroupRecord
   return { roomByThread, ownThreads: recallThreadIds(from, roomByThread).filter((id) => !routineReads.fence.confines(id)) };
 }
 
-/** Other conversations only for a 1:1 turn the person started: another bot, a webhook or a room must not pull a private chat into its reply. */
-async function autoRecallPrompt(bot: BotRecord, threadId: string, message: string, opts: { conversations: boolean; userName: PersonName }): Promise<string> {
-  if (bot.memoryEnabled === false || !autoRecallEnabled(cfg)) return "";
-  let roomByThread = new Map<string, GroupRecord>();
-  try {
-    const recalled = await buildRecall({
-      botId: bot.id,
-      message,
-      threadIds: () => {
-        const current = opts.conversations ? store.bot(bot.id) : undefined;
-        if (!current) return [];
-        roomByThread = recallRooms(store.groups, current, roomFeedsBot);
-        return recallThreadIds(current, roomByThread).filter((id) => id !== threadId && threadReadableFrom()(id));
-      },
-      label: (id) => {
-        const room = roomByThread.get(id);
-        if (room) return `room ${JSON.stringify(room.name)}`;
-        const task = store.taskByThread(bot.id, id);
-        if (task) return `chat ${JSON.stringify(task.title)}`;
-        return id === bot.threadId ? "your main chat" : "an earlier chat";
-      },
-      author: (hit) => (hit.role === "user" ? hit.peer ?? personOf(opts.userName, typeof opts.userName === "string" ? {} : store.messagesFor(hit.threadId).find((line) => line.id === hit.messageId) ?? {}) : hit.from ?? bot.name),
-    });
-    if (recalled) console.log(`auto-recall: ${bot.name} (${bot.id}) got ${recalled.notes} note and ${recalled.conversations} conversation passage(s) in ${threadId}`);
-    return recalled?.text ?? "";
-  } catch (err) {
-    console.warn(`auto-recall failed for ${bot.id}: ${(err as Error).message}`);
-    return "";
-  }
-}
-
 /** A room is one transcript: a restricted bot's words would otherwise feed a teammate everyone can see. */
 function roomAudienceConflict(memberIds: readonly string[], existing: readonly string[] = []): string | null {
   const members = memberIds.flatMap((id) => {
@@ -978,14 +947,12 @@ const mcpOAuth = new McpOAuthManager({
 const connectedApps = createConnectedAppsHost({ cfg: () => cfg, harnessUrl: `http://127.0.0.1:${PORT}`, mcpOAuth, botMcp: (bot) => mcpServersHost.mounted(bot), composio,
   mint: (capability) => mintInternalCapability({ ...capability, depth: 0, kind: "connectors", skillAuthoring: false, createdBots: 0, openedThreads: 0 }) }); connectedApps.primeApps();
 const signedInMcp = createSignedInMcp({
-  origin: `http://127.0.0.1:${PORT}`,
-  oauth: mcpOAuth,
+  origin: `http://127.0.0.1:${PORT}`, oauth: mcpOAuth, mint: (capability) => mintInternalCapability(capability),
+  holder: (authorization) => sessionBearerHolder(sessionCredentials, "signed-in", authorization),
   server({ botId, threadId }, name) {
     const bot = store.bot(botId);
     return bot && !routineReads.fence.confines(threadId) ? mcpServersHost.mounted(bot)[name] : undefined;
   },
-  mint: (turn) => mintInternalCapability({ ...turn, depth: 0, kind: "signed-in", skillAuthoring: false, createdBots: 0, openedThreads: 0 }),
-  holder: (authorization) => sessionBearerHolder("signed-in", authorization),
 });
 // OpenCode reads provider keys (ANTHROPIC_API_KEY, OPENAI_API_KEY, …) from its environment. Wired before the first catalog probe below.
 const openCodeKeysAllowed = (): boolean => openCodeProviderKeysAllowed({
@@ -1153,18 +1120,6 @@ function sessionBearer(capability: Omit<InternalCapability, "orphanExpiresAt">):
   const token = randomBytes(24).toString("hex");
   credentials.set(slot, { grants, token });
   return token;
-}
-
-/** Whose bearer this is, also between turns: a warm engine's connections outlive the turn that started it. */
-function sessionBearerHolder(kind: InternalCapability["kind"], authorization: string | undefined): { botId: string; threadId: string } | null {
-  const got = Buffer.from(authorization ?? "");
-  for (const [threadId, slots] of sessionCredentials) {
-    for (const [slot, { token }] of slots) {
-      const expected = Buffer.from(`Bearer ${token}`);
-      if (slot.endsWith(` ${kind}`) && got.length === expected.length && timingSafeEqual(got, expected)) return { botId: slot.split(" ")[0]!, threadId };
-    }
-  }
-  return null;
 }
 
 function mintInternalCapability(capability: Omit<InternalCapability, "orphanExpiresAt" | "turnStartedAt">, { perTurn = false } = {}): string {
@@ -2592,6 +2547,7 @@ function coordinationSystemInstructions(): string {
 }
 
 const threadReadableFrom = () => (other: string): boolean => !routineReads.fence.confines(other);
+const autoRecallPrompt = createAutoRecall({ cfg, store, roomFeedsBot, readable: threadReadableFrom() });
 const queuedStatus = createQueuedReason({ botName: (id) => store.bot(id)?.name, threadBusy, groupTurn: (id) => Boolean(activeGroupTurnForBot(id)), behindPerson: queuedBehindPerson,
   waitsForComputer: (node) => { const seat = parkedSeats.get(node.id); return Boolean(seat && !turnResources.free(seat)); },
   slots: (id) => ({ busy: store.tasks(id).filter((task) => threadBusy(id, task.threadId)).map(({ threadId, title }) => ({ threadId, title })), limit: maxConcurrentBotThreads(cfg) }) });
@@ -3133,7 +3089,7 @@ store.onChange((change) => {
       break;
     case "threads.deleted":
       // A deleted destination must not strand an approval: keep each run's snapshot.
-      for (const run of routines?.runsOfThreads(new Set(change.threadIds)) ?? []) {
+      for (const run of routines?.listRuns(undefined, undefined, ({ sourceThreadId, resultsThreadId }) => [sourceThreadId, resultsThreadId].some((id) => id !== undefined && change.threadIds.includes(id))) ?? []) {
         try { syncRoutineRunToSource(run); } catch (error) { console.error("routines: could not keep a run of a deleted conversation", error); }
       }
       broadcast({ kind: "bot.queued", queues: publicBotQueuedMessages() });
@@ -3494,14 +3450,6 @@ const providerLabel = (provider: string): string => {
 // Rewritten by every dispatch, so a quiet turn never silences the next one.
 const quietTurnThreads = new Set<string>(); const doneNotice = createDoneNotice({ awaitingTeammates: (threadId) => coordinator.awaitingTeammateThreads().has(threadId), queuedFollowUp: hasQueuedPersonMessage }); const personWaits = createPersonWaits({ store, notify, threadsWithCards: threadsWithCardsSince });
 const QUIET_TURN_NEWS: ReadonlySet<Notification["kind"]> = new Set(["done", "turn-failed", "incident"]);
-
-function tellLowDisk(free: string): void {
-  const bot = store.bots[0];
-  if (!bot) return;
-  const language = personLanguages.forPlace();
-  const text = { title: serverLine(language, "server.notify.lowDisk"), body: serverLine(language, "server.notify.lowDiskBody", { computer: hostname().replace(/\.local$/, ""), free }) };
-  broadcast({ kind: "notify", notification: logNotification({ kind: "notice", botId: bot.id, botName: "Openpals", threadId: bot.threadId, ...text }) }, { adminOnly: true });
-}
 
 function notify(notification: Notification | null, _how?: { routine?: boolean }) {
   if (!notification || (QUIET_TURN_NEWS.has(notification.kind) && quietTurnThreads.has(notification.threadId))) return;
@@ -6538,7 +6486,7 @@ async function runGroupMemberTurn(...args: Parameters<typeof runClaimedGroupMemb
 const { runClaimedGroupMemberTurn } = createGroupMemberTurn({
   HOSTED_WORKSPACE, activeGroupSpeaker, activeInternalGenerationByThread, agentsIntegration, appLanguage, asPlaceFailure, autoRecallPrompt,
   availableSkills, beginInternalCapabilityGeneration, bindInternalCapabilityToProviderTurn, boatLifecycleBusyBots, boatNotConfigured, broadcast,
-  browserIntegration, browserPromptFor, bus, cfg, clearCancelledProviderHandshake, clearHeldReplay, cloudEngine, connectedApps, signedInMcp, coordinator,
+  browserIntegration, browserPromptFor, bus, cfg, clearCancelledProviderHandshake, clearHeldReplay, cloudEngine, connectedApps: { ...connectedApps, mountSignedIn: signedInMcp.mount }, coordinator,
   dataIntegration, directCoordinationSettlers, drainQueuedSends, gmailDrafts, goalTurns, groupSpeakers, handoffOpener, heldInterrupts, heldReplayFor,
   highlevelHost, highlevelIntegration, hooksEnabled, hooksIntegration, isUnattended, latestRoomTextId, markCancelledProviderHandshake, mcpServersHost: { ...mcpServersHost, drafts: (bot) => chatAppsMcp.draftServers(engineMcpServers(bot)) },
   messageFileRootsForThread, mountBotBoat, mountBotVps, mountHostComputer, mountLentComputer, nativeCompactTokens, noteHeldSkip, ownerName,
@@ -7846,7 +7794,10 @@ server.listen(PORT, "127.0.0.1", async () => {
   void cloudComputerPower.armRunning();
   startUpkeep({ bots: () => store.bots, retentionDays: () => threadEventLogRetentionDays(cfg), busy: threadBusy, openDirectHandoff: (threadId) => coordinator.activeDirect(threadId) });
   if (!store.rostersUnreadable) startStorageSweeps({ env: process.env, dataDir: DATA_DIR, bots: () => store.bots, groups: () => store.groups, instances: () => Object.values(providerConfigs()), threadBusy, handedOff: (threadId) => coordinator.activeDirect(threadId), paused: () => workspaceMaintenance.active, turnsRunning: () => store.bots.some((bot) => botHasActiveTurn(bot.id)) || store.groups.some(groupIsWorking) || Boolean(routines?.hasActiveRuns()), logQuiet: (threadId) => bus.logQuiet(threadId) });
-  createLowDiskNotice({ dir: DATA_DIR, tell: tellLowDisk }).start();
+  createLowDiskNotice({ dir: DATA_DIR, tell: (free) => {
+    const notification = lowDiskNotification(store.bots[0], free, personLanguages.forPlace());
+    if (notification) broadcast({ kind: "notify", notification: logNotification(notification) }, { adminOnly: true });
+  } }).start();
   if (enginesRead) {
     await enginesRead;
     if (companyShutdown) return;

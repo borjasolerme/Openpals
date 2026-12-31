@@ -1,13 +1,13 @@
-import { existsSync, mkdirSync, rmSync, unlinkSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path"; import { isDeepStrictEqual } from "node:util";
 
-import { OwnedFile, writeFileAtomic } from "./atomic.ts"; import { loadRoster } from "./roster-file.ts"; import { saveSoon } from "./save-batch.ts"; import { discardNativeLog } from "./drivers/native.ts";
+import { OwnedFile, writeFileAtomic } from "./atomic.ts"; import { loadRoster } from "./roster-file.ts"; import { saveSoon } from "./save-batch.ts"; import { discardNativeLog } from "./drivers/native.ts"; import { messagesFile, removeThreadFiles } from "./thread-files.ts";
 import { commitRegistryChange, keptRevocation, saveRegistryFor, touchesPermissions } from "./registry-save.ts";
 import { parseToolScope, toolScopeWidens } from "../shared/tool-scope.ts"; import { grantScopedApps } from "../shared/connector-scopes.ts";
 import { reorderStable } from "../shared/bot-order.ts";
 import { removeBotFolder, soulHash, writeSoulMirror } from "./bot-folder.ts";
 import type { BotProfilePatch } from "./bot-profile.ts";
-import { DATA_DIR, EVENTS_DIR, NATIVE_DIR, loadBrowserProfileIdAliases } from "./config.ts";
+import { DATA_DIR, loadBrowserProfileIdAliases } from "./config.ts";
 import * as mdb from "./message-db.ts";
 import { forgetLibraryStars } from "./library-stars.ts";
 import { forgetBotMemoryJournal, journalFile } from "./memory-journal.ts";
@@ -171,7 +171,6 @@ const GROUPS_FILE = join(DATA_DIR, "groups.json");
 const THREAD_MODEL_COPIES_CLEARED = join(DATA_DIR, "thread-model-copies-cleared");
 const ASKED_AT_FILLED = join(DATA_DIR, "asked-at-filled");
 
-const messagesFile = (threadId: string) => join(DATA_DIR, `messages-${threadId}.json`);
 
 export class Store {
   bots: BotRecord[] = [];
@@ -443,16 +442,7 @@ export class Store {
 
   private deleteThreadRecord(threadId: string) {
     this.threads.delete(threadId); discardNativeLog(threadId);
-    for (const file of [
-      messagesFile(threadId),
-      `${messagesFile(threadId)}.imported`,
-      join(EVENTS_DIR, `${threadId}.ndjson`),
-      join(NATIVE_DIR, `${threadId}.ndjson`),
-    ]) {
-      try {
-        unlinkSync(file);
-      } catch {}
-    }
+    removeThreadFiles(threadId);
     this.emit({ type: "thread.deleted", threadId });
   }
 

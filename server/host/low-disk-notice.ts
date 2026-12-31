@@ -1,4 +1,8 @@
 import { statfs } from "node:fs/promises";
+import { hostname } from "node:os";
+
+import type { Notification } from "../../shared/notification.ts";
+import { serverLine } from "../server-lines.ts";
 
 const GB = 1024 ** 3;
 /** Below this, a day of a bot's downloads or a video can fill the disk, and every save on the server then fails. */
@@ -36,5 +40,15 @@ export function createLowDiskNotice({ dir, tell, freeBytes = diskFree, now = Dat
       setTimeout(() => void check(), 60_000).unref();
       setInterval(() => void check(), CHECK_EVERY_MS).unref();
     },
+  };
+}
+
+/** A notification opens a conversation, so this one opens `bot`'s. */
+export function lowDiskNotification(bot: { id: string; threadId: string } | undefined, free: string, language: string): Notification | null {
+  if (!bot) return null;
+  return {
+    kind: "notice", botId: bot.id, botName: "Openpals", threadId: bot.threadId,
+    title: serverLine(language, "server.notify.lowDisk"),
+    body: serverLine(language, "server.notify.lowDiskBody", { computer: hostname().replace(/\.local$/, ""), free }),
   };
 }

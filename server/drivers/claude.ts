@@ -65,33 +65,12 @@ import {
   parseChoices,
   questionChoices,
 } from "../../shared/ask-question.ts";
+import { CLAUDE_ACCOUNT_ENV_KEYS, OTHER_CREDENTIAL_KEYS } from "./claude-credentials.ts";
 import { claudeHookSettings, hookTokenFile } from "./claude-hook-settings.ts";
 import { askQuestions, askSummary, brokerSocketCandidates, createPermissionBroker, permissionSocketPath } from "./claude-permission-broker.ts";
 import { spawnContractDiff } from "./claude-spawn-contract.ts";
 import { claudeCostSnapshot, restoredCostBase, sumNativeTurnResults, turnCostFromRunningTotal, type NativeTurnResult } from "./claude-turn-cost.ts";
 import { claudeUserMessage, diagnosticClaudeUserMessage, type ClaudeImage, type ClaudeUserMessage } from "./claude-user-message.ts";
-
-/** Parent-session credentials/routing a named account must not inherit. */
-export const CLAUDE_ACCOUNT_ENV_KEYS = [
-  "CLAUDE_CODE_OAUTH_TOKEN",
-  "CLAUDE_CODE_OAUTH_REFRESH_TOKEN",
-  "CLAUDE_CODE_OAUTH_SCOPES",
-  "CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR",
-  "CLAUDE_CODE_API_KEY_FILE_DESCRIPTOR",
-  "ANTHROPIC_API_KEY",
-  "ANTHROPIC_AUTH_TOKEN",
-  "ANTHROPIC_BASE_URL",
-  "ANTHROPIC_CUSTOM_HEADERS",
-  "CLAUDE_CODE_USE_BEDROCK",
-  "CLAUDE_CODE_USE_VERTEX",
-  "CLAUDE_CODE_USE_FOUNDRY",
-] as const;
-
-/** With one of these set, turns run on it instead of the stored claude.ai login. */
-const OTHER_CREDENTIAL_KEYS: ReadonlyArray<(typeof CLAUDE_ACCOUNT_ENV_KEYS)[number]> = [
-  "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR", "CLAUDE_CODE_API_KEY_FILE_DESCRIPTOR", "ANTHROPIC_API_KEY",
-  "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY",
-];
 
 export function resolveClaudeConfigDir(configDir?: string, env: NodeJS.ProcessEnv = process.env): string {
   const home = env.HOME || env.USERPROFILE || homedir();

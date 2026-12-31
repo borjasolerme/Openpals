@@ -8,6 +8,7 @@ import { request as httpsRequest } from "node:https";
 
 import type { McpServerSpec } from "./contracts.ts";
 import { failure, type RpcId } from "./harness-mcp-request.ts";
+import type { InternalCapability } from "./internal-capability.ts";
 import type { McpOAuthManager } from "./mcp-oauth.ts";
 import { PASS, type RouteHandler } from "./routes/table.ts";
 
@@ -28,7 +29,7 @@ export interface SignedInMcpDeps {
   oauth: Pick<McpOAuthManager, "accessToken" | "authState" | "renewableSince" | "renewRefused" | "renewalHelped">;
   /** The server as this bot may use it now; undefined when it is off, gone or not the bot's to use. */
   server(at: Conversation, name: string): McpServerSpec | undefined;
-  mint(turn: Conversation & { generation: string }): string;
+  mint(capability: Omit<InternalCapability, "orphanExpiresAt">): string;
   /** Whose bearer an Authorization header carries. */
   holder(authorization: string | undefined): Conversation | null;
 }
@@ -94,6 +95,8 @@ function relay(answer: IncomingMessage, res: ServerResponse): void {
   answer.pipe(res);
 }
 
+export type SignedInMcp = ReturnType<typeof createSignedInMcp>;
+
 export function createSignedInMcp(deps: SignedInMcpDeps) {
   const { oauth } = deps;
 
@@ -105,7 +108,7 @@ export function createSignedInMcp(deps: SignedInMcpDeps) {
       if (!("url" in server) || server.type !== "http") return [name, server];
       const since = oauth.renewableSince(name, server.url);
       if (since === null) return [name, server];
-      bearer ??= deps.mint(turn);
+      bearer ??= deps.mint({ ...turn, kind: "signed-in", depth: 0, skillAuthoring: false, createdBots: 0, openedThreads: 0 });
       return [name, { type: "http", url: `${deps.origin}${SIGNED_IN_MCP_PATH}${name}/${markOf(server, since)}`, headers: { authorization: `Bearer ${bearer}` } }];
     }));
   };

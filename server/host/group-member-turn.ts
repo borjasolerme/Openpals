@@ -27,7 +27,6 @@ import type { UnansweredApprovals } from "../waiting-on-person.ts";
 import type { WireGroup } from "../../shared/wire.ts";
 import type { WorkspaceBackupMaintenance } from "../workspace-backup-maintenance.ts";
 import type { createConnectedAppsHost } from "./connected-apps-host.ts";
-import type { createSignedInMcp } from "../signed-in-mcp.ts";
 import type { createGmailDrafts } from "./gmail-drafts.ts";
 import type { createGoalTurns } from "./goal-turns.ts";
 import type { createMcpServersHost } from "./mcp-servers-host.ts";
@@ -67,8 +66,7 @@ import * as composio from "../composio.ts";
 import { escapeNotes, requestWorkOrigin } from "../peer-provenance.ts";
 import { expandLearnTurnText } from "../skill-learn.ts";
 import { extractTurnImages } from "../turn-images.ts";
-import { failedTurnTool } from "../../shared/failed-turn.ts";
-import { failedTurnKind } from "../drivers/engine-errors.ts";
+import { engineFailureTool } from "../drivers/engine-errors.ts";
 import { groupTurnCwd } from "../room-cwd.ts";
 import { guardTurnDispatch } from "../turn-dispatch-guard.ts";
 import { heldMemberLine } from "../room-holds.ts";
@@ -139,8 +137,7 @@ export interface GroupMemberTurnDeps {
   clearCancelledProviderHandshake(threadId: string, ownerId: string): void;
   clearHeldReplay(groupId: string, botId: string, messageIds: readonly string[]): void;
   cloudEngine(instance: ProviderInstance | null, model?: string | undefined): CloudEngine & { name: string; };
-  connectedApps: Pick<ReturnType<typeof createConnectedAppsHost>, "appsIntegrations" | "turnMcp">;
-  signedInMcp: Pick<ReturnType<typeof createSignedInMcp>, "mount">;
+  connectedApps: Pick<ReturnType<typeof createConnectedAppsHost>, "appsIntegrations" | "turnMcp"> & { mountSignedIn: import("../signed-in-mcp.ts").SignedInMcp["mount"] };
   coordinator: Coordinator;
   dataIntegration(botId: string, turn: { threadId: string; generation: string; }): { command: string; args: string[]; env: { OPENPALS_HARNESS_URL: string; ELECTRON_RUN_AS_NODE: string; }; } | null;
   directCoordinationSettlers: Map<string, { nodeId: string; settle: (outcome: HostTurnResult) => void; }>;
@@ -224,7 +221,7 @@ export function createGroupMemberTurn(deps: GroupMemberTurnDeps) {
     HOSTED_WORKSPACE, activeGroupSpeaker, activeInternalGenerationByThread, agentsIntegration,
     appLanguage, asPlaceFailure, autoRecallPrompt, availableSkills, beginInternalCapabilityGeneration, bindInternalCapabilityToProviderTurn,
     boatLifecycleBusyBots, boatNotConfigured, broadcast, browserIntegration, browserPromptFor, bus, cfg, clearCancelledProviderHandshake,
-    clearHeldReplay, cloudEngine, connectedApps, signedInMcp, coordinator, dataIntegration, directCoordinationSettlers, drainQueuedSends, gmailDrafts,
+    clearHeldReplay, cloudEngine, connectedApps, coordinator, dataIntegration, directCoordinationSettlers, drainQueuedSends, gmailDrafts,
     goalTurns, groupSpeakers, handoffOpener, heldInterrupts, heldReplayFor, highlevelHost, highlevelIntegration, hooksEnabled,
     hooksIntegration, isUnattended, latestRoomTextId, markCancelledProviderHandshake, mcpServersHost, messageFileRootsForThread, mountBotBoat,
     mountBotVps, mountHostComputer, mountLentComputer, nativeCompactTokens, noteHeldSkip, ownerName, pendingCancelledProviderHandshakes,
@@ -296,7 +293,7 @@ export function createGroupMemberTurn(deps: GroupMemberTurnDeps) {
         role: "bot",
         kind: "activity",
         from: { botId: bot.id, name: bot.name, color: bot.color },
-        tool: failedTurnTool(message),
+        tool: engineFailureTool(message),
       });
       onDispatchError?.(message);
       return true;
@@ -426,14 +423,13 @@ export function createGroupMemberTurn(deps: GroupMemberTurnDeps) {
         role: "bot",
         kind: "activity",
         from: { botId: bot.id, name: bot.name, color: bot.color },
-        tool: failedTurnTool(message),
+        tool: engineFailureTool(message),
       });
       reportDispatchError(message);
       return true;
     }
     if (instance.adapter.capabilities.customMcp === true) {
-      const custom = await mcpServersHost.prepare(bot).then(() => connectedApps.turnMcp(bot));
-      attachCustomMcp(integrations, signedInMcp.mount(custom, { botId: bot.id, threadId, generation: internalGeneration }), cfg, { botId: bot.id, threadId });
+      attachCustomMcp(integrations, connectedApps.mountSignedIn(await mcpServersHost.prepare(bot).then(() => connectedApps.turnMcp(bot)), { botId: bot.id, threadId, generation: internalGeneration }), cfg, { botId: bot.id, threadId });
     }
     // An interrupt during connected-app setup must still stop the queued room operation before it starts a process.
     if (isCancelled?.()) return false;
@@ -611,7 +607,7 @@ export function createGroupMemberTurn(deps: GroupMemberTurnDeps) {
         store.appendMessage(threadId, {
           role: "bot", kind: "activity",
           from: { botId: bot.id, name: bot.name, color: bot.color },
-          tool: failedTurnTool(message, placeFailure ? { place: placeFailure.row } : {}),
+          tool: engineFailureTool(message, placeFailure ? { place: placeFailure.row } : {}),
         });
         reportDispatchError(message);
         // Claude settles the interrupt as exit_before_result: not a second incident.
@@ -933,7 +929,7 @@ export function createGroupMemberTurn(deps: GroupMemberTurnDeps) {
             role: "bot",
             kind: "activity",
             from: { botId: bot.id, name: bot.name, color: bot.color },
-            tool: failedTurnTool(message, { kind: failedTurnKind(message) }),
+            tool: engineFailureTool(message),
           });
           reportDispatchError(message);
           watchdog.settle(threadId);
@@ -1135,7 +1131,7 @@ export function createGroupMemberTurn(deps: GroupMemberTurnDeps) {
       store.appendMessage(threadId, {
         role: "bot", kind: "activity",
         from: { botId: bot.id, name: bot.name, color: bot.color },
-        tool: failedTurnTool(message, error instanceof PlaceUnavailableError ? { place: error.row } : {}),
+        tool: engineFailureTool(message, error instanceof PlaceUnavailableError ? { place: error.row } : {}),
       });
       reportDispatchError(message);
       if (orchestration) {
