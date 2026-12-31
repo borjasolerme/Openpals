@@ -118,14 +118,13 @@ export function turnOutcomeLine(input: { ok: boolean; reply?: string | null; sto
   return `${status}${head || "no reply"}${tools.length ? ` [tools: ${tools.join(", ")}]` : ""}`;
 }
 
+const SPAN_MS = { m: 60_000, min: 60_000, h: 3_600_000, d: 86_400_000, w: 7 * 86_400_000 };
+
 export function parseSince(value: string, now = Date.now()): number | null {
   const text = value.trim().toLowerCase();
   if (!text) return null;
-  const span = /^(\d{1,4})\s*([hdw])$/.exec(text);
-  if (span) {
-    const unit = span[2] === "h" ? 3_600_000 : span[2] === "d" ? 86_400_000 : 7 * 86_400_000;
-    return now - Number(span[1]) * unit;
-  }
+  const span = /^(\d{1,5})\s*(m|min|h|d|w)$/.exec(text);
+  if (span) return now - Number(span[1]) * SPAN_MS[span[2] as keyof typeof SPAN_MS];
   if (text === "today" || text === "yesterday") {
     const day = new Date(now);
     day.setHours(0, 0, 0, 0);

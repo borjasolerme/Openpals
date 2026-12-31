@@ -710,6 +710,7 @@ export async function callTool(called: string, input: Json, context: ToolCallCon
     const q = String(args.query ?? "").trim();
     const since = typeof args.since === "string" ? args.since.trim() : "";
     const until = typeof args.until === "string" ? args.until.trim() : "";
+    const inThread = typeof args.thread_id === "string" ? args.thread_id.trim() : "";
     if (!q && !since) {
       return { text: "session_search needs a query (a few content words) or a since span, for example {\"query\":\"site audit broken links\"} or {\"since\":\"2d\"}.", isError: true };
     }
@@ -717,6 +718,7 @@ export async function callTool(called: string, input: Json, context: ToolCallCon
     if (q) query.set("q", q);
     if (since) query.set("since", since);
     if (until) query.set("until", until);
+    if (inThread) query.set("threadId", inThread);
     if (typeof args.limit === "number" && Number.isFinite(args.limit)) query.set("limit", String(Math.trunc(args.limit)));
     if (args.scope === "conversations" || args.scope === "memory" || args.scope === "team") query.set("scope", args.scope);
     const r = await api(`/api/internal/session-search?${query.toString()}`);
@@ -728,6 +730,9 @@ export async function callTool(called: string, input: Json, context: ToolCallCon
       return { text: "Memory is off for this bot, so team memory cannot be read or searched." };
     }
     const asked = q ? `matches "${q}"` : `is there since ${since}${until ? ` until ${until}` : ""}`;
+    if (inThread && !hits.length) {
+      return { text: `Nothing ${asked} in thread ${inThread}.${q ? " Try fewer or different words; every word must appear." : ""}` };
+    }
     if (!hits.length && !memoryHits.length && !teamHits.length) {
       return { text: q
         ? `Nothing of yours ${asked} — no earlier conversation and no memory file. Try fewer or different words; every word must appear.`
@@ -760,7 +765,7 @@ export async function callTool(called: string, input: Json, context: ToolCallCon
     const threadId = String(args.thread_id ?? "").trim();
     const messageId = String(args.message_id ?? "").trim();
     if (!threadId || !messageId) {
-      return { text: "Reading a message needs both thread_id and message_id, copied from a session_search hit.", isError: true };
+      return { text: "Reading a message needs both thread_id and message_id, copied from a session_search hit. To look through one conversation instead, give its thread_id with query or since.", isError: true };
     }
     const query = new URLSearchParams({ fromBotId: BOT_ID, fromThreadId: THREAD_ID, threadId, messageId });
     let r: Json;

@@ -12204,6 +12204,13 @@ describe("bot memory API", () => {
       expect(fromRoom.hits.find((hit) => hit.threadId === bot.threadId)).toMatchObject({ crossed: true });
       expect(fromRoom.hits.find((hit) => hit.threadId === roomThreadId)).toMatchObject({ crossed: false, current: true });
 
+      const inThread = (await (await search({ threadId: roomThreadId, since: "15m" })).json()) as { hits: Array<{ threadId: string }> };
+      expect(inThread.hits.length).toBeGreaterThan(0);
+      expect(inThread.hits.every((hit) => hit.threadId === roomThreadId)).toBe(true);
+      const wordsElsewhere = (await (await search({ threadId: roomThreadId, q: "reconcile invoices" })).json()) as { hits: unknown[]; memoryHits: unknown[] };
+      expect(wordsElsewhere).toMatchObject({ hits: [], memoryHits: [], teamHits: [] });
+      expect((await search({ threadId: other.threadId, since: "1d" })).status).toBe(404);
+
       expect((await search({ since: "soon" })).status).toBe(400);
       expect((await search({ q: "x", until: "later" })).status).toBe(400);
       expect((await search({})).status).toBe(400);

@@ -1015,15 +1015,15 @@
           },
           "since": {
             "type": "string",
-            "description": "Only messages from this time on: a span back from now like \"24h\", \"3d\", \"2w\"; \"today\" or \"yesterday\"; or a date. With no query, lists everything in that window, newest first."
+            "description": "Only messages from this time on: a span back from now like \"30m\", \"24h\", \"3d\", \"2w\"; \"today\" or \"yesterday\"; or a date. With no query, lists all of that window, newest first."
           },
           "until": {
             "type": "string",
-            "description": "Only messages up to this time; same forms as since."
+            "description": "Only messages up to then; same forms as since."
           },
           "limit": {
             "type": "integer",
-            "description": "Maximum hits to return, at most 25; default 12."
+            "description": "Most hits to return: up to 25; default 12."
           },
           "scope": {
             "type": "string",
@@ -1037,7 +1037,7 @@
           },
           "thread_id": {
             "type": "string",
-            "description": "Instead of searching: the thread id from a hit, with message_id, to read that message in full."
+            "description": "A hit's thread id. With message_id: read that message in full. With query or since: search only there."
           },
           "message_id": {
             "type": "string",

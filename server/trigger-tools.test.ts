@@ -53,6 +53,13 @@ describe("listTriggers", () => {
     expect(listTriggers({ botId: "bot-b", triggerId: "r1", routines: [routine("r1", "bot-a")], webhooks: [], runs, timeZone: "UTC", now }).error)
       .toContain("No trigger with that id belongs to this bot");
   });
+
+  it("takes a shortened id only when it begins exactly one of the bot's own", () => {
+    const ids = ["1a2b3c4d-1111", "1a2b3c4d-2222", "9f8e7d6c-3333"];
+    const ask = (triggerId: string, botId = "bot-a") => listTriggers({ botId, triggerId, routines: ids.map((id) => routine(id, "bot-a")), webhooks: [], runs: [run("x", ids[2]!, "bot-a")], timeZone: "UTC", now });
+    expect(ask("9f8e7d6c").trigger).toMatchObject({ id: ids[2], recentFires: [{ id: "x" }] });
+    for (const unclear of [ask("1a2b3c4d"), ask("9f8"), ask("9f8e7d6c", "bot-b")]) expect(unclear.error).toContain("No trigger with that id");
+  });
 });
 
 describe("parseTriggerRequest", () => {

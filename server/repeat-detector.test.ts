@@ -60,11 +60,21 @@ describe("RepeatDetector", () => {
 
   it("keeps threads and calls apart", () => {
     const d = new RepeatDetector({ thresholds: [3] });
+    expect(d.record("t1", "Bash:b").threshold).toBeUndefined();
     for (let i = 0; i < 2; i++) d.record("t1", "Bash:a");
     for (let i = 0; i < 2; i++) d.record("t2", "Bash:a");
-    expect(d.record("t1", "Bash:b").threshold).toBeUndefined();
     expect(d.record("t1", "Bash:a").threshold).toBe(3);
     expect(d.record("t2", "Bash:a").threshold).toBe(3);
+  });
+
+  it("starts over when a call not made before comes in between, and still sees two calls taking turns", () => {
+    const d = new RepeatDetector({ thresholds: [3] });
+    for (let i = 0; i < 10; i++) {
+      expect(d.record("t1", "tool:pwd").threshold).toBeUndefined();
+      d.record("t1", `tool:cat file-${i}`);
+    }
+    const hits = Array.from({ length: 3 }, () => [d.record("t1", "tool:pwd").threshold, d.record("t1", "tool:cat file-1").threshold]);
+    expect(hits).toEqual([[undefined, undefined], [undefined, undefined], [3, 3]]);
   });
 
   it("forgets a thread on settle", () => {
@@ -79,10 +89,12 @@ describe("RepeatDetector", () => {
     d.record("t1", "Bash:a");
     d.record("t1", "Bash:b");
     // Refresh a, so b is the least-recently-seen entry.
-    expect(d.record("t1", "Bash:a").threshold).toBe(2);
+    d.record("t1", "Bash:a");
     d.record("t1", "Bash:c");
-    expect(d.record("t1", "Bash:a").count).toBe(3);
-    expect(d.record("t1", "Bash:b").count).toBe(1);
+    d.record("t1", "Bash:a");
+    expect(d.record("t1", "Bash:a").count).toBe(2);
+    d.record("t1", "Bash:b");
+    expect(d.record("t1", "Bash:a").count).toBe(1);
   });
 
   it("rejects an invalid memory bound", () => {

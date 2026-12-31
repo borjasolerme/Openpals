@@ -107,6 +107,8 @@ describe("parseSince", () => {
   const now = new Date(2026, 8, 16, 10, 30).getTime();
   it("reads spans, day words, epochs and dates; refuses the rest", () => {
     expect(parseSince("24h", now)).toBe(now - 86_400_000);
+    expect(parseSince("75m", now)).toBe(now - 75 * 60_000);
+    expect(parseSince("20 min", now)).toBe(now - 20 * 60_000);
     expect(parseSince(" 3d ", now)).toBe(now - 3 * 86_400_000);
     expect(parseSince("2w", now)).toBe(now - 14 * 86_400_000);
     expect(parseSince("today", now)).toBe(new Date(2026, 8, 16).getTime());

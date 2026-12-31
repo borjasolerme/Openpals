@@ -61,6 +61,12 @@ const LENT_SCREEN_ARGUMENTS = Object.freeze({
   get_browser_state: { ...target, ...tab, continuation: LABEL, include_screenshot: BOOLEAN, query: LABEL, scope_ref: ID, snapshot_format: oneOf("dom_refs_v1", "semantic_v2") },
 });
 
+/** Tools that only look. An argument they do not list is left out rather than refused: it could not change anything on screen. */
+const LOOKING_TOOLS = Object.freeze(new Set([
+  "list_apps", "list_windows", "get_window_state", "get_accessibility_tree", "get_desktop_state", "get_screen_size",
+  "get_cursor_position", "zoom", "get_session_state", "get_agent_cursor_state", "get_browser_state",
+]));
+
 const LENT_SCREEN_TOOLS = Object.freeze(new Set(Object.keys(LENT_SCREEN_ARGUMENTS)));
 
 const webAddress = (value, schemes) => {
@@ -82,6 +88,12 @@ function acceptable(spec, value) {
   }
 }
 
+function accepts(spec) {
+  if (spec.type === "enum") return `; use one of ${spec.values.join(", ")}`;
+  if (spec.type === "url" || spec.type === "urls") return "; only web addresses (http or https), never a file or an app link";
+  return "";
+}
+
 /** A fresh plain object: nothing outside the allow-list, nothing inherited through a prototype. */
 export function lentScreenArguments(name, input) {
   const allowed = Object.hasOwn(LENT_SCREEN_ARGUMENTS, name) ? LENT_SCREEN_ARGUMENTS[name] : null;
@@ -90,8 +102,9 @@ export function lentScreenArguments(name, input) {
   if (typeof given !== "object" || Array.isArray(given)) return { error: "Tool arguments must be an object" };
   const forwarded = {};
   for (const key of Object.keys(given)) {
+    if (!Object.hasOwn(allowed, key) && LOOKING_TOOLS.has(name)) continue;
     if (!Object.hasOwn(allowed, key)) return { error: `${name}: ${key.slice(0, 100)} is not allowed on a lent screen` };
-    if (!acceptable(allowed[key], given[key])) return { error: `${name}: ${key} has a value a lent screen does not accept` };
+    if (!acceptable(allowed[key], given[key])) return { error: `${name}: ${key} has a value a lent screen does not accept${accepts(allowed[key])}` };
     forwarded[key] = given[key];
   }
   return { arguments: forwarded };

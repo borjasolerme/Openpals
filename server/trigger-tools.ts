@@ -134,6 +134,15 @@ export interface TriggerListing {
   error?: string;
 }
 
+const SHORT_ID_MIN = 6;
+
+/** The one id a shortened id begins, or the id as given. */
+function wholeId(given: string, ids: readonly string[]): string {
+  if (given.length < SHORT_ID_MIN || ids.includes(given)) return given;
+  const begun = ids.filter((id) => id.startsWith(given));
+  return begun.length === 1 ? begun[0]! : given;
+}
+
 /** One bot's triggers of every kind, or one trigger with its recent fires. Runs are listed newest first. */
 export function listTriggers(input: {
   botId: string;
@@ -152,10 +161,11 @@ export function listTriggers(input: {
   const webhooks = input.webhooks.filter((webhook) => webhook.botId === input.botId);
   const header = { now: new Date(input.now).toISOString(), timeZone: input.timeZone };
   if (input.triggerId) {
-    const routine = routines.find((candidate) => candidate.id === input.triggerId);
-    const webhook = webhooks.find((candidate) => candidate.id === input.triggerId);
+    const triggerId = wholeId(input.triggerId, [...routines, ...webhooks].map((candidate) => candidate.id));
+    const routine = routines.find((candidate) => candidate.id === triggerId);
+    const webhook = webhooks.find((candidate) => candidate.id === triggerId);
     if (!routine && !webhook) return { ...header, error: "No trigger with that id belongs to this bot. Call trigger_info without trigger_id to see its ids." };
-    const fires = input.runs.filter((run) => run.routineId === input.triggerId).slice(0, FIRES_SHOWN).map(agentRun);
+    const fires = input.runs.filter((run) => run.routineId === triggerId).slice(0, FIRES_SHOWN).map(agentRun);
     const shown = routine ? agentRoutine(routine, latest.get(routine.id), true) : agentWebhook(webhook!, latest.get(webhook!.id));
     return { ...header, trigger: { ...shown, recentFires: fires } };
   }

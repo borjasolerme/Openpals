@@ -31,12 +31,16 @@ export class RepeatDetector {
     }
   }
 
+  /** Repeats since the thread last made a call it had not made this turn: a new call means the work moved on. */
   record(threadId: string, key: string): { count: number; threshold?: number } {
     let per = this.counts.get(threadId);
     if (!per) this.counts.set(threadId, (per = new Map()));
     const previous = per.get(key);
     if (previous !== undefined) per.delete(key);
-    else if (per.size >= this.maxKeysPerThread) per.delete(per.keys().next().value!);
+    else {
+      if (per.size >= this.maxKeysPerThread) per.delete(per.keys().next().value!);
+      for (const known of per.keys()) per.set(known, 0);
+    }
     const count = (previous ?? 0) + 1;
     per.set(key, count);
     return this.thresholds.includes(count) ? { count, threshold: count } : { count };

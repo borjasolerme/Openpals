@@ -575,6 +575,20 @@ describe("blank optional arguments", () => {
     expect(paths).toEqual(["/api/internal/session-search?fromBotId=bot-voice&fromThreadId=thread-voice&q=launch+post"]);
   });
 
+  it("searches inside one conversation when session_search has a thread_id and no message_id", async () => {
+    const paths: string[] = [];
+    const search = (args: Record<string, unknown>) => callTool("session_search", args, context({
+      client: { api: async (path) => { paths.push(path); return { hits: [] }; }, apiResponse: async () => ({ ok: true, status: 200, body: {} }) },
+    }));
+    expect((await search({ thread_id: "t-9", query: "invoice" })).text).toContain('Nothing matches "invoice" in thread t-9');
+    expect((await search({ thread_id: "t-9", since: "15m" })).text).toContain("Nothing is there since 15m in thread t-9");
+    expect(paths).toEqual([
+      "/api/internal/session-search?fromBotId=bot-voice&fromThreadId=thread-voice&q=invoice&threadId=t-9",
+      "/api/internal/session-search?fromBotId=bot-voice&fromThreadId=thread-voice&since=15m&threadId=t-9",
+    ]);
+    for (const half of [{ message_id: "m-1" }, { thread_id: "t-9" }]) expect((await search(half)).text).toContain("needs both thread_id and message_id");
+  });
+
   it("explains that team memory is off when session_search scope=team returns teamMemoryDisabled", async () => {
     const result = await callTool("session_search", { query: "Amber", scope: "team" }, context({
       client: {
