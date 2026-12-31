@@ -4,7 +4,7 @@ import { redactSecretsInText } from "../../shared/redact.ts";
 
 import { composeEnvelope } from "./envelope.ts";
 import type { RuntimeStore } from "./store.ts";
-import { answersSender, asking, awaited, childrenSince, settledSince, clip, continuations, CUT_TWICE, duration, isTerminal, loopStop, nextGuard, outwardDetail, ownsConversation, path, restartNote, wakeOwner } from "./tree.ts";
+import { answersSender, asking, awaited, childrenSince, settledSince, clip, continuations, CUT_TWICE, duration, isTerminal, loopStop, nextGuard, outwardDetail, ownsConversation, path, restartNote, stallHeads, stallTree, wakeOwner } from "./tree.ts";
 import { DEFAULT_LIMITS, type Answerer, type Assignment, type Assignee, type Clock, type EndResult, type EnqueueRequest, type EnqueueResult, type EnvelopeNames,
   type EventKind, type InboxItem, type InboxKind, type Level, type Limits, type LiveEdge, type Origin, type Outcome, type Owner,
   type Reply, type Requester, type RunInput, type RunResult, type StatusView, type TurnRunner } from "./types.ts";
@@ -46,7 +46,7 @@ const defaultClock: Clock = { now: () => Date.now(), monotonic: () => performanc
 
 /** `interruption`: a resume for a teammate's question while other work is still out; the node's restart note waits for its real resume.
  * `carried`: the settled children whose results the turn's input carried; one that settles later owes the node another resume. */
-interface LiveTurn { controller: AbortController; rootId: string; activeAt: number; interruption: boolean; carried: ReadonlySet<string> }
+interface LiveTurn { controller: AbortController; activeAt: number; interruption: boolean; carried: ReadonlySet<string> }
 
 type TerminalStatus = "completed" | "failed" | "cancelled";
 
@@ -61,7 +61,7 @@ export class Runtime {
   private closing = false;
   private ticking = false;
   private readonly turns = new Map<string, LiveTurn>();
-  private readonly rootActivity = new Map<string, number>();
+  private readonly activity = new Map<string, number>();
   private readonly admissionNoted = new Set<string>();
   private readonly reportDue = new Set<string>();
   /** Results whose settlement the store refused: retried each tick, dropped once the transition commits. */
@@ -264,7 +264,7 @@ export class Runtime {
     for (const snapshot of [...live].sort((a, b) => b.depth - a.depth)) {
       const n = this.store.get(snapshot.id);
       if (!n || isTerminal(n)) continue;
-      if (n.status === "queued" && !n.continuation && now - this.since(n.lastActivityAt) > this.limits.queueMs) {
+      if ((n.status === "queued" || n.status === "resume") && !n.continuation && now - this.since(n.lastActivityAt) > this.limits.queueMs) {
         this.cancelTree(n, n.executions > 0 ? "not resumed" : "never started", "failed", "expired");
       } else if (n.status === "needs_input" && this.inputExpires(n)) {
         this.chaseParked(n, now);
@@ -284,15 +284,16 @@ export class Runtime {
       if (this.lastThrew || !problem) continue;
       this.cancelTree(n, problem, "failed", "refused");
     }
-    for (const rootId of new Set(live.map(n => n.rootId))) {
-      const root = this.store.get(rootId);
-      if (!root || isTerminal(root)) continue;
-      const anchor = Math.max(this.since(root.lastActivityAt), this.rootActivity.get(rootId) ?? 0);
+    for (const head of stallHeads(this.store, live)) {
+      if (now - this.since(head.lastActivityAt) <= this.limits.stallMs) continue;
+      const tree = stallTree(this.store, head);
+      // Only a live root is stamped for the work under it; a branch under a finished one is as fresh as its newest node.
+      const branch = head.id !== head.rootId;
+      const anchor = Math.max(this.since(head.lastActivityAt), ...tree.map(n => Math.max(this.activity.get(n.id) ?? 0, branch ? n.lastActivityAt : 0)));
       if (now - anchor <= this.limits.stallMs) continue;
-      const tree = this.store.all({ rootId });
       if (tree.some(n => n.status === "needs_input" || (n.status === "queued" && n.continuation !== undefined) || this.pendingSettlements.has(n.id))) continue;
-      this.store.update(root, { kind: "stalled", at: now, detail: `no progress for ${duration(now - anchor)}` });
-      this.cancelTree(root, `no progress for ${duration(this.limits.stallMs)}`, "failed", "stalled");
+      this.store.update(head, { kind: "stalled", at: now, detail: `no progress for ${duration(now - anchor)}` });
+      this.cancelTree(head, `no progress for ${duration(this.limits.stallMs)}`, "failed", "stalled");
     }
     for (const id of Array.from(this.reportDue)) {
       const n = this.store.get(id);
@@ -308,7 +309,7 @@ export class Runtime {
       if (due === "settled" && !n.parentId && (n.reply === "poll" || this.nothingToAnswer(n))) {
         this.settle(n, "completed", "done");
       } else {
-        n.status = "resume";
+        n.status = "resume"; n.lastActivityAt = now;
         this.store.update(n, { kind: "resume_due", at: now, detail: due === "settled" ? "resume" : "resume: a teammate asks" });
         this.touch(n);
       }
@@ -418,9 +419,8 @@ export class Runtime {
     this.admissionNoted.delete(n.id);
     this.touch(n, root);
     const controller = new AbortController();
-    const live: LiveTurn = { controller, rootId: root.id, activeAt: this.clock.monotonic(), interruption, carried };
+    const live: LiveTurn = { controller, activeAt: this.clock.monotonic(), interruption, carried };
     this.turns.set(n.id, live);
-    this.rootActivity.set(root.id, now);
     let turn: Promise<RunResult>;
     try {
       turn = Promise.resolve(this.runner.run(n, input, controller.signal));
@@ -554,11 +554,11 @@ export class Runtime {
     const turn = this.turns.get(id);
     if (turn) {
       turn.activeAt = this.clock.monotonic();
-      this.rootActivity.set(turn.rootId, now);
+      this.activity.set(id, now);
     }
     try {
       const n = this.store.get(id);
-      if (!turn && n?.status === "running") this.rootActivity.set(n.rootId, now);
+      if (!turn && n?.status === "running") this.activity.set(id, now);
       if (!n || n.status !== "running" || now - n.lastActivityAt < PROGRESS_WRITE_MS) return;
       n.lastActivityAt = now;
       const root = n.rootId === n.id ? undefined : this.store.get(n.rootId);
@@ -705,7 +705,7 @@ export class Runtime {
     this.turns.get(n.id)?.controller.abort();
     this.turns.delete(n.id);
     this.admissionNoted.delete(n.id);
-    if (root?.id === n.id) this.rootActivity.delete(n.id);
+    this.activity.delete(n.id);
     this.touch(n, ...root && root.id !== n.id ? [root] : []);
     this.report(n, ownTurn);
   }
