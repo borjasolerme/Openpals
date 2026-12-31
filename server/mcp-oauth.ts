@@ -43,6 +43,12 @@ export const cardOwner = (threadId: string, messageId: string) => `card:${thread
 const DEFAULT_LIFETIME_MS = 5 * 60_000;
 const REFRESH_MARGIN_MS = 2 * 60_000;
 const REQUEST_TIMEOUT_MS = 10_000;
+/** After a renewal the sign-in service did not answer, so later messages don't each wait for it. */
+const UNANSWERED_PAUSE_MS = 60_000;
+/** A server that refuses a token this soon after a renewal refuses the account, not the token's age. */
+const REFUSED_RENEW_MS = 60_000;
+/** Microsoft's codes carry signed data and pass 4096 characters. */
+const MAX_CODE_CHARS = 8192;
 export const MCP_OAUTH_CALLBACK_PATH = "/mcp-oauth/callback";
 const CALLBACK_PATH = MCP_OAUTH_CALLBACK_PATH;
 const DISCARDED = "discarded";
@@ -255,6 +261,9 @@ function tokensFrom(body: Record<string, unknown>, previous?: McpOAuthTokens): M
   };
 }
 
+/** One sign-in of one server entry: another address or a new sign-in is another key. */
+const signInKey = (name: string, record: McpOAuthRecord) => JSON.stringify([name, record.url, record.signedInAt ?? 0]);
+
 class RegistrationRefused extends Error {}
 
 function registrationRefusal(response: Response, description: unknown): string {
@@ -273,6 +282,8 @@ export class McpOAuthManager {
   private readonly listeners = new Map<number, Promise<Listener>>();
   private readonly starting = new Map<string, StartingFlow>();
   private readonly refreshing = new Map<string, Promise<string | null>>();
+  private readonly unanswered = new Map<string, number>();
+  private readonly renewedAfterRefusal = new Map<string, number>();
   private readonly clients: (name: string, url: string) => McpOAuthClientConfig | undefined;
   private readonly onSettled: (name: string, phase: McpSignInPhase, owner: string) => void;
   private disposed = false;
@@ -425,10 +436,44 @@ export class McpOAuthManager {
     if (!record || record.state !== "signed-in" || !record.tokens) return Promise.resolve(null);
     const { tokens } = record;
     if (!tokens.expiresAt || tokens.expiresAt > Date.now() + REFRESH_MARGIN_MS) return Promise.resolve(tokens.access);
-    const pending = this.refreshing.get(name);
+    if (this.serviceSilent(name, record)) return Promise.resolve(tokens.expiresAt > Date.now() ? tokens.access : null);
+    return this.renew(name, record, false);
+  }
+
+  /** When the person signed in, for a sign-in that can be renewed (0: signed in before this was kept); null for any other. */
+  renewableSince(name: string, url: string): number | null {
+    const record = this.store.get(name, url);
+    if (record?.state !== "signed-in" || !record.tokens?.refresh || !record.tokenEndpoint || !this.recordClient(name, record)) return null;
+    return record.signedInAt ?? 0;
+  }
+
+  /** The server refused `refused` on a real call (HTTP 401), whatever its expiry says: the token to use instead, or null.
+   * `answered`: false when the sign-in service did not answer, so trying later may help. */
+  async renewRefused(name: string, url: string, refused: string): Promise<{ token: string | null; answered: boolean }> {
+    const record = this.store.get(name, url);
+    if (!record || record.state !== "signed-in" || !record.tokens) return { token: null, answered: true };
+    if (record.tokens.access !== refused) return { token: record.tokens.access, answered: true };
+    if (this.serviceSilent(name, record)) return { token: null, answered: false };
+    const entry = signInKey(name, record);
+    if (Date.now() - (this.renewedAfterRefusal.get(entry) ?? -Infinity) < REFUSED_RENEW_MS) return { token: null, answered: true };
+    const token = await this.renew(name, record, true);
+    if (token && token !== refused) {
+      this.renewedAfterRefusal.set(entry, Date.now());
+      return { token, answered: true };
+    }
+    return { token: null, answered: !this.serviceSilent(name, record) };
+  }
+
+  private serviceSilent(name: string, record: McpOAuthRecord): boolean {
+    return Date.now() - (this.unanswered.get(signInKey(name, record)) ?? -Infinity) < UNANSWERED_PAUSE_MS;
+  }
+
+  private renew(name: string, record: McpOAuthRecord, forced: boolean): Promise<string | null> {
+    const key = signInKey(name, record);
+    const pending = this.refreshing.get(key);
     if (pending) return pending;
-    const refreshed = this.refresh(name, record).finally(() => this.refreshing.delete(name));
-    this.refreshing.set(name, refreshed);
+    const refreshed = this.refresh(name, record, forced).finally(() => this.refreshing.delete(key));
+    this.refreshing.set(key, refreshed);
     return refreshed;
   }
 
@@ -446,9 +491,9 @@ export class McpOAuthManager {
     this.listeners.clear();
   }
 
-  private async refresh(name: string, record: McpOAuthRecord): Promise<string | null> {
+  private async refresh(name: string, record: McpOAuthRecord, forced: boolean): Promise<string | null> {
     const tokens = record.tokens!;
-    const stillValid = tokens.expiresAt !== undefined && tokens.expiresAt > Date.now();
+    const stillValid = !forced && tokens.expiresAt !== undefined && tokens.expiresAt > Date.now();
     const client = this.recordClient(name, record);
     if (!tokens.refresh || !record.tokenEndpoint || !client) {
       if (stillValid) return tokens.access;
@@ -463,10 +508,12 @@ export class McpOAuthManager {
         resource: record.url,
       }, client);
     } catch {
+      this.unanswered.set(signInKey(name, record), Date.now());
       return stillValid ? tokens.access : null;
     }
+    this.unanswered.delete(signInKey(name, record));
     if (answer.tooLarge && answer.status >= 200 && answer.status < 300) {
-      return tokens.expiresAt !== undefined && tokens.expiresAt > Date.now() ? tokens.access : null;
+      return stillValid ? tokens.access : null;
     }
     const next = answer.status >= 200 && answer.status < 300 ? tokensFrom(answer.body, tokens) : null;
     if (!next) {
@@ -729,7 +776,7 @@ export class McpOAuthManager {
       || [...params.keys()].some((key) => params.getAll(key).length !== 1)
       || !sameSecret(params.get("state") ?? "", flow.state)
       || (params.has("iss") && params.get("iss") !== flow.meta.issuer)
-      || !((params.get("code") && !params.has("error") && params.get("code")!.length <= 4096)
+      || !((params.get("code") && !params.has("error") && params.get("code")!.length <= MAX_CODE_CHARS)
         || (params.get("error") && !params.has("code")))) {
       throw new McpSignInError("This redirect URL does not belong to the current sign-in. Copy the complete URL and try again.", 400);
     }
@@ -743,7 +790,7 @@ export class McpOAuthManager {
   private async complete(flow: Flow, params: URLSearchParams): Promise<string | null> {
     if (params.has("error")) return "Sign-in was not approved.";
     const code = params.get("code");
-    if (!code || code.length > 4096) return "The sign-in did not return a code. Start again.";
+    if (!code || code.length > MAX_CODE_CHARS) return "The sign-in did not return a code. Start again.";
     try {
       const answer = await postForm(flow.meta.tokenEndpoint, {
         grant_type: "authorization_code",
@@ -773,6 +820,7 @@ export class McpOAuthManager {
         tokenEndpoint: flow.meta.tokenEndpoint,
         ...(flow.meta.revocationEndpoint ? { revocationEndpoint: flow.meta.revocationEndpoint } : {}),
         tokens,
+        signedInAt: Date.now(),
       });
       return null;
     } catch {

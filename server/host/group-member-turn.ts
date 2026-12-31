@@ -6,7 +6,7 @@ import type { CloudEngine } from "../../shared/cloud-computer.ts";
 import type { Coordinator, HandoffOpener } from "../coordinator.ts";
 import type { EventBus } from "../harness/bus.ts";
 import type { HighLevelHost } from "../highlevel/host.ts";
-import type { InstanceConfigMap, McpServerSpec, ProviderInstance } from "../contracts.ts";
+import type { InstanceConfigMap, ProviderInstance } from "../contracts.ts";
 import type { InternalCapability } from "../internal-capability.ts";
 import type { LocalComputerConnection } from "../local-computer.ts";
 import type { PendingTurnCancellations } from "../turn-dispatch-guard.ts";
@@ -27,6 +27,7 @@ import type { UnansweredApprovals } from "../waiting-on-person.ts";
 import type { WireGroup } from "../../shared/wire.ts";
 import type { WorkspaceBackupMaintenance } from "../workspace-backup-maintenance.ts";
 import type { createConnectedAppsHost } from "./connected-apps-host.ts";
+import type { createSignedInMcp } from "../signed-in-mcp.ts";
 import type { createGmailDrafts } from "./gmail-drafts.ts";
 import type { createGoalTurns } from "./goal-turns.ts";
 import type { createMcpServersHost } from "./mcp-servers-host.ts";
@@ -138,6 +139,7 @@ export interface GroupMemberTurnDeps {
   clearHeldReplay(groupId: string, botId: string, messageIds: readonly string[]): void;
   cloudEngine(instance: ProviderInstance | null, model?: string | undefined): CloudEngine & { name: string; };
   connectedApps: Pick<ReturnType<typeof createConnectedAppsHost>, "appsIntegrations" | "turnMcp">;
+  signedInMcp: Pick<ReturnType<typeof createSignedInMcp>, "mount">;
   coordinator: Coordinator;
   dataIntegration(botId: string, turn: { threadId: string; generation: string; }): { command: string; args: string[]; env: { OPENPALS_HARNESS_URL: string; ELECTRON_RUN_AS_NODE: string; }; } | null;
   directCoordinationSettlers: Map<string, { nodeId: string; settle: (outcome: HostTurnResult) => void; }>;
@@ -155,7 +157,7 @@ export interface GroupMemberTurnDeps {
   isUnattended(botId?: string | null | undefined, threadId?: string | undefined): boolean;
   latestRoomTextId(threadId: string): string | undefined;
   markCancelledProviderHandshake(threadId: string, ownerId: string): void;
-  mcpServersHost: Pick<ReturnType<typeof createMcpServersHost>, "prepare" | "off"> & { drafts(custom: Record<string, McpServerSpec>): string[] };
+  mcpServersHost: Pick<ReturnType<typeof createMcpServersHost>, "prepare" | "off"> & { drafts(bot: BotRecord): string[] };
   messageFileRootsForThread(senderId: string, threadId: string): string[];
   mountBotBoat(bot: BotRecord, owner: TurnOwner, opts: { source?: PlaceSource | undefined; onClaimed: (capture: () => Promise<{ png: string; format: string; }>) => void; onRejected?: ((failure: string, error?: unknown) => void) | undefined; existingOnly?: boolean | undefined; }): { command: string; args: string[]; env: Record<string, string>; platform?: "darwin" | "linux" | "win32" | undefined; generation?: string | undefined; scope?: "local-computer" | "lent-computer" | undefined; } | undefined;
   mountBotVps(bot: BotRecord, owner: TurnOwner, opts: { start: boolean; onClaimed: (capture: () => Promise<{ png: string; format: string; }>) => void; onRejected?: ((failure: string) => void) | undefined; }): Promise<{ problem: string | null; reachable: boolean; outdated: boolean; integration?: undefined; } | { integration: { env: { OPENPALS_CONTROL_URL: string; OPENPALS_CONTROL_TOKEN: string; }; command: string; args: string[]; }; problem?: undefined; reachable?: undefined; outdated?: undefined; }>;
@@ -221,7 +223,7 @@ export function createGroupMemberTurn(deps: GroupMemberTurnDeps) {
     HOSTED_WORKSPACE, activeGroupSpeaker, activeInternalGenerationByThread, agentsIntegration,
     appLanguage, asPlaceFailure, autoRecallPrompt, availableSkills, beginInternalCapabilityGeneration, bindInternalCapabilityToProviderTurn,
     boatLifecycleBusyBots, boatNotConfigured, broadcast, browserIntegration, browserPromptFor, bus, cfg, clearCancelledProviderHandshake,
-    clearHeldReplay, cloudEngine, connectedApps, coordinator, dataIntegration, directCoordinationSettlers, drainQueuedSends, gmailDrafts,
+    clearHeldReplay, cloudEngine, connectedApps, signedInMcp, coordinator, dataIntegration, directCoordinationSettlers, drainQueuedSends, gmailDrafts,
     goalTurns, groupSpeakers, handoffOpener, heldInterrupts, heldReplayFor, highlevelHost, highlevelIntegration, hooksEnabled,
     hooksIntegration, isUnattended, latestRoomTextId, markCancelledProviderHandshake, mcpServersHost, messageFileRootsForThread, mountBotBoat,
     mountBotVps, mountHostComputer, mountLentComputer, nativeCompactTokens, noteHeldSkip, ownerName, pendingCancelledProviderHandshakes,
@@ -429,7 +431,8 @@ export function createGroupMemberTurn(deps: GroupMemberTurnDeps) {
       return true;
     }
     if (instance.adapter.capabilities.customMcp === true) {
-      attachCustomMcp(integrations, await mcpServersHost.prepare(bot).then(() => connectedApps.turnMcp(bot)), cfg, { botId: bot.id, threadId });
+      const custom = await mcpServersHost.prepare(bot).then(() => connectedApps.turnMcp(bot));
+      attachCustomMcp(integrations, signedInMcp.mount(custom, { botId: bot.id, threadId, generation: internalGeneration }), cfg, { botId: bot.id, threadId });
     }
     // An interrupt during connected-app setup must still stop the queued room operation before it starts a process.
     if (isCancelled?.()) return false;
@@ -731,7 +734,7 @@ export function createGroupMemberTurn(deps: GroupMemberTurnDeps) {
       { id: "user-profile", label: "About the user", text: userProfileSystemPrompt(cfg.profile) },
       { id: "files", label: "File locations", text: workspace ? workspaceLocationsPrompt(bot.id, cwd, readyBot.cwd, { attachFile: Boolean(integrations.agents) && !HOSTED_WORKSPACE }) : "" },
       { id: "shell", label: "Long-running commands", text: workspace ? LONG_COMMANDS_TEXT : "" },
-      { id: "mcp", label: "MCP servers", text: customMcpPrompt(Object.keys(integrations.custom ?? {}), mcpServersHost.off(bot), mcpServersHost.drafts(integrations.custom ?? {})) },
+      { id: "mcp", label: "MCP servers", text: customMcpPrompt(Object.keys(integrations.custom ?? {}), mcpServersHost.off(bot), mcpServersHost.drafts(bot)) },
       { id: "computer", label: "Computer", text: roomLent ? workComputers.prompt(roomLent) + SIGN_IN_PROMPT : computerPrompt(roomComputerKind) },
       { id: "plan", label: "Surface", text: surfacePrompt({ computer: roomLent ? "cloud" : surfaceOfComputerKind(roomComputerKind), browser: Boolean(integrations.browser) }, { note: roomPlan.note, lentName: roomLent?.name }) },
       { id: "browser", label: "Browser", text: integrations.browser ? browserPromptFor(bot, Boolean(integrations.agents)) : "" },

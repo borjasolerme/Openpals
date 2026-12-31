@@ -6,7 +6,7 @@ export type InternalCapability = {
   threadId: string;
   generation: string;
   depth: number;
-  kind: "agents" | "connectors" | "computer" | "browser" | "hooks" | "phone" | "data" | "highlevel" | "device";
+  kind: "agents" | "connectors" | "computer" | "browser" | "hooks" | "phone" | "data" | "highlevel" | "device" | "signed-in";
   skillAuthoring: boolean;
   createdBots: number;
   createdRooms?: number;

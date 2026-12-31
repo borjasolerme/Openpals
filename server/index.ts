@@ -16,7 +16,7 @@ import { autoCompactWindow } from "./drivers/claude.ts";
 import { RoomContextTracker } from "./room-context.ts";
 import { createRoomTranscript } from "./host/room-transcript.ts";
 import { createRoomSessions } from "./host/room-sessions.ts";
-import { allowedScopes, parseAllowList } from "./sign-in-allow-list.ts"; import { createConnectedAppsHost } from "./host/connected-apps-host.ts"; import { createOwnerTurns } from "./host/owner-turns.ts"; 
+import { allowedScopes, parseAllowList } from "./sign-in-allow-list.ts"; import { createConnectedAppsHost } from "./host/connected-apps-host.ts"; import { createSignedInMcp } from "./signed-in-mcp.ts"; import { createOwnerTurns } from "./host/owner-turns.ts"; 
 
 import { STATUS_REPLY_TIMEOUT_MS } from "./runtime/status-reply.ts"; import { createCoordinator, type ComposedTurn, type Coordinator, type HandoffOpener, type HandoffView, type HostTurnResult } from "./coordinator.ts";
 import { queuedBehindPersonText, UnansweredApprovals } from "./waiting-on-person.ts";
@@ -974,6 +974,16 @@ const mcpOAuth = new McpOAuthManager({
 });
 const connectedApps = createConnectedAppsHost({ cfg: () => cfg, harnessUrl: `http://127.0.0.1:${PORT}`, mcpOAuth, botMcp: (bot) => mcpServersHost.mounted(bot), composio,
   mint: (capability) => mintInternalCapability({ ...capability, depth: 0, kind: "connectors", skillAuthoring: false, createdBots: 0, openedThreads: 0 }) }); connectedApps.primeApps();
+const signedInMcp = createSignedInMcp({
+  origin: `http://127.0.0.1:${PORT}`,
+  oauth: mcpOAuth,
+  server({ botId, threadId }, name) {
+    const bot = store.bot(botId);
+    return bot && !routineReads.fence.confines(threadId) ? mcpServersHost.mounted(bot)[name] : undefined;
+  },
+  mint: (turn) => mintInternalCapability({ ...turn, depth: 0, kind: "signed-in", skillAuthoring: false, createdBots: 0, openedThreads: 0 }),
+  holder: (authorization) => sessionBearerHolder("signed-in", authorization),
+});
 // OpenCode reads provider keys (ANTHROPIC_API_KEY, OPENAI_API_KEY, …) from its environment. Wired before the first catalog probe below.
 const openCodeKeysAllowed = (): boolean => openCodeProviderKeysAllowed({
   hostedWorkspace: HOSTED_WORKSPACE,
@@ -1140,6 +1150,18 @@ function sessionBearer(capability: Omit<InternalCapability, "orphanExpiresAt">):
   const token = randomBytes(24).toString("hex");
   credentials.set(slot, { grants, token });
   return token;
+}
+
+/** Whose bearer this is, also between turns: a warm engine's connections outlive the turn that started it. */
+function sessionBearerHolder(kind: InternalCapability["kind"], authorization: string | undefined): { botId: string; threadId: string } | null {
+  const got = Buffer.from(authorization ?? "");
+  for (const [threadId, slots] of sessionCredentials) {
+    for (const [slot, { token }] of slots) {
+      const expected = Buffer.from(`Bearer ${token}`);
+      if (slot.endsWith(` ${kind}`) && got.length === expected.length && timingSafeEqual(got, expected)) return { botId: slot.split(" ")[0]!, threadId };
+    }
+  }
+  return null;
 }
 
 function mintInternalCapability(capability: Omit<InternalCapability, "orphanExpiresAt" | "turnStartedAt">, { perTurn = false } = {}): string {
@@ -5331,7 +5353,7 @@ async function beginTurn(
       // User MCP servers' tools are never pre-allowed: every call rides the normal permission flow.
       if (instance.adapter.capabilities.customMcp === true && !routineReads.fence.confines(threadId)) {
         const custom = await mcpServersHost.prepare(bot).then(() => connectedApps.turnMcp(bot));
-        attachCustomMcp(integrations, custom, cfg, { botId: bot.id, threadId });
+        attachCustomMcp(integrations, signedInMcp.mount(custom, { botId: bot.id, threadId, generation: dispatchClaimId }), cfg, { botId: bot.id, threadId });
         if (Object.keys(custom).length) Object.assign(integrations, chatAppsMcp.turnMounts(custom, bot.toolScope));
       }
       const worksInWorkspace = supportsWorkspaceFiles(instance.driverKind);
@@ -5637,7 +5659,7 @@ async function beginTurn(
         { id: "computer", label: "Computer", text: lentMount ? workComputers.prompt(lentMount) + (lentMount.online ? SIGN_IN_PROMPT : "") : computerPrompt(computerKind) },
         { id: "plan", label: "Surface", text: surfacePrompt({ computer: mountedComputer, browser: Boolean(integrations.browser) }, { pinned: plan.pinned, note: plan.note + vpsUnavailableNote + (computerSkipped && plan.computer !== "off" ? computerSkippedNote(redactSecretsInText(computerSkipped)) : ""), canSelect: computerSelectionTurns.has(threadId), botOpened: plan.botOpened, lentName: lentMount?.name }) },
         { id: "composio", label: "Connected apps", text: integrations.composio ? composioSystemPrompt(liveBot?.connectorTools ?? bot.connectorTools) + describeConnectorScopes((liveBot ?? bot).connectorScopes) : "" },
-        { id: "mcp", label: "MCP servers", text: customMcpPrompt(Object.keys(integrations.custom ?? {}), mcpServersHost.off(bot), chatAppsMcp.draftServers(integrations.custom ?? {})) },
+        { id: "mcp", label: "MCP servers", text: customMcpPrompt(Object.keys(integrations.custom ?? {}), mcpServersHost.off(bot), chatAppsMcp.draftServers(engineMcpServers(bot))) },
         { id: "browser", label: "Browser", text: integrations.browser ? browserPromptFor(bot, Boolean(integrations.agents)) : "" },
         { id: "data", label: "Data", text: integrations.data ? BUILT_IN_DATA_SYSTEM_PROMPT : "" },
         { id: "highlevel", label: "HighLevel", text: integrations.highlevel ? highlevelHost.prompt(liveBot ?? bot) : "" },
@@ -6505,9 +6527,9 @@ async function runGroupMemberTurn(...args: Parameters<typeof runClaimedGroupMemb
 const { runClaimedGroupMemberTurn } = createGroupMemberTurn({
   HOSTED_WORKSPACE, activeGroupSpeaker, activeInternalGenerationByThread, agentsIntegration, appLanguage, asPlaceFailure, autoRecallPrompt,
   availableSkills, beginInternalCapabilityGeneration, bindInternalCapabilityToProviderTurn, boatLifecycleBusyBots, boatNotConfigured, broadcast,
-  browserIntegration, browserPromptFor, bus, cfg, clearCancelledProviderHandshake, clearHeldReplay, cloudEngine, connectedApps, coordinator,
+  browserIntegration, browserPromptFor, bus, cfg, clearCancelledProviderHandshake, clearHeldReplay, cloudEngine, connectedApps, signedInMcp, coordinator,
   dataIntegration, directCoordinationSettlers, drainQueuedSends, gmailDrafts, goalTurns, groupSpeakers, handoffOpener, heldInterrupts, heldReplayFor,
-  highlevelHost, highlevelIntegration, hooksEnabled, hooksIntegration, isUnattended, latestRoomTextId, markCancelledProviderHandshake, mcpServersHost: { ...mcpServersHost, drafts: (custom) => chatAppsMcp.draftServers(custom) },
+  highlevelHost, highlevelIntegration, hooksEnabled, hooksIntegration, isUnattended, latestRoomTextId, markCancelledProviderHandshake, mcpServersHost: { ...mcpServersHost, drafts: (bot) => chatAppsMcp.draftServers(engineMcpServers(bot)) },
   messageFileRootsForThread, mountBotBoat, mountBotVps, mountHostComputer, mountLentComputer, nativeCompactTokens, noteHeldSkip, ownerName,
   pendingCancelledProviderHandshakes, phoneIntegration, phones, providerConfigs,
   providerInstancesChanging: { has: (instanceId) => providerInstancesChanging.has(instanceId) }, providerTransitionForTurn, publicGroupState,
@@ -7537,6 +7559,7 @@ ROUTES.push(createTestingCapabilityRoutes({
   ENDED, MAX_COMMS_DEPTH, activeInternalGenerationByThread, approvalModeForTurn, beginInternalCapabilityGeneration,
   connectorThread, coordinator, handoffOpener, mintInternalCapability, standInRoots, store,
 }));
+ROUTES.push(signedInMcp.route);
 ROUTES.push(createInternalRoutes({
   EXTERNAL_RUNTIME_GENERATION, authorizedInternalCapability, connectorThread, coordinator, externalRuntimeMayCall, internalCapabilityIsActive,
   internalToolRoutes, mcpServerDeps, messageFileRootsForThread, readAndDraft: routineReads.fence, queuedStatus, requestSignIn, secretCards, store, threadBusy, usageTrace,

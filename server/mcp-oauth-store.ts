@@ -25,6 +25,8 @@ const recordSchema = z.object({
   tokenEndpoint: z.string().optional(),
   revocationEndpoint: z.string().optional(),
   tokens: tokensSchema.optional(),
+  /** When the person signed in; a renewal keeps it, so it tells one sign-in from the next. */
+  signedInAt: z.number().optional(),
 });
 
 const fileSchema = z.object({
