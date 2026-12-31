@@ -4037,6 +4037,35 @@ process.stdout.write(JSON.stringify({jsonrpc:'2.0',id:m.id,result})+'\\n');});`)
       delete process.env.FAKE_CODEX_ACK_CRASH;
     }
   }, 20_000);
+  it("redacts credential-shaped text from the stderr shown in a failed turn's error", async () => {
+    const ackGate = join(scratch, "redact-ack-crash-gate");
+    process.env.FAKE_CODEX_ACK_CRASH = ackGate;
+    const token = "sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789";
+    const realSpawnCli = procs.spawnCli;
+    const spawnSpy = vi.spyOn(procs, "spawnCli").mockImplementation((...args: Parameters<typeof procs.spawnCli>) => {
+      const child = realSpawnCli(...args);
+      let stdoutSeen = "";
+      child.stdout.on("data", (c: Buffer) => {
+        stdoutSeen += c.toString();
+        if (stdoutSeen.includes(`"result":{"turn":{"id":"turn-1"}}`)) writeFileSync(ackGate, "");
+      });
+      child.stderr.on("data", (c: Buffer) => {
+        if (c.toString().includes("connection reset")) child.stderr.emit("data", Buffer.from(` api key ${token}`));
+      });
+      return child;
+    });
+    try {
+      await create();
+      await instance.adapter.sendTurn({ threadId: "t-codex-ack-crash-redact", text: "hi" });
+      await recorder.until((e) => e.type === "turn.completed" && e.ok === false);
+      const error = recorder.events.find((e) => e.type === "runtime.error");
+      expect(error?.message).toContain("connection reset");
+      expect(error?.message).toContain("api key");
+      expect(error?.message).not.toContain(token);
+    } finally {
+      spawnSpy.mockRestore();
+    }
+  }, 20_000);
   it("does not blame stale stderr when the app-server is killed mid-turn", async () => {
     const stderrGate = join(scratch, "exit-mid-turn-stderr-gate");
     const killGate = join(scratch, "exit-mid-turn-kill-gate");
