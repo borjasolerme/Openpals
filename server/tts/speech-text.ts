@@ -6,7 +6,12 @@ type MarkdownNode = {
   position?: { start: { offset?: number }; end: { offset?: number } };
 };
 
+// These patterns run over whole replies and commands on the server's only thread. A pattern that reads far ahead and then
+// fails makes V8 do that again from every later start, so each closing part is optional and an unclosed match is put back.
+
 function stripEmphasis(text: string): string {
+  // Only * and _ mark emphasis, and the parser is slow on some long text that has neither (a run of `>`).
+  if (!/[*_]/.test(text)) return text;
   const pending: MarkdownNode[] = [fromMarkdown(text)];
   const markers: Array<[number, number]> = [];
   while (pending.length) {
@@ -53,8 +58,30 @@ function describeCodeBlock(fence: string): string {
   return name ? `. (a ${name} code block) ` : ". (a code block) ";
 }
 
-function shortenPaths(text: string): string {
-  return text.replace(/(?:[\w.@-]+\/){1,}([\w.-]+\.\w{1,6})\b/g, "$1");
+const PATH_RUN = /[\w.@/-]+/g;
+const FILE_NAME = /^[\w.-]+\.\w{1,6}\b/;
+
+/** One run of path characters. Names joined by single slashes are one path, cut to its last file name (`a/b.ts/c` keeps `/c`). */
+function shortenRun(run: string): string {
+  const names = run.split("/");
+  const kept: string[] = [];
+  for (let i = names.length - 1; i >= 0; i--) {
+    kept.push(names[i]!);
+    if (i > 0 && names[i - 1] && FILE_NAME.test(names[i]!)) while (i > 0 && names[i - 1]) i--;
+  }
+  return kept.reverse().join("/");
+}
+
+/** The file, not the path to it. Returns at most `limit` characters and reads no further than they need. */
+function shortenPaths(text: string, limit = Infinity): string {
+  let out = "";
+  let at = 0;
+  PATH_RUN.lastIndex = 0;
+  for (let run; out.length < limit && (run = PATH_RUN.exec(text)); at = PATH_RUN.lastIndex) {
+    out += text.slice(at, run.index) + shortenRun(run[0]);
+  }
+  if (out.length < limit) out += text.slice(at);
+  return out.slice(0, limit);
 }
 
 const ENDS_SENTENCE = /[.!?:;]\s*$/;
@@ -64,26 +91,29 @@ export function speakable(input: string): string {
   let text = input;
 
   // Fenced code first: nothing inside it may meet the rules below.
-  text = text.replace(/```([^\n]*)\n[\s\S]*?(?:```|$)/g, (_m, fence: string) => describeCodeBlock(fence));
-  text = text.replace(/~~~([^\n]*)\n[\s\S]*?(?:~~~|$)/g, (_m, fence: string) => describeCodeBlock(fence));
+  text = text.replace(/```([^\n]*)(?:(\n)[\s\S]*?(?:```|$))?/g, (whole, fence: string, body?: string) => (body ? describeCodeBlock(fence) : whole));
+  text = text.replace(/~~~([^\n]*)(?:(\n)[\s\S]*?(?:~~~|$))?/g, (whole, fence: string, body?: string) => (body ? describeCodeBlock(fence) : whole));
   text = stripEmphasis(text);
 
   // Images before links: the syntax differs by one character.
-  text = text.replace(/!\[([^\]]*)\]\([^)]*\)/g, (_m, alt: string) => {
+  text = text.replace(/!\[([^\]]*)(?:\]\([^)]*(\)?))?/g, (whole, alt: string, closed?: string) => {
+    if (!closed) return whole;
     const description = stripEmphasis(alt);
     return description ? `. (image: ${description}) ` : ". (an image) ";
   });
-  text = text.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
-  text = text.replace(/<https?:\/\/[^>\s]+>/g, " a link ");
+  text = text.replace(/\[([^\]]+)(?:\]\([^)]*(\)?))?/g, (whole, label: string, closed?: string) => (closed ? label : whole));
+  text = text.replace(/<https?:\/\/[^>\s]+(>?)/g, (whole, closed: string) => (closed ? " a link " : whole));
   text = text.replace(/\bhttps?:\/\/\S+/g, " a link ");
 
-  text = text.replace(/^\s*\|?[\s:-]*\|[\s|:-]*$/gm, "");
-  text = text.replace(/^\s*\|(.+)\|\s*$/gm, (_m, row: string) =>
+  text = text.replace(/^[\s:-]*(\|[\s|:-]*$)?/gm, (whole, rule?: string) => (rule ? "" : whole));
+  text = text.replace(/^\s*(?:\|(.+)\|\s*$)?/gm, (whole, row?: string) =>
     row
-      .split("|")
-      .map((cell) => cell.trim())
-      .filter(Boolean)
-      .join(", "),
+      ? row
+          .split("|")
+          .map((cell) => cell.trim())
+          .filter(Boolean)
+          .join(", ")
+      : whole,
   );
 
   text = text.replace(/`([^`\n]+)`/g, (_m, code: string) => (code.length <= 40 ? code : " that snippet "));
@@ -92,10 +122,11 @@ export function speakable(input: string): string {
     ENDS_SENTENCE.test(head) ? head : `${head.trim()}.`,
   );
 
-  text = text.replace(/^\s*[-*+]\s+/gm, "");
-  text = text.replace(/^\s*\d+[.)]\s+/gm, "");
-  text = text.replace(/^\s*>\s?/gm, "");
-  text = text.replace(/^\s*(?:[-*_]\s*){3,}$/gm, "");
+  const dropMarker = (whole: string, marker?: string) => (marker ? "" : whole);
+  text = text.replace(/^\s*([-*+]\s+)?/gm, dropMarker);
+  text = text.replace(/^\s*(\d+[.)]\s+)?/gm, dropMarker);
+  text = text.replace(/^\s*(>\s?)?/gm, dropMarker);
+  text = text.replace(/^\s*((?:[-*_]\s*){3,}$)?/gm, dropMarker);
 
   text = text.replace(/~~(.*?)~~/g, "$1");
 
@@ -189,10 +220,13 @@ function splitLong(text: string, maxChars: number): string[] {
   return out;
 }
 
+/** Characters past the cap the word segmenter reads to place its boundaries. */
+const SEGMENT_AHEAD = 1000;
+
 function unspacedCut(text: string, maxChars: number): number {
   let firstWord: Intl.SegmentData | undefined;
   let cut = -1;
-  for (const segment of WORD_SEGMENTER.segment(text)) {
+  for (const segment of WORD_SEGMENTER.segment(text.slice(0, maxChars + SEGMENT_AHEAD))) {
     if (segment.index > maxChars) break;
     if (!segment.isWordLike) continue;
     if (firstWord) cut = segment.index;
@@ -233,6 +267,6 @@ export function narrateTool(toolName: string): string | null {
   for (const [pattern, phrase] of verbs) {
     if (pattern.test(bare)) return phrase;
   }
-  const short = shortenPaths(name).slice(0, 40);
+  const short = shortenPaths(name, 40);
   return /^[\w .:/-]+$/.test(short) ? `running ${short}` : null;
 }

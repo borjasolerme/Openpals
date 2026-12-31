@@ -56,10 +56,12 @@ function fieldsOf(input: unknown): Record<string, unknown> | undefined {
 
 const cut = (text: string, limit: number) => redactSecretsInText(text).trim().slice(0, limit);
 
+const oneLine = (text: string) => text.replace(/\s+/g, (space) => (/[\r\n]/.test(space) ? " " : space));
+
 export function commandSummary(input: unknown): string | undefined {
   const command = fieldsOf(input)?.command;
   if (typeof command !== "string") return undefined;
-  return cut(command.replace(/\s*[\r\n]+\s*/g, " "), LIMIT);
+  return cut(oneLine(command), LIMIT);
 }
 
 export function askInputSummary(input: unknown): string | undefined {
