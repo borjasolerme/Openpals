@@ -1024,6 +1024,13 @@ const playTurn = (prompt: JsonValue, late = false) => {
     process.stdout.write("this is not json\n{broken\n");
   }
 
+  if (mode === "login-over-result") {
+    out({ type: "result", is_error: true, stop_reason: "stop_sequence", terminal_reason: "api_error", result: "Failed to authenticate: this login reached its time limit and cannot be renewed. Run `claude auth login` to sign in again", total_cost_usd: runningCost.total });
+    turnRunning = false;
+    finishIfDone();
+    return;
+  }
+
   if (mode === "oauth-expired-result") {
     out({ type: "result", is_error: true, stop_reason: "stop_sequence", terminal_reason: "api_error", result: "OAuth session expired. Please sign in again.", total_cost_usd: runningCost.total });
     turnRunning = false;

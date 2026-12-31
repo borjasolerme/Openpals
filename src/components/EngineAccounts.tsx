@@ -202,7 +202,7 @@ function AccountRow({ group, instance, signingIn, onSignIn, onSignInDone }: {
   const blocked = instance.snapshot.authenticationUnavailableReason;
   const detail = blocked && state !== "signedIn" ? blocked : state === "signedIn"
     ? account?.method === "api-key" ? t("accounts.apiKey") : [account?.email, account?.organization].filter(Boolean).join(" · ") || t("accounts.signedIn")
-    : state === "signedOut" ? t("accounts.notSignedIn")
+    : state === "signedOut" ? instance.snapshot.reason ?? t("accounts.notSignedIn")
     : state === "unknown" ? t("accounts.unknown")
     : instance.snapshot.reason ?? t("onboarding.engines.needsSetup");
 

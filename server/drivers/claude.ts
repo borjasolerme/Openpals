@@ -11,11 +11,11 @@ import { writeFileAtomicIfChanged } from "../atomic.ts";
 import { augmentedPath } from "../env-path.ts"; import { BASH_MAX_TIMEOUT_MS } from "../system-prompt.ts";
 import { describeSpawnFailure, execCli, killCliTree, spawnCli } from "../procs.ts";
 import { cliVersionProbe } from "../cli-version-probe.ts";
-import { claudeAuthStatus } from "./claude-auth-status.ts";
+import { claudeAuthStatus, ClaudeStoredLogin } from "./claude-auth-status.ts";
 import { projectMcpServers } from "./claude-project-mcp.ts";
 import { botSettingsFor, folderSettingsEnv, withBotSettings } from "./claude-bot-settings.ts"; import { withoutSessionNaming } from "./claude-session-naming.ts";
 import { claudeBilling, claudeCallUsage } from "./claude-billing.ts";
-import { claudeAuthFailure, claudeAuthRecovery, claudeOAuthExpired } from "./claude-auth-recovery.ts";
+import { claudeAuthFailure, claudeAuthRecovery, claudeLoginExpired, claudeLoginRefused } from "./claude-auth-recovery.ts";
 import { claudeModelExtras } from "./claude-model-extras.ts";
 import { claudeAgentsMount, claudeToolSearchSetting } from "./claude-tool-search.ts"; import { unusableBuiltIns } from "./claude-unusable-tools.ts";
 import { claudeElicitations } from "./claude-elicitation.ts";
@@ -86,6 +86,12 @@ export const CLAUDE_ACCOUNT_ENV_KEYS = [
   "CLAUDE_CODE_USE_VERTEX",
   "CLAUDE_CODE_USE_FOUNDRY",
 ] as const;
+
+/** With one of these set, turns run on it instead of the stored claude.ai login. */
+const OTHER_CREDENTIAL_KEYS: ReadonlyArray<(typeof CLAUDE_ACCOUNT_ENV_KEYS)[number]> = [
+  "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR", "CLAUDE_CODE_API_KEY_FILE_DESCRIPTOR", "ANTHROPIC_API_KEY",
+  "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY",
+];
 
 export function resolveClaudeConfigDir(configDir?: string, env: NodeJS.ProcessEnv = process.env): string {
   const home = env.HOME || env.USERPROFILE || homedir();
@@ -1029,6 +1035,7 @@ export const ClaudeDriver: ProviderDriver<ClaudeConfig> = {
         active.delete(threadId);
         session.turn = null;
         retryState.delete(threadId);
+        if (ok && usesStoredLogin(env)) storedLogin.worked();
         // `claude update` cannot change code this child already loaded, and a signed-out child can keep holding the shared OAuth refresh lock: retire both before completing.
         if (stopReason === "update_required" || stopReason === "auth_required") closeSession(threadId, stopReason === "auth_required" ? "authentication required" : "update required");
         else if (session.teamToolsFailed) closeSession(threadId, "team tools did not connect");
@@ -1136,6 +1143,7 @@ export const ClaudeDriver: ProviderDriver<ClaudeConfig> = {
             // Signed out, the CLI answers with an api-error frame whose only content is "run /login".
             if (claudeAuthFailure(o, text)) {
               if (session.turn) session.turn.authFailed = session.turn.explained = true;
+              if (claudeLoginRefused(o, text) && usesStoredLogin(env)) storedLogin.refuse();
               emit({ ...base(threadId, currentTurnId()), type: "runtime.error", message: text, setup: true });
               break;
             }
@@ -1225,7 +1233,8 @@ export const ClaudeDriver: ProviderDriver<ClaudeConfig> = {
             if (o.is_error === true && !session.turn?.authFailed && (session.turn?.limit ||
                 o.api_error === "usage_limit_reached" || USAGE_LIMIT.test(String(o.result ?? "")))) reachLimit(o, o.result);
             if (o.is_error === true && session.turn && !session.turn.settled && !session.turn.explained && !session.turn.stopRequested) {
-              session.turn.explained = true; session.turn.authFailed = claudeOAuthExpired(String(o.result ?? ""));
+              session.turn.explained = true; session.turn.authFailed = claudeLoginExpired(String(o.result ?? ""));
+              if (session.turn.authFailed && usesStoredLogin(env)) storedLogin.refuse();
               emit({ ...base(threadId, currentTurnId()), type: "runtime.error", message: claudeResultError(o), ...(session.turn.authFailed ? { setup: true } : {}) });
             }
             if (!config.managed) void orgBlocks.refresh();
@@ -1510,8 +1519,14 @@ export const ClaudeDriver: ProviderDriver<ClaudeConfig> = {
       return "steered";
     };
 
-    const login = new ClaudeLoginController({ cli: config.cli, environment, onAuthenticated: async () => { await refreshModels(); } });
-    let lastAuth: Awaited<ReturnType<typeof claudeAuthStatus>> = {};
+    const login = new ClaudeLoginController({
+      cli: config.cli, environment, storedLoginRejected: () => storedLogin.rejected,
+      onAuthenticated: async () => { storedLogin.replaced(); await refreshModels(); },
+    });
+    let lastAuth: Pick<ProviderSnapshot, "authenticated" | "account" | "reason"> = {};
+    const storedLogin = new ClaudeStoredLogin();
+    const usesStoredLogin = (env: NodeJS.ProcessEnv, account = lastAuth.account) =>
+      !config.managed && !config.requireApiKey && account?.method !== "api-key" && !OTHER_CREDENTIAL_KEYS.some((key) => env[key]);
 
     const snapshot = async (): Promise<ProviderSnapshot> => {
       const env = environment();
@@ -1524,7 +1539,8 @@ export const ClaudeDriver: ProviderDriver<ClaudeConfig> = {
       const update = claudeCliUpdate(version, config.cli);
       const warning = claudeInheritWarning(env);
       if (config.requireApiKey && !input.environment.ANTHROPIC_API_KEY) return { state: "unavailable", version, reason: NO_ANTHROPIC_KEY };
-      const probed: typeof lastAuth = config.requireApiKey ? { authenticated: true } : await claudeAuthStatus(config.cli, env);
+      const { signInEndsAt, ...status } = config.requireApiKey ? { authenticated: true } : await claudeAuthStatus(config.cli, env);
+      const probed: typeof lastAuth = usesStoredLogin(env, status.account) ? storedLogin.read({ ...status, signInEndsAt }) : status;
       const auth = probed.authenticated === undefined ? lastAuth : (lastAuth = probed);
       return { state: "available", version, ...auth, ...claudeBilling(env, auth.account), ...(update ? { update } : {}), ...(warning ? { warning } : {}) };
     };

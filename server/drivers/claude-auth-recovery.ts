@@ -9,13 +9,19 @@ type Frame = {
 type Refusal = { text: string; kind: "auth" | "limit"; said?: string; resetsAt?: number; scope?: "engine" | "model" | "credits" };
 type Pending = { refusal?: Refusal; refused?: boolean; buffered: RuntimeEvent[]; settle: (error?: Error) => void };
 
-/** Claude's saved sign-in ran out and could not refresh, in the CLI's own words ("OAuth session expired"). */
-export const claudeOAuthExpired = (text: string): boolean => /\boauth\b(?!.{0,40}\bnot\b).{0,40}\b(?:expired|revoked)\b/i.test(text);
+/** Claude's saved sign-in ran out, in the CLI's own words: "OAuth session expired and could not be refreshed", "Login
+ * expired · Please run /login", "this login reached its time limit and cannot be renewed" (2.1.358). */
+export const claudeLoginExpired = (text: string): boolean =>
+  /\boauth\b(?:(?!\bnot\b).){0,40}\b(?:expired|revoked)\b|\blogin (?:has )?(?:expired|reached its time limit)\b/i.test(text);
+
+/** The CLI itself says Anthropic did not accept its login; an HTTP 403, say, can have a cause no sign-in fixes. */
+export const claudeLoginRefused = (frame: { error?: unknown }, text: string): boolean =>
+  frame.error === "authentication_failed" || claudeLoginExpired(text);
 
 /** Only CLI-marked API errors count; assistant prose about signing out does not. */
 export function claudeAuthFailure(frame: { error?: unknown; is_api_error_message?: unknown }, text: string): boolean {
   if (frame.is_api_error_message !== true && typeof frame.error !== "string") return false;
-  return frame.error === "authentication_failed" || classifyError({ text }).reason === "auth" || claudeOAuthExpired(text);
+  return claudeLoginRefused(frame, text) || classifyError({ text }).reason === "auth";
 }
 
 /** Claude Code 2.1.295 refuses a signed-out turn with an `authentication_failed` error, and a turn past its usage limit
