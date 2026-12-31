@@ -96,7 +96,8 @@ export default function MoveClaudeCodeSessionToAnotherComputer() {
       </div>
       <p>
         <a href="https://code.claude.com/docs/en/remote-control">Remote Control</a> is the least work if
-        the first computer can stay on.{" "}
+        the first computer can stay on. We show how to{" "}
+        <a href={postPath(postBySlug("run-claude-code-24-7"))}>keep Claude Code running there</a>.{" "}
         <a href="https://code.claude.com/docs/en/claude-code-on-the-web#move-tasks-between-terminal-and-cloud">Teleport</a>{" "}
         only goes from the cloud to a terminal. Copy the file when you're changing computers, or when the
         old one is about to be switched off.

@@ -105,7 +105,8 @@ export default function RunClaudeCodeOvernight() {
       <p>
         <code>caffeinate</code> stops the Mac from going to sleep while the script runs. Closing the lid
         still puts it to sleep. On a server you reach over SSH, start the script inside <code>tmux</code> so
-        it carries on after you disconnect.
+        it carries on after you disconnect. If you want one session open day and night,{" "}
+        <a href={postPath(postBySlug("run-claude-code-24-7"))}>a second script can restart it</a>.
         To take over one of those conversations on your laptop,{" "}
         <a href={postPath(postBySlug("move-claude-code-session-to-another-computer"))}>move the session</a>.
       </p>
