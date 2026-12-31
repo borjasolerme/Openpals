@@ -106,7 +106,7 @@ describe("harness MCP capability proxy", () => {
     expect(refused.result.content[0].text).toContain("data_describe");
   });
 
-  it("tells a restarting server, a restart during the call and a timeout apart", async () => {
+  it("tells a restarting server, a connection lost during the call and a timeout apart", async () => {
     const textOf = (answer: unknown) => (answer as { result: { content: Array<{ text: string }> } }).result.content[0]!.text;
     const click = frame("tools/call", { name: "agent_browser_click", arguments: { selector: "@e1" } });
     const listening = async (handler?: (req: IncomingMessage) => void) => {
@@ -121,7 +121,7 @@ describe("harness MCP capability proxy", () => {
     const resetting = await listening((req) => req.socket.destroy());
     try {
       expect(textOf(await harnessMcpRequest(click, { url: resetting.url, token: "t", kind: "computer" })))
-        .toMatch(/^Openpals restarted while this cloud computer call was running, so it may or may not have taken effect\./);
+        .toMatch(/^The connection to Openpals closed while this cloud computer call was running, so it may or may not have taken effect\./);
     } finally { await new Promise<void>((resolve) => resetting.peer.close(() => resolve())); }
     vi.stubGlobal("fetch", vi.fn(async () => { throw new DOMException("The operation was aborted due to timeout", "TimeoutError"); }));
     try {

@@ -14,17 +14,25 @@ export interface HarnessClient {
   apiResponse(path: string, init?: HarnessRequest): Promise<{ ok: boolean; status: number; body: Json }>;
 }
 
+function lostConnection(error: NodeJS.ErrnoException, method = "GET"): Error | null {
+  if (error.code === "ECONNREFUSED") return new Error("Openpals is restarting, so this call did not run. Wait a few seconds, then make it again.", { cause: error });
+  if (error.code !== "ECONNRESET") return null;
+  return new Error(method === "GET"
+    ? "The connection to Openpals closed before it answered. Nothing was changed: make the call again."
+    : "The connection to Openpals closed before it answered, so this call may or may not have taken effect. Check before repeating it.", { cause: error });
+}
+
 /** Node's fetch (undici 7.29 in Electron 43) fails a call after 300 s without response headers, whatever its signal
  * allows; node:http waits as long as the harness works. */
 function send(url: URL, init: HarnessRequest): Promise<{ status: number; text: string }> {
   return new Promise((resolve, reject) => {
-    const request = (url.protocol === "https:" ? httpsRequest : httpRequest)(url, { method: init.method ?? "GET", headers: init.headers, signal: init.signal }, (response) => {
+    const request = (url.protocol === "https:" ? httpsRequest : httpRequest)(url, { method: init.method ?? "GET", headers: init.headers, signal: init.signal, agent: false }, (response) => {
       const chunks: Buffer[] = [];
       response.on("data", (chunk: Buffer) => chunks.push(chunk));
       response.on("end", () => resolve({ status: response.statusCode ?? 0, text: Buffer.concat(chunks).toString("utf8") }));
       response.on("error", reject);
     });
-    request.on("error", reject);
+    request.on("error", (error: NodeJS.ErrnoException) => reject(lostConnection(error, init.method) ?? error));
     request.end(init.body);
   });
 }

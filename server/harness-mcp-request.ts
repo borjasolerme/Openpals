@@ -30,7 +30,7 @@ function unansweredText(error: unknown, name: string, timeoutMs: number): string
   const code = (error as { cause?: { code?: unknown } } | null)?.cause?.code;
   const call = `this ${name.toLowerCase()} call`;
   if (code === "ECONNREFUSED") return `Openpals is restarting, so ${call} did not reach it and did not run. Wait a few seconds, then make it again.`;
-  if (code === "ECONNRESET" || code === "UND_ERR_SOCKET") return `Openpals restarted while ${call} was running, so it may or may not have taken effect. Check its result before repeating it.`;
+  if (code === "ECONNRESET" || code === "UND_ERR_SOCKET") return `The connection to Openpals closed while ${call} was running, so it may or may not have taken effect. Check its result before repeating it.`;
   if ((error as { name?: unknown } | null)?.name === "TimeoutError") {
     return `Openpals did not answer ${call} within ${timeoutMs / 1_000} seconds. It may still be running, or it may already have taken effect. Do not repeat it until its result is checked.`;
   }

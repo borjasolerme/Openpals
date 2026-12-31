@@ -38,7 +38,12 @@ function watchClock(look: () => void): () => void {
 
 /** Node looks for timed-out connections on every HTTP server every 30 s by default; a minute is enough for requests whose
  * limits are minutes. */
-export const IDLE_HTTP_SERVER = { connectionsCheckingInterval: DUE_CLOCK_MS };
+export const IDLE_HTTP_SERVER = {
+  connectionsCheckingInterval: DUE_CLOCK_MS,
+  /** Longer than any client in front keeps an idle connection (cloudflared 90 s, undici 4 s), so this side never closes one
+   * just as the next request arrives on it: Node's default is 5 s. */
+  keepAliveTimeout: 100_000,
+};
 
 export function startDueTimer(options: DueTimerOptions): DueTimer {
   const now = options.now ?? Date.now;
