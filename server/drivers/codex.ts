@@ -1377,6 +1377,7 @@ export const CodexDriver: ProviderDriver<CodexConfig> = {
             ...selectionConfig,
             threadId: cursor,
             developerInstructions,
+            excludeTurns: true,
             model: selection.model,
             ...(selection.modelProvider ? { modelProvider: selection.modelProvider } : {}),
             ...approvalParams.thread,

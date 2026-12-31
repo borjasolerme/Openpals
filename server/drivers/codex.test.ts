@@ -207,6 +207,15 @@ describe("CodexDriver turns (fake app-server)", () => {
     expect(seen.mcpReadyAtTurnStart).toBe(true);
   });
 
+  it("resumes a thread without asking Codex for its past turns", async () => {
+    const dump = join(scratch, "resume-exclude-turns.json"); process.env.FAKE_CODEX_DUMP = dump;
+    await create({ mode: "resume", environment: { HOME: scratch, CODEX_HOME: join(scratch, ".codex") } });
+    await instance.adapter.sendTurn({ threadId: "resume-exclude-turns", text: "Continue", resumeCursor: "codex-thread-1" });
+    expect(await recorder.until((event) => event.type === "turn.completed")).toMatchObject({ ok: true });
+    const seen = JSON.parse(readFileSync(dump, "utf8"));
+    expect(seen.calls.find((call: { method: string }) => call.method === "thread/resume").params.excludeTurns).toBe(true);
+  });
+
   it("stops a turn still waiting for its MCP servers without starting it", async () => {
     mkdirSync(NATIVE_DIR, { recursive: true });
     await create({ environment: { HOME: scratch, CODEX_HOME: join(scratch, ".codex"), FAKE_CODEX_MCP_READY_MS: "600000" } });
