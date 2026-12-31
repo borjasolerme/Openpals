@@ -20,6 +20,14 @@ export const BLOG = {
 
 export const POSTS: BlogPost[] = [
   {
+    slug: "run-claude-code-24-7",
+    title: "Run Claude Code 24/7 on a Mac mini or VPS | Openpals",
+    heading: "How to run Claude Code 24/7 on a Mac mini or VPS",
+    description: "Keep Claude Code running after a dropped connection, a crash or a reboot. A tested script for Linux and Mac, and the two things that still stop it.",
+    published: "2026-12-31",
+    modified: "2026-12-31",
+  },
+  {
     slug: "run-codex-on-a-schedule",
     title: "Run Codex on a schedule: cron, launchd, systemd | Openpals",
     heading: "How to run Codex on a schedule",
@@ -33,7 +41,7 @@ export const POSTS: BlogPost[] = [
     heading: "How to move a Claude Code session to another computer",
     description: "Copy one .jsonl file into the right folder and resume it. Tested from Linux to a Mac and back, with a script that brings the session over SSH.",
     published: "2026-12-29",
-    modified: "2026-12-29",
+    modified: "2026-12-31",
   },
   {
     slug: "run-claude-code-overnight",
@@ -41,7 +49,7 @@ export const POSTS: BlogPost[] = [
     heading: "How to run Claude Code overnight",
     description: "Give Claude Code a list of tasks and read one report in the morning. A tested script with a time limit, a branch per task, and the same job in Openpals.",
     published: "2026-12-28",
-    modified: "2026-12-30",
+    modified: "2026-12-31",
   },
   {
     slug: "make-codex-and-claude-code-work-together",
@@ -57,7 +65,7 @@ export const POSTS: BlogPost[] = [
     heading: "How to resume Claude Code after a usage limit reset",
     description: "Claude Code can wait for your usage limit and continue by itself. See when it does, what claude -p needs, and how to resume a run that already stopped.",
     published: "2026-12-26",
-    modified: "2026-12-29",
+    modified: "2026-12-31",
   },
   {
     slug: "run-claude-code-from-a-webhook",
@@ -81,7 +89,7 @@ export const POSTS: BlogPost[] = [
     heading: "How to run Claude Code on a schedule",
     description: "Compare cloud tasks, desktop tasks and /loop, see what happens when your Mac sleeps, and set up a scheduled bot in Openpals.",
     published: "2026-12-23",
-    modified: "2026-12-30",
+    modified: "2026-12-31",
   },
 ];
 

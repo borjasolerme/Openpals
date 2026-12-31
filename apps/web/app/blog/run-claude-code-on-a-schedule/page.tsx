@@ -327,7 +327,8 @@ export default function RunClaudeCodeOnASchedule() {
         And the server only sees its own files. The invoice job above would need that folder on the server, or a connected app such as Google
         Drive.
         A conversation you started in the terminal{" "}
-        <a href={postPath(postBySlug("move-claude-code-session-to-another-computer"))}>can move to the server as well</a>.
+        <a href={postPath(postBySlug("move-claude-code-session-to-another-computer"))}>can move to the server as well</a>, and{" "}
+        <a href={postPath(postBySlug("run-claude-code-24-7"))}>tmux can keep it open there</a>.
       </p>
       <p>
         Keep the server's port 8799 off the public internet. Anything that reaches it directly has full control of your bots, including the
