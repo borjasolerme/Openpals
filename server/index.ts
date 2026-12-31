@@ -3105,11 +3105,11 @@ store.onChange((change) => {
       turnStops.forget(change.threadId);
       repeats.settle(change.threadId);
       routines?.forgetRoutineRequestReceiptsForThread(change.threadId);
+      break;
+    case "threads.deleted":
       // A deleted destination must not strand an approval: keep each run's snapshot.
-      for (const run of routines?.listRuns() ?? []) {
-        if (run.resultsThreadId === change.threadId || run.sourceThreadId === change.threadId) {
-          syncRoutineRunToSource(run);
-        }
+      for (const run of routines?.runsOfThreads(new Set(change.threadIds)) ?? []) {
+        try { syncRoutineRunToSource(run); } catch (error) { console.error("routines: could not keep a run of a deleted conversation", error); }
       }
       broadcast({ kind: "bot.queued", queues: publicBotQueuedMessages() });
       break;

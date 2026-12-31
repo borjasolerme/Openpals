@@ -975,6 +975,22 @@ describe("persistent routine results destinations", () => {
     expect(loaded.listRuns().every((run) => run.resultsThreadId === first.resultsThreadId)).toBe(true);
   });
 
+  it("gives the runs that began in some conversations or report there, as the list has them", async () => {
+    const h = resultsHarness();
+    const asked = h.manager.create({ ...input(), resultsThreadId: "chosen" });
+    const other = h.manager.create(input());
+    for (const routine of [asked, other, asked]) {
+      h.manager.runNow(routine.id);
+      await h.manager.tick();
+      complete(h, `thread-${h.started.length}`);
+    }
+    const listed = h.manager.listRuns();
+    expect(listed).toHaveLength(3);
+    expect(h.manager.runsOfThreads(new Set(["chosen"]))).toEqual(listed.filter((run) => run.routineId === asked.id));
+    expect(h.manager.runsOfThreads(new Set(["chosen", "results-1"]))).toEqual(listed);
+    expect(h.manager.runsOfThreads(new Set(["none"]))).toEqual([]);
+  });
+
   it("validates choices, preserves omitted updates, and explicitly creates a new dedicated destination", () => {
     const h = resultsHarness();
     for (const resultsThreadId of ["foreign", "internal", " ", 42]) {

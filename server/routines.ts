@@ -368,10 +368,16 @@ export class RoutineManager {
   hasActiveRuns(): boolean { return activeRunsOf(this.runs, this.now()); }
 
   listRuns(from?: number, to?: number): RoutineRun[] {
-    return this.runs
-      .filter((r) => (from == null || r.scheduledFor >= from) && (to == null || r.scheduledFor <= to))
-      .sort((a, b) => b.scheduledFor - a.scheduledFor)
-      .map(cloneRun);
+    return this.copyRuns((run) => (from == null || run.scheduledFor >= from) && (to == null || run.scheduledFor <= to));
+  }
+
+  /** The runs that began in one of these conversations or report there, newest first. */
+  runsOfThreads(threadIds: ReadonlySet<string | undefined>): RoutineRun[] {
+    return this.copyRuns((run) => threadIds.has(run.sourceThreadId) || threadIds.has(run.resultsThreadId));
+  }
+
+  private copyRuns(wanted: (run: Readonly<RoutineRun>) => boolean): RoutineRun[] {
+    return this.runs.filter(wanted).sort((a, b) => b.scheduledFor - a.scheduledFor).map(cloneRun);
   }
 
   activeRunForBot(botId: string): RoutineRun | null {
