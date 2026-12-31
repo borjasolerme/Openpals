@@ -330,6 +330,48 @@ describe("live events supervisor", () => {
     stop();
   });
 
+  it.each(["dropped", "stale"])("receives notifications after a %s stream recovers on a hidden desktop", async (loss) => {
+    const test = harness({ visible: false });
+    vi.stubGlobal("window", { ogb: { platform: "darwin" } });
+    const onFrame = vi.fn();
+    const stop = openLiveEvents({ onFrame, onSnapshotRequired: async () => true, staleMs: 1_000, retryMinMs: 100 }, test.platform);
+    try {
+      test.sources[0].open();
+      if (loss === "dropped") test.sources[0].error();
+      else test.setNow(1_000);
+      await vi.advanceTimersByTimeAsync(500);
+      expect(test.sources).toHaveLength(2);
+      test.sources[1].open();
+      test.sources[1].message({ kind: "notify" });
+      expect(onFrame).toHaveBeenCalledWith({ kind: "notify" });
+    } finally {
+      stop();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it.each([true, false])("retries a hidden desktop by the main process's clock, with stop=%s", async (stopped) => {
+    const test = harness({ visible: false });
+    let wake!: () => void;
+    const retryDelay = vi.fn(() => new Promise<void>((resolve) => { wake = resolve; }));
+    vi.stubGlobal("window", { ogb: { platform: "darwin", retryDelay } });
+    const stop = openLiveEvents({ onFrame: vi.fn(), onSnapshotRequired: async () => true }, test.platform);
+    try {
+      test.sources[0].open();
+      test.sources[0].error();
+      expect(retryDelay).toHaveBeenCalledWith(500);
+      if (stopped) stop();
+      wake();
+      await Promise.resolve();
+      expect(test.sources).toHaveLength(stopped ? 1 : 2);
+      vi.advanceTimersByTime(600);
+      expect(test.sources).toHaveLength(stopped ? 1 : 2);
+    } finally {
+      stop();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("does not churn a suspended hidden stream and recovers once visible", () => {
     const test = harness({ visible: false });
     const stop = openLiveEvents(

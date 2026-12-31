@@ -76,6 +76,8 @@ const __APP_VERSION__: string;
       platform: NodeJS.Platform;
       /** Linux without a GPU (electron/linux-gpu.mjs): the page drops its backdrop blurs. */
       softwareRendering?: boolean;
+      /** Resolves after `ms` (500 to 10,000) by the main process's clock: Chromium throttles a hidden window's own timers. */
+      retryDelay?(ms: number): Promise<void>;
       /** This app's own version, and whether this page is this app's own: false on the paired server's page, which
        * carries that server's version. Absent in desktop builds before it. */
       app?: { version: string; ownPage: boolean };
