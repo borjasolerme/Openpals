@@ -1255,6 +1255,7 @@
   "chat.voiceNote.transcript": "Transcripción",
   "chat.activity.thinking": "Pensando",
   "chat.activity.working": "Trabajando",
+  "chat.activity.notAnswering": "La IA aún no ha empezado a responder",
   "chat.typing": "Escribiendo…",
   "chat.teammatesWorking": "Compañeros trabajando",
   "chat.friendly.thinking": "Pensándolo bien",
