@@ -753,17 +753,19 @@ function recallThreads(from: BotRecord): { roomByThread: Map<string, GroupRecord
 }
 
 /** Other conversations only for a 1:1 turn the person started: another bot, a webhook or a room must not pull a private chat into its reply. */
-function autoRecallPrompt(bot: BotRecord, threadId: string, message: string, opts: { conversations: boolean; userName: PersonName }): string {
+async function autoRecallPrompt(bot: BotRecord, threadId: string, message: string, opts: { conversations: boolean; userName: PersonName }): Promise<string> {
   if (bot.memoryEnabled === false || !autoRecallEnabled(cfg)) return "";
-  const roomByThread = opts.conversations ? recallRooms(store.groups, bot, roomFeedsBot) : new Map<string, GroupRecord>();
-  const threadIds = opts.conversations
-    ? recallThreadIds(bot, roomByThread).filter((id) => id !== threadId && threadReadableFrom()(id))
-    : [];
+  let roomByThread = new Map<string, GroupRecord>();
   try {
-    const recalled = buildRecall({
+    const recalled = await buildRecall({
       botId: bot.id,
       message,
-      threadIds,
+      threadIds: () => {
+        const current = opts.conversations ? store.bot(bot.id) : undefined;
+        if (!current) return [];
+        roomByThread = recallRooms(store.groups, current, roomFeedsBot);
+        return recallThreadIds(current, roomByThread).filter((id) => id !== threadId && threadReadableFrom()(id));
+      },
       label: (id) => {
         const room = roomByThread.get(id);
         if (room) return `room ${JSON.stringify(room.name)}`;
@@ -5614,6 +5616,12 @@ async function beginTurn(
       recordTurnPlace(bot.id, threadId, plan.computer === undefined && mountedComputer === "local" && integrations.browser ? "browser" : mountedComputer ?? (integrations.browser ? "browser" : null));
       // Never overlap a replacement with a cancelled adapter's pre-id window: wait for it, then revalidate this exact claim.
       await pendingCancelledProviderHandshakes.waitForClear(threadId);
+      // Recall rides in front of this turn's message, never the system prompt, whose volatile half is re-sent whole on any change.
+      const recalled = await autoRecallPrompt(bot, threadId, resolvedImages.text, {
+        // A routine run starts fresh, and a webhook is untrusted: neither pulls earlier conversations in.
+        conversations: commsDepth === 0 && !opts?.coordination && !opts?.automationSource && !opts?.unattended,
+        userName: ownerName(),
+      });
       if (!markDirectTurnDispatching(bot.id, dispatchClaimId, threadId)) {
         throw new DirectTurnSetupCancelled("turn stopped before dispatch");
       }
@@ -5672,12 +5680,6 @@ async function beginTurn(
         { id: "mentions", label: "Mentions", text: (tagged.length ? `The user named these existing teammates: ${tagged.map(b => `${peerName(b.name)} (${b.id})`).join(", ")}. Use coordinate_bots when their contribution is needed; do not substitute native helper agents for these bots.` : "") },
       ].filter((part) => !confined || READ_AND_DRAFT_PARTS.has(part.id)), integrations.agents, { replyStyle: liveBot?.replyStyle ?? bot.replyStyle });
       turnPromptBytes.set(threadId, { stable: Buffer.byteLength(prompt.stable), volatile: Buffer.byteLength(prompt.volatile) });
-      // Recall rides in front of this turn's message, never the system prompt, whose volatile half is re-sent whole on any change.
-      const recalled = autoRecallPrompt(bot, threadId, resolvedImages.text, {
-        // A routine run starts fresh, and a webhook is untrusted: neither pulls earlier conversations in.
-        conversations: commsDepth === 0 && !coordinationNode && !opts?.automationSource && !opts?.unattended,
-        userName: ownerName(),
-      });
       if (!directTurnClaimIsCurrent(bot.id, dispatchClaimId, threadId)) {
         throw new DirectTurnSetupCancelled("turn stopped before dispatch");
       }

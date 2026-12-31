@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { writeFileAtomic } from "./atomic.ts";
 import { alwaysCore, isExpired, isMemoryDate, parseMemoryEntries, untilMark, withoutExpired, withoutSuperseded, type MemoryEntryLine } from "./memory-entries.ts";
 import { parseTopicHeader, readTopicHead, renderTopicIndex } from "./memory-topics.ts";
-import { indexMemoryFile, indexedMemoryFiles, recallMemory, removeMemoryFile, type MemoryHit, type SearchMode } from "./message-db.ts";
+import { indexMemoryFile, indexedMemoryFiles, recallMemory, removeMemoryFile, type MemoryHit } from "./message-db.ts";
 import { redactSecretsInText } from "./redact.ts";
 
 import { DATA_DIR } from "./config.ts";
@@ -225,9 +225,9 @@ export function syncMemoryIndex(botId: string): void {
   memoryIndexDates.set(botId, today);
 }
 
-export function searchMemoryFiles(botId: string, query: string, limit = 12, mode: SearchMode = "all"): MemoryHit[] {
+export function searchMemoryFiles(botId: string, query: string, limit = 12): MemoryHit[] {
   syncMemoryIndex(botId);
-  return recallMemory(query, botId, limit, mode);
+  return recallMemory(query, botId, limit);
 }
 
 export interface MemoryUpdate {

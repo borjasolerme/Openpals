@@ -2,12 +2,15 @@ import { existsSync } from "node:fs";
 import { Worker } from "node:worker_threads";
 import type { LibraryItem } from "../shared/library.ts";
 import type { AttentionRow, BrokenApp } from "./message-attention-query.ts";
+import type { MemoryRow, RecallRow } from "./message-recall-query.ts";
 import type { SearchHit } from "./message-search-query.ts";
 
 /** What the worker reads, each with the answer it gives. */
 export type MessageRead =
   | { read: "search"; query: string; limit: number; threadId?: string }
   | { read: "library"; threadIds: readonly string[] }
+  | { read: "recall-messages"; match: string; threadIds: readonly string[]; limit: number }
+  | { read: "recall-memory"; match: string; botId: string; limit: number }
   | { read: "attention"; since: number }
   | { read: "mended"; broken: readonly BrokenApp[] }
   | { read: "answered"; asked: ReadonlyArray<{ threadId: string; at: number }> };
@@ -29,9 +32,11 @@ export class MessageSearchWorker {
 
   private readonly file: string;
   private readonly timeoutMs: number;
-  constructor(file: string, timeoutMs = 30_000) {
+  private readonly maxPending: number;
+  constructor(file: string, options: { timeoutMs?: number; maxPending?: number } = {}) {
     this.file = file;
-    this.timeoutMs = timeoutMs;
+    this.timeoutMs = options.timeoutMs ?? 30_000;
+    this.maxPending = options.maxPending ?? 8;
   }
 
   search(query: string, limit: number, threadId?: string): Promise<SearchHit[]> {
@@ -40,6 +45,14 @@ export class MessageSearchWorker {
 
   library(threadIds: readonly string[]): Promise<LibraryItem[]> {
     return this.ask<LibraryItem>({ read: "library", threadIds });
+  }
+
+  recallMessages(match: string, threadIds: readonly string[], limit: number): Promise<RecallRow[]> {
+    return this.ask<RecallRow>({ read: "recall-messages", match, threadIds, limit });
+  }
+
+  recallMemory(match: string, botId: string, limit: number): Promise<MemoryRow[]> {
+    return this.ask<MemoryRow>({ read: "recall-memory", match, botId, limit });
   }
 
   attention(since: number): Promise<AttentionRow[]> {
@@ -55,7 +68,7 @@ export class MessageSearchWorker {
   }
 
   private ask<Found>(read: MessageRead): Promise<Found[]> {
-    if (this.pending.size >= 8) return Promise.reject(new SearchUnavailable("Search is busy. Try again shortly."));
+    if (this.pending.size >= this.maxPending) return Promise.reject(new SearchUnavailable("Search is busy. Try again shortly."));
     if (!this.worker) {
       const source = new URL("./message-search.worker.ts", import.meta.url);
       const worker = new Worker(existsSync(source) ? source : new URL("./message-search.worker.js", import.meta.url), {

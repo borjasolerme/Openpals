@@ -16,6 +16,7 @@ import {
 import { LIBRARY_ROWS } from "./message-library-query.ts";
 import { MessageSearchWorker } from "./message-search-worker.ts";
 import { shareReads } from "./share-reads.ts";
+import { memoryRows, PEER_NOTE_HEAD_CHARS, recallRows, type MemoryRow, type RecallRow } from "./message-recall-query.ts";
 import { searchMessagesInDatabase, type SearchHit } from "./message-search-query.ts";
 export type { SearchHit } from "./message-search-query.ts";
 
@@ -31,6 +32,10 @@ const FILE_RECHECK_MS = 1_000;
 let searchWorker: MessageSearchWorker | null = null;
 /** Its own thread: the inbox never waits behind a search of every message. */
 let attentionWorker: MessageSearchWorker | null = null;
+/** Its own thread: a turn never waits behind a search of every message. */
+let recallWorker: MessageSearchWorker | null = null;
+/** Every turn asks twice, and routines set for the same minute start their turns together. */
+const RECALLS_WAITING = 128;
 let closingSearch: Promise<void> = Promise.resolve();
 
 function open(): DatabaseSync {
@@ -639,8 +644,6 @@ function peerAuthor(peerName: string | null, text: string): string | null {
   return peerName ?? peerProvenanceAuthor(text);
 }
 
-const PEER_NOTE_HEAD_CHARS = 160;
-
 const STOP_WORDS = new Set(
   "a an and are as at be by did do for from had has have how i in is it its of on or that the this to was we were what when where which who why with you your".split(" "),
 );
@@ -694,8 +697,6 @@ export function recallTerms(query: string): string[] {
   return [...out.slice(0, 16), ...bigrams.slice(0, 24)];
 }
 
-const SNIPPET_TOKENS = 48;
-
 export function readMessageText(
   threadId: string,
   messageId: string,
@@ -744,41 +745,33 @@ function rangeClause(range: RecallRange | undefined, column: string): { sql: str
 export function recallMessages(query: string, threadIds: readonly string[], limit = 12, range?: RecallRange, mode: SearchMode = "all"): RecallHit[] {
   const match = ftsQuery(query, mode);
   if (!match || !threadIds.length) return [];
-  const placeholders = threadIds.map(() => "?").join(", ");
-  const window = rangeClause(range, "m.at");
-  const rows = db()
-    .prepare(
-      "SELECT m.thread_id, m.id, m.at, m.role, m.kind, json_extract(m.json, '$.from.name') AS from_name, " +
-        `json_extract(m.json, '$.peerAsk.name') AS peer_name, substr(m.text, 1, ${PEER_NOTE_HEAD_CHARS}) AS head, ` +
-        `snippet(messages_fts, 0, '[', ']', '…', ${SNIPPET_TOKENS}) AS snippet ` +
-        "FROM messages_fts JOIN messages m ON m.rowid = messages_fts.rowid " +
-        `WHERE messages_fts MATCH ? AND m.kind IN ('text', 'digest') AND m.thread_id IN (${placeholders})${window.sql} ` +
-        "ORDER BY (m.kind = 'digest'), bm25(messages_fts), m.at DESC LIMIT ?",
-    )
-    .all(match, ...threadIds, ...window.params, limit) as Array<{
-    thread_id: string;
-    id: string;
-    at: number;
-    role: string;
-    kind: string;
-    from_name: string | null;
-    peer_name: string | null;
-    head: string;
-    snippet: string;
-  }>;
-  return rows.map((row) => {
-    const peer = peerAuthor(row.peer_name, row.head);
-    return {
-      threadId: row.thread_id,
-      messageId: row.id,
-      at: row.at,
-      role: row.role,
-      ...(row.kind === "digest" ? { kind: "digest" as const } : {}),
-      snippet: withoutSearchMarks(row.snippet).replace(/\s+/g, " ").trim(),
-      ...(row.from_name ? { from: row.from_name } : {}),
-      ...(peer ? { peer } : {}),
-    };
-  });
+  return recallRows(prepared, match, threadIds, rangeClause(range, "at"), limit).map(recallHit);
+}
+
+/** A match on any of the query's words, read in a worker. */
+export async function recallMessagesAsync(query: string, threadIds: readonly string[], limit: number): Promise<RecallHit[]> {
+  const match = ftsQuery(query, "any");
+  if (!match || !threadIds.length) return [];
+  return (await readRecall().recallMessages(match, threadIds, limit)).map(recallHit);
+}
+
+function readRecall(): MessageSearchWorker {
+  db();
+  return recallWorker ??= new MessageSearchWorker(DB_FILE(), { maxPending: RECALLS_WAITING });
+}
+
+function recallHit(row: RecallRow): RecallHit {
+  const peer = peerAuthor(row.peer_name, row.head);
+  return {
+    threadId: row.thread_id,
+    messageId: row.id,
+    at: row.at,
+    role: row.role,
+    ...(row.kind === "digest" ? { kind: "digest" as const } : {}),
+    snippet: withoutSearchMarks(row.snippet).replace(/\s+/g, " ").trim(),
+    ...(row.from_name ? { from: row.from_name } : {}),
+    ...(peer ? { peer } : {}),
+  };
 }
 
 const RECENT_HEAD_CHARS = 240;
@@ -885,27 +878,25 @@ export interface MemoryHit {
   at: number;
 }
 
-export function recallMemory(query: string, botId: string, limit = 12, mode: SearchMode = "all"): MemoryHit[] {
-  const match = ftsQuery(query, mode);
-  if (!match) return [];
-  const rows = db()
-    .prepare(
-      "SELECT f.path, f.mtime_ms, " +
-        `snippet(memory_fts, 0, '[', ']', '…', ${SNIPPET_TOKENS}) AS snippet ` +
-        "FROM memory_fts JOIN memory_files f ON f.rowid = memory_fts.rowid " +
-        "WHERE memory_fts MATCH ? AND f.bot_id = ? " +
-        (mode === "any" ? "AND f.path NOT IN ('MEMORY.md', 'memory/archive.md') AND f.path NOT LIKE 'memory/log/%' " : "") +
-        "ORDER BY bm25(memory_fts), f.mtime_ms DESC LIMIT ?",
-    )
-    // SAFETY: the SELECT names exactly these three columns; snippet() is never null
-    .all(match, botId, limit) as Array<{ path: string; mtime_ms: number; snippet: string }>;
-  return rows.map((row) => ({ file: row.path, at: row.mtime_ms, snippet: withoutSearchMarks(row.snippet).replace(/\s+/g, " ").trim() }));
+export function recallMemory(query: string, botId: string, limit = 12): MemoryHit[] {
+  const match = ftsQuery(query);
+  return match ? memoryRows(prepared, match, botId, limit, false).map(memoryHit) : [];
+}
+
+/** A match on any of the query's words in the bot's topic files, read in a worker. */
+export async function recallMemoryAsync(query: string, botId: string, limit: number): Promise<MemoryHit[]> {
+  const match = ftsQuery(query, "any");
+  return match ? (await readRecall().recallMemory(match, botId, limit)).map(memoryHit) : [];
+}
+
+function memoryHit(row: MemoryRow): MemoryHit {
+  return { file: row.path, at: row.mtime_ms, snippet: withoutSearchMarks(row.snippet).replace(/\s+/g, " ").trim() };
 }
 
 /** Await before maintenance replaces the database or shutdown releases its lease. */
 export async function closeMessageSearch(): Promise<void> {
-  const workers = [searchWorker, attentionWorker];
-  searchWorker = attentionWorker = null;
+  const workers = [searchWorker, attentionWorker, recallWorker];
+  searchWorker = attentionWorker = recallWorker = null;
   if (workers.some(Boolean)) closingSearch = Promise.all([closingSearch, ...workers.map((worker) => worker?.close())]).then(() => {});
   await closingSearch;
 }
