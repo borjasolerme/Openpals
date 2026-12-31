@@ -109,6 +109,8 @@ export type StoreChange =
   | { type: "message.patch"; threadId: string; message: Message }
   | { type: "thread"; threadId: string; activeLeafId: string }
   | { type: "thread.deleted"; threadId: string }
+  /** All that one delete removed, after a "thread.deleted" for each. */
+  | { type: "threads.deleted"; threadIds: readonly string[] }
   | { type: "bot"; botId: string }
   | { type: "bot.deleted"; botId: string }
   /** The fleet was reordered as a whole; the broadcast carries every id in its new place. */
@@ -439,9 +441,8 @@ export class Store {
     return group;
   }
 
-  private deleteThreadRecord(threadId: string, dbAlreadyDeleted = false) {
+  private deleteThreadRecord(threadId: string) {
     this.threads.delete(threadId); discardNativeLog(threadId);
-    if (!dbAlreadyDeleted) mdb.deleteThread(threadId);
     for (const file of [
       messagesFile(threadId),
       `${messagesFile(threadId)}.imported`,
@@ -455,15 +456,24 @@ export class Store {
     this.emit({ type: "thread.deleted", threadId });
   }
 
+  private forgetDeletedThreads(threadIds: readonly string[]) {
+    for (const threadId of threadIds) this.deleteThreadRecord(threadId);
+    this.emit({ type: "threads.deleted", threadIds });
+  }
+
+  private deleteOwnedThreads(owner: { threadId: string; tasks?: { threadId: string }[] }) {
+    const threadIds = [...new Set([owner.threadId, ...(owner.tasks ?? []).map((task) => task.threadId)])];
+    mdb.deleteThreads(threadIds);
+    this.forgetDeletedThreads(threadIds);
+  }
+
   deleteGroup(id: string): boolean {
     const group = this.group(id);
     if (!group) return false;
     const remaining = this.groups.filter((g) => g.id !== id);
     saveRegistryFor("groups.json", group.dm ? "the chat deletion" : "the room deletion", () => this.saveGroups(remaining));
     this.groups = remaining;
-    for (const threadId of new Set([group.threadId, ...(group.tasks ?? []).map((task) => task.threadId)])) {
-      this.deleteThreadRecord(threadId);
-    }
+    this.deleteOwnedThreads(group);
     forgetLibraryStars(id);
     this.emit({ type: "group.deleted", groupId: id });
     return true;
@@ -608,7 +618,7 @@ export class Store {
       group.tasks = group.tasks!.filter((task) => !doomed.has(task.threadId));
       if (doomed.has(group.threadId)) mirrorActiveGroupTask(group, group.tasks[0]!);
     }));
-    for (const id of deleted) this.deleteThreadRecord(id, true);
+    this.forgetDeletedThreads(deleted);
     this.emit({ type: "group", groupId });
     return { group, deleted, missing };
   }
@@ -780,9 +790,9 @@ export class Store {
       ...(sender ? { sender } : {}),
       ...(dataContext ? { dataContext } : {}),
     };
+    mdb.appendMessage(threadId, full);
     t.messages.push(full);
     t.activeLeafId = full.id;
-    mdb.appendMessage(threadId, full);
     this.noteThreadActivity(threadId, full.at, true);
     this.emit({ type: "message", threadId, message: full });
     // A client adopts a new message as its leaf only when it chains onto its leaf; a sibling needs this pointer.
@@ -799,8 +809,8 @@ export class Store {
       if (!children.length) break;
       cur = children.reduce((a, b) => (b.at >= a.at ? b : a)).id;
     }
-    t.activeLeafId = cur;
     mdb.setActiveLeaf(threadId, cur);
+    t.activeLeafId = cur;
     this.emit({ type: "thread", threadId, activeLeafId: cur });
     return cur;
   }
@@ -998,9 +1008,7 @@ export class Store {
     if (rooms.length) {
       try { this.saveGroups(); } catch (error) { console.warn("store: room cleanup will retry on restart", error); }
     }
-    for (const threadId of new Set([bot.threadId, ...(bot.tasks ?? []).map((t) => t.threadId)])) {
-      this.deleteThreadRecord(threadId);
-    }
+    this.deleteOwnedThreads(bot);
     try {
       rmSync(workspaceDir(id), { recursive: true, force: true });
     } catch {}
@@ -1719,7 +1727,7 @@ export class Store {
       bot.unread = bot.tasks.some(taskCountsAsBotUnread);
       this.refreshBotActivity(bot);
     }));
-    for (const id of deleted) this.deleteThreadRecord(id, true);
+    this.forgetDeletedThreads(deleted);
     this.emit({ type: "bot", botId });
     return { bot, deleted, missing };
   }

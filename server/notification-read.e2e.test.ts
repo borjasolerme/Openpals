@@ -40,6 +40,14 @@ it("opening a conversation reads its notifications in the feed and tells every o
     await stream.until((candidate) => candidate.kind === "bot" && candidate.bot?.name === "Sales desk", 10_000);
     expect(stream.frames.filter((candidate) => candidate.kind === "notifications.read")).toHaveLength(1);
 
+    await api("PATCH", `/api/bots/${opened.botId}`, { unread: true });
+    await stream.until((candidate) => candidate.kind === "bot" && candidate.bot?.id === opened.botId && candidate.bot.unread, 10_000);
+    const beforeRead = stream.frames.length;
+    await api("POST", `/api/bots/${opened.botId}/read`, { threadId: opened.threadId });
+    await api("PATCH", `/api/bots/${other.botId}`, { name: "Sales floor" });
+    await stream.until((candidate) => candidate.kind === "bot" && candidate.bot?.name === "Sales floor", 10_000);
+    expect(stream.frames.slice(beforeRead).filter((candidate) => candidate.kind === "bot" && candidate.bot?.id === opened.botId)).toHaveLength(1);
+
     // switching to a conversation opens it too
     await api("POST", `/api/bots/${other.botId}/tasks/${other.threadId}?messages=0`);
     await stream.until((candidate) => candidate.kind === "notifications.read" && candidate.threadId === other.threadId, 10_000);

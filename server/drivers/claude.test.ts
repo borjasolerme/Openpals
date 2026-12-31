@@ -3586,6 +3586,28 @@ describe("ClaudeDriver turns (fake CLI)", () => {
     expect(error.message).toContain("simulated crash");
   });
 
+  it("redacts credential-shaped text from the stderr shown when the CLI exits before result", async () => {
+    const token = "sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789";
+    const realSpawnCli = procs.spawnCli;
+    const spawnSpy = vi.spyOn(procs, "spawnCli").mockImplementation((...args: Parameters<typeof procs.spawnCli>) => {
+      const child = realSpawnCli(...args);
+      child.stderr.on("data", (c: Buffer) => {
+        if (c.toString().includes("simulated crash")) child.stderr.emit("data", Buffer.from(` api key ${token}`));
+      });
+      return child;
+    });
+    try {
+      await create("exit-early");
+      await instance.adapter.sendTurn({ threadId: "t-crash-redact", text: "go" });
+      await recorder.until((e) => e.type === "turn.completed");
+      const error = recorder.events.find((e) => e.type === "runtime.error")!;
+      expect(error.message).toContain("api key");
+      expect(error.message).not.toContain(token);
+    } finally {
+      spawnSpy.mockRestore();
+    }
+  });
+
   it("auto-retries transient exits, then completes with exactly one final message", async () => {
     process.env.FAKE_CLAUDE_TRANSIENTS = "2";
     process.env.FAKE_CLAUDE_STATE = join(scratch, "launches");

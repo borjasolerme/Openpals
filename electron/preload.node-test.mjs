@@ -56,6 +56,12 @@ test("openLogsFolder asks main for its own logs folder and names no path", async
   assert.deepEqual(invocations.slice(before), [["desktop:open-logs"]]);
 });
 
+test("retryDelay asks main for the wait", async () => {
+  const before = invocations.length;
+  await exposed.api.retryDelay(500);
+  assert.deepEqual(invocations.slice(before), [["desktop:retry-delay", 500]]);
+});
+
 test("copyText forwards only the text over the explicit clipboard:write-text channel", async () => {
   const before = invocations.length;
   await exposed.api.copyText("hello");

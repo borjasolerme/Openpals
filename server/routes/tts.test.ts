@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { AppConfig } from "../config.ts";
 import { addHeldSecretScrubber } from "../redact.ts";
 import { VOICE_FIRST_BLOCK_MAX_CHARS } from "../tts/speech-text.ts";
 import { PASS } from "./table.ts";
+import * as tts from "../tts/index.ts";
 import { createTtsRoutes } from "./tts.ts";
 
 async function call(method: string, path: string, body: unknown = {}, cfg = {} as AppConfig) {
@@ -54,6 +55,18 @@ describe("voice routes", () => {
     const { answers } = await call("POST", "/api/tts/prepare", { text: "See ![*diagram*](x.png) and ![API_KEY](key.png)." });
     expect(answers[0]![0]).toBe(200);
     expect((answers[0]![1] as { utterances: string[] }).utterances.join(" ")).toBe("See. (image: diagram) and. (image: API_KEY).");
+  });
+
+  it("speaks a line with held secrets masked, as prepare does", async () => {
+    const remove = addHeldSecretScrubber((text) => text.replaceAll("correct-horse-battery", "••••••"));
+    const speak = vi.spyOn(tts, "speak").mockRejectedValue(new Error("no voice in this test"));
+    try {
+      await call("POST", "/api/tts/speak", { text: "Say correct-horse-battery out loud" });
+      expect(speak).toHaveBeenCalledWith(expect.anything(), "Say •••••• out loud", undefined);
+    } finally {
+      speak.mockRestore();
+      remove();
+    }
   });
 
   it("list no voices, and say why, when no voice provider is set up", async () => {

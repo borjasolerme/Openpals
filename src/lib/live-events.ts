@@ -11,6 +11,10 @@ const LIVE_EVENTS_RETRY_MIN_MS = 500;
 const LIVE_EVENTS_RETRY_MAX_MS = 10_000;
 const RETRY_LIVE_EVENTS = "openpals:retry-live-events";
 
+/** A hidden browser tab reconnects when it is shown; a hidden desktop window still has notifications to deliver. */
+const isHiddenBrowserTab = (platform: Pick<LiveEventsPlatform, "isVisible">) =>
+  !globalThis.window?.ogb?.platform && !platform.isVisible();
+
 export function retryLiveEvents(): void {
   window.dispatchEvent(new Event(RETRY_LIVE_EVENTS));
 }
@@ -250,15 +254,18 @@ export function openLiveEvents(
 
   let connect: () => void;
   const scheduleReconnect = () => {
-    if (stopped || retryTimer !== null || !platform.isOnline() || !platform.isVisible()) return;
+    if (stopped || retryTimer !== null || !platform.isOnline() || isHiddenBrowserTab(platform)) return;
     const exponent = Math.min(retryAttempt, 20);
     const delay = Math.min(retryMaxMs, retryMinMs * 2 ** exponent);
     retryAttempt += 1;
-    retryTimer = setTimeout(() => {
-      retryTimer = null;
-      if (!platform.isVisible()) return;
-      connect();
-    }, delay);
+    const retry = () => {
+      if (stopped || retryTimer !== timer) return;
+      clearRetry();
+      if (!isHiddenBrowserTab(platform)) connect();
+    };
+    const timer = setTimeout(retry, delay);
+    retryTimer = timer;
+    if (!platform.isVisible()) void globalThis.window?.ogb?.retryDelay?.(delay).then(retry, () => {});
   };
 
   const connectionLost = (current: LiveEventSourceLike) => {
@@ -364,7 +371,7 @@ export function openLiveEvents(
 
   const recover = () => {
     // Background tabs suspend timers and network delivery: recover once on wake.
-    if (stopped || !platform.isOnline() || !platform.isVisible()) return;
+    if (stopped || !platform.isOnline() || isHiddenBrowserTab(platform)) return;
     if (!source || shouldReconnectLiveEvents(lastHeardAt, platform.now(), staleMs)) {
       reconnectNow(source !== null);
     }

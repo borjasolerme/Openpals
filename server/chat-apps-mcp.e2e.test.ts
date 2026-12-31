@@ -78,7 +78,7 @@ it("learns a server's apps, observes its tool call into an app row, and runs its
     });
 
     const report = { tool: "mcp_app", server: "board", definition: { name: "show_board", _meta: { ui: { resourceUri: BOARD_URI } } }, call: { arguments: {} }, result: { content: [] } };
-    await api("POST", "/api/internal/options-card", report, 401, "not-a-capability");
+    expect((await api("POST", "/api/internal/options-card", report, 401, "not-a-capability")).error).toContain("this server did not give out this tool connection");
 
     const doc = await api("GET", `/api/threads/${bot.threadId}/messages/${row.id}/app`);
     expect(String(doc.srcdoc).startsWith(CSP_META_PREFIX)).toBe(true);
@@ -99,7 +99,7 @@ it("learns a server's apps, observes its tool call into an app row, and runs its
 
     writeFileSync(gate, "finish");
     await expect.poll(async () => (await api("GET", "/api/bots?messages=0")).bots.find((candidate: any) => candidate.id === bot.id).busy, { timeout: 15_000 }).toBe(false);
-    await api("POST", "/api/internal/options-card", report, 401, token);
+    expect((await api("POST", "/api/internal/options-card", report, 401, token)).error).toContain("this tool connection ended with its turn");
 
     await api("PATCH", "/api/mcp/servers/board", { apps: false });
     expect((await api("GET", "/api/mcp/servers")).servers.find((server: any) => server.name === "board")).toMatchObject({ apps: false });

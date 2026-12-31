@@ -11,6 +11,7 @@ import type { Cdp, CdpListeners } from "./browser-sites.ts";
 import { relay } from "./browser-relay.ts";
 import { HOLD_LIMITS, HoldClock, type HoldLimits } from "./browser/hold.ts";
 import { BROWSER_HELD_ELSEWHERE } from "../shared/browser-held.ts";
+import { writeBytes } from "./write-bytes.ts";
 
 const execute = promisify(execFile);
 /** A frame of the largest page the view sizes (MAX_PAGE_PIXELS) is up to about 2.8 MB of base64 for a page of noise, and two
@@ -339,7 +340,7 @@ export class BrowserLive {
     if (viewer.blocked) return;
     const { type, ...data } = message;
     let written: boolean;
-    try { written = viewer.res.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`); }
+    try { written = writeBytes(viewer.res, `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`); }
     catch { this.close(viewer, true, true); return; }
     if (!written) {
       viewer.blocked = true;

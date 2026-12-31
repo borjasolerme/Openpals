@@ -34,7 +34,7 @@ ipcRenderer.on("app:open-automation-ideas", () => {
 const localOrigin = process.argv.find((arg) => arg.startsWith("--openpals-local-origin="))?.slice("--openpals-local-origin=".length) ?? null;
 const isLocalPage = !localOrigin || location.origin === localOrigin;
 
-const REMOTE_SAFE = new Set(["platform", "softwareRendering", "app", "getCapabilities", "onCapabilitiesChanged", "applySkin", "setUnreadCount", "permStatus", "place", "lending", "desktopNotices", "desktopLanguage", "windowControls", "onOpenAppSettings", "onOpenAutomationIdeas", "onChatLink", "inboxTray", "windowFrame"]);
+const REMOTE_SAFE = new Set(["platform", "retryDelay", "softwareRendering", "app", "getCapabilities", "onCapabilitiesChanged", "applySkin", "setUnreadCount", "permStatus", "place", "lending", "desktopNotices", "desktopLanguage", "windowControls", "onOpenAppSettings", "onOpenAutomationIdeas", "onChatLink", "inboxTray", "windowFrame"]);
 function savedLanguageChoice() {
   try { const saved = ipcRenderer.sendSync("desktop-language:read"); return typeof saved === "string" ? saved : null; } catch { return null; }
 }
@@ -64,6 +64,8 @@ function clicked(channel, ...args) {
 
 const bridge = {
   platform: process.platform,
+  /** Resolves after `ms` (500 to 10,000) by the main process's clock: Chromium throttles a hidden window's own timers. */
+  retryDelay: (ms) => ipcRenderer.invoke("desktop:retry-delay", ms),
   /** Linux without a GPU (electron/linux-gpu.mjs): the page drops its backdrop blurs. */
   softwareRendering: process.argv.includes("--openpals-software-rendering=1"),
   /** This app's version, and whether this page is this app's own (served by this computer, not the server it is connected to). */

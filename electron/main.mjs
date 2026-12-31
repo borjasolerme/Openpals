@@ -1520,6 +1520,8 @@ ipcMain.handle("dialog:confirm", localWorkspaceOnly("dialog:confirm", async (_ev
 }));
 
 // The one place the window shows: read on any page of it, changed only from the person's click (preload) on that page.
+ipcMain.handle("desktop:retry-delay", workspaceOnly((_event, ms) =>
+  new Promise((resolve) => setTimeout(resolve, Number.isInteger(ms) && ms >= 500 && ms <= 10_000 ? ms : 10_000))));
 ipcMain.handle("place:current", workspaceOnly(() => placeView(placeState)));
 ipcMain.handle("place:connect", workspaceOnly((_event, link) => connectServer(link)));
 ipcMain.handle("place:disconnect", workspaceOnly(() => confirmDisconnect()));

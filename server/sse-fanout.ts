@@ -1,6 +1,7 @@
+import { type ByteStream, writeBytes } from "./write-bytes.ts";
+
 export interface SseFanoutClient {
-  res: {
-    write(chunk: string): boolean;
+  res: ByteStream & {
     writableLength: number;
     once(event: "drain", listener: () => void): unknown;
   };
@@ -22,7 +23,7 @@ export function deliverSseFrame(client: SseFanoutClient, kind: string, frame: st
   }
   if (client.backpressured && kind === "screen") return "dropped";
   try {
-    if (!client.res.write(frame) && !client.backpressured) {
+    if (!writeBytes(client.res, frame) && !client.backpressured) {
       // write() returns false past the 16 KB highWaterMark, which one screen frame clears: it means "not drained yet", and without the drain listener the flag latches forever.
       client.backpressured = true;
       client.res.once("drain", () => {

@@ -1,4 +1,4 @@
-import { compactionReading } from "../context-budget.ts";
+import { compactionReading, knownContextWindow } from "../context-budget.ts";
 import type { RoomContextTracker } from "../room-context.ts";
 import type { createRoomSessions } from "./room-sessions.ts";
 import type { Coordinator } from "../coordinator.ts";
@@ -65,7 +65,6 @@ import type { LimitResetClock } from "../limit-resets.ts";
 import { bridgedToolTitle } from "../agents-bridge-switch.ts";
 import type { TurnKind } from "../agents-turn.ts";
 import type { LazyClaimTable } from "../lazy-computer-claims.ts";
-import { modelContextWindow } from "../model-context-window.ts";
 import type { Surface } from "../surface.ts";
 import type { RetiredTurnRegistry } from "../turn-dispatch-guard.ts";
 import { clearInternalTurn, isInternalTurn } from "../internal-turns.ts";
@@ -644,13 +643,15 @@ export function createConversationFold(deps: ConversationFoldDeps) {
           };
           const tokens = event.usage ?? lastReported;
           const routedModel = quickFallback.routedModel(event.threadId);
-          const contextModel = routedModel ?? store.taskByThread(bot.id, event.threadId)?.modelSelection?.model ?? bot.modelSelection.model;
+          const turnSelection = store.taskByThread(bot.id, event.threadId)?.modelSelection ?? bot.modelSelection;
+          const contextModel = routedModel ?? turnSelection.model;
+          const catalog = registry.get(event.providerInstanceId ?? turnSelection.instanceId)?.models;
           store.addTaskUsage(bot.id, event.threadId, {
             input: tokens?.input,
             output: tokens?.output,
             cachedInput: tokens?.cachedInput,
             costUsd: event.cost ?? null,
-            context: { tokens: lastContext?.tokens, window: lastContext?.window ?? modelContextWindow(contextModel) },
+            context: { tokens: lastContext?.tokens, window: lastContext?.window ?? knownContextWindow(contextModel, catalog) },
           });
           const settledTask = store.taskByThread(bot.id, event.threadId);
           const selection = settledTask?.modelSelection ?? bot.modelSelection;

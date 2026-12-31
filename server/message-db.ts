@@ -144,6 +144,9 @@ const UPSERT_MESSAGE =
   "INSERT INTO messages (thread_id, id, at, role, kind, text, json, search_text) VALUES (?, ?, ?, ?, ?, ?, ?, ?) " +
   "ON CONFLICT(thread_id, id) DO UPDATE SET at = excluded.at, role = excluded.role, kind = excluded.kind, " +
   "text = excluded.text, json = excluded.json, search_text = excluded.search_text";
+const UPDATE_CHANGED_MESSAGE =
+  "UPDATE messages SET at = ?, role = ?, kind = ?, text = ?, json = ?, search_text = ? WHERE thread_id = ? AND id = ? " +
+  "AND (at IS NOT ? OR role IS NOT ? OR kind IS NOT ? OR text IS NOT ? OR json IS NOT ? OR search_text IS NOT ?)";
 const messageRow = (threadId: string, message: Message) =>
   [threadId, message.id, message.at, message.role, message.kind, message.text ?? null, JSON.stringify(message), cjkSearchText(message.text)] as const;
 
@@ -417,7 +420,8 @@ export function appendMessage(threadId: string, message: Message): void {
 }
 
 export function updateMessage(threadId: string, message: Message): void {
-  prepared("UPDATE messages SET at = ?, role = ?, kind = ?, text = ?, json = ?, search_text = ? WHERE thread_id = ? AND id = ?").run(message.at, message.role, message.kind, message.text ?? null, JSON.stringify(message), cjkSearchText(message.text), threadId, message.id);
+  const [, , ...fields] = messageRow(threadId, message);
+  prepared(UPDATE_CHANGED_MESSAGE).run(...fields, threadId, message.id, ...fields);
 }
 
 /** Which stored files the chats show, by file name: `tool` holds the ones shown as a tool's screenshot, `other` every other

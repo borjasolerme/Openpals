@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { HELD_SECRET_MASK } from "./redact.ts";
+import { expectLinearGrowth } from "./testing/growth.ts";
 import { COMMAND_SUMMARY_MAX, askInputSummary, commandSummary, previewIsPartial, toolDetailPreview } from "./tool-summary.ts";
 
 describe("toolDetailPreview", () => {
@@ -128,5 +129,15 @@ describe("previewIsPartial", () => {
 
   it("names the cut a command summary gets", () => {
     expect(commandSummary({ command: "x".repeat(260) })).toHaveLength(COMMAND_SUMMARY_MAX);
+  });
+});
+
+describe("a command with a long run of spaces", () => {
+  it("takes time in proportion to it", () => {
+    expectLinearGrowth((text) => commandSummary({ command: text }), (size) => `echo a${" ".repeat(size)}b`, 5_000);
+  });
+
+  it("joins lines and keeps spaces that hold no line break", () => {
+    expect(commandSummary({ command: "a  b \t\r\n\n  c\td  \n" })).toBe("a  b c\td");
   });
 });
