@@ -382,6 +382,14 @@ describe("Settings → Engines → Claude accounts", () => {
     expect(html).toContain('data-account="claude-work" data-account-state="signedOut"');
   });
 
+  it("says why a stored login no longer counts as signed in", () => {
+    const work = claude("claude-work", "Work", false);
+    const html = renderClaude({ ...work, snapshot: { ...work.snapshot, reason: "The sign-in has expired. Sign in again." } });
+    expect(html).toContain('data-account="claude-work" data-account-state="signedOut"');
+    expect(html).toContain("The sign-in has expired. Sign in again.");
+    expect(html).not.toContain("Not signed in");
+  });
+
   it("gives each account one clear action and no terminal steps until asked", () => {
     const html = renderClaude(claude("claude", "Personal", true), claude("claude-work", "Work", false), claude("claude-team", "Team", undefined));
     expect(html).toContain("personal@example.test · Studio");

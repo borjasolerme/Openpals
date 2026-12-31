@@ -143,6 +143,17 @@ describe("Claude server-owned sign-in", () => {
     await expect.poll(() => alive(pid)).toBe(false);
   });
 
+  it("replaces a stored login Anthropic refuses instead of confirming it, and counts only the new login", async () => {
+    expect(await create("already").start()).toMatchObject({ phase: "succeeded" });
+    const controller = create("already", { storedLoginRejected: () => true });
+    const refused = await controller.start();
+    expect(refused).toMatchObject({ phase: "waiting", authorizationUrl: expect.stringContaining("https://claude.com/") });
+    await expect(controller.complete(refused.flowId!, "WRONGCODE#abc")).rejects.toThrow(/did not accept that code/);
+    const retried = await controller.start();
+    await controller.complete(retried.flowId!, "GOODCODE#abc");
+    expect(await controller.get(retried.flowId!)).toMatchObject({ phase: "succeeded" });
+  });
+
   describe("sign-out", () => {
     const signedIn = () => writeFileSync(join(home, "authenticated"), "fixture only");
 

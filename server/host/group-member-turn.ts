@@ -124,7 +124,7 @@ export interface GroupMemberTurnDeps {
   agentsIntegration(botId: string, threadId: string, depth: number, skillAuthoring: boolean, generation: string, roomHandoffId?: string | undefined, hostFiles?: boolean, automated?: boolean): { env: Record<string, string>; command: string; args: string[]; };
   appLanguage(): string | undefined;
   asPlaceFailure(error: unknown, place: Surface, source: PlaceSource, bot: { id: string; name: string; }, backend?: "box" | "vps"): Promise<unknown>;
-  autoRecallPrompt(bot: BotRecord, threadId: string, message: string, opts: { conversations: boolean; userName: PersonName; }): string;
+  autoRecallPrompt(bot: BotRecord, threadId: string, message: string, opts: { conversations: boolean; userName: PersonName; }): Promise<string>;
   availableSkills(): BundledSkill[];
   beginInternalCapabilityGeneration(threadId: string, generation?: `${string}-${string}-${string}-${string}-${string}`): string;
   bindInternalCapabilityToProviderTurn(threadId: string, generation: string, turnId?: string | undefined): void;
@@ -758,6 +758,8 @@ export function createGroupMemberTurn(deps: GroupMemberTurnDeps) {
     if (skillAuthoring) skillAuthoringClaim.claimed = true;
     // Never launch a replacement into a stopped handshake's pre-id window.
     await pendingCancelledProviderHandshakes.waitForClear(threadId);
+    // A private chat reaches a room only through the explicit, disclosed session_search, never automatically.
+    const roomRecalled = cardContinuation ? "" : await autoRecallPrompt(bot, threadId, resolvedLatestImages.text, { conversations: false, userName });
     const heldBeforeDispatch = roomHeld(store.group(group.id), bot.id);
     if (
       heldBeforeDispatch ||
@@ -861,8 +863,6 @@ export function createGroupMemberTurn(deps: GroupMemberTurnDeps) {
       clearHeldReplay(group.id, bot.id, heldReplay.messageIds);
       turnPromptBytes.set(threadId, { stable: Buffer.byteLength(roomSystem.stable), volatile: Buffer.byteLength(roomSystem.volatile) });
       runningTurnEngines.set(threadId, instance);
-      // A private chat reaches a room only through the explicit, disclosed session_search, never automatically.
-      const roomRecalled = cardContinuation ? "" : autoRecallPrompt(bot, threadId, resolvedLatestImages.text, { conversations: false, userName });
       const turnApprovalMode = roomTurnApprovalMode(readyBot, threadId, orchestration);
       if (!done) releaseTurnLevel = roomTurnLevels.dispatched(threadId, readyBot.id, turnApprovalMode);
       const { reset: roomReset, displaced } = roomMemberContexts.dispatch(threadId, readyBot.id, instance.instanceId, cfg.context);

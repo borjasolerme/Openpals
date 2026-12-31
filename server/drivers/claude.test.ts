@@ -708,6 +708,22 @@ describe("ClaudeDriver turns (fake CLI)", () => {
     expect(recorder.events.find((e: any) => e.type === "runtime.error")).toMatchObject({ message: "OAuth session expired. Please sign in again.", setup: true });
   });
 
+  it.each(["not-logged-in", "login-over-result"])("shows a login a turn found refused as signed out although auth status keeps it (%s)", async (mode) => {
+    await create(mode);
+    expect(await instance.snapshot()).toMatchObject({ authenticated: true });
+    await instance.adapter.sendTurn({ threadId: "t-login-over", text: "hi" });
+    expect(await recorder.until((e) => e.type === "turn.completed")).toMatchObject({ ok: false, stopReason: "auth_required" });
+    expect(await instance.snapshot()).toMatchObject({ state: "available", authenticated: false, reason: expect.stringMatching(/sign in again/i) });
+  });
+
+  it("does not blame the stored login for a refused API key", async () => {
+    await create("not-logged-in", { ANTHROPIC_API_KEY: "fixture-key" });
+    expect(await instance.snapshot()).toMatchObject({ authenticated: true });
+    await instance.adapter.sendTurn({ threadId: "t-key-refused", text: "hi" });
+    await recorder.until((e) => e.type === "turn.completed");
+    expect(await instance.snapshot()).toMatchObject({ authenticated: true });
+  });
+
   it("reports a synthetic sign-out refusal for recovery only after its process has stopped", async () => {
     const dump = join(scratch, "recover-signed-out-session.json");
     process.env.FAKE_CLAUDE_DUMP = dump;

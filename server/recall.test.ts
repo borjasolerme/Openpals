@@ -8,16 +8,16 @@ import { appendMemoryLog, searchMemoryFiles, writeMemoryFile, writeMemoryTopic, 
 
 const BOT = "bot-recall-test";
 
-it("keeps a matching answer late in a named topic instead of replacing it with the introduction", () => {
+it("keeps a matching answer late in a named topic instead of replacing it with the introduction", async () => {
   writeMemoryTopic(BOT, "tapa.md", `---\ntitle: Tapa\n---\n${"Earlier draft background. ".repeat(40)}\nThe approved amber test is version SEVEN.\n`);
-  const result = buildRecall({ botId: BOT, message: "Tapa approved amber test", threadIds: [], label: () => "", author: () => "" });
+  const result = await buildRecall({ botId: BOT, message: "Tapa approved amber test", threadIds: () => [], label: () => "", author: () => "" });
   expect(result?.text).toContain("SEVEN");
 });
 
-it("keeps a named topic's matching answer when better-ranked matches fill the recall budget", () => {
+it("keeps a named topic's matching answer when better-ranked matches fill the recall budget", async () => {
   writeMemoryTopic(BOT, "tapa.md", `---\ntitle: Tapa\n---\n${"Earlier draft background. ".repeat(40)}\nThe approved amber test is version SEVEN.\n`);
   for (let n = 0; n < 5; n++) writeMemoryTopic(BOT, `decoy-${n}.md`, `- Tapa approved amber test, Tapa amber test ${n}\n`);
-  const result = buildRecall({ botId: BOT, message: "Tapa approved amber test", threadIds: [], label: () => "", author: () => "" });
+  const result = await buildRecall({ botId: BOT, message: "Tapa approved amber test", threadIds: () => [], label: () => "", author: () => "" });
   expect(result?.text).toContain("SEVEN");
 });
 
@@ -90,18 +90,18 @@ describe("recall from memory files", () => {
     rmSync(WORKSPACES_DIR, { recursive: true, force: true });
   });
 
-  it("finds a topic by one word or an alias, never MEMORY.md or the archive", () => {
+  it("finds a topic by one word or an alias, never MEMORY.md or the archive", async () => {
     writeMemoryFile(BOT, "- 2026-09-10 · The dentist is Dr Rao\n");
     writeMemoryTopic(BOT, "dining.md", "---\naliases: [food, restaurants]\n---\n- Loves pasta, hates olives\n");
     writeMemoryTopic(BOT, "archive.md", "- 2026-09-01 · Dentist was Dr Old · expired 2026-09-05\n");
-    expect(memoryPassages(BOT, "any good restaurants nearby tonight").map((p) => p.label)).toEqual(["memory/dining.md"]);
-    expect(memoryPassages(BOT, "who is my dentist")).toEqual([]);
-    const block = buildRecall({ botId: BOT, message: "book a table, any restaurants?", threadIds: [], label: () => "", author: () => "" });
+    expect((await memoryPassages(BOT, "any good restaurants nearby tonight")).map((p) => p.label)).toEqual(["memory/dining.md"]);
+    expect(await memoryPassages(BOT, "who is my dentist")).toEqual([]);
+    const block = await buildRecall({ botId: BOT, message: "book a table, any restaurants?", threadIds: () => [], label: () => "", author: () => "" });
     expect(block?.text).toContain("memory/dining.md");
     expect(block?.text).toContain("Loves pasta");
   });
 
-  it("matches singular and plural, but never turns a symbol into a prefix", () => {
+  it("matches singular and plural, but never turns a symbol into a prefix", async () => {
     expect(recallMatchTerm("restaurants")).toBe('"restaurant"*');
     expect(recallMatchTerm("restaurant")).toBe('"restaurant"*');
     expect(recallMatchTerm("class")).toBe('"class"*');
@@ -109,7 +109,7 @@ describe("recall from memory files", () => {
     expect(recallMatchTerm("-10")).toBeNull();
     expect(recallMatchTerm("tea")).toBe('"tea"');
     writeMemoryTopic(BOT, "dining.md", "---\naliases: [food, restaurants]\n---\n- Loves pasta\n");
-    expect(memoryPassages(BOT, "suggest a restaurant for tonight").map((p) => p.label)).toEqual(["memory/dining.md"]);
+    expect((await memoryPassages(BOT, "suggest a restaurant for tonight")).map((p) => p.label)).toEqual(["memory/dining.md"]);
   });
 
   it("recalls a topic by its name, title or alias even when its text never says the word", () => {
@@ -122,57 +122,57 @@ describe("recall from memory files", () => {
     expect(topicPassages(BOT, "suggest a restaurant")).toEqual([]);
   });
 
-  it("never recalls a daily log, which repeats what was just said", () => {
+  it("never recalls a daily log, which repeats what was just said", async () => {
     appendMemoryLog(BOT, "shipped the quarterly invoice report");
-    expect(memoryPassages(BOT, "the quarterly invoice report")).toEqual([]);
+    expect(await memoryPassages(BOT, "the quarterly invoice report")).toEqual([]);
   });
 
-  it("does not confuse signed numbers or language symbols with punctuation-free FTS tokens", () => {
+  it("does not confuse signed numbers or language symbols with punctuation-free FTS tokens", async () => {
     writeMemoryTopic(BOT, "numbers.md", "The balance is 10. The language is C.\n");
-    expect(memoryPassages(BOT, "-10")).toEqual([]);
-    expect(memoryPassages(BOT, "C++")).toEqual([]);
-    expect(memoryPassages(BOT, "10")).toHaveLength(1);
+    expect(await memoryPassages(BOT, "-10")).toEqual([]);
+    expect(await memoryPassages(BOT, "C++")).toEqual([]);
+    expect(await memoryPassages(BOT, "10")).toHaveLength(1);
   });
 
-  it("recalls words separated by ordinary punctuation without splitting semantic symbols", () => {
+  it("recalls words separated by ordinary punctuation without splitting semantic symbols", async () => {
     writeMemoryTopic(BOT, "billing.md", "Invoice goes to finance.\n");
     writeMemoryTopic(BOT, "payment.md", "Send funds on Friday.\n");
     for (const query of ["invoice/payment", "invoice-payment", "invoice,payment", "invoice:payment", "invoice—payment"]) {
       expect(recallTerms(query)).toEqual(["invoice", "payment"]);
-      expect(memoryPassages(BOT, query).map((hit) => hit.label)).toContain("memory/billing.md");
+      expect((await memoryPassages(BOT, query)).map((hit) => hit.label)).toContain("memory/billing.md");
       expect(topicPassages(BOT, query).map((hit) => hit.label)).toContain("memory/payment.md");
     }
     expect(recallTerms("-10 C++ v2.1")).toEqual(["-10", "c++", "v2.1"]);
   });
 
-  it("filters historical files before the recall limit without hiding them from explicit search", () => {
+  it("filters historical files before the recall limit without hiding them from explicit search", async () => {
     for (let day = 1; day <= 15; day++) appendMemoryLog(BOT, "invoice", { now: new Date(2026, 8, day) });
     writeMemoryTopic(BOT, "archive.md", "invoice");
     writeMemoryFile(BOT, "invoice");
     writeMemoryTopic(BOT, "billing.md", "Invoice goes to the finance team. " + "Other details. ".repeat(100));
-    expect(memoryPassages(BOT, "invoice").map((hit) => hit.label)).toEqual(["memory/billing.md"]);
+    expect((await memoryPassages(BOT, "invoice")).map((hit) => hit.label)).toEqual(["memory/billing.md"]);
     expect(searchMemoryFiles(BOT, "invoice", 30).some((hit) => hit.file.startsWith("memory/log/"))).toBe(true);
   });
 
-  it("excludes expired topic facts from aliases and search even when the file has not changed", () => {
+  it("excludes expired topic facts from aliases and search even when the file has not changed", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
       vi.setSystemTime(new Date(2026, 8, 25, 12));
       writeMemoryTopic(BOT, "trip.md", "---\naliases: [holiday]\n---\n- 2026-09-25 · Staying in Goa · until 2026-09-25\n- 2026-09-25 · Prefers window seats\n");
-      expect(memoryPassages(BOT, "staying Goa")[0]?.snippet).toContain("Goa");
+      expect((await memoryPassages(BOT, "staying Goa"))[0]?.snippet).toContain("Goa");
       vi.setSystemTime(new Date(2026, 8, 26, 12));
       expect(topicPassages(BOT, "holiday")[0]?.snippet).not.toContain("Goa");
       expect(topicPassages(BOT, "holiday")[0]?.snippet).toContain("window seats");
-      expect(memoryPassages(BOT, "staying Goa")).toEqual([]);
-      expect(memoryPassages(BOT, "window seats")[0]?.snippet).toContain("window");
+      expect(await memoryPassages(BOT, "staying Goa")).toEqual([]);
+      expect((await memoryPassages(BOT, "window seats"))[0]?.snippet).toContain("window");
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it("is null for a short message or nothing matching", () => {
+  it("is null for a short message or nothing matching", async () => {
     writeMemoryTopic(BOT, "dining.md", "- Loves pasta\n");
-    expect(buildRecall({ botId: BOT, message: "ok", threadIds: [], label: () => "", author: () => "" })).toBeNull();
-    expect(buildRecall({ botId: BOT, message: "schedule the quarterly review", threadIds: [], label: () => "", author: () => "" })).toBeNull();
+    expect(await buildRecall({ botId: BOT, message: "ok", threadIds: () => [], label: () => "", author: () => "" })).toBeNull();
+    expect(await buildRecall({ botId: BOT, message: "schedule the quarterly review", threadIds: () => [], label: () => "", author: () => "" })).toBeNull();
   });
 });

@@ -67,6 +67,8 @@ interface ClaudeLoginOptions {
   cli: string;
   environment: () => NodeJS.ProcessEnv;
   onAuthenticated?: () => Promise<void>;
+  /** The stored login no longer works although `auth status` reports it: only a finished `auth login` counts as signed in. */
+  storedLoginRejected?: () => boolean;
   startupTimeoutMs?: number;
   lifetimeMs?: number;
   completeTimeoutMs?: number;
@@ -132,7 +134,7 @@ export class ClaudeLoginController {
       // Never replace a working login because the button was clicked twice.
       void this.signedIn(env).then((already) => {
         if (flow.status.phase !== "waiting") return;
-        if (already) {
+        if (already && !this.options.storedLoginRejected?.()) {
           this.finish(flow, "succeeded");
           return;
         }
@@ -352,7 +354,7 @@ export class ClaudeLoginController {
       flow.output = "";
       void this.signedIn(flow.env).then((signedIn) => {
         if (flow.status.phase !== "waiting") return;
-        if (signedIn) {
+        if (signedIn && (code === 0 || !this.options.storedLoginRejected?.())) {
           this.finish(flow, "succeeded");
           return;
         }

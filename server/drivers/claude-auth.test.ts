@@ -1,8 +1,8 @@
 // These tests inject the CLI runner, so they never read or change the developer's real credentials.
 import { describe, expect, it } from "vitest";
 
-import { claudeAuthStatus, claudeSignedIn } from "./claude-auth-status.ts";
-import { claudeAuthFailure } from "./claude-auth-recovery.ts";
+import { CLAUDE_LOGIN_OVER, ClaudeStoredLogin, claudeAuthStatus, claudeSignedIn } from "./claude-auth-status.ts";
+import { claudeAuthFailure, claudeLoginRefused } from "./claude-auth-recovery.ts";
 import { claudeVersionTooOld } from "./claude-limits.ts";
 import { claudeResultError } from "./claude.ts";
 import { claudeApiErrorMessage, claudeEngineReset, claudeLimitFacts, claudeLimitMessage, claudeLimitRefusal, claudeUsageLimit } from "./claude-limits.ts";
@@ -41,6 +41,54 @@ describe("claudeSignedIn", () => {
   });
 });
 
+describe("ClaudeStoredLogin", () => {
+  const signedIn = (email = "ada@example.test", signInEndsAt?: string) => ({ authenticated: true, account: { email }, ...(signInEndsAt ? { signInEndsAt } : {}) });
+  const over = { authenticated: false, reason: CLAUDE_LOGIN_OVER };
+  const NOW = Date.parse("2026-12-31T12:00:00Z");
+
+  it("keeps a refused login signed out until status shows another one", () => {
+    const login = new ClaudeStoredLogin();
+    expect(login.read(signedIn())).toEqual({ authenticated: true, account: { email: "ada@example.test" } });
+    login.refuse();
+    expect(login.read(signedIn())).toEqual(over);
+    expect(login.read({})).toEqual({});
+    expect(login.read(signedIn())).toEqual(over);
+    expect(login.read(signedIn("grace@example.test"))).toMatchObject({ authenticated: true });
+  });
+
+  it.each([
+    ["a sign-out", (login: ClaudeStoredLogin) => { login.read({ authenticated: false }); }],
+    ["a finished sign-in", (login: ClaudeStoredLogin) => { login.replaced(); }],
+    ["a turn that worked", (login: ClaudeStoredLogin) => { login.worked(); }],
+  ])("is believed again after %s", (_name, clear) => {
+    const login = new ClaudeStoredLogin();
+    login.read(signedIn());
+    login.refuse();
+    clear(login);
+    expect(login.read(signedIn())).toMatchObject({ authenticated: true });
+  });
+
+  it("reads a login past its end as signed out with no turn refused, unless a turn on it still works", () => {
+    const login = new ClaudeStoredLogin();
+    const ends = "2026-12-31T11:00:00.000Z";
+    expect(login.read(signedIn(undefined, ends), NOW - 2 * 3_600_000)).toMatchObject({ authenticated: true });
+    expect(login.read(signedIn(undefined, ends), NOW)).toEqual(over);
+    login.worked();
+    expect(login.read(signedIn(undefined, ends), NOW)).toMatchObject({ authenticated: true });
+    login.refuse();
+    expect(login.read(signedIn(undefined, ends), NOW)).toEqual(over);
+    expect(login.read(signedIn(undefined, "2027-01-30T11:00:00.000Z"), NOW)).toMatchObject({ authenticated: true });
+  });
+
+  it("reads when the login ends from the CLI's status", async () => {
+    const answering = (loginExpiresAt: unknown) => ((_cli, _args, _options, callback) => {
+      callback(null, JSON.stringify({ loggedIn: true, loginExpiresAt }));
+    }) satisfies typeof import("../procs.ts").execCli;
+    expect(await claudeAuthStatus("claude", {}, answering("2027-01-30T11:00:00Z"))).toEqual({ authenticated: true, signInEndsAt: "2027-01-30T11:00:00.000Z" });
+    for (const value of [null, "soon", 5]) expect(await claudeAuthStatus("claude", {}, answering(value))).toEqual({ authenticated: true });
+  });
+});
+
 describe("claudeAuthFailure", () => {
   const LOGIN_TEXT = "Not logged in \u00b7 Please run /login";
 
@@ -60,6 +108,22 @@ describe("claudeAuthFailure", () => {
     expect(claudeAuthFailure({ error: "api_error" }, "OAuth token is not expired; the API request failed")).toBe(false);
     expect(claudeAuthFailure({ error: "api_error", is_api_error_message: true }, "The session could not be extended")).toBe(false);
     expect(claudeAuthFailure({}, "The OAuth session expired on the demo site.")).toBe(false);
+  });
+
+  it.each([
+    "Failed to authenticate: this login reached its time limit and cannot be renewed. Run `claude auth login` to sign in again, or use `claude setup-token` and set CLAUDE_CODE_OAUTH_TOKEN for unattended jobs",
+    "Failed to authenticate: this login reached its time limit \u00b7 Sign in again to continue",
+    "Login reached its time limit \u00b7 Please run /login",
+    "Login expired \u00b7 Please run /login",
+    "Failed to authenticate: OAuth session expired and could not be refreshed",
+  ])("reads the CLI's own words for a login that is over: %s", (text) => {
+    expect(claudeAuthFailure({ error: "api_error" }, text)).toBe(true);
+    expect(claudeLoginRefused({}, text)).toBe(true);
+    expect(claudeAuthFailure({}, text)).toBe(false);
+  });
+
+  it("does not blame the login for a refusal signing in cannot fix", () => {
+    expect(claudeLoginRefused({ error: "api_error" }, "403 forbidden: this model is not available to your organization")).toBe(false);
   });
 
   it("leaves a model's own words alone", () => {

@@ -19,8 +19,8 @@ it("reconciles a correction in a two-entry project topic, retaining the old vers
   expect(report.superseded).toBe(1);
   expect(report.note).toBeUndefined();
   expect(readMemoryTopic(bot.id, "tapa.md")).toContain("~~Use blue treatment~~");
-  expect(memoryPassages(bot.id, "blue treatment").some(hit => hit.snippet.includes("blue"))).toBe(false);
-  expect(memoryPassages(bot.id, "orange treatment")[0]?.snippet).toContain("orange");
+  expect((await memoryPassages(bot.id, "blue treatment")).some(hit => hit.snippet.includes("blue"))).toBe(false);
+  expect((await memoryPassages(bot.id, "orange treatment"))[0]?.snippet).toContain("orange");
   upkeep.stop();
 });
 

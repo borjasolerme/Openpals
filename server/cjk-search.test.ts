@@ -183,24 +183,25 @@ describe("Chinese and Japanese recall", () => {
     rmSync(WORKSPACES_DIR, { recursive: true, force: true });
   });
 
-  it("recalls a Chinese note for a paraphrased Chinese question", () => {
+  it("recalls a Chinese note for a paraphrased Chinese question", async () => {
     NOTES.forEach(([note], i) => writeMemoryTopic(BOT, `note-${i}.md`, `${note}\n`));
-    const found = NOTES.filter(([, question], i) =>
-      recallQuery(question) !== null && memoryPassages(BOT, question).some((passage) => passage.label === `memory/note-${i}.md`));
-    expect(found.length).toBe(NOTES.length);
-    const passage = memoryPassages(BOT, "借的书哪天去图书馆还？")[0];
+    for (const [i, [, question]] of NOTES.entries()) {
+      expect(recallQuery(question)).not.toBeNull();
+      expect((await memoryPassages(BOT, question)).map((passage) => passage.label)).toContain(`memory/note-${i}.md`);
+    }
+    const passage = (await memoryPassages(BOT, "借的书哪天去图书馆还？"))[0];
     expect(passage?.snippet).toContain("社区图书馆还书");
     expect(passage?.snippet).not.toContain(SEARCH_MARK);
   });
 
-  it("recalls a note by one Han character asked on its own", () => {
+  it("recalls a note by one Han character asked on its own", async () => {
     writeMemoryTopic(BOT, "cat.md", "家里的猫每天早上吃一次。\n");
-    expect(memoryPassages(BOT, "猫").map((passage) => passage.label)).toContain("memory/cat.md");
+    expect((await memoryPassages(BOT, "猫")).map((passage) => passage.label)).toContain("memory/cat.md");
   });
 
-  it("recalls a Japanese note by a katakana word with a long vowel", () => {
+  it("recalls a Japanese note by a katakana word with a long vowel", async () => {
     writeMemoryTopic(BOT, "coffee.md", "好きな飲み物はコーヒー、ブラックで。\n");
     expect(recallQuery("コーヒーは？")).not.toBeNull();
-    expect(memoryPassages(BOT, "コーヒーは？").map((passage) => passage.label)).toContain("memory/coffee.md");
+    expect((await memoryPassages(BOT, "コーヒーは？")).map((passage) => passage.label)).toContain("memory/coffee.md");
   });
 });

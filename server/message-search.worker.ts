@@ -2,6 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import { parentPort, workerData } from "node:worker_threads";
 import { answeredThreadsInDatabase, attentionInDatabase, mendedAppsInDatabase } from "./message-attention-query.ts";
 import { libraryInDatabase } from "./message-library-query.ts";
+import { memoryRows, recallRows } from "./message-recall-query.ts";
 import { searchMessagesInDatabase } from "./message-search-query.ts";
 import type { MessageRead, MessageReadReply } from "./message-search-worker.ts";
 
@@ -9,6 +10,8 @@ function read(db: DatabaseSync, request: MessageRead): unknown[] {
   switch (request.read) {
     case "search": return searchMessagesInDatabase(db, request.query, request.limit, request.threadId);
     case "library": return libraryInDatabase(db, request.threadIds);
+    case "recall-messages": return recallRows((sql) => db.prepare(sql), request.match, request.threadIds, { sql: "", params: [] }, request.limit);
+    case "recall-memory": return memoryRows((sql) => db.prepare(sql), request.match, request.botId, request.limit, true);
     case "attention": return attentionInDatabase(db, request.since);
     case "mended": return mendedAppsInDatabase(db, request.broken);
     case "answered": return answeredThreadsInDatabase(db, request.asked);

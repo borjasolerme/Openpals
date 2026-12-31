@@ -1,7 +1,7 @@
 // Recall rides in front of the turn's message, never the system prompt; fence markers are neutralised so a note cannot close the block.
-import { recallMessages, recallTerms, type MemoryHit, type RecallHit } from "./message-db.ts";
+import { recallMemoryAsync, recallMessagesAsync, recallTerms, type MemoryHit, type RecallHit } from "./message-db.ts";
 import { parseTopicHeader, readTopicHead, topicBody, topicWords } from "./memory-topics.ts";
-import { listMemoryTopics, memoryDate, readMemoryTopic, searchMemoryFiles, workspaceDir } from "./workspace.ts";
+import { listMemoryTopics, memoryDate, readMemoryTopic, syncMemoryIndex, workspaceDir } from "./workspace.ts";
 import { withoutExpired, withoutSuperseded } from "./memory-entries.ts";
 import { hasCjk } from "./cjk-search.ts";
 import { join } from "node:path";
@@ -114,8 +114,9 @@ export function renderRecall(passages: readonly RecallPassage[], maxChars = RECA
 export interface RecallInput {
   botId: string;
   message: string;
-  /** Empty when conversations must not be searched (rooms, peer or webhook turns). */
-  threadIds: readonly string[];
+  /** Empty when conversations must not be searched (rooms, peer or webhook turns). Asked again when the search returns, so
+   * nothing is quoted from a conversation the bot lost access to meanwhile. */
+  threadIds: () => readonly string[];
   label: (threadId: string) => string;
   author: (hit: RecallHit) => string;
 }
@@ -151,10 +152,11 @@ export function topicPassages(botId: string, query: string): RecallPassage[] {
   return out;
 }
 
-export function memoryPassages(botId: string, query: string): RecallPassage[] {
+export async function memoryPassages(botId: string, query: string): Promise<RecallPassage[]> {
   let hits: MemoryHit[] = [];
   try {
-    hits = searchMemoryFiles(botId, query, MEMORY_HITS * 3, "any");
+    syncMemoryIndex(botId);
+    hits = await recallMemoryAsync(query, botId, MEMORY_HITS * 3);
   } catch {
     return [];
   }
@@ -163,16 +165,18 @@ export function memoryPassages(botId: string, query: string): RecallPassage[] {
     .map((hit) => ({ source: "memory" as const, label: hit.file, at: hit.at, snippet: plain(hit.snippet) }));
 }
 
-function conversationPassages(input: RecallInput, query: string): RecallPassage[] {
-  if (!input.threadIds.length) return [];
+async function conversationPassages(input: RecallInput, query: string): Promise<RecallPassage[]> {
+  const threadIds = input.threadIds();
+  if (!threadIds.length) return [];
   let hits: RecallHit[] = [];
   try {
-    hits = recallMessages(query, input.threadIds, CONVERSATION_HITS * 3, undefined, "any");
+    hits = await recallMessagesAsync(query, threadIds, CONVERSATION_HITS * 3);
   } catch {
     return [];
   }
+  const readable = new Set(input.threadIds());
   return hits
-    .filter((hit) => enoughMatches(query, hit.snippet))
+    .filter((hit) => readable.has(hit.threadId) && enoughMatches(query, hit.snippet))
     .slice(0, CONVERSATION_HITS)
     .map((hit) => ({
       source: "conversation" as const,
@@ -182,12 +186,11 @@ function conversationPassages(input: RecallInput, query: string): RecallPassage[
     }));
 }
 
-export function buildRecall(input: RecallInput): RecallResult | null {
+export async function buildRecall(input: RecallInput): Promise<RecallResult | null> {
   const query = recallQuery(input.message);
   if (!query) return null;
-  const topics = topicPassages(input.botId, query);
-  const notes = selectMemoryPassages(memoryPassages(input.botId, query), topics);
-  return renderRecall([...notes, ...conversationPassages(input, query)]);
+  const [memory, conversations] = await Promise.all([memoryPassages(input.botId, query), conversationPassages(input, query)]);
+  return renderRecall([...selectMemoryPassages(memory, topicPassages(input.botId, query)), ...conversations]);
 }
 
 export function selectMemoryPassages(matches: readonly RecallPassage[], topics: readonly RecallPassage[]): RecallPassage[] {
