@@ -1743,6 +1743,25 @@ describe("Store change stream", () => {
     expect(events.at(-1)).toEqual({ type: "bot.deleted", botId: bot.id });
   });
 
+  it("a branch or a branch switch that the database refuses leaves the open conversation as it was", () => {
+    const store = new Store(selection);
+    const { threadId } = store.createBot();
+    const first = store.appendMessage(threadId, { role: "user", kind: "text", text: "original" });
+    const fork = store.branchMessage(threadId, first.id, "edited")!;
+    const full = () => { throw new Error("database or disk is full"); };
+    const append = vi.spyOn(mdb, "appendMessage").mockImplementationOnce(full);
+    const point = vi.spyOn(mdb, "setActiveLeaf").mockImplementationOnce(full);
+    try {
+      expect(() => store.branchMessage(threadId, first.id, "lost")).toThrow("disk is full");
+      expect(() => store.setActiveLeaf(threadId, first.id)).toThrow("disk is full");
+    } finally {
+      append.mockRestore();
+      point.mockRestore();
+    }
+    expect(store.messagesFor(threadId).slice(-2).map((message) => message.text)).toEqual(["original", "edited"]);
+    expect(store.activePath(threadId).at(-1)?.id).toBe(fork.id);
+  });
+
   it("group writes emit group events; a listener that throws never breaks the write", () => {
     const store = new Store(selection);
     const a = store.createBot();
