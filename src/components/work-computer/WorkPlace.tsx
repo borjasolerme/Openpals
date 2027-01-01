@@ -8,12 +8,17 @@ import {
   workComputerState, workPatch, type WorkChoice, type WorkComputer, type WorkPatch,
 } from "@/lib/work-computers";
 import type { Bot } from "@/state/store-types";
-import { Card, LabelAction, LinkRow, TrashButton, rowCls } from "../bot-panel/rows";
+import { Card, LabelAction, NavRow, TrashButton, rowCls } from "../bot-panel/rows";
 import { ConfirmDialog } from "../ConfirmDialog";
 import { Input } from "../ui/Input";
 import { AddComputerGuide } from "./AddComputerGuide";
 import { HereRow } from "./HereRow";
 import { PlaceRow } from "./PlaceRow";
+
+const FIXES = {
+  chrome: { label: "workPlace.fix.chrome", how: "workPlace.fix.chromeHow" },
+  screen: { label: "workPlace.fix.screen", how: "workPlace.fix.screenHow" },
+} as const;
 
 /** One lent computer while editing: its name, saved when the field is left or Enter pressed, and Remove. */
 function EditableComputer({ computer, onRename, onRemove }: { computer: WorkComputer; onRename: (name: string) => void; onRemove: () => void }) {
@@ -32,49 +37,44 @@ function EditableComputer({ computer, onRename, onRemove }: { computer: WorkComp
   );
 }
 
-const capability = (Icon: typeof Monitor, label: string) => (
-  <span className="flex shrink-0 text-ink-secondary" title={label} aria-label={label} role="img"><Icon size={16} aria-hidden="true" /></span>
-);
-
-function ComputerAside({ computer, open, onToggle }: { computer: WorkComputer; open: boolean; onToggle: () => void }) {
+function LentRow({ computer, checked, onChoose }: { computer: WorkComputer; checked: boolean; onChoose: () => void }) {
+  const [helping, setHelping] = useState(false);
   const note = workComputerNote(computer);
-  if (note.kind === "screen") return capability(Monitor, t("workPlace.can.screen"));
-  if (note.kind === "state") return <span className="shrink-0 text-base text-ink-secondary">{t(`workComputer.mac.state.${note.state}`)}</span>;
+  const fix = note.kind === "fix" ? { kind: note.fix, ...FIXES[note.fix] } : null;
+  const hint = fix
+    ? <button type="button" aria-expanded={helping} onClick={() => setHelping((open) => !open)} data-work-place-fix={fix.kind} className="text-accent-text hover:underline">{t(fix.label)}</button>
+    : note.kind === "state" ? t(`workComputer.mac.state.${note.state}`) : t("workPlace.can.screen");
   return (
-    <button type="button" aria-expanded={open} onClick={onToggle} data-work-place-fix={note.fix}
-      className="shrink-0 text-base font-medium text-accent-text hover:underline">
-      {t(note.fix === "chrome" ? "workPlace.fix.chrome" : "workPlace.fix.screen")}
-    </button>
+    <PlaceRow choice={computer.id} icon={Monitor} title={computer.name} hint={hint} checked={checked} onChoose={onChoose}>
+      {fix && helping && <p role="status" className="px-3.5 pb-1.5 text-base leading-snug text-ink-secondary md:px-2 md:text-sm" data-work-place-help>{t(fix.how, { name: computer.name })}</p>}
+    </PlaceRow>
   );
 }
 
 /**
  * Where a bot works, as one list: the server by its own name, then the computer the person is on, each other computer lent
- * to it by its own name, and Add.
- * A row is the name and one thing: an icon for what it does, a word when it can't be used, or the fix when something is
- * missing. A lent computer that is the server's own machine shows once. A place set elsewhere (this computer, a bot's
- * own cloud computer, none) shows checked so the list stays true, but is not offered.
+ * to it by its own name, and Add. A lent computer that is the server's own machine shows once, in the server's place. A
+ * place set elsewhere (this computer, a bot's own cloud computer, none) shows checked so the list stays true, but is not
+ * offered.
  */
 export function WorkPlaceChooser({ value, onChange }: { value: WorkChoice; onChange: (choice: WorkChoice) => void }) {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState(false);
   const [removing, setRemoving] = useState<WorkComputer | null>(null);
-  const [helping, setHelping] = useState<string | null>(null);
   const [error, setError] = useState("");
   const { computers, refresh } = useWorkComputers(true);
   const serverName = useThisComputerName(true);
   const lend = useLendHere({ computers, refresh });
   const lent = (computers ?? []).filter((computer) => computer.lent || (value.kind === "mac" && value.id === computer.id));
   const ownMachine = serverMachine(serverName, lent);
+  const others = lent.filter((computer) => computer.id !== lend?.id);
   const showServer = !ownMachine || value.kind === "server";
   const failed = (cause: unknown) => setError(cause instanceof Error ? cause.message : String(cause));
   const rename = (id: string, name: string) => { setError(""); void renameWorkComputer(id, name).then(refresh, failed); };
   const remove = (computer: WorkComputer) => { setRemoving(null); setError(""); void forgetWorkComputer(computer.id).then(refresh, failed); };
-  const helpFor = (computer: WorkComputer) => {
-    const note = workComputerNote(computer);
-    if (helping !== computer.id || note.kind !== "fix") return undefined;
-    return t(note.fix === "chrome" ? "workPlace.fix.chromeHow" : "workPlace.fix.screenHow", { name: computer.name });
-  };
+  const lentRow = (computer: WorkComputer) => (
+    <LentRow key={computer.id} computer={computer} checked={value.kind === "mac" && value.id === computer.id} onChoose={() => onChange({ kind: "mac", id: computer.id })} />
+  );
   if (adding) {
     return (
       <AddComputerGuide known={lent.map((computer) => computer.id)}
@@ -92,25 +92,21 @@ export function WorkPlaceChooser({ value, onChange }: { value: WorkChoice; onCha
             <EditableComputer key={computer.id} computer={computer} onRename={(name) => rename(computer.id, name)} onRemove={() => setRemoving(computer)} />
           ))}
         </div>
-      ) : <div role="radiogroup" aria-label={t("workPlace.label")} className="flex flex-col divide-y divide-line-subtle" data-work-place>
+      ) : <div role="radiogroup" aria-label={t("workPlace.label")} className="flex flex-col max-md:divide-y max-md:divide-line-subtle" data-work-place>
         {showServer && (
-          <PlaceRow choice="server" title={serverName ?? t("workPlace.server.title")} checked={value.kind === "server"}
-            onChoose={() => onChange({ kind: "server" })} aside={capability(Globe, t("workPlace.can.web"))} />
+          <PlaceRow choice="server" icon={Globe} title={serverName ?? t("workPlace.server.title")} hint={t("workPlace.can.web")}
+            checked={value.kind === "server"} onChoose={() => onChange({ kind: "server" })} />
         )}
+        {others.filter((computer) => computer.id === ownMachine).map(lentRow)}
         {lend && <HereRow lend={lend} checked={value.kind === "mac" && value.id === lend.id} onUse={(id) => onChange({ kind: "mac", id })} />}
-        {lent.filter((computer) => computer.id !== lend?.id).map((computer) => (
-          <PlaceRow key={computer.id} choice={computer.id} title={computer.name} checked={value.kind === "mac" && value.id === computer.id}
-            onChoose={() => onChange({ kind: "mac", id: computer.id })} help={helpFor(computer)}
-            aside={<ComputerAside computer={computer} open={helping === computer.id}
-              onToggle={() => setHelping((id) => (id === computer.id ? null : computer.id))} />} />
-        ))}
-        {value.kind === "other" && <PlaceRow choice="other" title={workChoiceLabel(value)} checked disabled onChoose={() => {}} />}
+        {others.filter((computer) => computer.id !== ownMachine).map(lentRow)}
+        {value.kind === "other" && <PlaceRow choice="other" icon={Monitor} title={workChoiceLabel(value)} checked disabled onChoose={() => {}} />}
       </div>}
       {error ? <p role="alert" className="px-3.5 py-2 text-base text-danger">{error}</p> : null}
       <ConfirmDialog open={removing !== null} title={t("workPlace.removeTitle", { name: removing?.name ?? "" })}
         body={t("workPlace.removeBody")} confirmLabel={t("workPlace.removeConfirm")} cancelLabel={t("common.cancel")}
         onCancel={() => setRemoving(null)} onConfirm={() => { if (removing) remove(removing); }} />
-      <LinkRow data-panel-link="add-computer" icon={Plus} onClick={() => setAdding(true)}>{t(lend ? "workPlace.addOther" : "workPlace.add")}</LinkRow>
+      <NavRow data-panel-link="add-computer" icon={Plus} drill={false} title={t(lend ? "workPlace.addOther" : "workPlace.add")} onClick={() => setAdding(true)} />
     </Card>
   );
 }

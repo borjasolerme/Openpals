@@ -1,22 +1,26 @@
 import type { ReactNode } from "react";
-import { Check } from "lucide-react";
+import { Check, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { rowCls, titleCls } from "../bot-panel/rows";
+import { RowIcon, rowCls, RowText } from "../bot-panel/rows";
 
-export function PlaceRow({ choice, title, checked, onChoose, aside, disabled, help }: {
-  choice: string; title: string; checked: boolean; onChoose: () => void; aside?: ReactNode; disabled?: boolean; help?: ReactNode;
+/** One place in the list. The whole row chooses it; `hint` and `action` may hold their own controls. `action` takes the
+ * place of the tick, and `children` open under the name. */
+export function PlaceRow({ choice, icon, title, hint, checked, onChoose, disabled, action, children }: {
+  choice: string; icon: LucideIcon; title: string; hint?: ReactNode; checked: boolean; onChoose: () => void; disabled?: boolean;
+  action?: ReactNode; children?: ReactNode;
 }) {
   return (
     <div>
-      <div className={cn(rowCls, "py-0 md:py-0")}>
-        <button type="button" role="radio" data-panel-choice={choice} aria-checked={checked} disabled={disabled} onClick={onChoose}
-          className={cn("flex min-h-11.5 min-w-0 flex-1 items-center text-left disabled:cursor-not-allowed disabled:opacity-50 md:min-h-8", titleCls)}>
-          <span className="truncate">{title}</span>
-        </button>
-        {aside}
-        <span className="flex w-4 shrink-0 text-ink">{checked && <Check size={16} aria-hidden="true" />}</span>
+      <div className={cn(rowCls, "relative")}>
+        <button type="button" role="radio" data-panel-choice={choice} aria-checked={checked} aria-label={title} disabled={disabled} onClick={onChoose}
+          className="absolute inset-0 enabled:hover:bg-fill disabled:cursor-not-allowed md:rounded-lg" />
+        <div className={cn("pointer-events-none relative flex min-w-0 flex-1 items-center gap-[inherit] [&_button]:pointer-events-auto", disabled && "opacity-50")}>
+          <RowIcon icon={icon} />
+          <RowText title={<span className="block truncate">{title}</span>} hint={hint} />
+          {action ?? (checked && <Check size={16} className="shrink-0 text-ink" aria-hidden="true" />)}
+        </div>
       </div>
-      {help && <p role="status" className="px-3.5 pb-2.5 text-base leading-snug text-ink-secondary" data-work-place-help>{help}</p>}
+      {children && <div className="ps-10.5 pb-1 md:ps-7.5">{children}</div>}
     </div>
   );
 }

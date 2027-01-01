@@ -90,11 +90,9 @@ it("lists each lent computer by its own name with one thing beside it, and start
   fx.computers = [mac({ scopes: { folders: 0, terminal: false, screen: true, chrome: true } }), mac({ id: "2c9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed", name: "Laptop", online: false, paused: true })];
   await open();
   const rows = [...document.querySelectorAll<HTMLElement>("[data-work-place] [role=radio]")];
-  expect(rows.map((row) => row.textContent)).toEqual(["Your server", "Mac mini", "Laptop"]);
+  expect(rows.map((row) => row.getAttribute("aria-label"))).toEqual(["Your server", "Mac mini", "Laptop"]);
   expect(choices()).toEqual([["server", "false"], [mac().id, "true"], ["2c9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed", "false"]]);
-  expect(q("[data-work-place] [role=img][aria-label='Websites only']")).toBeTruthy();
-  expect(q("[data-work-place] [role=img][aria-label='Screen and apps']")).toBeTruthy();
-  expect(document.querySelector("[data-work-place]")?.textContent).toContain("Paused");
+  expect(q("[data-work-place]")?.textContent).toBe("Your serverWebsites onlyMac miniScreen and appsLaptopPaused");
   await click(rows[0]);
   await click(button("Create bot"));
   expect(created()).toEqual({ type: "newBot", work: { computer: "browser" } });
@@ -143,7 +141,7 @@ const clocked = async (run: () => Promise<void>) => {
 it("This Mac is in the list: Use connects it with no link to carry, asks for what macOS wants there, and the bot moves by itself", () => clocked(async () => {
   const { bridge, change } = desktop({ screen: { ready: false, lent: true, reason: "permissions", fix: "allow", missing: ["accessibility", "screen"] } });
   await open();
-  expect([...document.querySelectorAll("[data-work-place] [role=radio]")].map((row) => row.textContent)).toEqual(["Your server", "This Mac"]);
+  expect([...document.querySelectorAll("[data-work-place] [role=radio]")].map((row) => row.getAttribute("aria-label"))).toEqual(["Your server", "This Mac"]);
   await click(q("[data-use-here]"));
   expect(bridge.addLink).toHaveBeenCalledExactlyOnceWith(LINK.url);
   expect(q("[data-here-stage]")?.textContent).toContain("Connecting…");
@@ -162,7 +160,7 @@ it("This Mac is in the list: Use connects it with no link to carry, asks for wha
   fx.computers = [mac({ id: HERE, name: "Borja's MacBook", screenReady: true })];
   await tick();
   expect(choices()).toEqual([["server", "false"], [HERE, "true"]]);
-  expect(q("[data-here-connected]")?.textContent).toContain("Works here now");
+  expect(q("[data-here-stage]")?.textContent).toContain("Works here now");
   await click(button("Kindle, drives and folders"));
   expect(q("[data-here-connected]")?.textContent).toContain("Kindle");
   await click(button("Pause on this Mac"));
@@ -195,7 +193,7 @@ it("does not offer this computer to its own server, nor lists it twice once it i
   desktop({ on: true, targets: [{ id: HERE, serverName: "Boat", paused: false, state: "online" }] });
   fx.computers = [mac({ id: HERE, name: "Borja's MacBook" })];
   await open();
-  expect([...document.querySelectorAll("[data-work-place] [role=radio]")].map((row) => row.textContent)).toEqual(["Your server", "This Mac"]);
+  expect([...document.querySelectorAll("[data-work-place] [role=radio]")].map((row) => row.getAttribute("aria-label"))).toEqual(["Your server", "This Mac"]);
 }));
 
 it("Another computer: one lend-only link to copy, then it says what is missing until that computer is ready", () => clocked(async () => {

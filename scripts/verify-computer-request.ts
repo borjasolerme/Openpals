@@ -17,11 +17,12 @@ const dumpFile = join(fixture.info.dataDir, "fake-claude-dump.json");
 const api = fixtureApi(fixture.info.url);
 const missing = new Set<"accessibility" | "screen">(["accessibility", "screen"]);
 const folders: Array<{ id: string; name: string; write: boolean }> = [];
-const sharing = createComputerSharing({
-  file: join(scratch, "computer-sharing.json"), activityFile: join(scratch, "activity.json"), fetch, platform: "darwin", computerName: () => "Fixture MacBook",
-  screen: async () => (missing.size === 0 ? { ready: true, lent: true, reason: null, fix: null }
-    : { ready: false, lent: true, reason: "permissions", fix: "allow", missing: [...missing] }),
+const lender = (name: string, screen: () => Promise<object>) => createComputerSharing({
+  file: join(scratch, `${name}-sharing.json`), activityFile: join(scratch, `${name}-activity.json`), fetch, platform: "darwin", computerName: () => name, screen,
 });
+const sharing = lender("Fixture MacBook", async () => (missing.size === 0 ? { ready: true, lent: true, reason: null, fix: null }
+  : { ready: false, lent: true, reason: "permissions", fix: "allow", missing: [...missing] }));
+const neighbour = lender("Fixture mini", async () => ({ ready: true, lent: true, reason: null, fix: null }));
 const actions: Record<string, (value: any) => unknown> = {
   state: () => {},
   addLink: (link) => sharing.addTarget(parseLendLink(link)!, { serverName: "Fixture" }),
@@ -39,6 +40,8 @@ let ui: MountedPreview | undefined;
 try {
   await api("PATCH", "/api/config", { language: process.env.OPENPALS_VERIFY_LANGUAGE ?? "es", onboarding: FINISHED_FIRST_RUN });
   const { bot } = await runControlOpenpals(["new-bot", "--name", "Luna", "--url", fixture.info.url]) as { bot: { id: string; threadId: string } };
+  const { code } = await api("POST", "/api/auth/pairing", { scopes: ["lend"], label: "Fixture mini" });
+  await neighbour.addTarget({ origin: fixture.info.url, code }, { serverName: "Fixture" });
   ui = await mountPreview(fixture, {
     entry: "/scripts/testing/computer-request.tsx", route: "/", title: "Isolated computer request", logLevel: "warn",
     extraRoutes: [{
@@ -72,6 +75,7 @@ try {
   await parkUntilSignal();
 } finally {
   sharing.close();
+  neighbour.close();
   await ui?.close();
   await fixture.close();
   rmSync(scratch, { recursive: true, force: true });
