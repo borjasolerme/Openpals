@@ -279,7 +279,8 @@ sudo pmset -a autorestart 1`} copy />
         To answer from your phone, turn on{" "}
         <a href="https://code.claude.com/docs/en/remote-control">Remote Control</a> in the session. It
         still needs Claude Code to be running on the machine, so it goes together with the script. We
-        didn't test the two together.
+        didn't test the two together. If a message is enough, this script sends{" "}
+        <a href={postPath(postBySlug("claude-code-notifications"))}>a notification when Claude is done or needs you</a>.
       </p>
 
       <h2 id="openpals">The same list with an Openpals bot</h2>

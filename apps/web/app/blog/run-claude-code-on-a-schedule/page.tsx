@@ -339,7 +339,8 @@ export default function RunClaudeCodeOnASchedule() {
       <p>
         <strong>Desktop task.</strong> Open the task and look at History. Hover over a skipped run to see the reason, such as the computer
         being asleep or the previous run still going. If a run started and never finished, open its session. It's often waiting for you to
-        approve something.
+        approve something, and <a href={postPath(postBySlug("claude-code-notifications"))}>a notification</a> tells you when that
+        happens.
       </p>
       <p>
         <strong>

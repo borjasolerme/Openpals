@@ -121,7 +121,8 @@ Continuing automatically at 1:30pm · esc to cancel`} />
         <li>
           <strong>A permission prompt.</strong> Claude asks for approval as usual after it continues. If nobody is
           there, it waits. Our <a href={postPath(postBySlug("run-claude-code-overnight"))}>overnight script</a>{" "}
-          refuses those requests and moves on.
+          refuses those requests and moves on. You can also{" "}
+          <a href={postPath(postBySlug("claude-code-notifications"))}>get a notification when Claude is waiting</a>.
         </li>
         <li>
           <strong>A computer that slept.</strong> After more than about 30 minutes asleep across the reset, you have
