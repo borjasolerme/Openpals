@@ -42,10 +42,13 @@ export function createPullStore(ask: Ask = askServer, now: () => number = Date.n
     timer ??= setTimeout(() => void send(), GATHER_MS);
   }
 
+  const refreshShown = () => { for (const key of shown.keys()) want(key); };
+  const onVisible = () => { if (document.visibilityState === "visible") refreshShown(); };
+
   return {
     get: (key: string | null) => key ? known.get(key) : undefined,
     want,
-    refreshShown: () => { for (const key of shown.keys()) want(key); },
+    refreshShown,
     show(key: string) {
       shown.set(key, (shown.get(key) ?? 0) + 1);
       want(key);
@@ -56,16 +59,17 @@ export function createPullStore(ask: Ask = askServer, now: () => number = Date.n
       };
     },
     subscribe(listener: () => void) {
+      if (!listeners.size && typeof document !== "undefined") document.addEventListener("visibilitychange", onVisible);
       listeners.add(listener);
-      return () => { listeners.delete(listener); };
+      return () => {
+        listeners.delete(listener);
+        if (!listeners.size && typeof document !== "undefined") document.removeEventListener("visibilitychange", onVisible);
+      };
     },
   };
 }
 
 const pulls = createPullStore();
-if (typeof document !== "undefined") {
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") pulls.refreshShown(); });
-}
 
 /** The pull request's state, or undefined while unknown and for any other link. */
 export function usePullStatus(github: GithubRef | null | undefined): PullStatus | undefined {
