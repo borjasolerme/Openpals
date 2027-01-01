@@ -2474,7 +2474,10 @@
       "server.routines.card.scriptCadence": "4dabd3476b9b867f4f8d6c38a27513b31fd5468e8e6a29ef4dc8bf3f4a5288d1",
       "server.routines.card.scriptCadenceTimes": "83915f747bb882ce10b6c9798744d12ee5726d2ef4cd98fa16e34b6bca32c3c5",
       "server.routines.card.scriptCadenceOnce": "200651a8b2d5912f692db89468a7d47d86a3ed6844f48f1b15f2be1d9c9a7e5e",
-      "server.routines.card.scriptCadenceSchedule": "8611dbd8380027c5c3a0b530e3b4a1ab13c75363c754cc62b5d874475f2caced"
+      "server.routines.card.scriptCadenceSchedule": "8611dbd8380027c5c3a0b530e3b4a1ab13c75363c754cc62b5d874475f2caced",
+      "workComputer.guide.here.use": "0ecd05ee06b88b67950251b8042c87cef817b1d21056c344c71bac2dd354a1ff",
+      "workComputer.guide.here.hint": "4ce007d92136d2773b0ae6e2c88a7ea62e09fc8e3b8a8cc027533c717a4cd594",
+      "workComputer.guide.other": "e97a34ea5e5ae736f74de4c1f1f1de0dc88e3cfc35979bfe71fe989fdd38dbfe"
     },
     "es": {
       "whop.description": "1a07cf04ef17029448d3781415cbac16d54e66b821907a40d94e0e6349710e70",
@@ -7108,7 +7111,10 @@
       "links.pull.draft": "ebf12ef47cf575b3ba9a3cc019c5310146fdac88f6d1be6618d6e91158c2f174",
       "links.pull.merged": "bd0a06202c440a9ee86f50165aa66886259d89c3d219e2ef47a759cde6a38c00",
       "links.pull.closed": "c21ead0614e7e1b70edb3759e1d19ca1e12e6036980d10bfb73052fb1a018efa",
-      "routines.lastRunFailed": "d86e53b57b673197267f9d58573dd6a8443236a28353ff95851603e97d81384a"
+      "routines.lastRunFailed": "d86e53b57b673197267f9d58573dd6a8443236a28353ff95851603e97d81384a",
+      "workComputer.guide.here.use": "0ecd05ee06b88b67950251b8042c87cef817b1d21056c344c71bac2dd354a1ff",
+      "workComputer.guide.here.hint": "4ce007d92136d2773b0ae6e2c88a7ea62e09fc8e3b8a8cc027533c717a4cd594",
+      "workComputer.guide.other": "e97a34ea5e5ae736f74de4c1f1f1de0dc88e3cfc35979bfe71fe989fdd38dbfe"
     },
     "fr": {
       "highlevel.unavailable": "87b8ac7f7610e6dd69f520bc59058fd92f307b9f4bcf804075f25d08bcaa7533",
@@ -9531,7 +9537,10 @@
       "server.routines.card.scriptCadence": "4dabd3476b9b867f4f8d6c38a27513b31fd5468e8e6a29ef4dc8bf3f4a5288d1",
       "server.routines.card.scriptCadenceTimes": "83915f747bb882ce10b6c9798744d12ee5726d2ef4cd98fa16e34b6bca32c3c5",
       "server.routines.card.scriptCadenceOnce": "200651a8b2d5912f692db89468a7d47d86a3ed6844f48f1b15f2be1d9c9a7e5e",
-      "server.routines.card.scriptCadenceSchedule": "8611dbd8380027c5c3a0b530e3b4a1ab13c75363c754cc62b5d874475f2caced"
+      "server.routines.card.scriptCadenceSchedule": "8611dbd8380027c5c3a0b530e3b4a1ab13c75363c754cc62b5d874475f2caced",
+      "workComputer.guide.here.use": "0ecd05ee06b88b67950251b8042c87cef817b1d21056c344c71bac2dd354a1ff",
+      "workComputer.guide.here.hint": "4ce007d92136d2773b0ae6e2c88a7ea62e09fc8e3b8a8cc027533c717a4cd594",
+      "workComputer.guide.other": "e97a34ea5e5ae736f74de4c1f1f1de0dc88e3cfc35979bfe71fe989fdd38dbfe"
     },
     "hi": {
       "highlevel.unavailable": "87b8ac7f7610e6dd69f520bc59058fd92f307b9f4bcf804075f25d08bcaa7533",
@@ -11954,7 +11963,10 @@
       "server.routines.card.scriptCadence": "4dabd3476b9b867f4f8d6c38a27513b31fd5468e8e6a29ef4dc8bf3f4a5288d1",
       "server.routines.card.scriptCadenceTimes": "83915f747bb882ce10b6c9798744d12ee5726d2ef4cd98fa16e34b6bca32c3c5",
       "server.routines.card.scriptCadenceOnce": "200651a8b2d5912f692db89468a7d47d86a3ed6844f48f1b15f2be1d9c9a7e5e",
-      "server.routines.card.scriptCadenceSchedule": "8611dbd8380027c5c3a0b530e3b4a1ab13c75363c754cc62b5d874475f2caced"
+      "server.routines.card.scriptCadenceSchedule": "8611dbd8380027c5c3a0b530e3b4a1ab13c75363c754cc62b5d874475f2caced",
+      "workComputer.guide.here.use": "0ecd05ee06b88b67950251b8042c87cef817b1d21056c344c71bac2dd354a1ff",
+      "workComputer.guide.here.hint": "4ce007d92136d2773b0ae6e2c88a7ea62e09fc8e3b8a8cc027533c717a4cd594",
+      "workComputer.guide.other": "e97a34ea5e5ae736f74de4c1f1f1de0dc88e3cfc35979bfe71fe989fdd38dbfe"
     },
     "ja": {
       "whop.description": "1a07cf04ef17029448d3781415cbac16d54e66b821907a40d94e0e6349710e70",
@@ -17233,7 +17245,10 @@
       "links.pull.draft": "ebf12ef47cf575b3ba9a3cc019c5310146fdac88f6d1be6618d6e91158c2f174",
       "links.pull.merged": "bd0a06202c440a9ee86f50165aa66886259d89c3d219e2ef47a759cde6a38c00",
       "links.pull.closed": "c21ead0614e7e1b70edb3759e1d19ca1e12e6036980d10bfb73052fb1a018efa",
-      "routines.lastRunFailed": "d86e53b57b673197267f9d58573dd6a8443236a28353ff95851603e97d81384a"
+      "routines.lastRunFailed": "d86e53b57b673197267f9d58573dd6a8443236a28353ff95851603e97d81384a",
+      "workComputer.guide.here.use": "0ecd05ee06b88b67950251b8042c87cef817b1d21056c344c71bac2dd354a1ff",
+      "workComputer.guide.here.hint": "4ce007d92136d2773b0ae6e2c88a7ea62e09fc8e3b8a8cc027533c717a4cd594",
+      "workComputer.guide.other": "e97a34ea5e5ae736f74de4c1f1f1de0dc88e3cfc35979bfe71fe989fdd38dbfe"
     },
     "pt-br": {
       "whop.description": "1a07cf04ef17029448d3781415cbac16d54e66b821907a40d94e0e6349710e70",
@@ -22392,7 +22407,10 @@
       "links.pull.draft": "ebf12ef47cf575b3ba9a3cc019c5310146fdac88f6d1be6618d6e91158c2f174",
       "links.pull.merged": "bd0a06202c440a9ee86f50165aa66886259d89c3d219e2ef47a759cde6a38c00",
       "links.pull.closed": "c21ead0614e7e1b70edb3759e1d19ca1e12e6036980d10bfb73052fb1a018efa",
-      "routines.lastRunFailed": "d86e53b57b673197267f9d58573dd6a8443236a28353ff95851603e97d81384a"
+      "routines.lastRunFailed": "d86e53b57b673197267f9d58573dd6a8443236a28353ff95851603e97d81384a",
+      "workComputer.guide.here.use": "0ecd05ee06b88b67950251b8042c87cef817b1d21056c344c71bac2dd354a1ff",
+      "workComputer.guide.here.hint": "4ce007d92136d2773b0ae6e2c88a7ea62e09fc8e3b8a8cc027533c717a4cd594",
+      "workComputer.guide.other": "e97a34ea5e5ae736f74de4c1f1f1de0dc88e3cfc35979bfe71fe989fdd38dbfe"
     },
     "zh": {
       "highlevel.unavailable": "87b8ac7f7610e6dd69f520bc59058fd92f307b9f4bcf804075f25d08bcaa7533",
@@ -28106,7 +28124,10 @@
       "links.pull.draft": "ebf12ef47cf575b3ba9a3cc019c5310146fdac88f6d1be6618d6e91158c2f174",
       "links.pull.merged": "bd0a06202c440a9ee86f50165aa66886259d89c3d219e2ef47a759cde6a38c00",
       "links.pull.closed": "c21ead0614e7e1b70edb3759e1d19ca1e12e6036980d10bfb73052fb1a018efa",
-      "routines.lastRunFailed": "d86e53b57b673197267f9d58573dd6a8443236a28353ff95851603e97d81384a"
+      "routines.lastRunFailed": "d86e53b57b673197267f9d58573dd6a8443236a28353ff95851603e97d81384a",
+      "workComputer.guide.here.use": "0ecd05ee06b88b67950251b8042c87cef817b1d21056c344c71bac2dd354a1ff",
+      "workComputer.guide.here.hint": "4ce007d92136d2773b0ae6e2c88a7ea62e09fc8e3b8a8cc027533c717a4cd594",
+      "workComputer.guide.other": "e97a34ea5e5ae736f74de4c1f1f1de0dc88e3cfc35979bfe71fe989fdd38dbfe"
     },
     "zh-tw": {
       "whop.description": "1a07cf04ef17029448d3781415cbac16d54e66b821907a40d94e0e6349710e70",
@@ -31955,7 +31976,10 @@
       "server.routines.card.scriptCadenceTimes": "83915f747bb882ce10b6c9798744d12ee5726d2ef4cd98fa16e34b6bca32c3c5",
       "server.routines.card.scriptCadenceOnce": "200651a8b2d5912f692db89468a7d47d86a3ed6844f48f1b15f2be1d9c9a7e5e",
       "server.routines.card.scriptCadenceSchedule": "8611dbd8380027c5c3a0b530e3b4a1ab13c75363c754cc62b5d874475f2caced",
-      "routines.lastRunFailed": "d86e53b57b673197267f9d58573dd6a8443236a28353ff95851603e97d81384a"
+      "routines.lastRunFailed": "d86e53b57b673197267f9d58573dd6a8443236a28353ff95851603e97d81384a",
+      "workComputer.guide.here.use": "0ecd05ee06b88b67950251b8042c87cef817b1d21056c344c71bac2dd354a1ff",
+      "workComputer.guide.here.hint": "4ce007d92136d2773b0ae6e2c88a7ea62e09fc8e3b8a8cc027533c717a4cd594",
+      "workComputer.guide.other": "e97a34ea5e5ae736f74de4c1f1f1de0dc88e3cfc35979bfe71fe989fdd38dbfe"
     },
     "uk": {
       "highlevel.unavailable": "87b8ac7f7610e6dd69f520bc59058fd92f307b9f4bcf804075f25d08bcaa7533",
@@ -34746,7 +34770,10 @@
       "server.routines.card.scriptCadence": "4dabd3476b9b867f4f8d6c38a27513b31fd5468e8e6a29ef4dc8bf3f4a5288d1",
       "server.routines.card.scriptCadenceTimes": "83915f747bb882ce10b6c9798744d12ee5726d2ef4cd98fa16e34b6bca32c3c5",
       "server.routines.card.scriptCadenceOnce": "200651a8b2d5912f692db89468a7d47d86a3ed6844f48f1b15f2be1d9c9a7e5e",
-      "server.routines.card.scriptCadenceSchedule": "8611dbd8380027c5c3a0b530e3b4a1ab13c75363c754cc62b5d874475f2caced"
+      "server.routines.card.scriptCadenceSchedule": "8611dbd8380027c5c3a0b530e3b4a1ab13c75363c754cc62b5d874475f2caced",
+      "workComputer.guide.here.use": "0ecd05ee06b88b67950251b8042c87cef817b1d21056c344c71bac2dd354a1ff",
+      "workComputer.guide.here.hint": "4ce007d92136d2773b0ae6e2c88a7ea62e09fc8e3b8a8cc027533c717a4cd594",
+      "workComputer.guide.other": "e97a34ea5e5ae736f74de4c1f1f1de0dc88e3cfc35979bfe71fe989fdd38dbfe"
     },
     "vi": {
       "whop.description": "1a07cf04ef17029448d3781415cbac16d54e66b821907a40d94e0e6349710e70",
@@ -39085,7 +39112,10 @@
       "links.pull.draft": "ebf12ef47cf575b3ba9a3cc019c5310146fdac88f6d1be6618d6e91158c2f174",
       "links.pull.merged": "bd0a06202c440a9ee86f50165aa66886259d89c3d219e2ef47a759cde6a38c00",
       "links.pull.closed": "c21ead0614e7e1b70edb3759e1d19ca1e12e6036980d10bfb73052fb1a018efa",
-      "routines.lastRunFailed": "d86e53b57b673197267f9d58573dd6a8443236a28353ff95851603e97d81384a"
+      "routines.lastRunFailed": "d86e53b57b673197267f9d58573dd6a8443236a28353ff95851603e97d81384a",
+      "workComputer.guide.here.use": "0ecd05ee06b88b67950251b8042c87cef817b1d21056c344c71bac2dd354a1ff",
+      "workComputer.guide.here.hint": "4ce007d92136d2773b0ae6e2c88a7ea62e09fc8e3b8a8cc027533c717a4cd594",
+      "workComputer.guide.other": "e97a34ea5e5ae736f74de4c1f1f1de0dc88e3cfc35979bfe71fe989fdd38dbfe"
     },
     "tr": {
       "whop.description": "1a07cf04ef17029448d3781415cbac16d54e66b821907a40d94e0e6349710e70",
@@ -43424,7 +43454,10 @@
       "links.pull.draft": "ebf12ef47cf575b3ba9a3cc019c5310146fdac88f6d1be6618d6e91158c2f174",
       "links.pull.merged": "bd0a06202c440a9ee86f50165aa66886259d89c3d219e2ef47a759cde6a38c00",
       "links.pull.closed": "c21ead0614e7e1b70edb3759e1d19ca1e12e6036980d10bfb73052fb1a018efa",
-      "routines.lastRunFailed": "d86e53b57b673197267f9d58573dd6a8443236a28353ff95851603e97d81384a"
+      "routines.lastRunFailed": "d86e53b57b673197267f9d58573dd6a8443236a28353ff95851603e97d81384a",
+      "workComputer.guide.here.use": "0ecd05ee06b88b67950251b8042c87cef817b1d21056c344c71bac2dd354a1ff",
+      "workComputer.guide.here.hint": "4ce007d92136d2773b0ae6e2c88a7ea62e09fc8e3b8a8cc027533c717a4cd594",
+      "workComputer.guide.other": "e97a34ea5e5ae736f74de4c1f1f1de0dc88e3cfc35979bfe71fe989fdd38dbfe"
     },
     "pl": {
       "whop.description": "1a07cf04ef17029448d3781415cbac16d54e66b821907a40d94e0e6349710e70",
@@ -48675,7 +48708,10 @@
       "links.pull.draft": "ebf12ef47cf575b3ba9a3cc019c5310146fdac88f6d1be6618d6e91158c2f174",
       "links.pull.merged": "bd0a06202c440a9ee86f50165aa66886259d89c3d219e2ef47a759cde6a38c00",
       "links.pull.closed": "c21ead0614e7e1b70edb3759e1d19ca1e12e6036980d10bfb73052fb1a018efa",
-      "routines.lastRunFailed": "d86e53b57b673197267f9d58573dd6a8443236a28353ff95851603e97d81384a"
+      "routines.lastRunFailed": "d86e53b57b673197267f9d58573dd6a8443236a28353ff95851603e97d81384a",
+      "workComputer.guide.here.use": "0ecd05ee06b88b67950251b8042c87cef817b1d21056c344c71bac2dd354a1ff",
+      "workComputer.guide.here.hint": "4ce007d92136d2773b0ae6e2c88a7ea62e09fc8e3b8a8cc027533c717a4cd594",
+      "workComputer.guide.other": "e97a34ea5e5ae736f74de4c1f1f1de0dc88e3cfc35979bfe71fe989fdd38dbfe"
     },
     "ru": {
       "whop.description": "1a07cf04ef17029448d3781415cbac16d54e66b821907a40d94e0e6349710e70",
@@ -53933,7 +53969,10 @@
       "links.pull.draft": "ebf12ef47cf575b3ba9a3cc019c5310146fdac88f6d1be6618d6e91158c2f174",
       "links.pull.merged": "bd0a06202c440a9ee86f50165aa66886259d89c3d219e2ef47a759cde6a38c00",
       "links.pull.closed": "c21ead0614e7e1b70edb3759e1d19ca1e12e6036980d10bfb73052fb1a018efa",
-      "routines.lastRunFailed": "d86e53b57b673197267f9d58573dd6a8443236a28353ff95851603e97d81384a"
+      "routines.lastRunFailed": "d86e53b57b673197267f9d58573dd6a8443236a28353ff95851603e97d81384a",
+      "workComputer.guide.here.use": "0ecd05ee06b88b67950251b8042c87cef817b1d21056c344c71bac2dd354a1ff",
+      "workComputer.guide.here.hint": "4ce007d92136d2773b0ae6e2c88a7ea62e09fc8e3b8a8cc027533c717a4cd594",
+      "workComputer.guide.other": "e97a34ea5e5ae736f74de4c1f1f1de0dc88e3cfc35979bfe71fe989fdd38dbfe"
     },
     "it": {
       "whop.description": "1a07cf04ef17029448d3781415cbac16d54e66b821907a40d94e0e6349710e70",
@@ -59040,7 +59079,10 @@
       "server.routines.card.scriptCadenceTimes": "83915f747bb882ce10b6c9798744d12ee5726d2ef4cd98fa16e34b6bca32c3c5",
       "server.routines.card.scriptCadenceOnce": "200651a8b2d5912f692db89468a7d47d86a3ed6844f48f1b15f2be1d9c9a7e5e",
       "server.routines.card.scriptCadenceSchedule": "8611dbd8380027c5c3a0b530e3b4a1ab13c75363c754cc62b5d874475f2caced",
-      "routines.lastRunFailed": "d86e53b57b673197267f9d58573dd6a8443236a28353ff95851603e97d81384a"
+      "routines.lastRunFailed": "d86e53b57b673197267f9d58573dd6a8443236a28353ff95851603e97d81384a",
+      "workComputer.guide.here.use": "0ecd05ee06b88b67950251b8042c87cef817b1d21056c344c71bac2dd354a1ff",
+      "workComputer.guide.here.hint": "4ce007d92136d2773b0ae6e2c88a7ea62e09fc8e3b8a8cc027533c717a4cd594",
+      "workComputer.guide.other": "e97a34ea5e5ae736f74de4c1f1f1de0dc88e3cfc35979bfe71fe989fdd38dbfe"
     },
     "ko": {
       "whop.description": "1a07cf04ef17029448d3781415cbac16d54e66b821907a40d94e0e6349710e70",
@@ -64666,7 +64708,10 @@
       "links.pull.draft": "ebf12ef47cf575b3ba9a3cc019c5310146fdac88f6d1be6618d6e91158c2f174",
       "links.pull.merged": "bd0a06202c440a9ee86f50165aa66886259d89c3d219e2ef47a759cde6a38c00",
       "links.pull.closed": "c21ead0614e7e1b70edb3759e1d19ca1e12e6036980d10bfb73052fb1a018efa",
-      "routines.lastRunFailed": "d86e53b57b673197267f9d58573dd6a8443236a28353ff95851603e97d81384a"
+      "routines.lastRunFailed": "d86e53b57b673197267f9d58573dd6a8443236a28353ff95851603e97d81384a",
+      "workComputer.guide.here.use": "0ecd05ee06b88b67950251b8042c87cef817b1d21056c344c71bac2dd354a1ff",
+      "workComputer.guide.here.hint": "4ce007d92136d2773b0ae6e2c88a7ea62e09fc8e3b8a8cc027533c717a4cd594",
+      "workComputer.guide.other": "e97a34ea5e5ae736f74de4c1f1f1de0dc88e3cfc35979bfe71fe989fdd38dbfe"
     }
   }
 }

@@ -11,6 +11,7 @@ import { Card } from "../bot-panel/rows";
 import { PairingQr } from "../PairingQr";
 import { Button, buttonClass } from "../ui/Button";
 import { Spinner } from "../ui/Spinner";
+import { alreadyLent, UseThisComputer, useComputerHere } from "./UseThisComputer";
 
 /** The newest Openpals for Mac, with the first-open steps. */
 const INSTALL_GUIDE = `${APP_REPOSITORY}/releases/latest`;
@@ -158,17 +159,28 @@ export function AddComputerGuide({ known, onBack, onUse }: { known: readonly str
   const status = guideStatus({ claimed, computer: connected });
   const reach = (value: number) => setReached((current) => Math.max(current, value));
 
-  const makeLink = async () => {
+  const here = useComputerHere();
+  const offersHere = here !== null && !connected && !alreadyLent(here, computers);
+
+  const makeLink = async (): Promise<PairingLink | null> => {
     setMaking(true);
     setError("");
     try {
-      setLink(await api<PairingLink>("/api/auth/pairing", { method: "POST", body: JSON.stringify({ scopes: ["lend"], label: t("workComputer.guide.pairingLabel") }) }));
+      const made = await api<PairingLink>("/api/auth/pairing", { method: "POST", body: JSON.stringify({ scopes: ["lend"], label: t("workComputer.guide.pairingLabel") }) });
+      setLink(made);
       setNow(Date.now());
+      return made;
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
+      return null;
     } finally {
       setMaking(false);
     }
+  };
+  const linkForHere = async (): Promise<string | null> => {
+    asked.current = true;
+    const open = link && link.expiresAt > Date.now() && !claimed ? link : await makeLink();
+    return open && (open.url ?? `${location.origin}/pair#code=${open.code}&lend=1`);
   };
   // The link is made once, as step 2 opens: nothing to click before there is something to paste.
   const opened = reached >= 2 && !connected;
@@ -190,7 +202,8 @@ export function AddComputerGuide({ known, onBack, onUse }: { known: readonly str
         <div className="text-lg font-medium text-ink">{t("workComputer.guide.title")}</div>
         <p className="text-sm text-ink-secondary [text-wrap:pretty]">{t("workComputer.guide.intro")}</p>
       </div>
-      <Card>
+      {offersHere && <UseThisComputer here={here} link={linkForHere} />}
+      <Card label={offersHere ? t("workComputer.guide.other") : undefined}>
         {connected ? <Connected computer={connected} screen={status === "screen"} onUse={onUse} /> : (
           <ol className="flex flex-col divide-y divide-line-subtle">
             <Step number={1} step={step} title={t("workComputer.guide.step1.title")}>
@@ -205,7 +218,7 @@ export function AddComputerGuide({ known, onBack, onUse }: { known: readonly str
             </Step>
             <Step number={2} step={step} title={t("workComputer.guide.step2.connect")}>
               <p>{t("workComputer.guide.step2.paste")}</p>
-              {link && !expired && !claimed && <PairingLinkView link={link} now={now} />}
+              {step === 2 && link && !expired && !claimed && <PairingLinkView link={link} now={now} />}
               {making && <p className="flex items-center gap-2"><Spinner size={13} />{t("workComputer.guide.step2.creating")}</p>}
               {!making && !claimed && (expired || error) && (
                 <Button size="sm" className="self-start" onClick={() => void makeLink()}>{t("workComputer.guide.step2.again")}</Button>

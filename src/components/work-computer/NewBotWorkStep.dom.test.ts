@@ -109,6 +109,45 @@ it("offers the one fix a lent computer needs, and says how when asked", async ()
   expect(q("[data-work-place-help]")?.textContent).toContain("Use my Chrome without the mouse");
 });
 
+const here = (ownPage: boolean, addLink = vi.fn(async () => ({}))) => {
+  vi.stubGlobal("ogb", { app: { version: "1", ownPage }, lending: { state: async () => ({ name: "Borja's MacBook", device: "Mac", targets: [] }), addLink, onChanged: () => () => {} } });
+  return addLink;
+};
+
+it("Add a computer offers the one the person is on, with no link to carry", async () => {
+  const addLink = here(false);
+  try {
+    await open();
+    await click(button("Add a computer"));
+    expect(q("[data-use-this-computer]")?.textContent).toContain("the Mac you're on");
+    await click(button("Use this Mac"));
+    expect(addLink).toHaveBeenCalledExactlyOnceWith(fx.pairing.url);
+    expect(q("[data-pairing-link]")).toBeNull();
+    addLink.mockRejectedValueOnce(new Error("The server didn't answer"));
+    await click(button("Use this Mac"));
+    expect(q("[data-use-this-computer] [role=alert]")?.textContent).toBe("The server didn't answer");
+    expect(fx.calls.filter((call) => call.path === "/api/auth/pairing" && call.method === "POST")).toHaveLength(1);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("does not offer this computer to its own server, or once it is already connected", async () => {
+  try {
+    here(true);
+    await open();
+    await click(button("Add a computer"));
+    expect(q("[data-use-this-computer]")).toBeNull();
+    await click(button("Back"));
+    here(false);
+    fx.computers = [mac({ name: "Borja's MacBook" })];
+    await click(button("Add a computer"));
+    expect(q("[data-use-this-computer]")).toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 it("Add a computer: install, a lend-only link made as step 2 opens, then it says what is missing until the computer is ready", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   const tick = async () => { await act(async () => { await vi.advanceTimersByTimeAsync(3_100); }); await settle(); };
