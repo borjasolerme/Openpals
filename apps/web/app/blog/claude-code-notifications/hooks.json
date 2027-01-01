@@ -1,0 +1,13 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "~/bin/claude-notify.sh" }] }],
+    "Stop": [{ "hooks": [{ "type": "command", "command": "~/bin/claude-notify.sh" }] }],
+    "StopFailure": [{ "hooks": [{ "type": "command", "command": "~/bin/claude-notify.sh" }] }],
+    "Notification": [
+      {
+        "matcher": "permission_prompt|elicitation_dialog",
+        "hooks": [{ "type": "command", "command": "~/bin/claude-notify.sh" }]
+      }
+    ]
+  }
+}

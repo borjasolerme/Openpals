@@ -121,7 +121,8 @@ Continuing automatically at 1:30pm · esc to cancel`} />
         <li>
           <strong>A permission prompt.</strong> Claude asks for approval as usual after it continues. If nobody is
           there, it waits. Our <a href={postPath(postBySlug("run-claude-code-overnight"))}>overnight script</a>{" "}
-          refuses those requests and moves on.
+          refuses those requests and moves on. You can also{" "}
+          <a href={postPath(postBySlug("claude-code-notifications"))}>get a notification when Claude is waiting</a>.
         </li>
         <li>
           <strong>A computer that slept.</strong> After more than about 30 minutes asleep across the reset, you have
@@ -246,7 +247,11 @@ claude -p "Write the weekly report to report.md" --allowedTools Write`} copy />
         The limit ended at 1:40:34 PM. The bot started again at 1:41:36 PM, about a minute later, and had the second
         and third files done by 1:42:01 PM. The first file kept its original time, so the bot didn't redo it.
       </p>
-      <p>You don't have to keep the chat open, but Openpals has to be running on a computer that is awake.</p>
+      <p>
+        You don't have to keep the chat open, but Openpals has to be running on a computer that is awake. For a
+        Claude Code session in the terminal, there's a script that{" "}
+        <a href={postPath(postBySlug("run-claude-code-24-7"))}>brings it back after a crash or a reboot</a>.
+      </p>
       <p>
         Scheduled jobs don't need the button. According to the{" "}
         <a href={`${GITHUB_URL}/blob/main/apps/docs/content/docs/features/automation.mdx`}>automation docs</a>, a run
