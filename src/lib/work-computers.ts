@@ -30,15 +30,14 @@ export function workComputerState(computer: Pick<WorkComputer, "online" | "busy"
   return computer.paused ? "paused" : "offline";
 }
 
-/** The one thing a lent computer's row says: a state word when it can't be used, the fix when something is missing,
+/** The one thing a lent computer's row says: a state word when it can't be used, its screen permissions when they are missing,
  * else what it does (its screen). */
-export type WorkComputerNote = { kind: "state"; state: Exclude<WorkComputerState, "online" | "busy"> } | { kind: "fix"; fix: "screen" | "chrome" } | { kind: "screen" };
+export type WorkComputerNote = { kind: "state"; state: Exclude<WorkComputerState, "online" | "busy"> } | { kind: "permissions" } | { kind: "screen" };
 
 export function workComputerNote(computer: Pick<WorkComputer, "online" | "busy" | "paused" | "lent" | "screenReady" | "scopes">): WorkComputerNote {
   const state = workComputerState(computer);
   if (state !== "online" && state !== "busy") return { kind: "state", state };
-  if (!computer.scopes.screen || computer.screenReady === false) return { kind: "fix", fix: "screen" };
-  if (!computer.scopes.chrome) return { kind: "fix", fix: "chrome" };
+  if (!computer.scopes.screen || computer.screenReady === false) return { kind: "permissions" };
   return { kind: "screen" };
 }
 

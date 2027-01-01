@@ -101,10 +101,10 @@ it("lists each lent computer by its own name with one thing beside it, and start
 it("offers the one fix a lent computer needs, and says how when asked", async () => {
   fx.computers = [mac(), mac({ id: "2c9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed", name: "Laptop", screenReady: false })];
   await open();
-  expect([...document.querySelectorAll("[data-work-place-fix]")].map((fix) => [fix.getAttribute("data-work-place-fix"), fix.textContent])).toEqual([["chrome", "Connect Chrome"], ["screen", "Allow screen"]]);
+  expect([...document.querySelectorAll("[data-work-place-fix]")].map((fix) => fix.textContent)).toEqual(["Allow screen"]);
   expect(choices()).toEqual([["server", "false"], [mac().id, "true"], ["2c9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed", "false"]]);
-  await click(q("[data-work-place-fix=chrome]"));
-  expect(q("[data-work-place-help]")?.textContent).toContain("Use my Chrome without the mouse");
+  await click(q("[data-work-place-fix]"));
+  expect(q("[data-work-place-help]")?.textContent).toContain("Screen Recording");
 });
 
 const LINK = { ...fx.pairing };

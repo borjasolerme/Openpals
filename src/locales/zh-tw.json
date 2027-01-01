@@ -3680,8 +3680,6 @@
   "workPlace.server.hint": "你的機器人所在的地方。不需要任何設定。",
   "workPlace.computer": "你的一台電腦",
   "workPlace.add": "新增電腦",
-  "workPlace.fix.chrome": "連接 Chrome",
-  "workPlace.fix.chromeHow": "在 {name} 上的 Openpals 中：設定 → 電腦 → 開啟「不需滑鼠即可使用我的 Chrome」。",
   "workPlace.fix.screen": "允許螢幕",
   "workPlace.fix.screenHow": "在 {name} 上：系統設定 → 隱私權與安全性 → 在輔助使用和螢幕錄製中開啟 Openpals。",
   "workPlace.can.screen": "螢幕和 App",

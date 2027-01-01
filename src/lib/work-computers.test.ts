@@ -9,9 +9,9 @@ const mac = (extra = {}) => ({ id: "a", name: "Mac mini", platform: "darwin" as 
 describe("where a bot works", () => {
   it("says one thing per lent computer: a state word, the one fix, or its screen", () => {
     expect(workComputerNote(mac({ online: false, paused: true }))).toEqual({ kind: "state", state: "paused" });
-    expect(workComputerNote(mac({ screenReady: false }))).toEqual({ kind: "fix", fix: "screen" });
-    expect(workComputerNote(mac({ scopes: { folders: 0, terminal: false, screen: false, chrome: true } }))).toEqual({ kind: "fix", fix: "screen" });
-    expect(workComputerNote(mac())).toEqual({ kind: "fix", fix: "chrome" });
+    expect(workComputerNote(mac({ screenReady: false }))).toEqual({ kind: "permissions" });
+    expect(workComputerNote(mac({ scopes: { folders: 0, terminal: false, screen: false, chrome: true } }))).toEqual({ kind: "permissions" });
+    expect(workComputerNote(mac())).toEqual({ kind: "screen" });
     expect(workComputerNote(mac({ busy: true, scopes: { folders: 0, terminal: false, screen: true, chrome: true } }))).toEqual({ kind: "screen" });
   });
 

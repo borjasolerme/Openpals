@@ -2351,8 +2351,6 @@
   "workPlace.server.hint": "Wo deine Bots leben. Nichts einzurichten.",
   "workPlace.computer": "Ein Computer von dir",
   "workPlace.add": "Computer hinzufügen",
-  "workPlace.fix.chrome": "Chrome verbinden",
-  "workPlace.fix.chromeHow": "In Openpals auf {name}: Einstellungen → Computer → „Mein Chrome ohne Maus nutzen“ einschalten.",
   "workPlace.fix.screen": "Bildschirm erlauben",
   "workPlace.fix.screenHow": "Auf {name}: Systemeinstellungen → Datenschutz & Sicherheit → Openpals unter Bedienungshilfen und Bildschirmaufnahme einschalten.",
   "workPlace.can.screen": "Bildschirm und Apps",

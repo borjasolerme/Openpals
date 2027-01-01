@@ -22,7 +22,7 @@ await fetch("/__fixture/ask", { method: "POST", body: JSON.stringify({ text: "Co
 - After `delete window.ogb`, a new card is what a phone or a browser shows: where
   to open the chat, or a connected computer to use instead.
 - The bot's panel → Computer → where it works has the same computer as a row:
-  **Use**, the permissions inside the row, folders and Pause. "Fixture mini" is another computer, lent without its Chrome.
+  **Use**, the permissions inside the row, folders and Pause. "Fixture mini" is another lent computer.
 
 The native macOS permission prompts and Openpals' own confirmation dialog need a
 packaged desktop app; `electron/permission-watch.node-test.mjs` and

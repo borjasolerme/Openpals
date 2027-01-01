@@ -15,11 +15,6 @@ import { AddComputerGuide } from "./AddComputerGuide";
 import { HereRow } from "./HereRow";
 import { PlaceRow } from "./PlaceRow";
 
-const FIXES = {
-  chrome: { label: "workPlace.fix.chrome", how: "workPlace.fix.chromeHow" },
-  screen: { label: "workPlace.fix.screen", how: "workPlace.fix.screenHow" },
-} as const;
-
 /** One lent computer while editing: its name, saved when the field is left or Enter pressed, and Remove. */
 function EditableComputer({ computer, onRename, onRemove }: { computer: WorkComputer; onRename: (name: string) => void; onRemove: () => void }) {
   const [name, setName] = useState(computer.name);
@@ -40,13 +35,13 @@ function EditableComputer({ computer, onRename, onRemove }: { computer: WorkComp
 function LentRow({ computer, checked, onChoose }: { computer: WorkComputer; checked: boolean; onChoose: () => void }) {
   const [helping, setHelping] = useState(false);
   const note = workComputerNote(computer);
-  const fix = note.kind === "fix" ? { kind: note.fix, ...FIXES[note.fix] } : null;
-  const hint = fix
-    ? <button type="button" aria-expanded={helping} onClick={() => setHelping((open) => !open)} data-work-place-fix={fix.kind} className="text-accent-text hover:underline">{t(fix.label)}</button>
+  const lacksPermissions = note.kind === "permissions";
+  const hint = lacksPermissions
+    ? <button type="button" aria-expanded={helping} onClick={() => setHelping((open) => !open)} data-work-place-fix className="text-accent-text hover:underline">{t("workPlace.fix.screen")}</button>
     : note.kind === "state" ? t(`workComputer.mac.state.${note.state}`) : t("workPlace.can.screen");
   return (
     <PlaceRow choice={computer.id} icon={Monitor} title={computer.name} hint={hint} checked={checked} onChoose={onChoose}>
-      {fix && helping && <p role="status" className="px-3.5 pb-1.5 text-base leading-snug text-ink-secondary md:px-2 md:text-sm" data-work-place-help>{t(fix.how, { name: computer.name })}</p>}
+      {lacksPermissions && helping && <p role="status" className="px-3.5 pb-1.5 text-base leading-snug text-ink-secondary md:px-2 md:text-sm" data-work-place-help>{t("workPlace.fix.screenHow", { name: computer.name })}</p>}
     </PlaceRow>
   );
 }

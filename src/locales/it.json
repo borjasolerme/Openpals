@@ -4950,8 +4950,6 @@
   "workPlace.server.hint": "Dove vivono i tuoi bot. Niente da configurare.",
   "workPlace.computer": "Un tuo computer",
   "workPlace.add": "Aggiungi un computer",
-  "workPlace.fix.chrome": "Collega Chrome",
-  "workPlace.fix.chromeHow": "In Openpals su {name}: Impostazioni → Computer → attiva «Usa il mio Chrome senza il mouse».",
   "workPlace.fix.screen": "Consenti schermo",
   "workPlace.fix.screenHow": "Su {name}: Impostazioni di Sistema → Privacy e sicurezza → attiva Openpals in Accessibilità e in Registrazione schermo.",
   "workPlace.can.screen": "Schermo e app",
