@@ -19,6 +19,7 @@ Early release. Mac app for Apple silicon, Linux desktop in beta built from sourc
 - [How to move a Claude Code session to another computer](https://openpals.si/blog/move-claude-code-session-to-another-computer)
 - [How to run Codex on a schedule](https://openpals.si/blog/run-codex-on-a-schedule)
 - [How to run Claude Code 24/7 on a Mac mini or VPS](https://openpals.si/blog/run-claude-code-24-7)
+- [How to get Claude Code notifications when it's done or needs you](https://openpals.si/blog/claude-code-notifications)
 - [Openpals and OpenClaw compared](https://openpals.si/compare/openclaw)
 
 ## Run it

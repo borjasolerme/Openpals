@@ -154,7 +154,8 @@ QUESTION: Which do you want [...]
       <p>
         "Tests pass" comes from the script, which runs <code>npm test</code> itself after Claude has
         finished. It means the existing tests still work. Task 5 shows why you still need to read the text:
-        it says "done", and the push never happened.
+        it says "done", and the push never happened. If you'd rather hear about a finished run on your
+        phone than look for the file, <a href={postPath(postBySlug("claude-code-notifications"))}>set up a notification</a>.
       </p>
       <p>Look at a branch before you keep it:</p>
       <CodeBlock label="Review and merge a branch" code={`cd ~/code/shop
