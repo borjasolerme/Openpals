@@ -1,4 +1,4 @@
-// Recognised by shape only, never fetched: nothing leaves the app to render a reference.
+// Recognised by shape alone. Only a pull request's state is ever looked up, through the server's own GitHub account.
 
 /** owner/repo#N: GitHub numbers issues and pull requests together, so the text cannot say which. */
 export type GithubRefKind = "pull" | "issue" | "commit" | "ref";

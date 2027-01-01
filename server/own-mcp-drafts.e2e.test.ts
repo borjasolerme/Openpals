@@ -86,6 +86,16 @@ it("shows a Gmail draft a bot wrote through the person's own Composio MCP server
     await api("POST", "/api/internal/options-card", { ...forged, server: "composio-personal" }, 401, "not-a-capability");
     expect(await cards()).toHaveLength(2);
 
+    await api("GET", `/api/threads/${bot.threadId}/messages/${second.id}/draft/answers`, undefined, 404);
+    const reply = { tool_slug: "GMAIL_CREATE_EMAIL_DRAFT", arguments: { ...draft("Friday").arguments, thread_id: "t-asked" } };
+    await ask(5, "tools/call", { name: "COMPOSIO_MULTI_EXECUTE_TOOL", arguments: { tools: [reply] } });
+    await expect.poll(async () => (await cards()).length, { timeout: 15_000 }).toBe(3);
+    const third = (await cards())[2];
+    expect(third.emailDraft).toMatchObject({ reply: true, gmailThreadId: "t-asked" });
+    expect(await api("GET", `/api/threads/${bot.threadId}/messages/${third.id}/draft/answers`))
+      .toEqual({ email: { from: "Ada Example <ada@example.com>", at: Date.parse("2026-12-02T09:00:00Z"), text: "Can we meet on Friday?" } });
+    expect(ran().at(-1)).toMatchObject({ slug: "GMAIL_FETCH_MESSAGE_BY_THREAD_ID", args: { thread_id: "t-asked" } });
+
     writeFileSync(gate, "finish");
     await expect.poll(async () => (await api("GET", "/api/bots?messages=0")).bots.find((candidate: any) => candidate.id === bot.id).busy, { timeout: 15_000 }).toBe(false);
   } finally {

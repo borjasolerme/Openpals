@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from "react";
 import { Mail, Pencil, Send, Trash2 } from "lucide-react";
-import { EMAIL_DRAFT_BUSY, EMAIL_DRAFT_BUSY_STATE, EMAIL_DRAFT_STALE_MS, type EmailDraftAction, type EmailDraftCardData } from "../../shared/email-draft";
+import { EMAIL_DRAFT_BUSY, EMAIL_DRAFT_BUSY_STATE, EMAIL_DRAFT_STALE_MS, isReplyDraft, type EmailDraftAction, type EmailDraftCardData } from "../../shared/email-draft";
 import { cn } from "@/lib/cn";
 import { bodyText, draftAudience, typedAddresses } from "@/lib/email-draft-view";
 import { cleanEmailHtml, editableEmailHtml } from "@/lib/email-html";
@@ -10,6 +10,7 @@ import { api, ApiError } from "@/state/store";
 import type { Message } from "@/state/store-types";
 import { fieldClass } from "./ui/Input";
 import { Spinner } from "./ui/Spinner";
+import { AnsweredEmail } from "./AnsweredEmail";
 import { EMAIL_BODY_STYLE, EmailHtmlEditor, EmailHtmlView, EmailTextView } from "./EmailBody";
 import { ASK_QUIET_ANSWER, ASK_SECONDARY_BUTTON, AskCard, AskError, AskSettledLine, askPrimary } from "./AskCard";
 
@@ -24,7 +25,7 @@ function titleOf(card: EmailDraftCardData): string {
   const audience = draftAudience(card);
   if (!audience) return t("emailDraft.untitled");
   const name = audience.others ? t("emailDraft.others", { name: audience.name, count: audience.others }) : audience.name;
-  return t(card.gmailThreadId ? "emailDraft.replyTo" : "emailDraft.newTo", { name });
+  return t(isReplyDraft(card) ? "emailDraft.replyTo" : "emailDraft.newTo", { name });
 }
 
 function Line({ label, children }: { label: string; children: ReactNode }) {
@@ -180,6 +181,7 @@ export function EmailDraftCard({ threadId, message, color }: { threadId: string;
           )}
         </>
       )}
+      {isReplyDraft(card) && <AnsweredEmail threadId={threadId} messageId={message.id} />}
       {uncertain && <p className="mt-2 text-sm text-ink-secondary">{t("emailDraft.uncertain")}</p>}
       {error && !uncertain && <AskError>{error}</AskError>}
     </AskCard>

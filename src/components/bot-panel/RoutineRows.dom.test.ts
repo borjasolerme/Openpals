@@ -31,6 +31,13 @@ it("shows the first three, soonest first, and the rest when asked", async () => 
   expect(host.querySelector("[data-panel-action=more-routines]")).toBeNull();
 });
 
+it("says so while the last run of an active routine failed", async () => {
+  const failing = [{ ...routines[2]!, failureStreak: 2 }, { ...routines[0]!, failureStreak: 1 }];
+  await act(async () => root.render(createElement(RoutineRows, { routines: failing, color: "green", onOpenAll, onOpen, onToggle })));
+  expect(rows()[0]!.textContent).toMatch(/Last run failed · /);
+  expect(rows()[1]!.textContent).not.toContain("Last run failed");
+});
+
 it("turns a routine on or off without opening it", async () => {
   await act(async () => rows()[0]!.querySelector<HTMLButtonElement>("[role=switch]")!.click());
   expect(onToggle).toHaveBeenCalledExactlyOnceWith(routines[2]);

@@ -2236,6 +2236,7 @@
   "routines.overlapSkipHelp": "此例行工作執行期間，略過排定的次數。手動執行不受影響。",
   "routines.overlapQueueHelp": "等此例行工作完成後，保留一次排定的執行。開始後略過後續排程。手動執行不受影響。",
   "routines.failureStreak": "最近連續失敗次數：{count}",
+  "routines.lastRunFailed": "上次執行失敗",
   "routines.skippedRuns": "忙碌期間略過的排程次數：{count}",
   "routines.lastSkipped": "上次：{date}",
   "routines.loading": "正在載入例行工作…",

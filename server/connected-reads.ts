@@ -126,7 +126,7 @@ export function toolData(slug: string, frame: Record<string, unknown> | null): u
   return body.data;
 }
 
-function listIn(data: unknown, keys: readonly string[]): unknown[] | null {
+export function listIn(data: unknown, keys: readonly string[]): unknown[] | null {
   if (Array.isArray(data)) return data;
   for (const body of [record(data), record(record(data)?.response_data)]) {
     for (const key of keys) if (Array.isArray(body?.[key])) return body[key] as unknown[];
@@ -140,13 +140,13 @@ function headerValue(item: Record<string, unknown>, name: string): string | unde
   return typeof value === "string" && value.trim() ? value.trim() : undefined;
 }
 
-function sentAt(item: Record<string, unknown>): number {
+export function sentAt(item: Record<string, unknown>): number {
   const at = typeof item.messageTimestamp === "string" ? Date.parse(item.messageTimestamp)
     : typeof item.internalDate === "string" || typeof item.internalDate === "number" ? Number(item.internalDate) : Number.NaN;
   return Number.isFinite(at) ? at : 0;
 }
 
-function senderOf(item: Record<string, unknown>): string {
+export function senderOf(item: Record<string, unknown>): string {
   return flat(item.sender ?? item.from ?? headerValue(item, "from"));
 }
 

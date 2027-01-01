@@ -9,6 +9,12 @@ import { BotSwitch, Card, LabelAction, RowText, rowCls } from "./rows";
 
 const FIRST_SHOWN = 3;
 
+function ActiveRoutineHint({ routine }: { routine: Routine }) {
+  const schedule = scheduleLabel(routine.schedule);
+  if (!routine.failureStreak) return schedule;
+  return <><span className="text-danger">{t("routines.lastRunFailed")}</span> · {schedule}</>;
+}
+
 /** The bot's routines in its panel: each with its schedule and a switch, the first few until the person asks for the rest. */
 export function RoutineRows({ routines, color, onOpenAll, onOpen, onToggle }: {
   routines: readonly Routine[];
@@ -30,7 +36,7 @@ export function RoutineRows({ routines, color, onOpenAll, onOpen, onToggle }: {
       {shown.map((routine) => (
         <div key={routine.id} data-panel-row="routine" className={`${rowCls} group/routine relative hover:bg-fill`}>
           <button type="button" data-panel-page={`routine:${routine.id}`} onClick={() => onOpen(routine)} className="min-w-0 flex-1 text-left after:absolute after:inset-0">
-            <RowText title={<span className="block truncate">{routine.name}</span>} hint={routine.enabled ? scheduleLabel(routine.schedule) : routineScheduleState(routine)} />
+            <RowText title={<span className="block truncate">{routine.name}</span>} hint={routine.enabled ? <ActiveRoutineHint routine={routine} /> : routineScheduleState(routine)} />
           </button>
           {!routineFinished(routine) && (
             <BotSwitch

@@ -1,5 +1,5 @@
 // POST /api/threads/<thread>/messages/<message>/draft with {action: "send" | "save" | "discard", edits?, again?}: the
-// person's press on a bot's Gmail draft card.
+// person's press on a bot's Gmail draft card. GET …/draft/answers: the email that draft replies to.
 import { parseDraftEdits, type EmailDraftAction, type EmailDraftEdits } from "../../shared/email-draft.ts";
 import type { CardAnswerer } from "../../shared/wire.ts";
 import type { DraftActions } from "../email-draft-cards.ts";
@@ -20,6 +20,15 @@ const ACTIONS: ReadonlySet<string> = new Set<EmailDraftAction>(["send", "save", 
 
 export function createEmailDraftRoutes(deps: EmailDraftRouteDeps): RouteHandler {
   return async ({ req, res, path, method, auth, json, readBody }) => {
+    const answers = method === "GET" ? path.match(/^\/api\/threads\/([\w-]+)\/messages\/([\w-]+)\/draft\/answers$/) : null;
+    if (answers) {
+      const [, threadId, messageId] = answers as unknown as [string, string, string];
+      if (!deps.threadVisible(auth, threadId)) return json(res, 404, { error: "That draft is not in this conversation." });
+      const refusal = deps.refusal(auth, threadId);
+      if (refusal) return json(res, 403, { error: refusal });
+      const result = await deps.drafts.answers(threadId, messageId);
+      return json(res, result.status, result.body);
+    }
     const m = path.match(/^\/api\/threads\/([\w-]+)\/messages\/([\w-]+)\/draft$/);
     if (!m || method !== "POST") return PASS;
     // JSON only, so a form posted from another local page cannot send an email.

@@ -2837,6 +2837,7 @@
   "routines.overlapSkipHelp": "Salta le occorrenze pianificate mentre questa routine è in corso. Le esecuzioni manuali restano separate.",
   "routines.overlapQueueHelp": "Tieni in attesa un'esecuzione pianificata finché questa routine non finisce. Salta le occorrenze successive finché non parte. Le esecuzioni manuali restano separate.",
   "routines.failureStreak": "Errori consecutivi recenti: {count}",
+  "routines.lastRunFailed": "Ultima esecuzione non riuscita",
   "routines.weekRuns": "{ok} di {total} esecuzioni OK questa settimana",
   "routines.skippedRuns": "Occorrenze pianificate saltate mentre era occupata: {count}",
   "routines.lastSkipped": "Ultima: {date}",

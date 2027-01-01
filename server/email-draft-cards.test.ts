@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { EmailDraftCardData } from "../shared/email-draft.ts";
+import { isReplyDraft, type EmailDraftCardData } from "../shared/email-draft.ts";
 import {
   createDraftActions, createServerGmailRunner, draftWritesFrom, gmailReason, draftWritesIn, recordDraftWrites, type DraftCardStore, type DraftServer,
 } from "./email-draft-cards.ts";
@@ -17,8 +17,17 @@ describe("draftWritesIn", () => {
     const writes = draftWritesIn(multi([{ tool_slug: "GMAIL_CREATE_EMAIL_DRAFT", arguments: draftArgs, account: "ca_1" }]), answer(7, results(created("r-42"))));
     expect(writes).toEqual([{
       draftId: "r-42", account: "ca_1", update: false,
-      fields: { to: ["Ada <ada@example.com>", "bo@example.com"], subject: "Re: Plans", body: "Sounds good.", gmailThreadId: "t-1" },
+      fields: { to: ["Ada <ada@example.com>", "bo@example.com"], subject: "Re: Plans", body: "Sounds good.", gmailThreadId: "t-1", reply: true },
     }]);
+  });
+
+  it("calls a draft a reply only when the bot put it in a conversation, though Gmail gives every draft one", () => {
+    const { thread_id: _none, ...fresh } = draftArgs;
+    const [write] = draftWritesIn(multi([{ tool_slug: "GMAIL_CREATE_EMAIL_DRAFT", arguments: { ...fresh, subject: "Plans" } }]), answer(7, results(created("r-43", "t-new"))));
+    expect(write!.fields).toMatchObject({ gmailThreadId: "t-new", subject: "Plans" });
+    expect(isReplyDraft(write!.fields as EmailDraftCardData)).toBe(false);
+    expect(isReplyDraft({ gmailThreadId: "t-old", subject: "RE: Plans" })).toBe(true);
+    expect(isReplyDraft({ subject: "Re: Plans" })).toBe(false);
   });
 
   it("pairs repeated calls of one tool with their own answers, and leaves out a failed one", () => {
@@ -236,6 +245,17 @@ describe("createDraftActions", () => {
     const missing = setup(card(), { fail: "Requested entity was not found." });
     await missing.actions.press({ threadId: "th", messageId: "d1", action: "send", by });
     expect(missing.store.rows[0]!.emailDraft!.state).toBe("gone");
+  });
+
+  it("reads the answered email in Gmail from the draft's own account, for a reply the bot may still reach", async () => {
+    const reply = setup(card({ reply: true }));
+    expect(await reply.actions.answers("th", "d1")).toMatchObject({ status: 404 });
+    expect(reply.calls).toEqual([["GMAIL_FETCH_MESSAGE_BY_THREAD_ID", { user_id: "me", thread_id: "t-1" }, "ca_1"]]);
+    expect(await setup(card({ reply: true }), { refusal: "No Gmail." }).actions.answers("th", "d1")).toEqual({ status: 403, body: { error: "No Gmail." } });
+    expect(await setup(card({ reply: true }), { fail: "An error occurred: Not found" }).actions.answers("th", "d1")).toEqual({ status: 502, body: { error: "Not found" } });
+    const fresh = setup(card());
+    expect(await fresh.actions.answers("th", "d1")).toMatchObject({ status: 404 });
+    expect(fresh.calls).toEqual([]);
   });
 
   it("reads Gmail's words out of Composio's wrapped failures", () => {

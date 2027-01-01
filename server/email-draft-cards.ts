@@ -1,19 +1,20 @@
 // Security invariant: a draft card sends only on a person's press, and only the draft id and account the server
 // recorded from the bot's own Gmail call; a request body never names either.
 import {
-  addressList, EMAIL_DRAFT_BUSY, EMAIL_DRAFT_BUSY_STATE, EMAIL_DRAFT_STALE_MS, emailDraftText,
-  type EmailDraftAction, type EmailDraftCardData, type EmailDraftEdits, type EmailDraftState,
+  addressList, EMAIL_DRAFT_BUSY, EMAIL_DRAFT_BUSY_STATE, EMAIL_DRAFT_STALE_MS, emailDraftText, isReplyDraft,
+  type AnsweredEmail, type EmailDraftAction, type EmailDraftCardData, type EmailDraftEdits, type EmailDraftState,
 } from "../shared/email-draft.ts";
 import type { CardAnswerer } from "../shared/wire.ts";
-import { cardCallsIn, MULTI_EXECUTE, UPDATE_DRAFT, type ComposioCall } from "./connector-card-calls.ts";
+import { cardCallsIn, CREATE_DRAFT, MULTI_EXECUTE, UPDATE_DRAFT, type ComposioCall } from "./connector-card-calls.ts";
 import { parseMcpResponse } from "./connector-tools-list.ts";
+import { answeredEmail, READ_CONVERSATION } from "./answered-email.ts";
 import type { Message } from "./store.ts";
 
 export { CREATE_DRAFT, UPDATE_DRAFT } from "./connector-card-calls.ts";
 const SEND_DRAFT = "GMAIL_SEND_DRAFT";
 const DELETE_DRAFT = "GMAIL_DELETE_DRAFT";
 
-type Fields = Partial<Pick<EmailDraftCardData, "to" | "cc" | "bcc" | "subject" | "body" | "gmailThreadId" | "html">>;
+type Fields = Partial<Pick<EmailDraftCardData, "to" | "cc" | "bcc" | "subject" | "body" | "gmailThreadId" | "reply" | "html">>;
 
 /** A draft one Gmail call wrote, read from the bot's request and Gmail's answer. */
 export interface DraftWrite {
@@ -102,6 +103,7 @@ export function draftWritesFrom(name: unknown, args: unknown, frame: Record<stri
     const draftId = found.id ?? (item.slug === UPDATE_DRAFT ? text(item.args.draft_id) : undefined);
     if (!draftId || !DRAFT_ID.test(draftId)) return [];
     const fields = fieldsFrom(item.args);
+    if (item.slug === CREATE_DRAFT && fields.gmailThreadId) fields.reply = true;
     if (found.threadId && !fields.gmailThreadId) fields.gmailThreadId = found.threadId;
     return [{ draftId, ...(item.account ? { account: item.account } : {}), update: item.slug === UPDATE_DRAFT, fields }];
   });
@@ -158,6 +160,8 @@ export interface DraftPress {
   again?: boolean;
   by: CardAnswerer;
 }
+
+export type AnsweredEmailResult = { status: number; body: { email: AnsweredEmail } | { error: string } };
 
 export type DraftPressResult = { status: number; body: { emailDraft: EmailDraftCardData } | { error: string; code?: string } };
 
@@ -262,7 +266,25 @@ export function createDraftActions(deps: DraftActionDeps) {
     return { status: 200, body: { emailDraft: settled } };
   }
 
-  return { press };
+  /** The email the draft answers, read in Gmail when the person asks to see it. */
+  async function answers(threadId: string, messageId: string): Promise<AnsweredEmailResult> {
+    const found = cardOf(threadId, messageId);
+    if (!found) return { status: 404, body: { error: "That draft is not in this conversation." } };
+    const { message, card } = found;
+    if (!isReplyDraft(card)) return { status: 404, body: { error: "This draft is a new email." } };
+    const refusal = deps.refusal(threadId, message);
+    if (refusal) return { status: 403, body: { error: refusal } };
+    try {
+      const data = await deps.run(READ_CONVERSATION, { user_id: "me", thread_id: card.gmailThreadId }, card, { threadId, message });
+      const email = answeredEmail(data);
+      return email ? { status: 200, body: { email } } : { status: 404, body: { error: "Gmail has no earlier email in this conversation." } };
+    } catch (error) {
+      const said = gmailReason(error instanceof Error ? error.message : String(error));
+      return { status: 502, body: { error: said || "Gmail did not answer." } };
+    }
+  }
+
+  return { press, answers };
 }
 
 export type DraftActions = ReturnType<typeof createDraftActions>;

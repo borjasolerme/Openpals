@@ -12,6 +12,10 @@ function run(slug: string, args: Record<string, unknown>): Record<string, unknow
   if (log) appendFileSync(log, `${JSON.stringify({ slug, args })}\n`);
   if (slug === "GMAIL_CREATE_EMAIL_DRAFT") return { successful: true, data: { id: `r-own-${made + 1}`, message: { id: "m-1", threadId: "t-own" } } };
   if (["GMAIL_UPDATE_DRAFT", "GMAIL_SEND_DRAFT", "GMAIL_DELETE_DRAFT"].includes(slug)) return { successful: true, data: { id: args.draft_id } };
+  if (slug === "GMAIL_FETCH_MESSAGE_BY_THREAD_ID") {
+    const email = (text: string, day: number, labelIds: string[]) => ({ sender: "Ada Example <ada@example.com>", messageText: text, messageTimestamp: `2026-12-0${day}T09:00:00Z`, labelIds });
+    return { successful: true, data: { threadId: args.thread_id, messages: [email("Can we meet on Friday?", 2, ["INBOX"]), email("Friday works.", 3, ["DRAFT"]), email("Hello.", 1, ["INBOX"])] } };
+  }
   return { successful: false, error: `${slug} is not in this fake` };
 }
 

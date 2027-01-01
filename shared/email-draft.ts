@@ -23,8 +23,10 @@ export interface EmailDraftCardData {
   account?: string;
   /** The bot's own MCP server the draft was written through; absent for Openpals's connected apps. */
   server?: string;
-  /** The Gmail conversation the draft replies in. */
+  /** The Gmail conversation the draft is in; Gmail gives a new email one of its own too. */
   gmailThreadId?: string;
+  /** The bot wrote it as a reply in an existing conversation. */
+  reply?: true;
   to: string[];
   cc: string[];
   bcc: string[];
@@ -39,6 +41,20 @@ export interface EmailDraftCardData {
   by?: CardAnswerer;
   /** Why the last press failed, in Gmail's or Openpals's words. */
   error?: string;
+}
+
+/** The email a draft answers (`GET /api/threads/<thread>/messages/<message>/draft/answers`). */
+export interface AnsweredEmail {
+  from: string;
+  /** Absent when Gmail gave no date. */
+  at?: number;
+  /** Its text, or its HTML when it has no plain text. */
+  text: string;
+}
+
+/** Cards from before `reply` was recorded are told apart by their subject. */
+export function isReplyDraft(card: Pick<EmailDraftCardData, "gmailThreadId" | "reply" | "subject">): boolean {
+  return Boolean(card.gmailThreadId) && (card.reply === true || /^\s*re\s*:/i.test(card.subject));
 }
 
 export type EmailDraftAction = "send" | "save" | "discard";

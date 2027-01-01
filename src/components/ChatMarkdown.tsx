@@ -19,8 +19,10 @@ import { TRANSCRIPT_WINDOW_SIZE } from "../lib/transcript-window";
 import { windowsPathDestinations } from "../../shared/markdown-windows-paths";
 import { linkPlainPaths } from "../../shared/markdown-plain-paths";
 import { GITHUB_REF_CLASS, LINK_CLASS } from "./ChatLinks";
-import { githubRefFromProps, remarkGithubRefs } from "@/lib/github-refs";
+import { githubRefFromProps, parseGithubUrl, remarkGithubRefs, type GithubRef } from "@/lib/github-refs";
+import { usePullStatus } from "@/lib/github-pulls";
 import { GITHUB_REF_ICONS, LinkHoverCard } from "@/components/LinkHoverCard";
+import { PullStateIcon } from "@/components/PullStatus";
 import { MarkdownImagePreview, MessageFolderFiles, OutsideWorkspaceFile, saveFailureText, useLocalFileSave, type MessageAttachmentContext } from "./AttachmentPreview";
 import { MarkdownTable } from "./MarkdownTable";
 import { CodeBlock } from "./CodeBlock";
@@ -463,17 +465,25 @@ function MarkdownLink({ href, children, ...rest }: { href?: string; children?: R
       </a>
     );
   }
-  const github = githubRefFromProps(props, href);
-  const Icon = github ? GITHUB_REF_ICONS[github.kind] : null;
+  return <WebAnchor href={href} shortened={githubRefFromProps(props, href)}>{children}</WebAnchor>;
+}
+
+/** `shortened`: the GitHub reference shown as its number instead of the address the message holds. */
+function WebAnchor({ href, shortened, children }: { href: string; shortened: GithubRef | null; children?: ReactNode }) {
+  const named = shortened ? null : parseGithubUrl(href);
+  const github = shortened ?? (named?.kind === "pull" ? named : null);
+  const pull = usePullStatus(github);
+  const Icon = shortened ? GITHUB_REF_ICONS[shortened.kind] : null;
   return (
     <LinkHoverCard href={href} github={github}>
       {(anchor) => Icon ? (
-        <a {...anchor} href={href} target="_blank" rel="noreferrer" dir="ltr" title={href} data-github-ref={github!.kind} className={GITHUB_REF_CLASS}>
-          <Icon size={13} aria-hidden="true" className="shrink-0 self-center text-ink-tertiary" />
+        <a {...anchor} href={href} target="_blank" rel="noreferrer" dir="ltr" title={href} data-github-ref={shortened!.kind} className={GITHUB_REF_CLASS}>
+          {pull ? <PullStateIcon state={pull.state} size={13} className="self-center" /> : <Icon size={13} aria-hidden="true" className="shrink-0 self-center text-ink-tertiary" />}
           <span>{children}</span>
         </a>
       ) : (
         <a {...anchor} href={href} target="_blank" rel="noreferrer" dir="auto" className={LINK_CLASS}>
+          {pull && <PullStateIcon state={pull.state} size={14} className="me-1 inline-block align-[-0.125em]" />}
           {children}
         </a>
       )}

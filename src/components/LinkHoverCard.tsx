@@ -3,6 +3,8 @@ import { createPortal } from "react-dom";
 import { ArrowUpRight, CircleDot, GitCommitHorizontal, GitPullRequest, Github, Globe, Hash } from "lucide-react";
 import { t } from "@/lib/i18n";
 import { githubRefLabel, type GithubRef, type GithubRefKind } from "@/lib/github-refs";
+import { usePullStatus } from "@/lib/github-pulls";
+import { PullStateIcon, PullStateLine } from "./PullStatus";
 
 export const HOVER_OPEN_DELAY_MS = 300;
 export const HOVER_CLOSE_GRACE_MS = 150;
@@ -41,7 +43,7 @@ function pathOf(url: URL): string {
   }
 }
 
-/** What the app can say about a web link without asking the network for it. */
+/** What a web link's address alone says about it. */
 export function linkFacts(href: string, github?: GithubRef | null): { host: string; title: string; description: string } {
   let url: URL | null = null;
   try {
@@ -60,18 +62,21 @@ export function linkFacts(href: string, github?: GithubRef | null): { host: stri
 
 export function LinkPreviewCard({ href, github }: { href: string; github?: GithubRef | null }) {
   const { host, title, description } = linkFacts(href, github);
+  const pull = usePullStatus(github);
   const Icon = github ? GITHUB_REF_ICONS[github.kind] : null;
   return (
     <div className="w-[min(20rem,calc(100vw-1rem))] rounded-2xl bg-composer p-4 text-ink shadow-base ring-1 ring-hairline/40">
       <div className="flex items-baseline gap-2">
-        {Icon && <Icon size={15} aria-hidden="true" className="shrink-0 self-center text-ink-secondary" />}
-        <div dir="auto" className="min-w-0 line-clamp-2 break-words text-lg font-semibold leading-snug">{title}</div>
+        {pull ? <PullStateIcon state={pull.state} size={15} className="self-start mt-1" />
+          : Icon && <Icon size={15} aria-hidden="true" className="shrink-0 self-center text-ink-secondary" />}
+        <div dir="auto" className="min-w-0 line-clamp-2 break-words text-lg font-semibold leading-snug">{pull?.title ?? title}</div>
       </div>
       {description && (
         <div dir="ltr" className="mt-1 line-clamp-3 break-all text-base leading-5 text-ink-secondary [unicode-bidi:isolate]">
-          {description}
+          {pull ? `${description}#${github!.number}` : description}
         </div>
       )}
+      {pull && <div className="mt-1 text-base leading-5"><PullStateLine status={pull} /></div>}
       <div className="mt-3 flex items-center gap-2 text-base leading-5 text-ink-tertiary">
         {github ? <Github size={14} aria-hidden="true" className="shrink-0" /> : <Globe size={14} aria-hidden="true" className="shrink-0" />}
         <span dir="ltr" className="min-w-0 flex-1 truncate [unicode-bidi:isolate]">{host}</span>
