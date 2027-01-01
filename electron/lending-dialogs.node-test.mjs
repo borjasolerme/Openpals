@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { createLendingDialogs, serverAccessDetail } from "./lending-dialogs.mjs";
-import { lendingWords } from "./lending-words.mjs";
+import { lendingWords } from "./lending-dialog-words.mjs";
 
 const lendingDetail = (device) => lendingWords("en").lend(device).detail;
 

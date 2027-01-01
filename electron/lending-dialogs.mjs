@@ -3,7 +3,7 @@
 // answer, and each one defaults to Cancel.
 import { randomUUID } from "node:crypto";
 
-import { lendingWords } from "./lending-words.mjs";
+import { lendingWords } from "./lending-dialog-words.mjs";
 
 export function serverAccessDetail(env, { folders, terminal, computer }) {
   return [
