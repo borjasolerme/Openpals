@@ -9,6 +9,7 @@ import { createComputerSharing, isHomeFolder, parseLendLink, validateSharedFolde
 import { createActivityWindow } from "./lending-activity-window.mjs";
 import { createLendingDialogs } from "./lending-dialogs.mjs";
 import { createLendingIndicator, deviceWord } from "./lending-indicator.mjs";
+import { createPermissionWatch, macPermissionsMissing } from "./permission-watch.mjs";
 import { createScreenControl } from "./screen-control.mjs";
 import { chromeSetupCommand } from "./lent-browser.mjs";
 
@@ -31,7 +32,7 @@ function readComputerName({ platform = process.platform, run = execFile } = {}) 
 }
 
 export function installLending({
-  ipcMain, guard, dialog, shell, Tray, Menu, nativeImage, BrowserWindow, iconPath, menuBarIconPath = null, background, locale,
+  ipcMain, guard, dialog, shell, Tray, Menu, nativeImage, BrowserWindow, iconPath, menuBarIconPath = null, background, locale, systemPreferences = null,
   userData, protectedPaths, fetch, cuaConnection, requestComputerUse, screenLocked, idleSeconds, hostControl, lentBrowser = null,
   window, openSettings, send, loginItem, platform = process.platform, log = () => {}, run = execFile,
 }) {
@@ -39,7 +40,19 @@ export function installLending({
   let computerName = os.hostname().replace(/\.local$/i, "");
   void readComputerName({ platform }).then((name) => { computerName = name; });
   const screen = createScreenControl({ connection: cuaConnection, request: requestComputerUse, log, platform });
-  const dialogs = createLendingDialogs({ dialog, window, validate: validateSharedFolders, isHome: isHomeFolder, device });
+  const lacking = () => (platform === "darwin" && systemPreferences ? macPermissionsMissing(systemPreferences) : []);
+  /** Computer control says what it lacked when it last started; what macOS allowed since is read from macOS. */
+  const screenNow = async () => {
+    const status = await screen.now();
+    return status.reason === "permissions" && systemPreferences ? { ...status, missing: lacking() } : status;
+  };
+  const permissions = createPermissionWatch({
+    missing: lacking,
+    changed: () => void sharing.readScreen(),
+    granted: () => void sharing.readScreen().then(() => screen.start()).then(() => sharing.readScreen()).catch((error) => log(`computer control: ${error?.message ?? error}`)),
+  });
+  let askedMacOS = false;
+  const dialogs = createLendingDialogs({ dialog, window, validate: validateSharedFolders, isHome: isHomeFolder, device, locale });
   const activityWindow = createActivityWindow({ BrowserWindow, icon: iconPath, background, entries: () => sharing.activity(200), locale });
   const indicator = createLendingIndicator({
     Tray, Menu, nativeImage, iconPath, device, menuBarIconPath: platform === "darwin" ? menuBarIconPath : null,
@@ -53,7 +66,7 @@ export function installLending({
   });
   const sharing = createComputerSharing({
     file: path.join(userData, "computer-sharing.json"), protectedPaths, fetch, platform,
-    cuaConnection, screen: screen.now, hostControl, lentBrowser, screenLocked, idleSeconds, computerName: () => computerName, log,
+    cuaConnection, screen: screenNow, hostControl, lentBrowser, screenLocked, idleSeconds, computerName: () => computerName, log,
     onChange: (summary) => {
       indicator.update(summary);
       try { send("lending:changed", summary); } catch {}
@@ -87,7 +100,7 @@ export function installLending({
    * A link from "Add a computer", pasted here: the one question, in main's own dialog, then this computer's lend-only
    * session on that server. Never changes which server this app shows. { ok, serverName } or { ok: false, error }.
    */
-  const addLink = async (input) => {
+  const lendTo = async (input) => {
     const link = parseLendLink(input);
     if (!link) return { ok: false, error: "This isn't a link from Add a computer." };
     const serverName = await sharing.serverName(link.origin);
@@ -97,14 +110,22 @@ export function installLending({
     } catch (error) {
       return { ok: false, error: error?.message ?? String(error) };
     }
-    openSettings();
-    void walkToPermissions();
     return { ok: true, serverName };
+  };
+
+  /** The same link opened outside a page that can show what is still missing: Settings shows it, and macOS is asked. */
+  const addLink = async (input) => {
+    const lent = await lendTo(input);
+    if (lent.ok) {
+      openSettings();
+      void walkToPermissions();
+    }
+    return lent;
   };
 
   ipcMain.handle("lending:state", guard(() => state()));
   handle("lending:add-link", async (link) => {
-    const result = await addLink(String(link ?? ""));
+    const result = await lendTo(String(link ?? ""));
     if (!result.ok && result.error !== "cancelled") throw new Error(result.error);
   });
   handle("lending:target-pause", (id) => sharing.pauseTarget(String(id ?? "")));
@@ -125,7 +146,7 @@ export function installLending({
     else if (await dialogs.confirmLending(servers())) sharing.setScreen(true);
   });
   handle("lending:add-folder", async () => {
-    const folder = await dialogs.chooseFolder(`Choose a folder your bots may use on this ${device}`);
+    const folder = await dialogs.chooseFolder();
     const lent = sharing.lentFolders();
     if (!folder || lent.length >= 20 || lent.some((entry) => entry.path === folder.path)) return;
     sharing.setFolders([...lent, folder]);
@@ -134,6 +155,9 @@ export function installLending({
   handle("lending:allow-screen", async () => { await screen.start(); });
   handle("lending:privacy", async (pane) => {
     if (platform !== "darwin" || !Object.hasOwn(PRIVACY_PANES, pane)) return;
+    // The first start asks macOS, which is what puts Openpals in these lists.
+    if (!askedMacOS) { askedMacOS = true; await screen.start(); }
+    permissions.begin();
     await shell.openExternal(PRIVACY_PANES[pane]);
   });
   // "Use my Chrome without the mouse": on only once agent-browser reached the person's Chrome, so bots never get a
@@ -155,6 +179,7 @@ export function installLending({
     addLink,
     screenChanged: () => void sharing.readScreen(),
     close() {
+      permissions.stop();
       sharing.close();
       indicator.destroy();
       activityWindow.close();

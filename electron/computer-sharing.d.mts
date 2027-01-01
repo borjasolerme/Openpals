@@ -5,6 +5,8 @@ export interface ScreenStatus {
   lent: boolean;
   reason: "starting" | "permissions" | "blocked" | "off" | "not-running" | "unsupported" | null;
   fix: "start" | "allow" | null;
+  /** With reason "permissions": what macOS has not allowed yet. */
+  missing?: Array<"accessibility" | "screen">;
   message?: string;
 }
 export type LendingProblem = "unsupported" | "signed-out" | "unreachable" | "refused";

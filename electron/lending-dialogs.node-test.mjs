@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { createLendingDialogs, lendingDetail, serverAccessDetail } from "./lending-dialogs.mjs";
+import { createLendingDialogs, serverAccessDetail } from "./lending-dialogs.mjs";
+import { lendingWords } from "./lending-words.mjs";
+
+const lendingDetail = (device) => lendingWords("en").lend(device).detail;
 
 function fakeDialog({ response = 1, picked = { canceled: true, filePaths: [] } } = {}) {
   const calls = [];
@@ -20,13 +23,13 @@ test("a picked folder is checked and lent read only; a cancelled picker lends no
   const win = liveWindow(), checked = [];
   const validate = async (folders) => { checked.push(folders); return named(folders); };
   const cancelled = fakeDialog();
-  assert.equal(await createLendingDialogs({ dialog: cancelled.dialog, window: () => win, validate }).chooseFolder("Choose a folder to share"), null);
+  assert.equal(await createLendingDialogs({ dialog: cancelled.dialog, window: () => win, validate }).chooseFolder(), null);
   const empty = fakeDialog({ picked: { canceled: false, filePaths: [] } });
-  assert.equal(await createLendingDialogs({ dialog: empty.dialog, window: () => win, validate }).chooseFolder("Choose"), null);
+  assert.equal(await createLendingDialogs({ dialog: empty.dialog, window: () => win, validate }).chooseFolder(), null);
   assert.equal(checked.length, 0);
   const picked = fakeDialog({ picked: { canceled: false, filePaths: ["/Users/me/Plans"] } });
-  const folder = await createLendingDialogs({ dialog: picked.dialog, window: () => win, validate }).chooseFolder("Choose a folder My Cloud can use");
-  assert.deepEqual(picked.calls, [["open", win, { title: "Choose a folder My Cloud can use", properties: ["openDirectory"] }]]);
+  const folder = await createLendingDialogs({ dialog: picked.dialog, window: () => win, validate }).chooseFolder();
+  assert.deepEqual(picked.calls, [["open", win, { title: "Choose a folder your bots may use on this computer", properties: ["openDirectory"] }]]);
   assert.equal(checked.length, 1);
   assert.equal(checked[0][0].path, "/Users/me/Plans");
   assert.equal(checked[0][0].write, false);
@@ -60,7 +63,7 @@ test("the whole home folder is lent only after its own warning, and is named in 
   const win = liveWindow(), isHome = async (path) => path === "/Users/me";
   for (const [response, lent] of [[0, true], [1, false], [-1, false]]) {
     const { dialog, calls } = fakeDialog({ response, picked: { canceled: false, filePaths: ["/Users/me"] } });
-    const folder = await createLendingDialogs({ dialog, window: () => win, validate: named, isHome }).chooseFolder("Choose a folder or drive to share");
+    const folder = await createLendingDialogs({ dialog, window: () => win, validate: named, isHome }).chooseFolder();
     assert.equal(calls[1][0], "message");
     assert.equal(calls[1][2].message, "Share your whole home folder?");
     // The truth, not a scare: secrets inside it stay private (proven through the lending path in shared-computer-access).
@@ -70,7 +73,7 @@ test("the whole home folder is lent only after its own warning, and is named in 
     if (lent) assert.deepEqual({ path: folder.path, home: folder.home, write: folder.write }, { path: "/Users/me", home: true, write: false });
   }
   const other = fakeDialog({ picked: { canceled: false, filePaths: ["/Volumes/Photos"] } });
-  const drive = await createLendingDialogs({ dialog: other.dialog, window: () => win, validate: named, isHome }).chooseFolder("Choose");
+  const drive = await createLendingDialogs({ dialog: other.dialog, window: () => win, validate: named, isHome }).chooseFolder();
   assert.equal(other.calls.length, 1);
   assert.equal(drive.home, undefined);
   const detail = serverAccessDetail({ name: "S", origin: "https://s.test" }, { folders: [{ path: "/Users/me", write: false, home: true }], terminal: false, computer: false });
@@ -116,4 +119,21 @@ test("lending starts only after main's own yes, says what it lends and where to 
   assert.equal(await dialogs.confirmLending("Boat server"), false, "a second click while the question is open lends nothing");
   answer({ response: 0 });
   assert.equal(await first, true);
+});
+
+test("the question is asked in the app's language, with the same buttons and Cancel as its default", async () => {
+  const { dialog, calls } = fakeDialog({ response: 0 });
+  const dialogs = createLendingDialogs({ dialog, window: liveWindow, validate: named, device: "Mac", locale: () => "es-ES" });
+  assert.equal(await dialogs.confirmLending("Borja mini"), true);
+  const [, options] = calls[0];
+  assert.equal(options.message, "¿Dejar que los bots de Borja mini usen este Mac?");
+  assert.deepEqual([options.buttons, options.defaultId, options.cancelId], [["Permitir", "Cancelar"], 1, 1]);
+  assert.match(options.detail, /navegadores con tu sesión iniciada.*carpetas y los comandos siguen apagados.*barra de menús/s);
+});
+
+test("both languages ask every question, and any other language is asked in English", () => {
+  const shape = (words) => [Object.keys(words), Object.keys(words.lend("Mac")), Object.keys(words.terminal("PC")), Object.keys(words.home)];
+  assert.deepEqual(shape(lendingWords("es")), shape(lendingWords("en")));
+  assert.equal(lendingWords("fr"), lendingWords("en"));
+  assert.equal(lendingWords(undefined), lendingWords("en"));
 });

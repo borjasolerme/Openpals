@@ -27,8 +27,8 @@ export function resumableCards(store: Pick<Store, "activePath">, threadId: strin
       continue;
     }
     const connector = message.connector;
-    // An MCP Sign in card set aside before the turn parked is still answered ("didn't sign in"); an app's card is not.
-    if (connector && !connector.resumed && !connector.superseded && !connector.stopped && (!connector.dismissed || connector.source === "mcp")) {
+    // A Sign in or computer card set aside before the turn parked is still answered ("didn't"); an app's card is not.
+    if (connector && !connector.resumed && !connector.superseded && !connector.stopped && (!connector.dismissed || connector.source === "mcp" || connector.source === "computer")) {
       open.push({ id: message.id, waits: `connect ${connector.label}` });
       continue;
     }

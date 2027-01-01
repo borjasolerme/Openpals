@@ -20,7 +20,7 @@ import { allowedScopes, parseAllowList } from "./sign-in-allow-list.ts"; import 
 
 import { STATUS_REPLY_TIMEOUT_MS } from "./runtime/status-reply.ts"; import { createCoordinator, type ComposedTurn, type Coordinator, type HandoffOpener, type HandoffView, type HostTurnResult } from "./coordinator.ts";
 import { queuedBehindPersonText, UnansweredApprovals } from "./waiting-on-person.ts";
-import { createPersonWaits } from "./host/person-waits.ts"; import { askToolName, createAskCards } from "./host/ask-cards.ts"; import { createQuestionRouting } from "./host/question-routing.ts"; import { anyCardLive, closedByStop, resumableCards as cardsWaitedOn } from "./host/resumable-cards.ts"; import { createMcpChat } from "./host/mcp-chat.ts"; import { isCardOwnerLive, isMcpSignInCard } from "./host/mcp-sign-in-cards.ts"; import { settleOpenConnectCards } from "./host/connect-card-settle.ts";
+import { createPersonWaits } from "./host/person-waits.ts"; import { askToolName, createAskCards } from "./host/ask-cards.ts"; import { createQuestionRouting } from "./host/question-routing.ts"; import { anyCardLive, closedByStop, resumableCards as cardsWaitedOn } from "./host/resumable-cards.ts"; import { createMcpChat } from "./host/mcp-chat.ts"; import { isCardOwnerLive, isMcpSignInCard } from "./host/mcp-sign-in-cards.ts"; import { createComputerCards, isComputerCard } from "./host/computer-cards.ts"; import { settleOpenConnectCards } from "./host/connect-card-settle.ts";
 import { guardedRequestPath, requestConflict, requestNeedsInput } from "./guarded-requests.ts";
 import { botAvatarUrlFromStoredPath } from "../shared/bot-avatar.ts";
 import { failedTurnTool } from "../shared/failed-turn.ts";
@@ -1344,8 +1344,8 @@ function reconcileParkedNode(node: HandoffView): boolean {
       return true;
     }
     if (message.card?.mcpRequest && mcpRequests.decided(node.threadId, message.id)) return mcpRequests.resume(node.threadId, message.id, (text) => coordinator.answerNode(node.id, text));
-    if (isMcpSignInCard(message)) {
-      const heard = mcpSignInCards.parkedAnswer(message.connector);
+    if (isMcpSignInCard(message) || isComputerCard(message)) {
+      const heard = (isComputerCard(message) ? computerCards : mcpSignInCards).parkedAnswer(message.connector);
       if (!heard) continue;
       if (!coordinator.answerNode(node.id, heard)) return false;
       store.patchMessage(node.threadId, message.id, { connector: { ...message.connector, resumed: true } });
@@ -6286,6 +6286,8 @@ const teamSetupRequests = new TeamSetupRequestService({
 const { mcpRequests, mcpSignInCards, mcpServerDeps, resolveAndSendMcp, mcpServerResponse } = createMcpChat({ store, cfg, mcpOAuth, mcpServersHost,
   secretCards: () => secretCards, mcpConfig: () => mcpConfig, threadLanguage, answerCardNode, followCard: (threadId, from, to) => coordinator.followCard(threadId, from, to), fullAccessForSource, liveTurnByThread, broadcast,
   publicOrigins: () => [hostedWorkspaceConfiguration()?.tenant.origin, savedCustomDomain(), FALLBACK_PUBLIC_URL], threadVisible: (auth, threadId) => visibleTo(viewerFor(auth)).thread(threadId) });
+const computerCards = createComputerCards({ store, accepted: workComputers.accepted, computer: workComputers.mount, language: threadLanguage, answer: answerCardNode,
+  followCard: (threadId, from, to) => coordinator.followCard(threadId, from, to), threadVisible: (auth, threadId) => visibleTo(viewerFor(auth)).thread(threadId) });
 const routineTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 const { resolveAndSendTrust, resolveAndSendTeamSetup, resolveAndSendRoutine, resolveAndSendProfile, resolveAndSendModel } = createProposalAnswers({
   answerCardNode, broadcast, modelRequests, outboundRequests, profileRequests, store, teamMemoryRequests, teamSetupDecisionText, teamSetupRequests,
@@ -7527,7 +7529,7 @@ ROUTES.push(createInternalRoutes({
     aboutMeFacts, attachmentNameInThread, browserIntegration, browserRuntime, browserSeats, cfg, chatApps, claimTurnResource, claimedBoatId, computerCallGate,
     computerPreviewSurface, computerSelectionTurns, confirmLentAction, connectorThread, currentBrowserSession, dataExportRoots, dataSheets, directRequestOwners,
     handoffs, highlevelHost, ingestEngineHook, internalCapabilityIsActive, lazyClaims, liveTurnByThread, messageFileRootsForThread, personPreference, phones,
-    roomFeedsBot, savedSteps, selectTurnPlace, selectableComputers, store, toolResults, uploadPaths, workComputers, computerSeats,
+    roomFeedsBot, savedSteps, computerCards, selectTurnPlace, selectableComputers, store, toolResults, uploadPaths, workComputers, computerSeats,
   }),
   requestRoutes: createInternalRequestRoutes({
     appliesDirectly, connectorThread, internalCapabilityIsActive, liveTurnByThread, messageFileRootsForThread, modelRequests, outsideDrivenThread, profileRequests,
@@ -7564,7 +7566,7 @@ ROUTES.push(createBotSoulRoutes({ store, broadcast, wireBot, previewSystemPrompt
 ROUTES.push(createBotRequestRoutes({
   store, handoffs, personStops, liveTurns, directRequestOwners, directTurnDispatchClaims, requestedTaskBot, cardAnswererFor, guardedRequestSnapshot, interruptDirectThread,
 }));
-ROUTES.push(createConnectorRoutes({ store, cfg, highlevelHost, phones, mcpSignInCards, connectCardSettle, connectorMessage, maybeResumeConnectors, settleConnectedAccounts, releaseCardNode }));
+ROUTES.push(createConnectorRoutes({ store, cfg, highlevelHost, phones, mcpSignInCards, computerCards, connectCardSettle, connectorMessage, maybeResumeConnectors, settleConnectedAccounts, releaseCardNode }));
 ROUTES.push(createBotComputerRoutes({
   store, cfg, computerControl, controlLeaseIdSchema, computerPreviews, cloudComputerPower, desktopViewer, workComputers, activeVpsThreads,
   boatLifecycleBusyBots, computerProviderConfigTransitions, vpsJoinRequests, botComputerControlSnapshot, botHasActiveTurn,

@@ -204,9 +204,18 @@
               "auto",
               "cloud",
               "local",
-              "browser"
+              "browser",
+              "person"
             ],
-            "description": "auto = suitable configured computer, cloud = the bot's cloud computer or self-hosted VPS, local = user's own desktop, browser = built-in browser. Omit to list."
+            "description": "auto = suitable configured computer, cloud = the bot's cloud computer or self-hosted VPS, local = user's own desktop, browser = built-in browser, person = the computer the person is on, when the task needs what only it has (a plugged-in device, its apps or files): a card asks them, for this conversation only. Omit to list."
+          },
+          "reason": {
+            "type": "string",
+            "description": "person: what you will do there, in one short sentence in their language."
+          },
+          "files": {
+            "type": "boolean",
+            "description": "person: you need a drive or folder there."
           }
         }
       }

@@ -329,11 +329,11 @@ export async function callTool(called: string, input: Json, context: ToolCallCon
     };
   }
   if (name === "select_computer") {
-    if (args.surface !== undefined && (typeof args.surface !== "string" || !["auto", "cloud", "local", "browser"].includes(args.surface))) {
-      return { text: "Choose auto, cloud, local or browser; omit surface to inspect connected choices.", isError: true };
+    if (args.surface !== undefined && (typeof args.surface !== "string" || !["auto", "cloud", "local", "browser", "person"].includes(args.surface))) {
+      return { text: "Choose auto, cloud, local, browser or person; omit surface to inspect connected choices.", isError: true };
     }
     const result = await api("/api/internal/computer/select", args.surface === undefined ? undefined : {
-      method: "POST", body: JSON.stringify({ surface: args.surface }),
+      method: "POST", body: JSON.stringify({ surface: args.surface, ...(args.surface === "person" ? { reason: args.reason, files: args.files } : {}) }),
     });
     return { text: JSON.stringify(result) };
   }

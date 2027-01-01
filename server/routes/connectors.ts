@@ -2,6 +2,7 @@ import * as composio from "../composio.ts";
 import type { AppConfig } from "../config.ts";
 import type { HighLevelHost } from "../highlevel/host.ts";
 import { settleOpenConnectCards, type ConnectCardSettleDeps } from "../host/connect-card-settle.ts";
+import { isComputerCard, type ComputerCards } from "../host/computer-cards.ts";
 import { isMcpSignInCard, type McpSignInCards } from "../host/mcp-sign-in-cards.ts";
 import type { Phones } from "../host/phones.ts";
 import type { Message, Store } from "../store.ts";
@@ -13,6 +14,7 @@ export interface ConnectorRouteDeps {
   highlevelHost: Pick<HighLevelHost, "toolListing">;
   phones: Pick<Phones, "toolListing">;
   mcpSignInCards: Pick<McpSignInCards, "route">;
+  computerCards: Pick<ComputerCards, "route">;
   connectCardSettle: ConnectCardSettleDeps;
   connectorMessage(botId: string, threadId: string, messageId: string): Message | null;
   maybeResumeConnectors(threadId: string, resumeKey: string): boolean;
@@ -21,7 +23,7 @@ export interface ConnectorRouteDeps {
 }
 
 export function createConnectorRoutes(deps: ConnectorRouteDeps): RouteHandler {
-  const { store, cfg, highlevelHost, phones, mcpSignInCards, connectCardSettle, connectorMessage, maybeResumeConnectors, settleConnectedAccounts, releaseCardNode } = deps;
+  const { store, cfg, highlevelHost, phones, mcpSignInCards, computerCards, connectCardSettle, connectorMessage, maybeResumeConnectors, settleConnectedAccounts, releaseCardNode } = deps;
   return async ({ req, res, url, path, method, auth, json, readBody }) => {
     let m: RegExpMatchArray | null = null;
     if (method === "GET" && path === "/api/connectors/catalog") {
@@ -97,6 +99,10 @@ export function createConnectorRoutes(deps: ConnectorRouteDeps): RouteHandler {
       if (isMcpSignInCard(message)) {
         res.setHeader("Cache-Control", "no-store");
         const answer = await mcpSignInCards.route(m[3], method, { auth, req, threadId, message });
+        return json(res, answer.status, answer.body);
+      }
+      if (isComputerCard(message)) {
+        const answer = computerCards.route(m[3], method, { auth, botId: m[1], threadId, message, computerId: body.computerId });
         return json(res, answer.status, answer.body);
       }
       const connector = message.connector;

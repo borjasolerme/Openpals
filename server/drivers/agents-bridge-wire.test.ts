@@ -66,13 +66,13 @@ const FULL = "skills+voice+escalations+x";
  * exceed this by more than 2%, and may not undercut it by more than 2%
  * either: lock a saving in by lowering the number. */
 const BUDGET_BASELINE: Record<string, number> = {
-  "default": 15715,
-  "voice": 16496,
-  "skills": 15742,
-  "skills+voice": 16523,
-  "skills+voice+escalations": 16541,
-  "skills+voice+escalations+x": 16602,
-  "default+legacy-switches": 15715,
+  "default": 16090,
+  "voice": 16871,
+  "skills": 16117,
+  "skills+voice": 16898,
+  "skills+voice+escalations": 16916,
+  "skills+voice+escalations+x": 16977,
+  "default+legacy-switches": 16090,
   "default+no-computer-pick": 14538,
   "default+room": 14477,
 };

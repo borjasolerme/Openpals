@@ -1,24 +1,20 @@
-import { useState, type ReactNode } from "react";
-import { Check, Globe, Monitor, Plus } from "lucide-react";
-import { cn } from "@/lib/cn";
+import { useState } from "react";
+import { Globe, Monitor, Plus } from "lucide-react";
 import { t } from "@/lib/i18n";
+import { useLendHere } from "@/lib/lend-here";
 import { useThisComputerName } from "@/lib/place";
 import {
   forgetWorkComputer, renameWorkComputer, sameChoice, serverMachine, useWorkComputers, workChoiceLabel, workChoiceOf, workComputerNote,
   workComputerState, workPatch, type WorkChoice, type WorkComputer, type WorkPatch,
 } from "@/lib/work-computers";
 import type { Bot } from "@/state/store-types";
-import { Card, LabelAction, LinkRow, TrashButton, rowCls, titleCls } from "../bot-panel/rows";
+import { Card, LabelAction, LinkRow, TrashButton, rowCls } from "../bot-panel/rows";
 import { ConfirmDialog } from "../ConfirmDialog";
 import { Input } from "../ui/Input";
 import { AddComputerGuide } from "./AddComputerGuide";
+import { HereRow } from "./HereRow";
+import { PlaceRow } from "./PlaceRow";
 
-/**
- * Where a bot works, as one list: the server by its own name, then each computer lent to it by its own name, and Add.
- * A row is the name and one thing: an icon for what it does, a word when it can't be used, or the fix when something is
- * missing. A lent computer that is the server's own machine shows once. A place set elsewhere (this computer, a bot's
- * own cloud computer, none) shows checked so the list stays true, but is not offered.
- */
 /** One lent computer while editing: its name, saved when the field is left or Enter pressed, and Remove. */
 function EditableComputer({ computer, onRename, onRemove }: { computer: WorkComputer; onRename: (name: string) => void; onRemove: () => void }) {
   const [name, setName] = useState(computer.name);
@@ -32,24 +28,6 @@ function EditableComputer({ computer, onRename, onRemove }: { computer: WorkComp
         <div className="mt-1 text-base text-ink-secondary">{t(`workComputer.mac.state.${workComputerState(computer)}`)}</div>
       </div>
       <TrashButton data-panel-action="remove-computer" label={t("workPlace.remove", { name: computer.name })} onClick={onRemove} />
-    </div>
-  );
-}
-
-function PlaceRow({ choice, title, checked, onChoose, aside, disabled, help }: {
-  choice: string; title: string; checked: boolean; onChoose: () => void; aside?: ReactNode; disabled?: boolean; help?: ReactNode;
-}) {
-  return (
-    <div>
-      <div className={cn(rowCls, "py-0 md:py-0")}>
-        <button type="button" role="radio" data-panel-choice={choice} aria-checked={checked} disabled={disabled} onClick={onChoose}
-          className={cn("flex min-h-11.5 min-w-0 flex-1 items-center text-left disabled:cursor-not-allowed disabled:opacity-50 md:min-h-8", titleCls)}>
-          <span className="truncate">{title}</span>
-        </button>
-        {aside}
-        <span className="flex w-4 shrink-0 text-ink">{checked && <Check size={16} aria-hidden="true" />}</span>
-      </div>
-      {help && <p role="status" className="px-3.5 pb-2.5 text-base leading-snug text-ink-secondary" data-work-place-help>{help}</p>}
     </div>
   );
 }
@@ -70,6 +48,13 @@ function ComputerAside({ computer, open, onToggle }: { computer: WorkComputer; o
   );
 }
 
+/**
+ * Where a bot works, as one list: the server by its own name, then the computer the person is on, each other computer lent
+ * to it by its own name, and Add.
+ * A row is the name and one thing: an icon for what it does, a word when it can't be used, or the fix when something is
+ * missing. A lent computer that is the server's own machine shows once. A place set elsewhere (this computer, a bot's
+ * own cloud computer, none) shows checked so the list stays true, but is not offered.
+ */
 export function WorkPlaceChooser({ value, onChange }: { value: WorkChoice; onChange: (choice: WorkChoice) => void }) {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -78,6 +63,7 @@ export function WorkPlaceChooser({ value, onChange }: { value: WorkChoice; onCha
   const [error, setError] = useState("");
   const { computers, refresh } = useWorkComputers(true);
   const serverName = useThisComputerName(true);
+  const lend = useLendHere({ computers, refresh });
   const lent = (computers ?? []).filter((computer) => computer.lent || (value.kind === "mac" && value.id === computer.id));
   const ownMachine = serverMachine(serverName, lent);
   const showServer = !ownMachine || value.kind === "server";
@@ -111,7 +97,8 @@ export function WorkPlaceChooser({ value, onChange }: { value: WorkChoice; onCha
           <PlaceRow choice="server" title={serverName ?? t("workPlace.server.title")} checked={value.kind === "server"}
             onChoose={() => onChange({ kind: "server" })} aside={capability(Globe, t("workPlace.can.web"))} />
         )}
-        {lent.map((computer) => (
+        {lend && <HereRow lend={lend} checked={value.kind === "mac" && value.id === lend.id} onUse={(id) => onChange({ kind: "mac", id })} />}
+        {lent.filter((computer) => computer.id !== lend?.id).map((computer) => (
           <PlaceRow key={computer.id} choice={computer.id} title={computer.name} checked={value.kind === "mac" && value.id === computer.id}
             onChoose={() => onChange({ kind: "mac", id: computer.id })} help={helpFor(computer)}
             aside={<ComputerAside computer={computer} open={helping === computer.id}
@@ -123,7 +110,7 @@ export function WorkPlaceChooser({ value, onChange }: { value: WorkChoice; onCha
       <ConfirmDialog open={removing !== null} title={t("workPlace.removeTitle", { name: removing?.name ?? "" })}
         body={t("workPlace.removeBody")} confirmLabel={t("workPlace.removeConfirm")} cancelLabel={t("common.cancel")}
         onCancel={() => setRemoving(null)} onConfirm={() => { if (removing) remove(removing); }} />
-      <LinkRow data-panel-link="add-computer" icon={Plus} onClick={() => setAdding(true)}>{t("workPlace.add")}</LinkRow>
+      <LinkRow data-panel-link="add-computer" icon={Plus} onClick={() => setAdding(true)}>{t(lend ? "workPlace.addOther" : "workPlace.add")}</LinkRow>
     </Card>
   );
 }

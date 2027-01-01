@@ -183,6 +183,8 @@ export interface WireTask {
    * select_computer), not a person, so the next Works on change moves it.
    * Derived at projection, never stored. */
   surfaceAuto?: true;
+  /** The lent computer the person gave this conversation alone, over the bot's own place. */
+  lentComputerId?: string;
   usage?: TaskUsage;
   /** Prompt-cache keep-warm status for this thread, derived at projection;
    * absent when no window is open. */

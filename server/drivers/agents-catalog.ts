@@ -240,8 +240,10 @@ const TOOL_DEFINITIONS = [
     description:
       "Choose where this conversation does computer work. Call with no arguments to inspect actual available choices and the current place. For a task needing computer interaction, select the requested place, or auto to choose a suitable configured computer without asking the user to use menus. Openpals reuses an existing computer first; with a configured provider it can start or provision one when needed. Do not provision for ordinary chat or just to inspect availability. A pending result means end this turn immediately: Openpals updates the conversation selector and resumes the original request with that computer's real tools. Do not use the old tools after requesting a switch, repeat the task, or claim the action is done. This cannot change permissions, override Off, or switch a teammate/routine/channel.",
     inputSchema: { type: "object", additionalProperties: false, properties: {
-      surface: { type: "string", enum: ["auto", "cloud", "local", "browser"],
-        description: "auto = suitable configured computer, cloud = the bot's cloud computer or self-hosted VPS, local = user's own desktop, browser = built-in browser. Omit to list." },
+      surface: { type: "string", enum: ["auto", "cloud", "local", "browser", "person"],
+        description: "auto = suitable configured computer, cloud = the bot's cloud computer or self-hosted VPS, local = user's own desktop, browser = built-in browser, person = the computer the person is on, when the task needs what only it has (a plugged-in device, its apps or files): a card asks them, for this conversation only. Omit to list." },
+      reason: { type: "string", maxLength: 240, description: "person: what you will do there, in one short sentence in their language." },
+      files: { type: "boolean", description: "person: you need a drive or folder there." },
     } },
   },
   {

@@ -45,7 +45,7 @@ test("why a PC's apps and screen aren't lent, and the one fix", () => {
 
 test("a Mac lacking only macOS's permissions still lends them, so a bot's first need asks macOS; Linux control is off until turned on", () => {
   const mac = screenStatus({ platform: "darwin", connection: { mode: "unavailable", reason: "embedded host failed: Accessibility and Screen Recording required; grant access in System Settings and restart Openpals" } });
-  assert.deepEqual(mac, { ready: false, lent: true, reason: "permissions", fix: "allow" });
+  assert.deepEqual(mac, { ready: false, lent: true, reason: "permissions", fix: "allow", missing: ["accessibility", "screen"] });
   assert.equal(screenFixLabel(mac), "Allow screen control…");
   const linux = screenStatus({ platform: "linux", connection: { schemaVersion: 1, platform: "linux", mode: "unavailable", enabled: false, status: "disabled", reasonCode: "opt-in-required" } });
   assert.deepEqual({ lent: linux.lent, reason: linux.reason, fix: linux.fix }, { lent: false, reason: "off", fix: "start" });

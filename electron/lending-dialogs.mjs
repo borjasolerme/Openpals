@@ -3,6 +3,8 @@
 // answer, and each one defaults to Cancel.
 import { randomUUID } from "node:crypto";
 
+import { lendingWords } from "./lending-words.mjs";
+
 export function serverAccessDetail(env, { folders, terminal, computer }) {
   return [
     `Server: ${env.origin}`,
@@ -19,18 +21,12 @@ export function serverAccessDetail(env, { folders, terminal, computer }) {
  *   window: () => ({ isDestroyed(): boolean } | null),
  *   validate: (folders: Array<{ id: string, path: string, write: boolean, home?: boolean }>) => Promise<Array<{ id: string, path: string, name: string, write: boolean, home?: boolean }>>,
  *   isHome?: (path: string) => Promise<boolean>,
+ *   device?: "Mac" | "PC" | "computer",
+ *   locale?: () => string,
  * }} deps
  */
-/** What turning lending on means, said before it starts. */
-export function lendingDetail(device) {
-  return [
-    `Bots on this server can then see and use this ${device}'s screen and apps, including the browsers you are signed in to, while Openpals is open here.`,
-    "Folders and running commands stay off until you turn them on.",
-    `While it is lent, Openpals shows an icon in the ${device === "Mac" ? "menu bar" : "taskbar"}: pause or stop it there at any time.`,
-  ].join("\n\n");
-}
-
-export function createLendingDialogs({ dialog, window, validate, isHome = async () => false, device = "computer" }) {
+export function createLendingDialogs({ dialog, window, validate, isHome = async () => false, device = "computer", locale = () => "en" }) {
+  const words = () => lendingWords(locale());
   let askingTerminal = false;
   let askingLend = false;
   return {
@@ -39,9 +35,9 @@ export function createLendingDialogs({ dialog, window, validate, isHome = async 
       if (askingLend) return false;
       askingLend = true;
       try {
+        const { cancel, lend } = words(), ask = lend(device);
         const { response } = await dialog.showMessageBox({
-          type: "question", buttons: [`Let my bots use this ${device}`, "Cancel"], defaultId: 1, cancelId: 1,
-          message: `Let bots on ${serverName} use this ${device}?`, detail: lendingDetail(device),
+          type: "question", buttons: [ask.yes, cancel], defaultId: 1, cancelId: 1, message: ask.title(serverName), detail: ask.detail,
         });
         return response === 0;
       } finally { askingLend = false; }
@@ -53,10 +49,9 @@ export function createLendingDialogs({ dialog, window, validate, isHome = async 
         if (askingTerminal) return false;
         askingTerminal = true;
         try {
+          const { cancel, terminal } = words(), ask = terminal(device);
           const { response } = await dialog.showMessageBox({
-            type: "warning", buttons: ["Let them run commands", "Cancel"], defaultId: 1, cancelId: 1,
-            message: `Let bots on your server run commands on this ${device}?`,
-            detail: `Bots on your server could run any command on this ${device} as you, including reading and changing any file you can. Openpals asks you before the first command of each request unless a bot has full access. You can turn this off from the Openpals icon's menu.`,
+            type: "warning", buttons: [ask.yes, cancel], defaultId: 1, cancelId: 1, message: ask.title, detail: ask.detail,
           });
           if (response !== 0) return false;
         } finally { askingTerminal = false; }
@@ -66,16 +61,16 @@ export function createLendingDialogs({ dialog, window, validate, isHome = async 
     },
     /** The folder or drive the person picks, read only and checked as every lent folder is; null when they cancel. The
      * home folder is lent only when it is picked here and confirmed here: the folders above it and the system disk never are. */
-    async chooseFolder(title) {
-      const picked = await dialog.showOpenDialog(window(), { title, properties: ["openDirectory"] });
+    async chooseFolder() {
+      const { cancel, folder: title, home } = words();
+      const picked = await dialog.showOpenDialog(window(), { title: title(device), properties: ["openDirectory"] });
       if (picked.canceled || !picked.filePaths[0]) return null;
       const folder = { id: randomUUID(), path: picked.filePaths[0], write: false };
       if (await isHome(folder.path)) {
         // What stays private is `personalSecretPaths` and this app's own data (computer-sharing.mjs `protectedRoots`),
         // refused inside any lent folder, the home folder included.
-        const { response } = await dialog.showMessageBox(window(), { type: "warning", message: "Share your whole home folder?",
-          detail: "Everything in your home folder becomes readable by the bots you allow. The places that hold keys, passwords and browser data, like .ssh and your browsers' profiles, always stay private.",
-          buttons: ["Share home folder", "Cancel"], defaultId: 1, cancelId: 1 });
+        const { response } = await dialog.showMessageBox(window(), { type: "warning", message: home.title, detail: home.detail,
+          buttons: [home.yes, cancel], defaultId: 1, cancelId: 1 });
         if (response !== 0) return null;
         folder.home = true;
       }

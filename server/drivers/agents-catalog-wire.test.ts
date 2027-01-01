@@ -60,13 +60,13 @@ const FULL = "skills+voice+escalations+x";
 
 /** Bytes when the budget was last set; a profile may move at most 2% either way (lower it to lock in a win). */
 const BUDGET_BASELINE: Record<string, number> = {
-  "default": 54590,
-  "voice": 55371,
-  "skills": 57830,
-  "skills+voice": 58611,
-  "skills+voice+escalations": 59408,
-  "skills+voice+escalations+x": 63236,
-  "default+legacy-switches": 54590,
+  "default": 54965,
+  "voice": 55746,
+  "skills": 58205,
+  "skills+voice": 58986,
+  "skills+voice+escalations": 59783,
+  "skills+voice+escalations+x": 63611,
+  "default+legacy-switches": 54965,
   "default+no-computer-pick": 53413,
   "default+room": 45625,
 };

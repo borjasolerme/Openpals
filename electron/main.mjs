@@ -1783,7 +1783,7 @@ app.whenReady().then(async () => {
   registerCuaIpc();
   lending = installLending({
     ipcMain, guard: workspaceOnly, dialog, shell, Tray, Menu, nativeImage, BrowserWindow, iconPath: APP_ICON, menuBarIconPath: MENU_BAR_ICON,
-    background: () => windowBackground(nativeTheme.shouldUseDarkColors), locale: () => app.getLocale(),
+    background: () => windowBackground(nativeTheme.shouldUseDarkColors), locale: () => desktopPrefs?.language() || app.getLocale(), systemPreferences,
     userData: app.getPath("userData"), protectedPaths: [desktopDataDir()],
     // Each server it is lent to is reached with that server's own lend-only session, never this app's cookies.
     fetch: (...args) => fetch(...args),

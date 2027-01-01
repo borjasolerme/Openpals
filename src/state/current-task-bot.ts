@@ -13,6 +13,7 @@ export function currentTaskBot(bot: Bot, threadId = bot.threadId): Bot {
     activity: task.activity ?? bot.activity,
     busy: task.busy ?? (task.activity ? task.activity === "working" || task.activity === "waiting-on-you" : bot.busy),
     unread: task.unread ?? bot.unread,
+    ...(task.lentComputerId && bot.computer !== "off" ? { computer: "cloud" as const, cloudBackend: "lent" as const, lentComputerId: task.lentComputerId } : {}),
     pinnedMessageId: task.pinnedMessageId,
     turnStartedAt: task.turnStartedAt ?? null,
     waitingForTeammates: task.waitingForTeammates ?? false,

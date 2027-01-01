@@ -1,3 +1,4 @@
+import type { ComputerCards } from "../host/computer-cards.ts";
 import { LENT_COMPUTER_PREFIX, type IdleHandover } from "../host/idle-handover.ts";
 import type { createBrowserHost } from "../host/browser.ts";
 import type { AppConfig } from "../config.ts";
@@ -76,6 +77,7 @@ export interface InternalTurnRouteDeps {
   phones: Pick<ReturnType<typeof createPhones>, "handle">;
   roomFeedsBot(group: GroupRecord, bot: Pick<BotRecord, "visibility">): boolean;
   savedSteps: SavedSteps;
+  computerCards: Pick<ComputerCards, "request">;
   selectTurnPlace(turn: { botId: string; threadId: string; generation: string; }, surface: Surface): boolean;
   selectableComputers(bot: BotRecord): Promise<{ reason?: string | undefined; surface: "browser" | "cloud" | "local"; label: string; available: boolean; ready: boolean; canStart: boolean; canCreate: boolean; }[]>;
   store: Store;
@@ -87,7 +89,7 @@ export interface InternalTurnRouteDeps {
 
 export function createInternalTurnRoutes(deps: InternalTurnRouteDeps): InternalRouteHandler {
   const {
-    aboutMeFacts, attachmentNameInThread, browserIntegration, browserRuntime, browserSeats, cfg, chatApps, claimTurnResource,
+    aboutMeFacts, attachmentNameInThread, browserIntegration, browserRuntime, browserSeats, cfg, chatApps, claimTurnResource, computerCards,
     claimedBoatId, computerCallGate, computerPreviewSurface, computerSelectionTurns, confirmLentAction, connectorThread,
     currentBrowserSession, dataExportRoots, dataSheets, directRequestOwners, handoffs, highlevelHost, ingestEngineHook,
     internalCapabilityIsActive, lazyClaims, liveTurnByThread, messageFileRootsForThread, personPreference, phones, roomFeedsBot,
@@ -99,12 +101,18 @@ export function createInternalTurnRoutes(deps: InternalTurnRouteDeps): InternalR
       const bot = store.projectBotForTask(internalSender.id, internalCapability.threadId);
       const canSelect = Boolean(source && source.generation === internalCapability.generation && bot && bot.computer !== "off");
       if (!bot) return json(res, 403, { error: "Computer selection belongs to a direct bot conversation." });
-      const requested = method === "POST" ? (await readInternalBody()).surface : undefined;
+      const body = method === "POST" ? await readInternalBody() : {}, requested = body.surface;
       const request = directRequestOwners.get(internalCapability.threadId);
       const refusal = canSelect ? undefined : bot.computer === "off" ? COMPUTER_OFF_REFUSAL : computerPickRefusal(request?.generation === internalCapability.generation ? request.kind : undefined);
       if (method === "POST" && refusal) return json(res, 403, { error: refusal });
+      if (requested === "person") {
+        requireActiveInternalCapability();
+        const asked = computerCards.request({ bot, threadId: internalCapability.threadId }, body);
+        return "error" in asked ? json(res, asked.status, { error: asked.error })
+          : json(res, 200, { status: "asked", message: "A card in this conversation asks the person to let you use the computer they are on. Say in one short line that you are waiting for them, then end this turn: Openpals resumes you with that computer's tools, or with their no." });
+      }
       if (method === "POST" && requested !== "auto" && !parseSurface(requested)) {
-        return json(res, 400, { error: "surface must be auto, cloud, local, or browser" });
+        return json(res, 400, { error: "surface must be auto, cloud, local, browser, or person" });
       }
       const unoffered = undefined;
       const options = await selectableComputers(bot), chosen = chosenPlace(store.taskByThread(bot.id, internalCapability.threadId), bot.computer);
@@ -189,7 +197,7 @@ export function createInternalTurnRoutes(deps: InternalTurnRouteDeps): InternalR
     }
     if (method === "POST" && path === "/api/internal/browser/mcp") {
       const body = await readInternalBody();
-      const bot = store.bot(internalCapability.botId);
+      const bot = store.projectBotForTask(internalCapability.botId, internalCapability.threadId) ?? store.bot(internalCapability.botId);
       if (!bot || bot.browser === false || bot.computer === "off" || !builtInBrowserEnabled(cfg)) {
         return json(res, 403, { error: "browser tools are not enabled for this bot" });
       }

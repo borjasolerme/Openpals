@@ -1,7 +1,12 @@
 export interface ConnectorCardData {
-  /** What the card connects: a Composio app (absent or "composio"), or a sign-in to an MCP server ("mcp"). */
-  source?: "composio" | "mcp";
-  /** Composio toolkit slug, or the MCP server's name. It is validated server-side before every action. */
+  /** What the card connects: a Composio app (absent or "composio"), a sign-in to an MCP server ("mcp"), or the computer
+   * the person is on ("computer"). */
+  source?: "composio" | "mcp" | "computer";
+  /** With source "computer": the task needs a drive or folder there, which the person picks on the card. */
+  files?: boolean;
+  /** With source "computer": the lent computer the person gave, once connected. */
+  computerId?: string;
+  /** Composio toolkit slug, the MCP server's name, or "computer". It is validated server-side before every action. */
   slug: string;
   label: string;
   description: string;

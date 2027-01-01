@@ -13,7 +13,7 @@ const LINUX_UNSUPPORTED = new Set(["linux-wayland-seat-safety-blocked", "headles
  * `ready`: computer control works, so apps and screen are lent and used. `lent`: they are lent, which a Mac lacking only
  * macOS's permissions also is, so a server's bot can ask macOS for them. Otherwise `reason`:
  * - "starting": computer control is still starting;
- * - "permissions": macOS has not allowed Accessibility and Screen Recording;
+ * - "permissions": macOS has not allowed Accessibility or Screen Recording, `missing` says which;
  * - "blocked": its helper is missing, or the system refused to run it;
  * - "off": Linux control is off until the person turns it on;
  * - "not-running": computer control stopped or failed to start;
@@ -23,7 +23,8 @@ const LINUX_UNSUPPORTED = new Set(["linux-wayland-seat-safety-blocked", "headles
 export function screenStatus({ platform = process.platform, connection = null, remote = false } = {}) {
   if (remote) return off("unsupported", null);
   if (sharedCuaConnection(connection) !== null && localComputerReady(platform, connection)) return { ready: true, lent: true, reason: null, fix: null };
-  if (platform === "darwin" && missingPermissions(connection?.reason).length > 0) return { ready: false, lent: true, reason: "permissions", fix: "allow" };
+  const missing = platform === "darwin" ? missingPermissions(connection?.reason) : [];
+  if (missing.length > 0) return { ready: false, lent: true, reason: "permissions", fix: "allow", missing };
   if (platform === "linux") {
     if (connection?.status === "disabled" || connection?.reasonCode === "opt-in-required") return off("off", "start");
     if (connection?.status === "checking" || connection?.status === "starting") return off("starting", null);

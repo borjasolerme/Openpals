@@ -692,7 +692,7 @@ describe("agents-proxy MCP surface", () => {
     const list = await rpc("tools/list");
     const tool = list.result.tools.find((entry: { name: string }) => entry.name === "select_computer");
     expect(tool.inputSchema).toMatchObject({ type: "object", additionalProperties: false,
-      properties: { surface: { type: "string", enum: ["auto", "cloud", "local", "browser"] } } });
+      properties: { surface: { type: "string", enum: ["auto", "cloud", "local", "browser", "person"] } } });
     expect(tool.inputSchema.required ?? []).not.toContain("surface");
     expect(tool.description).toContain("end this turn immediately");
     expect(tool.description).toContain("with a configured provider it can start or provision one when needed");
@@ -709,10 +709,16 @@ describe("agents-proxy MCP surface", () => {
     expect(lastAuth).toBe(`Bearer ${TOKEN}`);
   });
 
+  it("select_computer asks for the person's own computer with why, and whether it needs a drive there", async () => {
+    computerResponse = { status: "asked", message: "End this turn." };
+    await callTool("select_computer", { surface: "person", reason: "Copy your highlights", files: true });
+    expect(computerRequests).toEqual([{ method: "POST", url: "/api/internal/computer/select", body: { surface: "person", reason: "Copy your highlights", files: true } }]);
+  });
+
   it.each(["other", "off", " Cloud ", 42, null, {}, ["cloud"]].map((surface) => ({ surface })))("select_computer rejects invalid target $surface before contacting the server", async ({ surface }) => {
     const response = await callTool("select_computer", { surface });
     expect(response.result.isError).toBe(true);
-    expect(response.result.content[0].text).toContain("Choose auto, cloud, local or browser");
+    expect(response.result.content[0].text).toContain("Choose auto, cloud, local, browser or person");
     expect(computerRequests).toEqual([]);
   });
 

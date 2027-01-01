@@ -10,6 +10,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { freePortBlock } from "./testing/ports.ts";
 import { removeTempDir, waitForExit } from "./testing/cleanup.ts";
 import { decodeCuaConnection } from "./local-computer.ts";
+import { createComputerSharing } from "../electron/computer-sharing.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
@@ -429,5 +430,64 @@ describe("surface pin provenance against the real server", () => {
     boatDown = false;
     await apiOk("DELETE", `/api/bots/${bot.id}`);
     await stop();
+  });
+
+  it("asks the person for the computer they are on, and carries on there in this conversation alone once they lend it", async () => {
+    await start();
+    const { bot } = await apiOk("POST", "/api/bots", { name: "Visiting bot" });
+    const { task } = await apiOk("POST", `/api/bots/${bot.id}/tasks`, {});
+    const other = (await apiOk("POST", `/api/bots/${bot.id}/tasks`, {})).task;
+    const messages = () => apiOk("GET", `/api/threads/${task.threadId}/messages?limit=50`).then((page) => page.messages as any[]);
+    const card = () => messages().then((rows) => rows.findLast((row) => row.connector?.source === "computer"));
+    const ask = async (text: string) => {
+      resetTurn();
+      await apiOk("POST", `/api/bots/${bot.id}/messages`, { text, threadId: task.threadId });
+      const token = (await dump()).mcpConfig.mcpServers.agents.env.OPENPALS_COMMS_TOKEN;
+      const asked = await fetch(base + "/api/internal/computer/select", { method: "POST",
+        headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ surface: "person", reason: "Copy your highlights", files: true }) });
+      expect(await asked.json()).toMatchObject({ status: "asked" });
+      writeFileSync(finishFile, "finish");
+      await idle(bot.id, task.threadId);
+    };
+    const sharing = createComputerSharing({
+      file: join(home, "computer-sharing.json"), fetch, platform: "darwin", computerName: () => "Visiting Mac", activityFile: join(home, "lending-activity.json"),
+      screen: async () => ({ ready: true, lent: true, reason: null, fix: null }),
+    });
+    try {
+      await ask("Copy my Kindle highlights.");
+      expect(await card()).toMatchObject({ connector: { status: "required", description: "Copy your highlights", files: true } });
+      const act = async (action: string, body: object = {}) => api("POST", `/api/bots/${bot.id}/connector-cards/${(await card()).id}/${action}`, { threadId: task.threadId, ...body });
+
+      resetTurn();
+      expect((await act("dismiss")).status).toBe(200);
+      expect(JSON.stringify(await dump())).toContain("did not let you use their computer");
+      writeFileSync(finishFile, "finish");
+      await idle(bot.id, task.threadId);
+      expect(savedTask(bot.id, task.threadId)).not.toHaveProperty("lentComputerId");
+
+      await ask("You can, go ahead.");
+      const link = await apiOk("POST", "/api/auth/pairing", { scopes: ["lend"], label: "Visiting Mac" });
+      await sharing.addTarget({ origin: base, code: link.code }, { serverName: "Fixture" });
+      const lent = await until<any>(() => apiOk("GET", "/api/work-computers").then(({ computers }) => computers.find((each: any) => each.online)), Boolean);
+      resetTurn();
+      expect(await act("resume", { computerId: lent.id })).toEqual({ status: 200, body: { resumed: true } });
+      const sent = await dump();
+      expect(JSON.stringify(sent)).toContain("let you use Visiting Mac");
+      expect(mountedComputer(sent)).toBeTruthy();
+      writeFileSync(finishFile, "finish");
+      await idle(bot.id, task.threadId);
+      expect(await card()).toMatchObject({ connector: { status: "connected", label: "Visiting Mac", computerId: lent.id, resumed: true } });
+      expect(savedTask(bot.id, task.threadId)).toMatchObject({ lentComputerId: lent.id, surface: "cloud", surfaceSource: "user" });
+      expect(savedTask(bot.id, other.threadId)).not.toHaveProperty("lentComputerId");
+      expect((await apiOk("GET", "/api/bots?messages=0")).bots.find((each: any) => each.id === bot.id)).not.toHaveProperty("lentComputerId");
+
+      await apiOk("PATCH", `/api/bots/${bot.id}`, { computer: "browser" });
+      expect(savedTask(bot.id, task.threadId)).not.toHaveProperty("lentComputerId");
+      expect(savedTask(bot.id, task.threadId)).not.toHaveProperty("surface");
+    } finally {
+      sharing.close();
+      await apiOk("DELETE", `/api/bots/${bot.id}`);
+      await stop();
+    }
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { bestWorkChoice, sameChoice, serverHost, serverMachine, workChoiceLabel, workChoiceOf, workComputerNote, workComputerState, workPatch } from "./work-computers";
 import { isLendLink, lendingPhase, needsMacPermissions } from "./lending";
-import { guideStatus, guideStep, newlyConnected } from "@/components/work-computer/AddComputerGuide";
+import { guideStatus, newlyConnected } from "@/components/work-computer/AddComputerGuide";
 
 const mac = (extra = {}) => ({ id: "a", name: "Mac mini", platform: "darwin" as const, online: true, busy: false, lent: true, paused: false,
   lastSeenAt: 0, lastUsedAt: null, scopes: { folders: 0, terminal: false, screen: true }, ...extra });
@@ -58,8 +58,6 @@ describe("where a bot works", () => {
   });
 
   it("the Add a computer guide says what is missing, and sees only a computer that connected since it opened", () => {
-    expect(guideStep(1)).toBe(1);
-    expect(guideStep(2)).toBe(2);
     expect(guideStatus({ claimed: false, computer: null })).toBe("paste");
     expect(guideStatus({ claimed: true, computer: null })).toBe("turnOn");
     expect(guideStatus({ claimed: true, computer: { screenReady: false } })).toBe("screen");

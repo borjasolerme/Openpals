@@ -189,6 +189,7 @@ export interface Task extends Pick<WireTask, "private" | "setupRequest"> {
   pinnedMessageId?: string;
   surface?: "cloud" | "local" | "browser";
   surfaceAuto?: true;
+  lentComputerId?: string;
   openedBy?: ThreadOpener;
   closedBy?: ThreadCloser;
   archivedAt?: number;
